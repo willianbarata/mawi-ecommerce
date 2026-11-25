@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Orbe.Web\Orbe.Web.csproj" />
+    <ProjectReference Include="..\Orbe.Modules.Organization.Application\Orbe.Modules.Organization.Application.csproj" />
+  </ItemGroup>
+</Project>

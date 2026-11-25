@@ -40,7 +40,43 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization];
+
+    private static async Task<string> CreateEstablishment(HttpClient a)
+    {
+        var response = await a.PostAsJsonAsync("/api/v1/org/establishments", new { name = $"Filial {Guid.NewGuid():N}"[..20] });
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<Guid>()).ToString();
+    }
+
+    private static async Task<string> CreateCustomField(HttpClient a)
+    {
+        var response = await a.PostAsJsonAsync("/api/v1/org/custom-fields", new { target = "customer", key = $"campo_{Guid.NewGuid():N}"[..20], label = "Campo A", type = "Text", required = false, visibleToPublic = false, order = 0 });
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<Guid>()).ToString();
+    }
+
+    private static async Task<string> SetBrandA(HttpClient a)
+    {
+        (await a.PutAsJsonAsync("/api/v1/org/settings", new { primaryColor = "#aa0000", secondaryColor = "#00aa00", fontFamily = "Poppins", radius = 16 })).EnsureSuccessStatusCode();
+        return "aa0000";
+    }
+
+    public static IReadOnlyList<IsolationScenario> Organization { get; } =
+    [
+        new("GET", "/api/v1/org/settings", SetBrandA, (b, _) => b.GetAsync("/api/v1/org/settings"), async r => (await r.Content.ReadAsStringAsync()).ShouldNotContain("aa0000")),
+        new("PUT", "/api/v1/org/settings", SetBrandA, (b, _) => b.PutAsJsonAsync("/api/v1/org/settings", new { primaryColor = "#123456", secondaryColor = "#654321", fontFamily = "Inter", radius = 8 }), r => Status(r, HttpStatusCode.OK)),
+        new("GET", "/api/v1/org/establishments", CreateEstablishment, (b, _) => b.GetAsync("/api/v1/org/establishments"), r => Status(r, HttpStatusCode.OK)),
+        new("POST", "/api/v1/org/establishments", CreateEstablishment, (b, _) => b.PostAsJsonAsync("/api/v1/org/establishments", new { name = "Filial B" }), r => Status(r, HttpStatusCode.Created)),
+        new("PUT", "/api/v1/org/establishments/{id:guid}", CreateEstablishment, (b, id) => b.PutAsJsonAsync($"/api/v1/org/establishments/{id}", new { name = "Invasão" }), Is404),
+        new("PUT", "/api/v1/org/establishments/{id:guid}/hours", CreateEstablishment, (b, id) => b.PutAsJsonAsync($"/api/v1/org/establishments/{id}/hours", new { hours = Array.Empty<object>() }), Is404),
+        new("POST", "/api/v1/org/establishments/{id:guid}/{action}", CreateEstablishment, (b, id) => b.PostAsync($"/api/v1/org/establishments/{id}/pause", null), Is404),
+        new("GET", "/api/v1/org/custom-fields", CreateCustomField, (b, _) => b.GetAsync("/api/v1/org/custom-fields"), r => Status(r, HttpStatusCode.OK)),
+        new("POST", "/api/v1/org/custom-fields", CreateCustomField, (b, _) => b.PostAsJsonAsync("/api/v1/org/custom-fields", new { target = "customer", key = "campo_b", label = "Campo B", type = "Text", required = false, visibleToPublic = false, order = 0 }), r => Status(r, HttpStatusCode.Created)),
+        new("PUT", "/api/v1/org/custom-fields/{id:guid}", CreateCustomField, (b, id) => b.PutAsJsonAsync($"/api/v1/org/custom-fields/{id}", new { target = "customer", key = "x_y", label = "Invasão", type = "Text", required = false, visibleToPublic = false, order = 0 }), Is404),
+        new("GET", "/api/v1/org/asset-types", _ => Task.FromResult(string.Empty), (b, _) => b.GetAsync("/api/v1/org/asset-types"), r => Status(r, HttpStatusCode.OK)),
+        new("POST", "/api/v1/org/asset-types/presets/{code}", _ => Task.FromResult(string.Empty), (b, _) => b.PostAsync("/api/v1/org/asset-types/presets/pet", null), r => Status(r, HttpStatusCode.OK)),
+    ];
 
     /// <summary>
     /// Cenários do Platform: tabelas globais (ADR-008), sempre filtradas pelo tenant do token.
@@ -122,7 +158,7 @@ public static class IsolationScenarios
     /// autenticação (anônima, antes de existir tenant), "me" (sempre o próprio usuário no tenant do token)
     /// e o catálogo global de permissões.
     /// </summary>
-    public static readonly string[] TenantAgnosticPrefixes = ["/api/v1/auth/", "/api/v1/me/", "/api/v1/identity/permissions", "/api/v1/console/"];
+    public static readonly string[] TenantAgnosticPrefixes = ["/api/v1/auth/", "/api/v1/me/", "/api/v1/identity/permissions", "/api/v1/console/", "/api/v1/org/lookup/"];
 }
 
 [Collection(ApiCollection.Name)]

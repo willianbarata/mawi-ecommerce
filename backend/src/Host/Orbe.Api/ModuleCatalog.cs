@@ -1,4 +1,5 @@
 using Orbe.Modules.Identity.Infrastructure;
+using Orbe.Modules.Organization.Infrastructure;
 using Orbe.Modules.Platform.Infrastructure;
 using Orbe.Modules.Template.Infrastructure;
 using Orbe.Web.Modules;
@@ -12,6 +13,7 @@ public static class ModuleCatalog
     [
         new PlatformModule(),
         new IdentityModule(),
+        new OrganizationModule(),
         new TemplateModule(),
     ];
 }

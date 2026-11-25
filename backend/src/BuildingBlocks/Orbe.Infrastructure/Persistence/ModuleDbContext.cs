@@ -56,9 +56,15 @@ public abstract class ModuleDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
+        BeforeConfigurations(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(GetType().Assembly, t => IsConfigurationForThisContext(t));
         ConfigureOutbox(modelBuilder);
         ConfigureConventions(modelBuilder);
+    }
+
+    /// <summary>Gancho para ignorar tipos de valor guardados em jsonb antes que as convenções os tratem como entidades.</summary>
+    protected virtual void BeforeConfigurations(ModelBuilder modelBuilder)
+    {
     }
 
     /// <summary>Permite que um assembly com vários contextos filtre suas configurações.</summary>

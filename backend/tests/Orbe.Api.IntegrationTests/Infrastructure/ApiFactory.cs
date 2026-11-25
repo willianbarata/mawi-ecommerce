@@ -56,6 +56,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             services.AddSingleton<FakeDnsVerifier>();
             services.AddSingleton<Orbe.Modules.Platform.Application.Tenants.IDnsVerifier>(sp => sp.GetRequiredService<FakeDnsVerifier>());
+            services.AddSingleton<Orbe.Modules.Organization.Application.IBrazilLookup, FakeBrazilLookup>();
         });
     }
 
@@ -125,4 +126,18 @@ public sealed class FakeDnsVerifier : Orbe.Modules.Platform.Application.Tenants.
 
     public Task<bool> HasTxtRecordAsync(string name, string expectedValue, CancellationToken cancellationToken) =>
         Task.FromResult(_records.TryGetValue(name, out var value) && value == expectedValue);
+}
+
+/// <summary>Consultas de CNPJ/CEP sem internet.</summary>
+public sealed class FakeBrazilLookup : Orbe.Modules.Organization.Application.IBrazilLookup
+{
+    public Task<Orbe.Modules.Organization.Application.CompanyLookup?> FindCompanyAsync(string cnpj, CancellationToken cancellationToken) =>
+        Task.FromResult<Orbe.Modules.Organization.Application.CompanyLookup?>(cnpj == "11222333000181"
+            ? new("11222333000181", "Empresa Exemplo LTDA", "Exemplo", new("01001000", "Praça da Sé", "Sé", "São Paulo", "SP", "3550308"), null, null)
+            : null);
+
+    public Task<Orbe.Modules.Organization.Application.AddressLookupDto?> FindAddressAsync(string cep, CancellationToken cancellationToken) =>
+        Task.FromResult<Orbe.Modules.Organization.Application.AddressLookupDto?>(cep == "01001000"
+            ? new("01001000", "Praça da Sé", "Sé", "São Paulo", "SP", "3550308")
+            : null);
 }
