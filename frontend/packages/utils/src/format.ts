@@ -9,7 +9,7 @@ export const DEFAULT_TIME_ZONE = 'America/Sao_Paulo';
 /** "1234.5" | 1234.5 → "R$ 1.234,50" (espaço não separável normalizado para espaço comum). */
 export function formatMoney(value: number | string | null | undefined): string {
   const n = typeof value === 'string' ? Number(value) : value ?? 0;
-  return brl.format(Number.isFinite(n) ? n : 0).replace(/ /g, ' ');
+  return brl.format(Number.isFinite(n) ? n : 0).replace(/\u00a0/g, ' ');
 }
 
 /** Converte centavos digitados (máscara da direita para a esquerda) em valor: 12345 → 123.45 */

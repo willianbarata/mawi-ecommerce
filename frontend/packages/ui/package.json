@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./brand": "./src/theme/createOrbeTheme.ts"
   },
   "scripts": {
     "lint": "eslint src",

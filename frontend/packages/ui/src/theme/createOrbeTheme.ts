@@ -16,6 +16,9 @@ export interface TenantBrand {
 
 export const DEFAULT_BRAND: TenantBrand = { primary: '#3949ab', secondary: '#00897b', fontFamily: 'Inter', radius: 8 };
 
+/** Marca neutra do console da plataforma (super admin). */
+export const PLATFORM_BRAND: TenantBrand = { primary: '#263238', secondary: '#00897b', fontFamily: 'Inter', radius: 8 };
+
 /**
  * Cores de status por domínio — fixas, não personalizáveis, iguais em todos os apps.
  * Usadas por StatusChip, KDS, mapa de mesas e kanbans.
