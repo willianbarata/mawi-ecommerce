@@ -40,7 +40,61 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog];
+
+    private static async Task<string> CreateCatalogItem(HttpClient a)
+    {
+        var r = await a.PostAsJsonAsync("/api/v1/catalog/items", new { type = "Product", name = "Segredo do A", sku = $"A{Guid.NewGuid():N}"[..12], price = 10m, unit = "UN" });
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<Guid>()).ToString();
+    }
+
+    private static async Task<string> CreateCategory(HttpClient a)
+    {
+        var r = await a.PostAsJsonAsync("/api/v1/catalog/categories", new { name = "Categoria A", order = 0 });
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<Guid>()).ToString();
+    }
+
+    private static async Task<string> CreateModifierGroup(HttpClient a)
+    {
+        var r = await a.PostAsJsonAsync("/api/v1/catalog/modifier-groups", new { name = "Grupo A", min = 0, max = 1, allowRepeat = false, pricing = "Sum", options = new[] { new { id = Guid.Empty, name = "Opção", price = 1m, available = true } } });
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<Guid>()).ToString();
+    }
+
+    private static async Task<string> CreateBrand(HttpClient a)
+    {
+        var r = await a.PostAsJsonAsync("/api/v1/catalog/brands", new { name = "Marca Secreta A" });
+        r.EnsureSuccessStatusCode();
+        return "Marca Secreta A";
+    }
+
+    private static async Task NotContains(HttpResponseMessage r, string text)
+    {
+        r.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await r.Content.ReadAsStringAsync()).ShouldNotContain(text);
+    }
+
+    public static IReadOnlyList<IsolationScenario> Catalog { get; } =
+    [
+        new("GET", "/api/v1/catalog/items", CreateCatalogItem, (b, _) => b.GetAsync("/api/v1/catalog/items?q=segredo"), r => NotContains(r, "Segredo do A")),
+        new("GET", "/api/v1/catalog/items/{id:guid}", CreateCatalogItem, (b, id) => b.GetAsync($"/api/v1/catalog/items/{id}"), Is404),
+        new("POST", "/api/v1/catalog/items", CreateCatalogItem, (b, _) => b.PostAsJsonAsync("/api/v1/catalog/items", new { type = "Product", name = "Do B", price = 1m, unit = "UN" }), r => Status(r, HttpStatusCode.Created)),
+        new("PUT", "/api/v1/catalog/items/{id:guid}", CreateCatalogItem, (b, id) => b.PutAsJsonAsync($"/api/v1/catalog/items/{id}", new { type = "Product", name = "Invasão", price = 1m, unit = "UN" }), Is404),
+        new("POST", "/api/v1/catalog/items/{id:guid}/{action:regex(^(activate|deactivate)$)}", CreateCatalogItem, (b, id) => b.PostAsync($"/api/v1/catalog/items/{id}/deactivate", null), Is404),
+        new("POST", "/api/v1/catalog/items/{id:guid}/grid", CreateCatalogItem, (b, id) => b.PostAsJsonAsync($"/api/v1/catalog/items/{id}/grid", new { attributes = new[] { new { attribute = "T", values = new[] { "P" } } } }), Is404),
+        new("PUT", "/api/v1/catalog/items/{id:guid}/variants/{variantId:guid}", CreateCatalogItem, (b, id) => b.PutAsJsonAsync($"/api/v1/catalog/items/{id}/variants/{Guid.CreateVersion7()}", new { isActive = true }), Is404),
+        new("POST", "/api/v1/catalog/items/import", CreateCatalogItem, (b, _) => b.PostAsJsonAsync("/api/v1/catalog/items/import", new { csv = "nome;preco\nDo B;1\n" }), r => Status(r, HttpStatusCode.OK)),
+        new("GET", "/api/v1/catalog/categories", CreateCategory, (b, _) => b.GetAsync("/api/v1/catalog/categories"), r => NotContains(r, "Categoria A")),
+        new("POST", "/api/v1/catalog/categories", CreateCategory, (b, id) => b.PostAsJsonAsync("/api/v1/catalog/categories", new { name = "Filha invasora", parentId = Guid.Parse(id), order = 0 }), Is404),
+        new("PUT", "/api/v1/catalog/categories/{id:guid}", CreateCategory, (b, id) => b.PutAsJsonAsync($"/api/v1/catalog/categories/{id}", new { name = "Invasão", order = 0, isActive = true }), Is404),
+        new("GET", "/api/v1/catalog/brands", CreateBrand, (b, _) => b.GetAsync("/api/v1/catalog/brands"), r => NotContains(r, "Marca Secreta A")),
+        new("POST", "/api/v1/catalog/brands", CreateBrand, (b, _) => b.PostAsJsonAsync("/api/v1/catalog/brands", new { name = "Marca B" }), r => Status(r, HttpStatusCode.OK)),
+        new("GET", "/api/v1/catalog/modifier-groups", CreateModifierGroup, (b, _) => b.GetAsync("/api/v1/catalog/modifier-groups"), r => NotContains(r, "Grupo A")),
+        new("POST", "/api/v1/catalog/modifier-groups", CreateModifierGroup, (b, _) => b.PostAsJsonAsync("/api/v1/catalog/modifier-groups", new { name = "Grupo B", min = 0, max = 1, allowRepeat = false, pricing = "Sum", options = new[] { new { id = Guid.Empty, name = "X", price = 1m, available = true } } }), r => Status(r, HttpStatusCode.Created)),
+        new("PUT", "/api/v1/catalog/modifier-groups/{id:guid}", CreateModifierGroup, (b, id) => b.PutAsJsonAsync($"/api/v1/catalog/modifier-groups/{id}", new { name = "Invasão", min = 0, max = 1, allowRepeat = false, pricing = "Sum", options = new[] { new { id = Guid.Empty, name = "X", price = 1m, available = true } } }), Is404),
+    ];
 
     public static IReadOnlyList<IsolationScenario> Audit { get; } =
     [
@@ -196,7 +250,7 @@ public sealed class TenantIsolationSuite(ApiFixture fixture)
         var response = await scenario.ActAsTenantB(b, id);
         await scenario.AssertBlocked(response);
 
-        if (method == "GET" && !route.Contains('{', StringComparison.Ordinal) && id.Length > 0)
+        if (method == "GET" && !route.Contains('{', StringComparison.Ordinal) && Guid.TryParse(id, out _))
         {
             await IsolationScenarios.AssertListIsolated(response, id);
         }

@@ -102,6 +102,18 @@ public abstract class ModuleDbContext : DbContext
         }
 
         var infrastructureTypes = new[] { typeof(OutboxMessage), typeof(OutboxConsumer) };
+
+        // Tipos owned com tabela própria (ex.: aplicações veiculares) também recebem tenant_id,
+        // para que a RLS proteja a tabela. O EF não aceita filtro global em owned: o isolamento
+        // vem do dono (filtrado) e da RLS no banco.
+        foreach (var owned in modelBuilder.Model.GetEntityTypes().Where(e => e.IsOwned()).ToList())
+        {
+            var ownerTable = owned.FindOwnership()?.PrincipalEntityType.GetTableName();
+            if (owned.GetTableName() is { } table && table != ownerTable && owned.FindProperty(TenantIdShadow) is null)
+            {
+                owned.AddProperty(TenantIdShadow, typeof(Guid)).SetColumnName("tenant_id");
+            }
+        }
         foreach (var entityType in modelBuilder.Model.GetEntityTypes().Where(e => !e.IsOwned() && e.BaseType is null).ToList())
         {
             var clrType = entityType.ClrType;
