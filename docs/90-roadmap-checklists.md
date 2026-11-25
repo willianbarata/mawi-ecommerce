@@ -1,0 +1,517 @@
+# 90 — Roadmap e Checklists de Implementação
+
+Status: Rascunho v0.1 · 2026-11-24
+
+Ordem do início ao fim. Cada fase só começa quando a anterior cumpre o **critério de saída**.
+IDs: `F<fase>-<área>-<nº>`. Áreas: **BE** backend · **FE** frontend · **QA** testes · **OP** infraestrutura/operação · **PR** produto/negócio.
+Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
+
+## Visão geral
+
+| Fase | Entrega | Estimativa* | Marco |
+|---|---|---|---|
+| F0 | Fundação: repositório, arquitetura base, CI, design system, multi-tenancy, auth | 4–5 sem | M0 |
+| F1 | Plataforma, identidade, organização, onboarding | 3–4 sem | |
+| F2 | Catálogo, estoque, clientes, arquivos | 4–5 sem | |
+| F3 | Vendas, pagamentos, financeiro básico, notificações | 4–5 sem | |
+| F4 | Vitrine + e-commerce | 4–5 sem | |
+| F5 | Cardápio digital + delivery + painel de pedidos | 3–4 sem | **M1 — Pilotos** (loja online e cardápio) |
+| F6 | Fiscal (NF-e, NFC-e, NFS-e) | 3–4 sem | |
+| F7 | PDV (online + offline) + agente de impressão | 4–5 sem | |
+| F8 | Restaurante: salão, garçom, KDS, encomendas, ficha técnica | 3–4 sem | **M2 — Varejo e alimentação completos** |
+| F9 | Agendamento | 4 sem | **M3 — Beleza e saúde** |
+| F10 | Ordem de serviço (balcão + campo) | 4–5 sem | **M4 — Oficinas e serviços** |
+| F11 | CRM (funil, campanhas, fidelidade, NPS) | 3–4 sem | |
+| F12 | Financeiro avançado, relatórios, console, hardening e lançamento | 3–4 sem | **M5 — Lançamento comercial** |
+| F13+ | Módulos futuros ([40](40-modulos-futuros.md)) | — | |
+
+\* Para 1–2 desenvolvedores full stack com IA como apoio. Total estimado: **12–15 meses** até M5, com receita a partir do M1.
+
+---
+
+## F0 — Fundação
+
+**Objetivo:** esqueleto completo e testado, para que todo módulo seguinte seja só "preencher".
+
+### Produto
+- [ ] F0-PR-01 Definir nome comercial, domínio e registrar a marca (INPI).
+- [ ] F0-PR-02 Escolher o PSP do MVP (Asaas × Mercado Pago × Efí) — ADR-001 (taxas, subcontas, Pix Automático, sandbox).
+- [ ] F0-PR-03 Escolher o provedor fiscal (Focus NFe × PlugNotas × Nuvem Fiscal) — ADR-002 (municípios dos pilotos, preço, NFC-e offline, reforma tributária).
+- [ ] F0-PR-04 Escolher a hospedagem e o provedor de banco gerenciado — ADR-003.
+- [ ] F0-PR-05 Abrir conta Meta Business / WhatsApp Cloud API (verificação leva dias).
+- [ ] F0-PR-06 Recrutar 3–5 clientes piloto (alimentação e varejo) para o M1.
+
+### Infraestrutura
+- [ ] F0-OP-01 Criar repositório monorepo (`backend/`, `frontend/`, `agents/`, `infra/`, `docs/`) com `.editorconfig`, `.gitignore`, `README`, licença proprietária.
+- [ ] F0-OP-02 `infra/docker-compose.yml`: PostgreSQL 17+, Redis, MinIO, Mailpit, Seq.
+- [ ] F0-OP-03 Proteção de branch `main`, CODEOWNERS, modelo de PR com DoD, Conventional Commits (commitlint).
+- [ ] F0-OP-04 Renovate/Dependabot, gitleaks, CodeQL.
+- [ ] F0-OP-05 Pipelines de CI backend e frontend ([60 §4](60-testes-qualidade-rotinas.md)).
+- [ ] F0-OP-06 Ambiente de staging com deploy automático a partir da `main`.
+- [ ] F0-OP-07 DNS curinga `*.orbe.app` + SSL curinga; estratégia de SSL para domínios próprios (Cloudflare for SaaS ou Caddy on-demand TLS) — ADR-004.
+- [ ] F0-OP-08 Observabilidade base: Serilog → Seq, OpenTelemetry, *health checks* (`/health/live`, `/health/ready`).
+- [ ] F0-OP-09 Backup automatizado do banco de staging (ensaio da rotina de produção).
+
+### Backend
+- [ ] F0-BE-01 Solução `Orbe.sln` com `Directory.Build.props` (net10.0, nullable, warnings como erro, analisadores) e `Directory.Packages.props` (versões centralizadas).
+- [ ] F0-BE-02 `Orbe.SharedKernel`: `Entity`, `AggregateRoot`, `ValueObject`, `IDomainEvent`, `Result`/`Error`, IDs tipados, `Money`, `Quantity`, `Percentage`, `Cpf`, `Cnpj`, `Email`, `Phone`, `Cep`, `Address`, `IClock`.
+- [ ] F0-BE-03 `Orbe.Application`: `ICommand`/`IQuery`/handlers, dispatcher próprio, *behaviors* (log, validação, transação, idempotência), paginação (página e cursor), `ICurrentUser`.
+- [ ] F0-BE-04 `Orbe.Infrastructure`: `ModuleDbContext` base (schema por módulo, convenções snake_case, colunas de auditoria, `xmin`), interceptor de auditoria, **Outbox/Inbox** + processador no Worker, gerador UUID v7.
+- [ ] F0-BE-05 **Multi-tenancy**: `ITenantContext`, resolução por JWT/host/token/webhook, *global query filter*, validação no `SaveChanges`, interceptor `SET LOCAL app.tenant_id`, helper de migração que cria política RLS.
+- [ ] F0-BE-06 Usuário de banco da aplicação sem `BYPASSRLS` e sem ser *owner*; usuário separado para migrações.
+- [ ] F0-BE-07 `Orbe.Web`: registro de módulos (`IModule.Register/MapEndpoints`), ProblemDetails com códigos estáveis, `RequirePermission()`, `RequireModule()`, rate limiting, versionamento `/api/v1`, OpenAPI + Scalar.
+- [ ] F0-BE-08 Idempotência (`Idempotency-Key`, Redis + tabela).
+- [ ] F0-BE-09 SignalR base com grupos por tenant/unidade e backplane Redis.
+- [ ] F0-BE-10 Storage (S3/MinIO) com URL pré-assinada.
+- [ ] F0-BE-11 Jobs agendados (Quartz.NET) com contexto de tenant.
+- [ ] F0-BE-12 Módulo de exemplo `_Template` (Domain/Application/Infrastructure/Contracts + testes) para copiar ao criar módulos.
+- [ ] F0-BE-13 Comando de *seed* (`seed --profile <x>`).
+
+### Frontend
+- [ ] F0-FE-01 Monorepo pnpm + Turborepo com `apps/backoffice`, `apps/storefront`, `apps/pos`, `apps/console` e `packages/ui`, `api-client`, `i18n`, `utils`, `config`.
+- [ ] F0-FE-02 Configurações compartilhadas: TypeScript estrito, ESLint (incluindo proibir cores soltas e textos fixos), Prettier, knip.
+- [ ] F0-FE-03 `packages/ui`: tema MUI base (`cssVariables`, light/dark), tokens, `ThemeProvider` white label dinâmico, checagem de contraste.
+- [ ] F0-FE-04 Componentes de estrutura: `AppShell` (drawer no desktop + bottom nav no celular), `PageHeader`, `PageContainer`, `ResponsiveDialog`, `BottomSheet`, `StickyActionBar`, `EmptyState`, `ErrorState`, `LoadingSkeleton`, `OfflineBanner`.
+- [ ] F0-FE-05 Componentes de formulário: `FormTextField`, `MoneyField`, `QuantityField`, `CpfCnpjField`, `PhoneField`, `CepField`, `AddressForm`, `DateField`, `ImageUploader`.
+- [ ] F0-FE-06 `ResponsiveList` (DataGrid ↔ cards), `FilterBar`, `SearchField`, `StatusChip`, `StatCard`.
+- [ ] F0-FE-07 Storybook com todos os componentes e estados + test-runner com axe.
+- [ ] F0-FE-08 `packages/utils`: formatação BRL, datas pt-BR, máscaras e validação de CPF/CNPJ/CEP/telefone (com testes).
+- [ ] F0-FE-09 `packages/api-client`: geração via orval a partir do OpenAPI, *mutator* com ProblemDetails → erros de formulário, `Idempotency-Key`.
+- [ ] F0-FE-10 `next-intl` + camada de terminologia (`t('term.customer')`).
+- [ ] F0-FE-11 BFF de autenticação no backoffice (route handlers, cookies HttpOnly, refresh transparente).
+- [ ] F0-FE-12 Middleware do storefront: resolução do tenant pelo host + página "loja não encontrada".
+- [ ] F0-FE-13 PWA base no `pos` (Serwist + manifest + Dexie).
+
+### Testes
+- [ ] F0-QA-01 Projetos de teste + `IntegrationTestBase` com Testcontainers, Respawn e factory autenticada por tenant/usuário.
+- [ ] F0-QA-02 Testes de arquitetura (NetArchTest) com todas as regras de [10 §4.1](10-arquitetura.md).
+- [ ] F0-QA-03 **Suíte de isolamento de tenant** com descoberta automática de endpoints e relatório de cobertura (bloqueante no CI).
+- [ ] F0-QA-04 Teste que garante RLS habilitado em todas as tabelas com `tenant_id`.
+- [ ] F0-QA-05 Builders e Bogus pt-BR (CPF/CNPJ válidos).
+- [ ] F0-QA-06 Vitest + Testing Library + MSW configurados; Playwright com projeto *mobile* (WebKit, 390×844) e *desktop*.
+
+**Critério de saída (M0):** módulo `_Template` com CRUD funcionando de ponta a ponta (API → backoffice em celular e desktop), CI verde com todos os tipos de teste, deploy automático em staging, isolamento de tenant provado por teste.
+
+---
+
+## F1 — Plataforma, Identidade e Organização
+
+### Backend
+- [ ] F1-BE-01 Módulo `identity`: User, Membership, Role, Permission (catálogo gerado por código), Invitation, RefreshToken, DeviceToken.
+- [ ] F1-BE-02 Login (e-mail/celular + senha), refresh rotativo com detecção de reuso, logout, esqueci a senha, bloqueio por tentativas.
+- [ ] F1-BE-03 MFA TOTP (obrigatório para o console).
+- [ ] F1-BE-04 PIN de operador + autorização de supervisor (endpoint de *step-up*).
+- [ ] F1-BE-05 `GET /me/context` (tenant, unidades, módulos, permissões, terminologia, tema).
+- [ ] F1-BE-06 Módulo `platform`: Tenant, Plan, Subscription, TenantModule, TenantDomain, BusinessProfile.
+- [ ] F1-BE-07 *Seed* dos 12 perfis (P01–P12) com presets ([01](01-segmentos-perfis.md)), começando por P01, P04, P05 e P07.
+- [ ] F1-BE-08 Cadastro público + aplicação de perfil (idempotente) + trial.
+- [ ] F1-BE-09 Domínios: subdomínio, domínio próprio com verificação DNS.
+- [ ] F1-BE-10 Assinatura do SaaS: cobrança mensal via PSP, webhook, régua de inadimplência (RN-PLT-02), modo somente leitura.
+- [ ] F1-BE-11 Módulo `org`: Company, Establishment, horários e exceções, TenantSettings, CustomFieldDefinition, AssetType, Terminology.
+- [ ] F1-BE-12 Consulta de CNPJ e CEP (BrasilAPI/ViaCEP) com cache e *fallback*.
+- [ ] F1-BE-13 Módulo `audit` (trilha *append-only* + consulta).
+- [ ] F1-BE-14 *Impersonation* para suporte (auditado e com aviso ao tenant).
+
+### Frontend
+- [ ] F1-FE-01 Telas de login, esqueci a senha, MFA, escolher empresa.
+- [ ] F1-FE-02 **Onboarding** em 5 passos (busca de segmento entre os ~200, logo, cor sugerida, dados iniciais, tela final com links e QR).
+- [ ] F1-FE-03 Painel inicial por perfil (esqueleto com cards e checklist de ativação).
+- [ ] F1-FE-04 Usuários, convites, papéis (matriz de permissões), dispositivos.
+- [ ] F1-FE-05 Minha empresa, unidades, horários e feriados.
+- [ ] F1-FE-06 Aparência (logo, cores com checagem de contraste, fonte) com pré-visualização ao vivo.
+- [ ] F1-FE-07 Campos personalizados, tipos de ativo, terminologia.
+- [ ] F1-FE-08 Minha assinatura (plano, faturas, método), loja de módulos, domínios.
+- [ ] F1-FE-09 Console: lista de tenants, detalhe, planos, perfis, métricas (MRR, trials, churn).
+- [ ] F1-FE-10 Seletor de unidade ativa e busca universal (Ctrl+K) — versão inicial.
+
+### Testes
+- [ ] F1-QA-01 CA-PLT-01..03, CA-IAM-01..02.
+- [ ] F1-QA-02 Testes de segurança de autenticação (reuso de refresh, força bruta, expiração).
+- [ ] F1-QA-03 E2E: cadastro → onboarding → painel (celular e desktop).
+
+**Critério de saída:** um tenant novo se cadastra sozinho, escolhe "Pizzaria", convida um usuário e vê o painel com a marca dele.
+
+---
+
+## F2 — Catálogo, Estoque, Clientes e Arquivos
+
+### Backend
+- [ ] F2-BE-01 Módulo `files`: upload pré-assinado, processamento de imagens (WebP, 3 tamanhos), limites por plano.
+- [ ] F2-BE-02 `catalog`: CatalogItem (produto/serviço/kit/insumo), categorias em árvore, marcas, unidades com conversão.
+- [ ] F2-BE-03 Atributos e variações + geração de grade (CA-CAT-01).
+- [ ] F2-BE-04 Grupos de complementos (mín/máx, regras de preço).
+- [ ] F2-BE-05 Kits/combos com componentes escolhíveis.
+- [ ] F2-BE-06 Tabelas de preço (canal/unidade/cliente/quantidade) + motor de preço efetivo (RN-CAT-02) + histórico de preço.
+- [ ] F2-BE-07 Promoções (%, valor, leve X pague Y, horário) — CA-CAT-02.
+- [ ] F2-BE-08 Dados fiscais do item (NCM, CEST, CFOP, origem, CST/CSOSN, serviço LC 116, CBS/IBS) + busca de NCM.
+- [ ] F2-BE-09 Aplicação veicular e equivalências (P02) — CA-CAT-03.
+- [ ] F2-BE-10 Busca com `pg_trgm` + `unaccent` (nome, SKU, código de barras, OEM).
+- [ ] F2-BE-11 Importação/exportação CSV/XLSX com pré-visualização e relatório de erros (CA-CAT-04).
+- [ ] F2-BE-12 Etiquetas (PDF: código de barras, gôndola).
+- [ ] F2-BE-13 `inventory`: locais, saldos, movimentos, custo médio, mínimo/máximo, localização física.
+- [ ] F2-BE-14 Lotes/validade (FEFO) e números de série/IMEI.
+- [ ] F2-BE-15 Fornecedores + entrada manual + **entrada por XML de NF-e** com vínculo memorizado (CA-INV-01).
+- [ ] F2-BE-16 Ajustes, transferências, inventário com contagem cega (CA-INV-03), kardex, alertas.
+- [ ] F2-BE-17 `customers`: PF/PJ, contatos, endereços, tags, campos personalizados, duplicidade e mesclagem.
+- [ ] F2-BE-18 Ativos do cliente com tipos configuráveis e campos criptografados (senha do aparelho).
+- [ ] F2-BE-19 Consentimentos LGPD, exportação e anonimização do titular.
+- [ ] F2-BE-20 Busca universal de clientes (nome, telefone, documento, placa, IMEI, nome do pet).
+- [ ] F2-BE-21 Eventos de integração: `ProductCreated/Updated/PriceChanged`, `StockLevelChanged`, `StockBelowMinimum`, `CustomerCreated/Merged`.
+
+### Frontend
+- [ ] F2-FE-01 Lista de itens (cards/tabela, filtros, ações em massa).
+- [ ] F2-FE-02 Formulário do item em abas (Geral, Preços, Variações, Complementos, Estoque, Fiscal, Imagens, Canais, Campos extras).
+- [ ] F2-FE-03 Editor de grade de variações (matriz) e `VariantSelector`.
+- [ ] F2-FE-04 Editor de grupos de complementos e kits.
+- [ ] F2-FE-05 Categorias (árvore com arrastar e soltar), marcas, unidades.
+- [ ] F2-FE-06 Tabelas de preço e promoções.
+- [ ] F2-FE-07 Importação com assistente (modelo, upload, pré-visualização, erros).
+- [ ] F2-FE-08 Estoque: saldos por local, movimentos, ajuste, transferência, kardex.
+- [ ] F2-FE-09 Entrada de mercadoria (manual e por XML com tela de vínculo).
+- [ ] F2-FE-10 Inventário no celular (contagem com câmera/leitor).
+- [ ] F2-FE-11 Clientes: lista, cadastro rápido (modal), ficha (resumo, ativos, timeline), mesclagem, importação.
+- [ ] F2-FE-12 Ativos do cliente com formulário dinâmico (`CustomFieldsRenderer`).
+- [ ] F2-FE-13 Leitor de código de barras pela câmera (componente reutilizável).
+
+### Testes
+- [ ] F2-QA-01 CA-CAT-01..04, CA-INV-01..03 e regras RN-CAT/RN-INV/RN-CUS em testes de domínio.
+- [ ] F2-QA-02 Teste de performance da busca (100 mil itens < 200 ms p95).
+- [ ] F2-QA-03 E2E: cadastrar produto com grade e imagem pelo celular.
+
+**Critério de saída:** catálogo completo de uma loja de roupas e de uma pizzaria cadastrado (inclusive por importação), com estoque e clientes.
+
+---
+
+## F3 — Vendas, Pagamentos, Financeiro básico e Notificações
+
+### Backend
+- [ ] F3-BE-01 `sales`: Order com máquina de estados, *snapshots*, descontos (rateio RN-SAL-04), acréscimos, numeração sem buracos.
+- [ ] F3-BE-02 Orçamentos (Quote) com conversão (CA-SAL-02) e PDF.
+- [ ] F3-BE-03 Cupons (validação e limites) e crédito do cliente (vale-troca).
+- [ ] F3-BE-04 Devoluções e trocas (CA-SAL-03).
+- [ ] F3-BE-05 Reserva e baixa de estoque por eventos (`OrderPlaced`, `OrderPaid`, `OrderCanceled`).
+- [ ] F3-BE-06 `payments`: porta `IPaymentGateway` + adaptador do PSP escolhido (Pix, cartão tokenizado, boleto, estorno).
+- [ ] F3-BE-07 Webhooks verificados e idempotentes + reconciliação a cada 10 min (RN-PAY-01..03).
+- [ ] F3-BE-08 Link de pagamento.
+- [ ] F3-BE-09 Configuração de formas de pagamento por canal (parcelas, juros, desconto no Pix).
+- [ ] F3-BE-10 `finance` básico: contas financeiras, contas a receber/pagar, lançamento automático das vendas (RN-FIN-01), crediário com parcelas.
+- [ ] F3-BE-11 `notifications`: porta de canais + WhatsApp Cloud API + e-mail; modelos com variáveis; fila com repetição; opt-out; horário de silêncio.
+- [ ] F3-BE-12 Notificações transacionais de pedido e pagamento.
+- [ ] F3-BE-13 Comprovante/recibo em PDF e envio por WhatsApp.
+
+### Frontend
+- [ ] F3-FE-01 Lista de pedidos de todos os canais (filtros, status, pagamento).
+- [ ] F3-FE-02 Detalhe do pedido com timeline, pagamentos, ações (cancelar, estornar, reenviar).
+- [ ] F3-FE-03 Criar pedido manual (telefone/WhatsApp) e orçamento, com envio por WhatsApp.
+- [ ] F3-FE-04 Componente `PixPayment` (QR, copia e cola, contador, confirmação em tempo real).
+- [ ] F3-FE-05 Trocas e devoluções; cupons.
+- [ ] F3-FE-06 Financeiro: visão geral, a receber, a pagar, extrato por conta.
+- [ ] F3-FE-07 Configurações de pagamento (conectar PSP) e de notificações (modelos, conexão do WhatsApp).
+
+### Testes
+- [ ] F3-QA-01 CA-SAL-01..03, CA-PAY-01..02.
+- [ ] F3-QA-02 Testes de concorrência (dois pagamentos simultâneos, webhook duplicado, estoque disputado).
+- [ ] F3-QA-03 Testes contra o sandbox do PSP (noturno).
+
+**Critério de saída:** pedido manual criado, cobrado por Pix no sandbox, confirmado por webhook, com estoque baixado e lançamento no financeiro.
+
+---
+
+## F4 — Vitrine e E-commerce
+
+### Backend
+- [ ] F4-BE-01 `storefront`: Storefront, Theme, Page/Blocks, Menu, Banner, Redirect, Policy (modelos prontos).
+- [ ] F4-BE-02 API pública por host com cache Redis e invalidação por evento.
+- [ ] F4-BE-03 `ecommerce`: Cart (anônimo → logado), recálculo no checkout (RN-ECO-01), CheckoutSession idempotente.
+- [ ] F4-BE-04 Login do comprador por código (WhatsApp/e-mail) e conta do cliente.
+- [ ] F4-BE-05 Frete: regras próprias (CEP, bairro, raio, grátis acima de X, retirada, entrega agendada) + adaptador Melhor Envio/Frenet (cotação, etiqueta, rastreio).
+- [ ] F4-BE-06 Reserva de estoque com expiração (RN-ECO-02).
+- [ ] F4-BE-07 Avaliações (só compradores, moderação), favoritos, avise-me.
+- [ ] F4-BE-08 Carrinho abandonado (jobs 1 h/24 h, consentimento).
+- [ ] F4-BE-09 Sitemap, robots, feeds Google Merchant e Meta por tenant.
+- [ ] F4-BE-10 Modo "Catálogo WhatsApp" e modo vitrine (lead para o CRM).
+
+### Frontend (storefront)
+- [ ] F4-FE-01 Renderização do tema e dos blocos (home, páginas).
+- [ ] F4-FE-02 Categoria/busca com filtros (bottom sheet no celular) e autocompletar.
+- [ ] F4-FE-03 Página de produto (galeria, variações, preço/parcelas/Pix, frete por CEP, JSON-LD).
+- [ ] F4-FE-04 Carrinho em drawer e checkout de uma página (identificação, entrega, pagamento, revisão).
+- [ ] F4-FE-05 Obrigado/acompanhamento em tempo real; minha conta (pedidos, endereços, dados, consentimentos).
+- [ ] F4-FE-06 Banner de cookies (LGPD) e páginas de políticas; rodapé com CNPJ.
+- [ ] F4-FE-07 Pixels (Meta, GA4, Google Ads, TikTok) com eventos de e-commerce.
+- [ ] F4-FE-08 Busca "Meu veículo" (P02).
+
+### Frontend (backoffice)
+- [ ] F4-FE-09 Editor de aparência e blocos com pré-visualização celular/desktop.
+- [ ] F4-FE-10 Páginas, menus, banners, políticas, SEO, domínio.
+- [ ] F4-FE-11 Configuração de frete (inclusive mapa de raio) e de pagamentos online.
+- [ ] F4-FE-12 Avaliações, carrinhos abandonados, marketing (pixels/feeds).
+
+### Testes
+- [ ] F4-QA-01 CA-ECO-01..06.
+- [ ] F4-QA-02 Lighthouse CI mobile ≥ 90 nas páginas home, categoria e produto.
+- [ ] F4-QA-03 k6: 200 usuários simultâneos navegando e 20 checkouts/min com p95 < 500 ms.
+- [ ] F4-QA-04 E2E fluxo 3 (compra com Pix) em celular.
+
+**Critério de saída:** loja de roupas de demonstração no ar com domínio próprio, compra completa pelo celular, SEO validado.
+
+---
+
+## F5 — Cardápio Digital, Delivery e Painel de Pedidos → **M1 Pilotos**
+
+### Backend
+- [ ] F5-BE-01 `foodservice`: configurações (aceite manual/automático, tempos, pausar loja/delivery, pedido mínimo).
+- [ ] F5-BE-02 Cardápio público otimizado (`GET /public/menu`) com disponibilidade e horários (cardápio por período).
+- [ ] F5-BE-03 Tamanhos e montagem de pizza (até 4 sabores, regras de preço) — CA-FOOD-01.
+- [ ] F5-BE-04 Validação de complementos (CA-FOOD-02) e combos.
+- [ ] F5-BE-05 Áreas de entrega (bairro, raio, polígono) com geocodificação e taxa/tempo (CA-FOOD-06).
+- [ ] F5-BE-06 Pedido do cardápio (online ou pagamento na entrega com troco) → `Order` do núcleo.
+- [ ] F5-BE-07 Hub `orders` com eventos de novo pedido/status; alerta de pedido não aceito.
+- [ ] F5-BE-08 Entregadores, atribuição, status de entrega e acerto do entregador.
+- [ ] F5-BE-09 Acompanhamento público em tempo real.
+
+### Frontend
+- [ ] F5-FE-01 Cardápio público (abas de categoria com *scroll spy*, busca, selos, bottom sheet do produto).
+- [ ] F5-FE-02 `ModifierGroupPicker`, `PizzaBuilder` (visual da pizza dividida), monte o seu.
+- [ ] F5-FE-03 Carrinho, checkout de delivery/retirada, agendamento de pedido, acompanhamento.
+- [ ] F5-FE-04 **Painel de pedidos** (kanban com som contínuo, aceitar/recusar, tempo, imprimir via navegador como solução provisória, atribuir entregador).
+- [ ] F5-FE-05 Backoffice: cardápio (itens, complementos, tamanhos, horários), áreas de entrega no mapa, entregadores.
+- [ ] F5-FE-06 App do entregador (PWA): lista, rota, saí/entreguei, recebido.
+- [ ] F5-FE-07 Gerador de QR Code e material para imprimir (mesa, balcão, panfleto).
+
+### Testes
+- [ ] F5-QA-01 CA-FOOD-01, 02, 03 (sem impressão), 06.
+- [ ] F5-QA-02 E2E fluxo 4 (sem KDS).
+- [ ] F5-QA-03 Teste de carga do cardápio público (pico de sexta à noite: 500 usuários simultâneos por tenant).
+
+### Produto / Operação (M1)
+- [ ] F5-PR-01 Implantar 3–5 pilotos (alimentação e varejo) com acompanhamento semanal.
+- [ ] F5-PR-02 Canal de suporte (WhatsApp da plataforma) e base de conhecimento inicial.
+- [ ] F5-PR-03 Termos de uso, política de privacidade e DPA publicados.
+- [ ] F5-OP-01 Ambiente de produção, backups com PITR, alertas, status page, teste de restauração.
+- [ ] F5-OP-02 *Pentest* leve/ZAP completo antes de abrir para os pilotos.
+
+**Critério de saída (M1):** pilotos recebendo pedidos reais pelo cardápio/loja e pagando por Pix, sem incidentes graves por 4 semanas.
+
+---
+
+## F6 — Fiscal
+
+### Backend
+- [ ] F6-BE-01 Porta `IFiscalProvider` + adaptador do provedor escolhido.
+- [ ] F6-BE-02 FiscalConfig por unidade (regime, certificado no provedor, CSC, séries, ambiente).
+- [ ] F6-BE-03 Motor de regras tributárias versionado por vigência (CFOP, CST/CSOSN, ICMS, PIS/COFINS, ISS, **CBS/IBS/IS**) com presets para Simples Nacional.
+- [ ] F6-BE-04 Emissão assíncrona de NFC-e, NF-e e NFS-e com status em tempo real (RN-FIS-01).
+- [ ] F6-BE-05 Cancelamento, carta de correção, inutilização; bloqueios por prazo (CA-FIS-02).
+- [ ] F6-BE-06 Tradução de rejeições com ação sugerida (RN-FIS-02).
+- [ ] F6-BE-07 Emissão automática por canal (RN-FIS-04) e venda mista NF-e + NFS-e (RN-FIS-03).
+- [ ] F6-BE-08 Armazenamento de XML por 5 anos, exportação mensal em ZIP e envio automático ao contador.
+- [ ] F6-BE-09 Contingência de NFC-e (integração com o PDV offline).
+- [ ] F6-BE-10 Alerta de certificado A1 vencendo.
+
+### Frontend
+- [ ] F6-FE-01 Assistente de configuração fiscal (homologação → teste → produção, com checklist RN-FIS-07).
+- [ ] F6-FE-02 Lista de documentos fiscais (status, XML, DANFE, reenviar, cancelar, CC-e).
+- [ ] F6-FE-03 Regras tributárias (presets + edição avançada) e ajuda de NCM no cadastro do item.
+- [ ] F6-FE-04 Área do contador (acesso somente leitura + exportações).
+
+### Testes
+- [ ] F6-QA-01 CA-FIS-01..02; testes de cálculo de impostos com tabela de casos (Simples, Presumido, CBS/IBS).
+- [ ] F6-QA-02 Testes noturnos contra a homologação do provedor/SEFAZ.
+
+**Critério de saída:** NFC-e, NF-e e NFS-e autorizadas em homologação para os municípios dos pilotos; um piloto emitindo em produção.
+
+---
+
+## F7 — PDV e Agente de Impressão
+
+### Backend
+- [ ] F7-BE-01 `pos`: terminais com pareamento por código, sessões de caixa, movimentos (sangria/suprimento), fechamento com conferência cega e quebra de caixa (CA-POS-04).
+- [ ] F7-BE-02 `POST /pos/sales` idempotente e `POST /pos/sales/batch` (offline).
+- [ ] F7-BE-03 Endpoints de sincronização incremental (catálogo, clientes, configurações, promoções).
+- [ ] F7-BE-04 Pré-venda/orçamento puxado pelo caixa; recebimento de fiado.
+- [ ] F7-BE-05 Regras RN-POS-01..08 (limites, autorizações, identificação na NFC-e).
+- [ ] F7-BE-06 Hub `print` + trabalhos de impressão (cupom, DANFE NFC-e, comprovante de sangria, fechamento).
+- [ ] F7-BE-07 Etiquetas de balança (EAN-13 prefixo 2, configurável preço/peso) — CA-POS-05.
+
+### Agente de impressão (`agents/print-agent`)
+- [ ] F7-AG-01 .NET Worker Service com instalador Windows (e serviço Linux), pareamento por código.
+- [ ] F7-AG-02 Conexão SignalR com reconexão e fila local.
+- [ ] F7-AG-03 Impressão ESC/POS (USB, rede, Bluetooth) 58/80 mm, modelos, QR Code, logo.
+- [ ] F7-AG-04 Abertura de gaveta e leitura de balança serial (protocolos Toledo/Filizola).
+- [ ] F7-AG-05 Atualização automática e diagnóstico (página de teste de impressão).
+
+### Frontend (`pos`)
+- [ ] F7-FE-01 Pareamento do dispositivo, login por PIN, abertura de caixa.
+- [ ] F7-FE-02 **Tela de venda** (desktop teclado + celular/tablet toque), leitor, câmera, multiplicador, peso, grade, complementos.
+- [ ] F7-FE-03 Pagamento (múltiplas formas, `NumericKeypad`, troco, Pix na tela, fiado com parcelas).
+- [ ] F7-FE-04 Descontos com `SupervisorAuthDialog`; vendas em espera; cancelamentos.
+- [ ] F7-FE-05 Trocas/devoluções, pré-vendas, recebimento de fiado, consulta de preço/estoque.
+- [ ] F7-FE-06 Sangria, suprimento, fechamento (contagem por cédula) e relatório.
+- [ ] F7-FE-07 **Offline**: cache em IndexedDB, fila de vendas, indicador de status, sincronização.
+- [ ] F7-FE-08 Atalhos de teclado com legenda; modo "fila rápida" (mercado); busca por aplicação/OEM (autopeças).
+- [ ] F7-FE-09 Configurações do terminal (impressora, gaveta, balança, modo).
+
+### Testes
+- [ ] F7-QA-01 CA-POS-01..06.
+- [ ] F7-QA-02 E2E fluxos 7 e 8 (offline com rede derrubada pelo Playwright).
+- [ ] F7-QA-03 Teste de campo com hardware real (2 modelos de impressora térmica, 1 balança, leitor USB).
+
+**Critério de saída:** um piloto de varejo e um de autopeças operando o caixa o dia inteiro, inclusive com queda de internet.
+
+---
+
+## F8 — Restaurante: Salão, Garçom, KDS, Encomendas, Ficha técnica → **M2**
+
+### Backend
+- [ ] F8-BE-01 Áreas, mesas (QR exclusivo), comandas (mesa/individual), status.
+- [ ] F8-BE-02 Lançamento, envio à cozinha, transferência, junção, cancelamento com motivo (RN-FOOD-05).
+- [ ] F8-BE-03 Fechamento: taxa de serviço, couvert, consumação mínima, divisão de conta (CA-FOOD-04), pagamentos parciais.
+- [ ] F8-BE-04 Pedido pela mesa via QR, chamar garçom, pedir a conta.
+- [ ] F8-BE-05 Praças de produção e roteamento; hub `kitchen`; tickets com status por item.
+- [ ] F8-BE-06 Impressão de comandas por praça e via do entregador (agente).
+- [ ] F8-BE-07 Encomendas: antecedência, capacidade diária, sinal, plano de produção (CA-FOOD-07).
+- [ ] F8-BE-08 Ficha técnica, CMV teórico, baixa de insumos (CA-INV-02).
+- [ ] F8-BE-09 Rodízio e fila de espera com aviso.
+
+### Frontend
+- [ ] F8-FE-01 Mapa de mesas (backoffice e garçom) e editor de áreas/mesas.
+- [ ] F8-FE-02 **App do garçom** (PIN, mesas, lançamento rápido, envio, transferências, conta, Pix na mesa) offline.
+- [ ] F8-FE-03 **KDS** (cards por praça, cores por tempo, som, modo escuro, expedição) e painel de senhas.
+- [ ] F8-FE-04 Fechamento de conta com divisão (por pessoa, por itens, valores livres).
+- [ ] F8-FE-05 Encomendas e produção do dia; ficha técnica e relatório de CMV.
+- [ ] F8-FE-06 Pedido na mesa pelo cliente (QR).
+
+### Testes
+- [ ] F8-QA-01 CA-FOOD-03 (com impressão), 04, 05, 07.
+- [ ] F8-QA-02 E2E fluxo 5; teste com 10 garçons simultâneos e 1 KDS.
+
+**Critério de saída (M2):** restaurante piloto operando salão + delivery + cozinha + caixa + NFC-e só com a plataforma.
+
+---
+
+## F9 — Agendamento → **M3**
+
+### Backend
+- [ ] F9-BE-01 Profissionais, recursos, agendas e exceções.
+- [ ] F9-BE-02 Serviços agendáveis (duração por profissional/variação, buffers, recursos, antecedência, sinal, política de cancelamento).
+- [ ] F9-BE-03 **Motor de disponibilidade** (slots) — CA-SCH-01 — com cache e testes extensivos.
+- [ ] F9-BE-04 Agendamentos com máquina de estados, `EXCLUDE USING gist` contra sobreposição (CA-SCH-02), encaixe autorizado.
+- [ ] F9-BE-05 Reserva com sinal e expiração (CA-SCH-03); políticas de no-show (RN-SCH-05).
+- [ ] F9-BE-06 Recorrência, lista de espera, atendimento a domicílio.
+- [ ] F9-BE-07 Conclusão → venda no núcleo; pacotes e saldos (CA-SCH-04).
+- [ ] F9-BE-08 Comissões (regras e fechamento) — CA-SCH-06.
+- [ ] F9-BE-09 Lembretes e confirmação por WhatsApp interativo (CA-SCH-05).
+- [ ] F9-BE-10 Formulários/anamnese, evolução com fotos, dados sensíveis criptografados.
+- [ ] F9-BE-11 Turmas/aulas coletivas com capacidade e check-in.
+
+### Frontend
+- [ ] F9-FE-01 `CalendarView` (dia por profissional/recurso, semana, mês, lista; arrastar no desktop; abas no celular).
+- [ ] F9-FE-02 Novo agendamento em 3 toques (drawer/bottom sheet) e detalhe.
+- [ ] F9-FE-03 Cadastros: profissionais, recursos, horários, bloqueios, configurações.
+- [ ] F9-FE-04 Fluxo público de agendamento + minha reserva (remarcar/cancelar) + sinal Pix.
+- [ ] F9-FE-05 Pacotes, comissões (extrato), turmas, lista de espera.
+- [ ] F9-FE-06 Editor de formulários/anamnese e preenchimento pelo cliente.
+- [ ] F9-FE-07 App do profissional (agenda, ficha, evolução, comissões).
+
+### Testes
+- [ ] F9-QA-01 CA-SCH-01..06; testes de propriedade (*property-based*) do motor de slots com fusos e horário de verão histórico.
+- [ ] F9-QA-02 E2E fluxo 6; carga: 100 reservas simultâneas no mesmo dia sem sobreposição.
+
+**Critério de saída (M3):** barbearia/salão e uma clínica piloto operando agenda online, lembretes e comissões.
+
+---
+
+## F10 — Ordem de Serviço → **M4**
+
+### Backend
+- [ ] F10-BE-01 Tipos de OS, fluxos de etapas configuráveis, numeração por unidade.
+- [ ] F10-BE-02 OS com ativo(s), relato, prioridade, prazo, técnicos; alerta de garantia vigente (RN-SO-05).
+- [ ] F10-BE-03 Modelos de checklist (incluindo foto obrigatória, assinatura, marcação de avarias) e resultados.
+- [ ] F10-BE-04 Orçamento versionado com opções e aprovação item a item pelo link público (CA-SO-02, RN-SO-06).
+- [ ] F10-BE-05 Reserva/baixa de peças (CA-SO-03), "aguardando peça" com aviso de chegada.
+- [ ] F10-BE-06 Apontamento de horas; orçamento complementar.
+- [ ] F10-BE-07 Entrega, garantia, OS de garantia vinculada, cobrança de armazenagem.
+- [ ] F10-BE-08 Pagamento + NF-e + NFS-e (CA-SO-06).
+- [ ] F10-BE-09 Campo: visitas, check-in/out com geolocalização, relatório técnico em PDF.
+- [ ] F10-BE-10 Contratos de manutenção com geração automática de OS (CA-SO-04).
+- [ ] F10-BE-11 Projetos/produção (etapas, aprovação de arte/prova).
+- [ ] F10-BE-12 Abertura de chamado público.
+
+### Frontend
+- [ ] F10-FE-01 Kanban e lista de OS (prazo colorido, filtros).
+- [ ] F10-FE-02 Assistente de nova OS (busca por placa/IMEI, cadastro rápido de cliente + ativo, checklist, fotos, comprovante com assinatura).
+- [ ] F10-FE-03 Detalhe da OS em abas (itens/orçamento, checklists, fotos, horas, histórico, financeiro, fiscal).
+- [ ] F10-FE-04 Página pública de orçamento/aprovação e acompanhamento da OS.
+- [ ] F10-FE-05 Editores: tipos de OS/fluxos, checklists, tabela de mão de obra.
+- [ ] F10-FE-06 **App do técnico** offline (OS do dia, rota, check-in, checklist, câmera, peças, assinatura).
+- [ ] F10-FE-07 Contratos e agenda de visitas; relatórios de OS.
+
+### Testes
+- [ ] F10-QA-01 CA-SO-01..06.
+- [ ] F10-QA-02 E2E fluxo 9; teste offline do app do técnico com fotos grandes.
+
+**Critério de saída (M4):** oficina mecânica, assistência de celulares e empresa de ar-condicionado piloto operando.
+
+---
+
+## F11 — CRM
+
+### Backend
+- [ ] F11-BE-01 Indicadores do cliente e classificação RFM (CA-CRM-01) via job.
+- [ ] F11-BE-02 Funis, etapas, deals (ganhar/perder, ações ao ganhar — CA-CRM-04), leads com conversão.
+- [ ] F11-BE-03 Atividades e lembretes; lista "Hoje".
+- [ ] F11-BE-04 Segmentos dinâmicos com pré-visualização de contagem.
+- [ ] F11-BE-05 Campanhas com consentimento, limite de frequência e atribuição de receita (CA-CRM-02).
+- [ ] F11-BE-06 Fidelidade: pontos, cashback (CA-CRM-03), cartão de selos.
+- [ ] F11-BE-07 NPS automático; retornos sugeridos (RN-CRM-05).
+- [ ] F11-BE-08 Formulário público de leads com anti-spam.
+
+### Frontend
+- [ ] F11-FE-01 Ficha 360 completa (timeline unificada, indicadores, RFM).
+- [ ] F11-FE-02 `KanbanBoard` do funil (lista agrupada no celular) e detalhe do deal.
+- [ ] F11-FE-03 Leads, atividades, "Hoje".
+- [ ] F11-FE-04 Construtor de segmentos e assistente de campanha.
+- [ ] F11-FE-05 Configuração de fidelidade, extrato do cliente e consulta pública de saldo.
+- [ ] F11-FE-06 Painel de NPS.
+
+### Testes
+- [ ] F11-QA-01 CA-CRM-01..04; E2E fluxo 10.
+
+**Critério de saída:** campanha real de um piloto com retorno medido e cashback funcionando.
+
+---
+
+## F12 — Financeiro avançado, Relatórios, Console e Lançamento → **M5**
+
+### Backend
+- [ ] F12-BE-01 Fluxo de caixa (realizado × previsto), DRE simplificado, centros de custo, despesas recorrentes.
+- [ ] F12-BE-02 Conciliação (PSP e extrato OFX), taxas de cartão (MDR) e recebíveis.
+- [ ] F12-BE-03 Exportações para o contador (CSV/OFX + XMLs).
+- [ ] F12-BE-04 `reports`: views e materialized views; relatórios padrão de [20 §20.13](20-nucleo.md).
+- [ ] F12-BE-05 Exportação de dados do tenant (portabilidade) e rotina de exclusão após cancelamento.
+- [ ] F12-BE-06 Métricas do console (MRR, churn, ativação, uso por módulo, custos por tenant).
+- [ ] F12-BE-07 Revisão de performance (índices, consultas lentas, cache) e limites por plano.
+
+### Frontend
+- [ ] F12-FE-01 Financeiro completo (fluxo, DRE, conciliação, categorias, centros de custo).
+- [ ] F12-FE-02 Painéis por perfil finalizados (MUI X Charts) e central de relatórios com exportação.
+- [ ] F12-FE-03 Console finalizado (suporte, personificação, métricas, planos, perfis).
+- [ ] F12-FE-04 Central de ajuda dentro do app (artigos, vídeos curtos, chat de suporte).
+- [ ] F12-FE-05 Revisão completa de UX/acessibilidade em todos os módulos (celular e desktop).
+
+### Testes / Operação / Produto
+- [ ] F12-QA-01 Regressão E2E completa (fluxos 1–10) em celular e desktop.
+- [ ] F12-QA-02 Teste de carga geral (meta: 500 tenants ativos, 50 pedidos/s em pico).
+- [ ] F12-OP-01 *Pentest* externo e correção dos achados.
+- [ ] F12-OP-02 Plano de resposta a incidentes e ensaio de recuperação de desastre (RTO/RPO).
+- [ ] F12-PR-01 Site comercial, planos e preços publicados, *trial* self-service aberto.
+- [ ] F12-PR-02 Materiais de venda por perfil (vídeos de demonstração, tenants de demonstração por segmento).
+- [ ] F12-PR-03 Programa de revendedores (contrato e comissões — portal na F13+).
+
+**Critério de saída (M5):** cadastro aberto ao público, todos os perfis prioritários (P01, P02, P03, P04, P05, P07) com cobertura ✅, 99,5% de disponibilidade nos últimos 30 dias.
+
+---
+
+## F13+ — Módulos futuros
+Seguir a ordem e o critério de [40](40-modulos-futuros.md): recorrência → turmas → locação → B2B → integrações de delivery e marketplaces → IA → hospedagem → saúde avançada → obras → imóveis/veículos → TEF → portal do revendedor.

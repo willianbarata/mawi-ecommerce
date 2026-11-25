@@ -1,0 +1,33 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.trx
+coverage*/
+# Node / Next
+node_modules/
+.next/
+out/
+dist/
+.turbo/
+storybook-static/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+# Env / secrets
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+# Claude local
+.claude/settings.local.json
