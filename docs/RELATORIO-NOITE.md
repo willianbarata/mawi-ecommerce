@@ -2,7 +2,13 @@
 
 Atualizado a cada iteração. **Commits apenas locais** (nenhum remote configurado, nada enviado).
 
-## Status: F0 ✅ concluída · F1 ✅ quase toda (02:15) — seguindo para F2
+## Status (05:00): F0 ✅ · F1 ✅ quase toda · F2 em andamento (Catálogo ✅ — próximos: Estoque e Clientes)
+
+### Retomada das 4h25 — o que foi feito
+- **Auditoria** (F1-BE-13): trilha imutável — a aplicação só insere e lê (UPDATE/DELETE revogados no banco, provado por teste). Registra logins, inclusão/alteração/suspensão de membros, papéis, autorização de supervisor, módulos e aparência. Consulta em `GET /api/v1/audit/entries`.
+- **Catálogo** (F2): produto, serviço, kit e insumo; SKU e código de barras únicos; **grade de variações** (Tamanho × Cor gera as combinações com SKU derivado — CA-CAT-01); complementos com mín/máx e preço **pelo maior/média/soma** (pizza meio a meio — CA-FOOD-01/02); dados fiscais (NCM, CEST, CFOP, origem, CST, serviço LC 116, campo CBS/IBS); aplicação veicular e códigos OEM para autopeças (CA-CAT-03); histórico de preço; **busca sem acento por palavras** (índice trigram); **importação CSV** com relatório de erros por linha (CA-CAT-04).
+- **Telas**: lista do catálogo com busca e filtros, formulário em abas (Geral, Preços com margem, Variações, Fiscal, Canais, Códigos), importação de planilha (com modelo para baixar) e categorias.
+- **Bug real encontrado pelo E2E e corrigido**: na importação, o 2º item ficava sem dados fiscais (instância compartilhada no EF). Teste de regressão adicionado.
 
 ### F1 — o que ficou pronto
 - **Identity**: login por e-mail ou celular, bloqueio após 5 tentativas, refresh rotativo com detecção de roubo (revoga a família), troca de empresa, `/me/context`, equipe (adicionar, papéis, suspender, proteção do último proprietário), 11 papéis padrão, papéis personalizados com curingas, **PIN de operador e autorização de supervisor** (CA-IAM-01).
@@ -43,12 +49,12 @@ Documentação da API (Scalar): http://localhost:5080/scalar/v1 · Storybook: `p
 |---|---|---|
 | Backend — SharedKernel (unidade) | 44 | CPF, CNPJ alfanumérico, telefone, CEP, Money (rateio, divisão de conta), Result |
 | Backend — Application (unidade) | 3 | Dispatcher, validação → erros por campo |
-| Backend — Arquitetura (NetArchTest) | 20 | Camadas e dependências entre os 4 módulos |
+| Backend — Arquitetura (NetArchTest) | 28 | Camadas e dependências entre os 6 módulos |
 | Backend — Infrastructure (PostgreSQL real) | 10 | Filtro global, **RLS** (mesmo ignorando o filtro, sem tenant, INSERT de outro tenant), concorrência xmin, eventos, Outbox com repetição |
-| Backend — API (integração) | 69 | Template, Identity, Platform, Organization; **isolamento de todo endpoint**; **RLS em toda tabela** (exceções no ADR-008) |
-| Backend — unidade dos módulos | 53 | Identity (26), Platform (20), Organization (7) |
+| Backend — API (integração) | 97 | Template, Identity, Platform, Organization; **isolamento de todo endpoint**; **RLS em toda tabela** (exceções no ADR-008) |
+| Backend — unidade dos módulos | 70 | Identity (26), Platform (20), Catalog (17), Organization (7) |
 | Frontend — Vitest | 33 | utils, i18n/terminologia, tema/contraste WCAG, componentes, cliente HTTP, host da loja, fila offline do PDV |
-| Frontend — E2E Playwright | 12 | Cadastro pelo assistente, login, senha errada, itens, equipe, módulos — celular (WebKit) e desktop |
+| Frontend — E2E Playwright | 16 | Cadastro pelo assistente, login, senha errada, itens, equipe, módulos — celular (WebKit) e desktop |
 | Builds | — | 4 apps Next.js + Storybook compilando; `turbo lint typecheck test` 24/24 |
 
 ### O que foi construído (commits)
