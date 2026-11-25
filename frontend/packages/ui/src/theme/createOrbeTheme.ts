@@ -1,4 +1,6 @@
+import { ptBR as materialPtBR } from '@mui/material/locale';
 import { createTheme, responsiveFontSizes, type Theme } from '@mui/material/styles';
+import { ptBR as dataGridPtBR } from '@mui/x-data-grid/locales';
 import { bestTextColor, ensureAccessible } from './contrast';
 
 /** Marca do tenant (vem de GET /me/context ou GET /public/store). */
@@ -88,7 +90,11 @@ export function createOrbeTheme(brand: TenantBrand = DEFAULT_BRAND, mode: 'light
       MuiBottomNavigationAction: { styleOverrides: { root: { minWidth: 64 } } },
       MuiDialog: { defaultProps: { fullWidth: true, maxWidth: 'sm' } },
     },
-  });
+  },
+  // Textos internos do MUI e do DataGrid em português.
+  materialPtBR,
+  dataGridPtBR,
+  );
 
   return responsiveFontSizes(theme);
 }

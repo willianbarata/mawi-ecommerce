@@ -1,0 +1,24 @@
+{
+  "name": "@orbe/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "orval --config orval.config.ts",
+    "lint": "eslint src --ignore-pattern src/generated",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.4"
+  },
+  "devDependencies": {
+    "orval": "^7.21.0"
+  }
+}

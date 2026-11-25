@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Orbe.Application;
 using Orbe.Application.Messaging;
+using Orbe.Application.Pagination;
 using Orbe.Infrastructure.Outbox;
 using Orbe.Infrastructure.Persistence;
 using Orbe.Modules.Template.Application.Items;
@@ -50,11 +51,14 @@ public sealed class TemplateModule : IModule, IModuleMigrator
         group.MapGet("/", async (string? q, int? page, int? pageSize, IDispatcher dispatcher, CancellationToken ct) =>
                 (await dispatcher.Send(new ListTemplateItemsQuery(q, page ?? 1, pageSize ?? 25), ct)).ToHttp())
             .RequirePermission(TemplatePermissions.ItemsRead)
+            .Produces<PagedResult<TemplateItemDto>>()
             .WithName("ListTemplateItems");
 
         group.MapGet("/{id:guid}", async (Guid id, IDispatcher dispatcher, CancellationToken ct) =>
                 (await dispatcher.Send(new GetTemplateItemQuery(id), ct)).ToHttp())
             .RequirePermission(TemplatePermissions.ItemsRead)
+            .Produces<TemplateItemDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("GetTemplateItem");
 
         group.MapPost("/", async (CreateTemplateItemRequest body, IDispatcher dispatcher, CancellationToken ct) =>
@@ -62,16 +66,24 @@ public sealed class TemplateModule : IModule, IModuleMigrator
                     .ToCreated(id => $"/api/v1/template/items/{id}"))
             .RequirePermission(TemplatePermissions.ItemsWrite)
             .WithIdempotency(required: false)
+            .Produces<Guid>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("CreateTemplateItem");
 
         group.MapPut("/{id:guid}", async (Guid id, CreateTemplateItemRequest body, IDispatcher dispatcher, CancellationToken ct) =>
                 (await dispatcher.Send(new UpdateTemplateItemCommand(id, body.Name, body.Description, body.Price), ct)).ToHttp())
             .RequirePermission(TemplatePermissions.ItemsWrite)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("UpdateTemplateItem");
 
         group.MapDelete("/{id:guid}", async (Guid id, IDispatcher dispatcher, CancellationToken ct) =>
                 (await dispatcher.Send(new DeleteTemplateItemCommand(id), ct)).ToHttp())
             .RequirePermission(TemplatePermissions.ItemsWrite)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("DeleteTemplateItem");
     }
 

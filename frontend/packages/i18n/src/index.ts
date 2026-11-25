@@ -25,3 +25,20 @@ export function createTranslator(terminology: Terminology, messages: Messages = 
     });
   };
 }
+
+/**
+ * Substitui `{term.x}` no dicionário inteiro pela terminologia do tenant.
+ * Necessário para next-intl (ICU não aceita nomes com ponto) — aplicar no servidor, por requisição.
+ */
+export function applyTerminology<T>(messages: T, terminology: Terminology): T {
+  const walk = (node: unknown): unknown => {
+    if (typeof node === 'string') {
+      return node.replace(/\{term\.(\w+)\}/g, (_, name: string) => terminology[name as keyof Terminology] ?? name);
+    }
+    if (node && typeof node === 'object') {
+      return Object.fromEntries(Object.entries(node).map(([k, v]) => [k, walk(v)]));
+    }
+    return node;
+  };
+  return walk(messages) as T;
+}
