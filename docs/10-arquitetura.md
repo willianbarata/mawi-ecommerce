@@ -72,7 +72,7 @@ Cada decisão relevante vira um ADR em `docs/adr/` (modelo em `docs/templates/ad
 | Logs/telemetria | **Serilog** + **OpenTelemetry** (traces, métricas) → Grafana/Loki/Tempo ou Seq |
 | Documentação API | OpenAPI nativo do ASP.NET Core + **Scalar** UI |
 | Resiliência | `Microsoft.Extensions.Http.Resilience` (Polly) para integrações |
-| Arquivos | S3 compatível (Cloudflare R2/MinIO local) com URLs pré-assinadas |
+| Arquivos | S3 compatível (Cloudflare R2 em produção; SeaweedFS local — a imagem da MinIO saiu do Docker Hub) com URLs pré-assinadas |
 | PDF | **QuestPDF** (licença Community gratuita até US$ 1M de receita anual — validar) ou geração via HTML + Playwright |
 
 ### Frontend
@@ -135,7 +135,7 @@ orbe/
 ├─ agents/
 │  └─ print-agent/                     # .NET Worker Service: impressão ESC/POS, gaveta, balança
 ├─ infra/
-│  ├─ docker-compose.yml               # postgres, redis, minio, mailpit, seq/grafana
+│  ├─ docker-compose.yml               # postgres, redis, storage (SeaweedFS S3), mailpit, seq/grafana
 │  └─ deploy/                          # scripts e manifestos
 ├─ docs/                               # esta especificação
 └─ .github/workflows/                  # CI/CD

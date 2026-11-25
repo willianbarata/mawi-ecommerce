@@ -14,6 +14,7 @@ Atualizado a cada iteração. **Commits apenas locais** (nenhum remote configura
 - **Leitor de código de barras pela câmera** (componente reutilizável no pacote de UI): abre a câmera traseira, lê EAN/Code 128/QR e vibra; já está no seletor de item (lançamentos, vínculo da nota e inventário) — um único resultado é selecionado sozinho. Funciona no Chrome/Android; no iPhone (Safari) ainda não há leitura pela câmera: aparece a opção de digitar ou usar leitor USB/Bluetooth.
 - **Preços e promoções** (F2, backend): tabelas de preço por cliente, etiqueta do cliente (ex.: "revenda"), canal ou unidade, com vigência e **preço de atacado por quantidade**; promoções percentual, desconto em reais, **leve X pague Y** (as unidades mais baratas saem de graça — CA-CAT-02), preço fixo e frete grátis, por item/categoria/canal, com dias da semana e **happy hour** (inclusive passando da meia-noite) e limite por pedido. O motor de preço (`POST /api/v1/catalog/pricing/quote`) decide: tabela mais específica → melhor promoção por linha (sem acumular). 8 testes de domínio + 3 de API + 9 cenários de isolamento. **Telas**: Catálogo → Tabelas de preço (para quem vale, vigência, preço por item e por quantidade) e Promoções (tipo, categorias/itens, canais, dias, horário, limite) com **simulador** de carrinho que mostra o preço que o cliente pagaria agora. E2E (4 casos) passando.
 - **Arquivos** (F2, backend): envio direto ao storage por URL pré-assinada (ou upload direto até 10 MB), tipos permitidos por finalidade (imagem do catálogo, logo, anexo, documento), **tipo conferido pelo conteúdo** (um .exe renomeado para .png é recusado), imagens convertidas para **WebP em 200/600/1200 px** sem ampliar e corrigindo a rotação da câmera, uso de espaço e cota por tenant. Biblioteca nova: **SkiaSharp (MIT)**. 3 testes de API + 8 de domínio + 6 cenários de isolamento.
+- **Fotos dos itens**: aba **Imagens** no item (galeria ou câmera do celular, até 10, primeira é a capa); o item guarda o id do arquivo e a API devolve as URLs das 3 versões; miniatura aparece na lista do catálogo. Arquivo de outro tenant é recusado.
 - **Bug real encontrado pelo E2E e corrigido**: na importação, o 2º item ficava sem dados fiscais (instância compartilhada no EF). Teste de regressão adicionado.
 
 ### F1 — o que ficou pronto
@@ -94,6 +95,7 @@ Documentação da API (Scalar): http://localhost:5080/scalar/v1 · Storybook: `p
 - Planos sugeridos: Essencial R$ 99 (1 módulo), Profissional R$ 199 (3), Completo R$ 399 (6) — **valores provisórios**, ajuste em `BusinessCatalog.Plans`.
 
 ## Bloqueios durante a noite
+- **MinIO**: a imagem `minio/minio` não existe mais no Docker Hub (nem no quay.io sem login). Troquei o storage local por **SeaweedFS** (Apache 2.0, compatível com S3) no `infra/docker-compose.yml`, serviço `storage`, mesma porta 9000 e mesmas credenciais; o bucket é criado pela API no primeiro envio. Suba com `docker compose -f infra/docker-compose.yml -p orbe up -d storage`.
 - Nenhum bloqueio que impedisse o progresso. Ajustes feitos: porta do PostgreSQL (5433), OpenTelemetry adiado.
 
 ## Próximo: F1 — Plataforma, Identidade e Organização

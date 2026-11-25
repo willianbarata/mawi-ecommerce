@@ -1,5 +1,6 @@
 'use client';
 
+import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Fab from '@mui/material/Fab';
@@ -71,7 +72,15 @@ export default function CatalogoPage() {
             />
           }
           columns={[
-            { field: 'name', headerName: 'Nome', flex: 3, mobile: 'title' },
+            {
+              field: 'name', headerName: 'Nome', flex: 3, mobile: 'title',
+              render: (r) => (
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', height: '100%' }}>
+                  <Avatar variant="rounded" src={r.image ?? undefined} alt="" sx={{ width: 32, height: 32 }}>{r.name.slice(0, 1)}</Avatar>
+                  <span>{r.name}</span>
+                </Stack>
+              ),
+            },
             { field: 'sku', headerName: 'SKU', flex: 1, mobile: 'subtitle' },
             { field: 'type', headerName: 'Tipo', flex: 1, mobile: 'meta', render: (r) => <StatusChip label={ITEM_TYPES[r.type] ?? r.type} tone="neutral" /> },
             { field: 'variants', headerName: 'Variações', flex: 1, mobile: 'hidden', render: (r) => (r.variants ? `${r.variants}` : '—') },

@@ -38,6 +38,7 @@ import { formatDateTime, formatMoney } from '@orbe/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ImagesTab, type FormImage } from '@/features/catalog/ImagesTab';
 import { CHANNELS, ITEM_TYPES, ORIGINS, UNITS, marginPercent } from '@/features/catalog/labels';
 
 type Form = {
@@ -65,17 +66,18 @@ type Form = {
   duration: number;
   bufferAfter: number;
   vehicles: VehicleApplicationDto[];
+  images: FormImage[];
 };
 
 const EMPTY: Form = {
   type: 'Product', name: '', sku: '', unit: 'UN', categoryId: '', shortDescription: '', description: '', price: 0, costPrice: null, compareAtPrice: null,
   fractional: false, trackStock: true, channels: ['pos', 'ecommerce', 'menu'], barcodes: '', crossReferences: '', ncm: '', cest: '', cfop: '', origin: 0,
-  taxCode: '', serviceCode: '', duration: 30, bufferAfter: 0, vehicles: [],
+  taxCode: '', serviceCode: '', duration: 30, bufferAfter: 0, vehicles: [], images: [],
 };
 
 const list = (text: string) => text.split(/[\n,;]/).map((s) => s.trim()).filter(Boolean);
 
-/** Formulário do item em abas (docs/20 §20.4): Geral, Preços, Variações, Fiscal, Canais e Códigos. */
+/** Formulário do item em abas (docs/20 §20.4): Geral, Preços, Variações, Fiscal, Canais, Códigos e Imagens. */
 export default function ItemPage() {
   const { id } = useParams<{ id: string }>();
   const isNew = id === 'novo';
@@ -99,6 +101,7 @@ export default function ItemPage() {
       fractional: item.fractional, trackStock: item.trackStock, channels: item.channels, barcodes: item.barcodes.join('\n'), crossReferences: item.crossReferences.join('\n'),
       ncm: item.fiscal.ncm ?? '', cest: item.fiscal.cest ?? '', cfop: item.fiscal.cfop ?? '', origin: item.fiscal.origin, taxCode: item.fiscal.taxCode ?? '',
       serviceCode: item.fiscal.serviceCode ?? '', duration: item.service?.durationMinutes ?? 30, bufferAfter: item.service?.bufferAfterMinutes ?? 0, vehicles: item.vehicleApplications,
+      images: (item.gallery ?? []).map((g) => ({ ref: g.ref, url: g.medium ?? g.thumb ?? '' })),
     });
   }, [item]);
 
@@ -108,7 +111,7 @@ export default function ItemPage() {
     const body: SaveItemCommand = {
       id: null, type: form.type, name: form.name, sku: form.sku || null, unit: form.unit, price: form.price, costPrice: form.costPrice, compareAtPrice: form.compareAtPrice,
       categoryId: form.categoryId || null, shortDescription: form.shortDescription || null, description: form.description || null, fractional: form.fractional,
-      trackStock: form.trackStock, channels: form.channels, barcodes: list(form.barcodes), crossReferences: list(form.crossReferences), vehicleApplications: form.vehicles,
+      trackStock: form.trackStock, channels: form.channels, images: form.images.map((i) => i.ref), barcodes: list(form.barcodes), crossReferences: list(form.crossReferences), vehicleApplications: form.vehicles,
       fiscal: { ncm: form.ncm || null, cest: form.cest || null, cfop: form.cfop || null, origin: form.origin, taxCode: form.taxCode || null, serviceCode: form.serviceCode || null, cbsIbsClass: null },
       service: form.type === 'Service' ? { durationMinutes: form.duration, bufferBeforeMinutes: 0, bufferAfterMinutes: form.bufferAfter, requiresDeposit: false, returnInDays: null } : undefined,
     };
@@ -151,6 +154,7 @@ export default function ItemPage() {
         <Tab label="Fiscal" />
         <Tab label="Canais" />
         <Tab label="Códigos" />
+        <Tab label="Imagens" />
       </Tabs>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -242,6 +246,7 @@ export default function ItemPage() {
         </Stack>
       )}
 
+      {tab === 6 && <ImagesTab images={form.images} onChange={(images) => set({ images })} />}
       {tab === 5 && (
         <Stack spacing={2}>
           <TextField label="Códigos de barras (um por linha)" value={form.barcodes} onChange={(e) => set({ barcodes: e.target.value })} multiline minRows={2} />

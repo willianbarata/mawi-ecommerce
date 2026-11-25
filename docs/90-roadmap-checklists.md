@@ -160,7 +160,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 
 ### Frontend
 - [x] F2-FE-01 Lista de itens (cards/tabela, filtros, ações em massa).
-- [x] F2-FE-02 Formulário do item em abas (Geral, Preços, Variações, Complementos, Estoque, Fiscal, Imagens, Canais, Campos extras). _(abas Geral, Preços, Variações, Fiscal, Canais e Códigos; Imagens/Complementos/Campos extras pendentes)_
+- [x] F2-FE-02 Formulário do item em abas (Geral, Preços, Variações, Complementos, Estoque, Fiscal, Imagens, Canais, Campos extras). _(abas Geral, Preços, Variações, Fiscal, Canais, Códigos e Imagens; Complementos/Campos extras pendentes — estoque fica na tela Estoque)_
 - [x] F2-FE-03 Editor de grade de variações (matriz) e `VariantSelector`.
 - [ ] F2-FE-04 Editor de grupos de complementos e kits.
 - [x] F2-FE-05 Categorias (árvore com arrastar e soltar), marcas, unidades. _(categorias em 2 níveis; arrastar e soltar e marcas pendentes)_

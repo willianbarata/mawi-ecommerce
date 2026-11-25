@@ -322,6 +322,7 @@ public sealed class CatalogModule : IModule, IModuleMigrator
         services.AddModuleDbContext<CatalogDbContext>(CatalogModuleInfo.Schema, sp => sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString);
         services.AddScoped<ICatalogRepository, CatalogRepository>();
         services.AddScoped<IPricingRepository, PricingRepository>();
+        services.AddScoped<ItemImageResolver>();
         services.AddScoped<IPricingService, PricingService>();
         services.AddScoped<ICatalogQueries>(sp => ActivatorUtilities.CreateInstance<CatalogQueriesAdapter>(sp));
         services.AddHandlersFromAssembly(typeof(ICatalogRepository).Assembly);

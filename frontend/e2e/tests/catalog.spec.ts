@@ -42,3 +42,26 @@ test('cadastra item pelo formulário em abas', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Camiseta Básica' })).toBeVisible();
   await expect(page.getByText('Produto · CAMISETA')).toBeVisible();
 });
+
+test('RN-CAT-05 envia foto na aba Imagens e a miniatura aparece na lista', async ({ page }) => {
+  // PNG 1x1 vermelho.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64');
+  await goto(page, '/catalogo/novo');
+  await expect(async () => {
+    await page.getByLabel('Nome').fill('Caneca com foto');
+    await expect(page.getByLabel('Nome')).toHaveValue('Caneca com foto', { timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await page.waitForURL(/\/catalogo\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+
+  await page.getByRole('tab', { name: 'Imagens' }).click();
+  await page.locator('input[type=file][accept^="image"]').setInputFiles({ name: 'caneca.png', mimeType: 'image/png', buffer: png });
+  const img = page.locator('img[src*="medium.webp"]');
+  await expect(img).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Alterações salvas.')).toBeVisible();
+
+  await goto(page, '/catalogo');
+  await expect(page.locator('img[src*="thumb.webp"]').first()).toBeVisible({ timeout: 30_000 });
+});

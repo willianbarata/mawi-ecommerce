@@ -5,6 +5,7 @@ export * from './generated/endpoints/auth/auth';
 export * from './generated/endpoints/catalog/catalog';
 export * from './generated/endpoints/console/console';
 export * from './generated/endpoints/customers/customers';
+export * from './generated/endpoints/files/files';
 export * from './generated/endpoints/identity/identity';
 export * from './generated/endpoints/inventory/inventory';
 export * from './generated/endpoints/me/me';

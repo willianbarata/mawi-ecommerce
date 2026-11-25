@@ -91,7 +91,7 @@ noturno
 ### 4.1 Ambientes
 | Ambiente | Uso | Dados |
 |---|---|---|
-| `local` | Desenvolvimento (`docker compose up`: postgres, redis, minio, mailpit, seq) | Seed por perfil (`dotnet run -- seed --profile pizzaria`) |
+| `local` | Desenvolvimento (`docker compose up`: postgres, redis, storage S3 (SeaweedFS), mailpit, seq) | Seed por perfil (`dotnet run -- seed --profile pizzaria`) |
 | `ci` | Efêmero por PR | Gerados pelos testes |
 | `staging` | Homologação, demonstração para clientes | Tenants de demonstração por perfil; PSP/fiscal em sandbox |
 | `production` | Clientes | Reais; acesso restrito e auditado |

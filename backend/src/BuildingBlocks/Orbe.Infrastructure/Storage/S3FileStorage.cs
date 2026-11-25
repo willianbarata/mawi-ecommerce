@@ -77,6 +77,20 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
 
     public async Task WriteAsync(string key, byte[] content, string contentType, CancellationToken cancellationToken = default)
     {
+        try
+        {
+            await PutAsync(key, content, contentType, cancellationToken);
+        }
+        catch (AmazonS3Exception e) when (e.ErrorCode == "NoSuchBucket")
+        {
+            // Ambiente novo (dev/teste): cria o bucket na primeira gravação e tenta de novo.
+            await _client.PutBucketAsync(new PutBucketRequest { BucketName = _options.Bucket }, cancellationToken);
+            await PutAsync(key, content, contentType, cancellationToken);
+        }
+    }
+
+    private async Task PutAsync(string key, byte[] content, string contentType, CancellationToken cancellationToken)
+    {
         using var stream = new MemoryStream(content);
         await _client.PutObjectAsync(new PutObjectRequest { BucketName = _options.Bucket, Key = key, InputStream = stream, ContentType = contentType }, cancellationToken);
     }

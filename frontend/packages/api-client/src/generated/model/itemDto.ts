@@ -11,6 +11,7 @@ import type { FiscalDto2 } from './fiscalDto2';
 import type { ServiceDto2 } from './serviceDto2';
 import type { VariantDto } from './variantDto';
 import type { PriceChange } from './priceChange';
+import type { ItemImageDto } from './itemImageDto';
 
 export interface ItemDto {
   id: string;
@@ -51,4 +52,5 @@ export interface ItemDto {
   service: ServiceDto2;
   variants: VariantDto[];
   priceHistory: PriceChange[];
+  gallery?: ItemImageDto[];
 }

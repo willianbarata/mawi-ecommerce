@@ -109,7 +109,11 @@ public sealed record ItemDto(
     FiscalDto Fiscal,
     ServiceDto? Service,
     IReadOnlyList<VariantDto> Variants,
-    IReadOnlyList<PriceChange> PriceHistory);
+    IReadOnlyList<PriceChange> PriceHistory)
+{
+    /// <summary>Imagens com as URLs das versões (na mesma ordem de <see cref="Images"/>).</summary>
+    public IReadOnlyList<ItemImageDto> Gallery { get; init; } = [];
+}
 
 internal static class CatalogMapping
 {
@@ -180,7 +184,7 @@ public sealed record SaveItemCommand(
     FiscalDto? Fiscal = null,
     ServiceDto? Service = null) : ICommand<Guid>;
 
-internal sealed class SaveItemHandler(ITenantContext tenant, ICatalogRepository repository, IClock clock, ICurrentUser user)
+internal sealed class SaveItemHandler(ITenantContext tenant, ICatalogRepository repository, IClock clock, ICurrentUser user, ItemImageResolver images)
     : ICommandHandler<SaveItemCommand, Guid>
 {
     public async Task<Result<Guid>> Handle(SaveItemCommand r, CancellationToken cancellationToken)
@@ -263,6 +267,12 @@ internal sealed class SaveItemHandler(ITenantContext tenant, ICatalogRepository 
 
         if (r.Images is not null)
         {
+            var valid = await images.ValidateAsync(r.Images, cancellationToken);
+            if (valid.IsFailure)
+            {
+                return valid.Error;
+            }
+
             item.SetImages(r.Images);
         }
 
@@ -295,10 +305,10 @@ internal sealed class SaveItemHandler(ITenantContext tenant, ICatalogRepository 
 
 public sealed record GetItemQuery(Guid Id) : IQuery<ItemDto>;
 
-internal sealed class GetItemHandler(ICatalogRepository repository) : IQueryHandler<GetItemQuery, ItemDto>
+internal sealed class GetItemHandler(ICatalogRepository repository, ItemImageResolver images) : IQueryHandler<GetItemQuery, ItemDto>
 {
     public async Task<Result<ItemDto>> Handle(GetItemQuery request, CancellationToken cancellationToken) =>
-        await repository.GetItemAsync(request.Id, cancellationToken) is { } item ? CatalogMapping.ToDto(item) : CatalogErrors.NotFound;
+        await repository.GetItemAsync(request.Id, cancellationToken) is { } item ? await images.WithGalleryAsync(item, CatalogMapping.ToDto(item), cancellationToken) : CatalogErrors.NotFound;
 }
 
 public sealed record SearchItemsQuery(
@@ -313,7 +323,7 @@ public sealed record SearchItemsQuery(
     int Page = 1,
     int PageSize = 25) : IQuery<PagedResult<ItemSummaryDto>>;
 
-internal sealed class SearchItemsHandler(ICatalogRepository repository) : IQueryHandler<SearchItemsQuery, PagedResult<ItemSummaryDto>>
+internal sealed class SearchItemsHandler(ICatalogRepository repository, ItemImageResolver images) : IQueryHandler<SearchItemsQuery, PagedResult<ItemSummaryDto>>
 {
     public async Task<Result<PagedResult<ItemSummaryDto>>> Handle(SearchItemsQuery r, CancellationToken cancellationToken)
     {
@@ -327,7 +337,9 @@ internal sealed class SearchItemsHandler(ICatalogRepository repository) : IQuery
             r.VehicleModel,
             r.VehicleYear);
         var page = await repository.SearchAsync(filter, new PageRequest(r.Page, r.PageSize), cancellationToken);
-        return new PagedResult<ItemSummaryDto>(page.Items.Select(CatalogMapping.ToSummary).ToList(), page.Page, page.PageSize, page.TotalCount);
+        var items = page.Items.ToList();
+        var summaries = await images.WithThumbsAsync(items, items.Select(CatalogMapping.ToSummary).ToList(), cancellationToken);
+        return new PagedResult<ItemSummaryDto>(summaries, page.Page, page.PageSize, page.TotalCount);
     }
 }
 
