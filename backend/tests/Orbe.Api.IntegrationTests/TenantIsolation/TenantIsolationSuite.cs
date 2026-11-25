@@ -40,7 +40,7 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing];
 
     private const string Inv = "/api/v1/inventory";
 
@@ -111,6 +111,43 @@ public static class IsolationScenarios
         new("PUT", $"{Inv}/counts/{{id:guid}}/items", OpenCount, (b, id) => b.PutAsJsonAsync($"{Inv}/counts/{id}/items", new { itemId = Guid.CreateVersion7(), quantity = 1 }), Is404),
         new("POST", $"{Inv}/counts/{{id:guid}}/approve", OpenCount, (b, id) => b.PostAsync($"{Inv}/counts/{id}/approve", null), Is404),
         new("POST", $"{Inv}/counts/{{id:guid}}/cancel", OpenCount, (b, id) => b.PostAsync($"{Inv}/counts/{id}/cancel", null), Is404),
+    ];
+
+    private const string Cat = "/api/v1/catalog";
+
+    private static async Task<string> CreatePriceList(HttpClient a)
+    {
+        var item = await Modules.PricingEndpointTests.Item(a, "Item Tabela Secreta", 10m);
+        return await Id(await a.PostAsJsonAsync($"{Cat}/price-lists", new { name = "Tabela Secreta A", entries = new[] { new { itemId = item, minQuantity = 1m, price = 5m } } }));
+    }
+
+    private static async Task<string> CreatePromotion(HttpClient a) =>
+        await Id(await a.PostAsJsonAsync($"{Cat}/promotions", new { name = "Promoção Secreta A", kind = "Percent", value = 50 }));
+
+    /// <summary>Item com promoção de 50% no tenant A: o B cotando o mesmo id não vê o item nem a promoção.</summary>
+    private static async Task<string> CreatePromotedItem(HttpClient a)
+    {
+        await CreatePromotion(a);
+        return (await Modules.PricingEndpointTests.Item(a, "Item Promo Secreto", 10m)).ToString();
+    }
+
+    public static IReadOnlyList<IsolationScenario> Pricing { get; } =
+    [
+        new("GET", $"{Cat}/price-lists", CreatePriceList, (b, _) => b.GetAsync($"{Cat}/price-lists"), r => NotContains(r, "Tabela Secreta A")),
+        new("GET", $"{Cat}/price-lists/{{id:guid}}", CreatePriceList, (b, id) => b.GetAsync($"{Cat}/price-lists/{id}"), Is404),
+        new("POST", $"{Cat}/price-lists", CreatePriceList, (b, _) => b.PostAsJsonAsync($"{Cat}/price-lists", new { name = "Do B", entries = Array.Empty<object>() }), r => Status(r, HttpStatusCode.Created)),
+        new("PUT", $"{Cat}/price-lists/{{id:guid}}", CreatePriceList, (b, id) => b.PutAsJsonAsync($"{Cat}/price-lists/{id}", new { name = "Invasão", entries = Array.Empty<object>() }), Is404),
+        new("GET", $"{Cat}/promotions", CreatePromotion, (b, _) => b.GetAsync($"{Cat}/promotions"), r => NotContains(r, "Promoção Secreta A")),
+        new("GET", $"{Cat}/promotions/{{id:guid}}", CreatePromotion, (b, id) => b.GetAsync($"{Cat}/promotions/{id}"), Is404),
+        new("POST", $"{Cat}/promotions", CreatePromotion, (b, _) => b.PostAsJsonAsync($"{Cat}/promotions", new { name = "Do B", kind = "Percent", value = 5 }), r => Status(r, HttpStatusCode.Created)),
+        new("PUT", $"{Cat}/promotions/{{id:guid}}", CreatePromotion, (b, id) => b.PutAsJsonAsync($"{Cat}/promotions/{id}", new { name = "Invasão", kind = "Percent", value = 5 }), Is404),
+        new("POST", $"{Cat}/pricing/quote", CreatePromotedItem, (b, id) => b.PostAsJsonAsync($"{Cat}/pricing/quote", new { lines = new[] { new { itemId = id, quantity = 1m } } }), async r =>
+        {
+            r.StatusCode.ShouldBe(HttpStatusCode.OK);
+            var body = await r.Content.ReadAsStringAsync();
+            body.ShouldNotContain("Item Promo Secreto");
+            body.ShouldNotContain("Secreta");
+        }),
     ];
 
     private static async Task<string> CreateCustomer(HttpClient a)

@@ -141,8 +141,8 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F2-BE-03 Atributos e variações + geração de grade (CA-CAT-01).
 - [x] F2-BE-04 Grupos de complementos (mín/máx, regras de preço).
 - [x] F2-BE-05 Kits/combos com componentes escolhíveis.
-- [ ] F2-BE-06 Tabelas de preço (canal/unidade/cliente/quantidade) + motor de preço efetivo (RN-CAT-02) + histórico de preço. _(parcial: preço base + preço por variação + histórico; tabelas de preço por canal/cliente pendentes)_
-- [ ] F2-BE-07 Promoções (%, valor, leve X pague Y, horário) — CA-CAT-02.
+- [x] F2-BE-06 Tabelas de preço (canal/unidade/cliente/quantidade) + motor de preço efetivo (RN-CAT-02) + histórico de preço. _(cliente > segmento/etiqueta > canal > unidade, faixas por quantidade, vigência; `POST /catalog/pricing/quote` e `IPricingService`)_
+- [x] F2-BE-07 Promoções (%, valor, leve X pague Y, horário) — CA-CAT-02. _(também preço fixo, frete grátis, canais, dias da semana, horário que vira a meia-noite e limite por pedido; não acumulam na mesma linha)_
 - [x] F2-BE-08 Dados fiscais do item (NCM, CEST, CFOP, origem, CST/CSOSN, serviço LC 116, CBS/IBS) + busca de NCM.
 - [x] F2-BE-09 Aplicação veicular e equivalências (P02) — CA-CAT-03.
 - [x] F2-BE-10 Busca com `pg_trgm` + `unaccent` (nome, SKU, código de barras, OEM). _(busca sem acento por palavras, SKU, código de barras, OEM e aplicação; índice trigram)_

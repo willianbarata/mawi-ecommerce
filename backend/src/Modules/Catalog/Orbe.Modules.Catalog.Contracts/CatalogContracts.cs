@@ -49,3 +49,24 @@ public interface ICatalogQueries
 public sealed record CatalogItemCreatedIntegrationEvent(Guid TenantId, Guid ItemId, string Name, string Type) : IntegrationEvent(TenantId);
 
 public sealed record CatalogItemPriceChangedIntegrationEvent(Guid TenantId, Guid ItemId, Guid? VariantId, decimal OldPrice, decimal NewPrice) : IntegrationEvent(TenantId);
+
+public static class PricingPermissions
+{
+    public const string Read = "catalog.prices.read";
+    public const string Write = CatalogPermissions.PricesWrite;
+}
+
+public sealed record PriceRequestLine(Guid ItemId, Guid? VariantId, decimal Quantity);
+
+/// <summary>Pedido de cotação: quem compra, por qual canal, em qual unidade e quando (padrão: agora).</summary>
+public sealed record PriceRequest(IReadOnlyList<PriceRequestLine> Lines, string? Channel = null, Guid? EstablishmentId = null, Guid? CustomerId = null, IReadOnlyList<string>? CustomerTags = null, DateTimeOffset? At = null);
+
+public sealed record PricedLineResult(Guid ItemId, Guid? VariantId, string Name, decimal Quantity, decimal BasePrice, decimal UnitPrice, Guid? PriceListId, decimal Discount, Guid? PromotionId, string? PromotionName, decimal Total);
+
+public sealed record PriceQuote(IReadOnlyList<PricedLineResult> Lines, decimal Subtotal, decimal Discount, decimal Total, bool FreeShipping, IReadOnlyList<Guid> AppliedPromotions);
+
+/// <summary>Motor de preço efetivo (RN-CAT-02) para vendas, PDV, loja e cardápio. Itens desconhecidos ficam de fora.</summary>
+public interface IPricingService
+{
+    Task<PriceQuote> QuoteAsync(PriceRequest request, CancellationToken cancellationToken);
+}

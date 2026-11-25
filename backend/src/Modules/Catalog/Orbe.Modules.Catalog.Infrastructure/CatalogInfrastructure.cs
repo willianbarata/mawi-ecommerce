@@ -63,6 +63,7 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options,
         modelBuilder.Ignore<PriceChange>();
         modelBuilder.Ignore<KitComponent>();
         modelBuilder.Ignore<Modifier>();
+        modelBuilder.Ignore<PriceListEntry>();
     }
 }
 
@@ -320,6 +321,8 @@ public sealed class CatalogModule : IModule, IModuleMigrator
     {
         services.AddModuleDbContext<CatalogDbContext>(CatalogModuleInfo.Schema, sp => sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString);
         services.AddScoped<ICatalogRepository, CatalogRepository>();
+        services.AddScoped<IPricingRepository, PricingRepository>();
+        services.AddScoped<IPricingService, PricingService>();
         services.AddScoped<ICatalogQueries>(sp => ActivatorUtilities.CreateInstance<CatalogQueriesAdapter>(sp));
         services.AddHandlersFromAssembly(typeof(ICatalogRepository).Assembly);
 
@@ -332,6 +335,7 @@ public sealed class CatalogModule : IModule, IModuleMigrator
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
         var catalog = api.MapGroup("/catalog").WithTags("Catalog");
+        PricingEndpoints.Map(catalog);
 
         catalog.MapGet("/items", async ([AsParameters] SearchItemsRequest q, IDispatcher d, CancellationToken ct) =>
                 (await d.Send(new SearchItemsQuery(q.Q, q.CategoryId, q.Type, q.Status, q.Channel, q.Make, q.Model, q.Year, q.Page ?? 1, q.PageSize ?? 25), ct)).ToHttp())
