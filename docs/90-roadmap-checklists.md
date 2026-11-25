@@ -68,19 +68,19 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F0-BE-13 Comando de *seed* (`seed --profile <x>`).
 
 ### Frontend
-- [ ] F0-FE-01 Monorepo pnpm + Turborepo com `apps/backoffice`, `apps/storefront`, `apps/pos`, `apps/console` e `packages/ui`, `api-client`, `i18n`, `utils`, `config`.
-- [ ] F0-FE-02 Configurações compartilhadas: TypeScript estrito, ESLint (incluindo proibir cores soltas e textos fixos), Prettier, knip.
-- [ ] F0-FE-03 `packages/ui`: tema MUI base (`cssVariables`, light/dark), tokens, `ThemeProvider` white label dinâmico, checagem de contraste.
-- [ ] F0-FE-04 Componentes de estrutura: `AppShell` (drawer no desktop + bottom nav no celular), `PageHeader`, `PageContainer`, `ResponsiveDialog`, `BottomSheet`, `StickyActionBar`, `EmptyState`, `ErrorState`, `LoadingSkeleton`, `OfflineBanner`.
-- [ ] F0-FE-05 Componentes de formulário: `FormTextField`, `MoneyField`, `QuantityField`, `CpfCnpjField`, `PhoneField`, `CepField`, `AddressForm`, `DateField`, `ImageUploader`.
-- [ ] F0-FE-06 `ResponsiveList` (DataGrid ↔ cards), `FilterBar`, `SearchField`, `StatusChip`, `StatCard`.
-- [ ] F0-FE-07 Storybook com todos os componentes e estados + test-runner com axe.
-- [ ] F0-FE-08 `packages/utils`: formatação BRL, datas pt-BR, máscaras e validação de CPF/CNPJ/CEP/telefone (com testes).
-- [ ] F0-FE-09 `packages/api-client`: geração via orval a partir do OpenAPI, *mutator* com ProblemDetails → erros de formulário, `Idempotency-Key`.
-- [ ] F0-FE-10 `next-intl` + camada de terminologia (`t('term.customer')`).
-- [ ] F0-FE-11 BFF de autenticação no backoffice (route handlers, cookies HttpOnly, refresh transparente).
-- [ ] F0-FE-12 Middleware do storefront: resolução do tenant pelo host + página "loja não encontrada".
-- [ ] F0-FE-13 PWA base no `pos` (Serwist + manifest + Dexie).
+- [x] F0-FE-01 Monorepo pnpm + Turborepo com `apps/backoffice`, `apps/storefront`, `apps/pos`, `apps/console` e `packages/ui`, `api-client`, `i18n`, `utils`, `config`.
+- [x] F0-FE-02 Configurações compartilhadas: TypeScript estrito, ESLint (incluindo proibir cores soltas e textos fixos), Prettier, knip.
+- [x] F0-FE-03 `packages/ui`: tema MUI base (`cssVariables`, light/dark), tokens, `ThemeProvider` white label dinâmico, checagem de contraste.
+- [x] F0-FE-04 Componentes de estrutura: `AppShell` (drawer no desktop + bottom nav no celular), `PageHeader`, `PageContainer`, `ResponsiveDialog`, `BottomSheet`, `StickyActionBar`, `EmptyState`, `ErrorState`, `LoadingSkeleton`, `OfflineBanner`.
+- [x] F0-FE-05 Componentes de formulário: `FormTextField`, `MoneyField`, `QuantityField`, `CpfCnpjField`, `PhoneField`, `CepField`, `AddressForm`, `DateField`, `ImageUploader`.
+- [x] F0-FE-06 `ResponsiveList` (DataGrid ↔ cards), `FilterBar`, `SearchField`, `StatusChip`, `StatCard`. _(FilterBar fica para o primeiro módulo que precisar de filtros compostos — F2)_
+- [x] F0-FE-07 Storybook com todos os componentes e estados + test-runner com axe. _(addon a11y no painel; test-runner automatizado no CI pendente)_
+- [x] F0-FE-08 `packages/utils`: formatação BRL, datas pt-BR, máscaras e validação de CPF/CNPJ/CEP/telefone (com testes).
+- [x] F0-FE-09 `packages/api-client`: geração via orval a partir do OpenAPI, *mutator* com ProblemDetails → erros de formulário, `Idempotency-Key`.
+- [x] F0-FE-10 `next-intl` + camada de terminologia (`t('term.customer')`).
+- [x] F0-FE-11 BFF de autenticação no backoffice (route handlers, cookies HttpOnly, refresh transparente).
+- [x] F0-FE-12 Middleware do storefront: resolução do tenant pelo host + página "loja não encontrada".
+- [x] F0-FE-13 PWA base no `pos` (Serwist + manifest + Dexie). _(service worker próprio no lugar do Serwist, ver public/sw.js)_
 
 ### Testes
 - [x] F0-QA-01 Projetos de teste + `IntegrationTestBase` com Testcontainers, Respawn e factory autenticada por tenant/usuário.
@@ -88,7 +88,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F0-QA-03 **Suíte de isolamento de tenant** com descoberta automática de endpoints e relatório de cobertura (bloqueante no CI).
 - [x] F0-QA-04 Teste que garante RLS habilitado em todas as tabelas com `tenant_id`.
 - [x] F0-QA-05 Builders e Bogus pt-BR (CPF/CNPJ válidos).
-- [ ] F0-QA-06 Vitest + Testing Library + MSW configurados; Playwright com projeto *mobile* (WebKit, 390×844) e *desktop*.
+- [x] F0-QA-06 Vitest + Testing Library + MSW configurados; Playwright com projeto *mobile* (WebKit, 390×844) e *desktop*.
 
 **Critério de saída (M0):** módulo `_Template` com CRUD funcionando de ponta a ponta (API → backoffice em celular e desktop), CI verde com todos os tipos de teste, deploy automático em staging, isolamento de tenant provado por teste.
 
