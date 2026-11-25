@@ -1,0 +1,12 @@
+title = "orbe"
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Credenciais de desenvolvimento local (docker-compose) e de testes"
+paths = [
+  '''infra/docker-compose.yml''',
+  '''infra/postgres/init/.*''',
+  '''backend/src/Host/.*/appsettings\.json''',
+  '''backend/tests/.*''',
+]

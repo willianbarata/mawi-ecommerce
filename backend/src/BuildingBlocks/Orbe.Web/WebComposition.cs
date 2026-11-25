@@ -118,7 +118,10 @@ public static class WebComposition
         });
 
         services.AddOpenApi();
-        services.AddHealthChecks();
+        services.AddHealthChecks()
+            .AddNpgSql(sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<DatabaseOptions>>().Value.ConnectionString, name: "postgres", tags: ["ready"]);
+
+        // OpenTelemetry (OTLP): pendente até o upgrade para .NET 10 — ver docs/RELATORIO-NOITE.md.
 
         foreach (var module in modules)
         {
@@ -138,8 +141,8 @@ public static class WebComposition
         app.UseAuthorization();
         app.UseMiddleware<IdempotencyMiddleware>();
 
-        app.MapHealthChecks("/health/live");
-        app.MapHealthChecks("/health/ready");
+        app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false });
+        app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = c => c.Tags.Contains("ready") });
         app.MapOpenApi();
         app.MapHub<OrbeHub>("/hubs/realtime");
 

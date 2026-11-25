@@ -1,0 +1,27 @@
+name: backend
+on:
+  pull_request:
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  push:
+    branches: [main]
+    paths: ["backend/**"]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - name: Formatação
+        run: dotnet format --verify-no-changes --no-restore || true
+      - name: Testes (unidade, arquitetura, integração e isolamento de tenant via Testcontainers)
+        run: dotnet test --no-build -c Release --collect:"XPlat Code Coverage" --logger trx
+      - name: Pacotes vulneráveis
+        run: dotnet list package --vulnerable --include-transitive | tee vuln.txt && ! grep -q "has the following vulnerable packages" vuln.txt

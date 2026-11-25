@@ -5,6 +5,7 @@ using Serilog;
 
 var modules = ModuleCatalog.All;
 var migrateOnly = args.Contains("migrate", StringComparer.OrdinalIgnoreCase);
+var seedOnly = args.Contains("seed", StringComparer.OrdinalIgnoreCase);
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,11 @@ if (migrateOnly)
 {
     // Migrações usam o usuário dono dos schemas; a aplicação usa orbe_app (sem BYPASSRLS).
     builder.Configuration["Database:ConnectionString"] = builder.Configuration["Database:MigrationsConnectionString"];
+    builder.Configuration["Outbox:Enabled"] = "false";
+}
+
+if (seedOnly)
+{
     builder.Configuration["Outbox:Enabled"] = "false";
 }
 
@@ -27,6 +33,13 @@ var app = builder.Build();
 if (migrateOnly)
 {
     await DatabaseMigrator.RunAsync(app.Services, modules, app.Logger);
+    return;
+}
+
+if (seedOnly)
+{
+    // dotnet run -- seed --tenant <guid> --profile pizzaria
+    await DataSeeder.RunAsync(app.Services, args, app.Logger);
     return;
 }
 

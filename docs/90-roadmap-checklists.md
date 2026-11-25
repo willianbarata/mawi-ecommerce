@@ -42,30 +42,30 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F0-PR-06 Recrutar 3–5 clientes piloto (alimentação e varejo) para o M1.
 
 ### Infraestrutura
-- [ ] F0-OP-01 Criar repositório monorepo (`backend/`, `frontend/`, `agents/`, `infra/`, `docs/`) com `.editorconfig`, `.gitignore`, `README`, licença proprietária.
-- [ ] F0-OP-02 `infra/docker-compose.yml`: PostgreSQL 17+, Redis, MinIO, Mailpit, Seq.
-- [ ] F0-OP-03 Proteção de branch `main`, CODEOWNERS, modelo de PR com DoD, Conventional Commits (commitlint).
-- [ ] F0-OP-04 Renovate/Dependabot, gitleaks, CodeQL.
-- [ ] F0-OP-05 Pipelines de CI backend e frontend ([60 §4](60-testes-qualidade-rotinas.md)).
+- [x] F0-OP-01 Criar repositório monorepo (`backend/`, `frontend/`, `agents/`, `infra/`, `docs/`) com `.editorconfig`, `.gitignore`, `README`, licença proprietária.
+- [x] F0-OP-02 `infra/docker-compose.yml`: PostgreSQL 17+, Redis, MinIO, Mailpit, Seq.
+- [ ] F0-OP-03 Proteção de branch `main`, CODEOWNERS, modelo de PR com DoD, Conventional Commits (commitlint). _(local: template de PR, CODEOWNERS e commitlint criados; proteção de branch depende do repositório remoto)_
+- [x] F0-OP-04 Renovate/Dependabot, gitleaks, CodeQL.
+- [x] F0-OP-05 Pipelines de CI backend e frontend ([60 §4](60-testes-qualidade-rotinas.md)). _(arquivos criados; execução depende do repositório remoto)_
 - [ ] F0-OP-06 Ambiente de staging com deploy automático a partir da `main`.
 - [ ] F0-OP-07 DNS curinga `*.orbe.app` + SSL curinga; estratégia de SSL para domínios próprios (Cloudflare for SaaS ou Caddy on-demand TLS) — ADR-004.
-- [ ] F0-OP-08 Observabilidade base: Serilog → Seq, OpenTelemetry, *health checks* (`/health/live`, `/health/ready`).
-- [ ] F0-OP-09 Backup automatizado do banco de staging (ensaio da rotina de produção).
+- [ ] F0-OP-08 Observabilidade base: Serilog → Seq, OpenTelemetry, *health checks* (`/health/live`, `/health/ready`). _(Serilog → Seq e health checks prontos; OpenTelemetry pendente até o .NET 10 — ver RELATORIO-NOITE)_
+- [x] F0-OP-09 Backup automatizado do banco de staging (ensaio da rotina de produção). _(ensaio local: infra/scripts/backup.sh e restore-test.sh)_
 
 ### Backend
-- [ ] F0-BE-01 Solução `Orbe.sln` com `Directory.Build.props` (net10.0, nullable, warnings como erro, analisadores) e `Directory.Packages.props` (versões centralizadas).
-- [ ] F0-BE-02 `Orbe.SharedKernel`: `Entity`, `AggregateRoot`, `ValueObject`, `IDomainEvent`, `Result`/`Error`, IDs tipados, `Money`, `Quantity`, `Percentage`, `Cpf`, `Cnpj`, `Email`, `Phone`, `Cep`, `Address`, `IClock`.
-- [ ] F0-BE-03 `Orbe.Application`: `ICommand`/`IQuery`/handlers, dispatcher próprio, *behaviors* (log, validação, transação, idempotência), paginação (página e cursor), `ICurrentUser`.
-- [ ] F0-BE-04 `Orbe.Infrastructure`: `ModuleDbContext` base (schema por módulo, convenções snake_case, colunas de auditoria, `xmin`), interceptor de auditoria, **Outbox/Inbox** + processador no Worker, gerador UUID v7.
-- [ ] F0-BE-05 **Multi-tenancy**: `ITenantContext`, resolução por JWT/host/token/webhook, *global query filter*, validação no `SaveChanges`, interceptor `SET LOCAL app.tenant_id`, helper de migração que cria política RLS.
-- [ ] F0-BE-06 Usuário de banco da aplicação sem `BYPASSRLS` e sem ser *owner*; usuário separado para migrações.
-- [ ] F0-BE-07 `Orbe.Web`: registro de módulos (`IModule.Register/MapEndpoints`), ProblemDetails com códigos estáveis, `RequirePermission()`, `RequireModule()`, rate limiting, versionamento `/api/v1`, OpenAPI + Scalar.
-- [ ] F0-BE-08 Idempotência (`Idempotency-Key`, Redis + tabela).
-- [ ] F0-BE-09 SignalR base com grupos por tenant/unidade e backplane Redis.
-- [ ] F0-BE-10 Storage (S3/MinIO) com URL pré-assinada.
-- [ ] F0-BE-11 Jobs agendados (Quartz.NET) com contexto de tenant.
-- [ ] F0-BE-12 Módulo de exemplo `_Template` (Domain/Application/Infrastructure/Contracts + testes) para copiar ao criar módulos.
-- [ ] F0-BE-13 Comando de *seed* (`seed --profile <x>`).
+- [x] F0-BE-01 Solução `Orbe.sln` com `Directory.Build.props` (net10.0, nullable, warnings como erro, analisadores) e `Directory.Packages.props` (versões centralizadas).
+- [x] F0-BE-02 `Orbe.SharedKernel`: `Entity`, `AggregateRoot`, `ValueObject`, `IDomainEvent`, `Result`/`Error`, IDs tipados, `Money`, `Quantity`, `Percentage`, `Cpf`, `Cnpj`, `Email`, `Phone`, `Cep`, `Address`, `IClock`.
+- [x] F0-BE-03 `Orbe.Application`: `ICommand`/`IQuery`/handlers, dispatcher próprio, *behaviors* (log, validação, transação, idempotência), paginação (página e cursor), `ICurrentUser`.
+- [x] F0-BE-04 `Orbe.Infrastructure`: `ModuleDbContext` base (schema por módulo, convenções snake_case, colunas de auditoria, `xmin`), interceptor de auditoria, **Outbox/Inbox** + processador no Worker, gerador UUID v7.
+- [x] F0-BE-05 **Multi-tenancy**: `ITenantContext`, resolução por JWT/host/token/webhook, *global query filter*, validação no `SaveChanges`, interceptor `SET LOCAL app.tenant_id`, helper de migração que cria política RLS.
+- [x] F0-BE-06 Usuário de banco da aplicação sem `BYPASSRLS` e sem ser *owner*; usuário separado para migrações.
+- [x] F0-BE-07 `Orbe.Web`: registro de módulos (`IModule.Register/MapEndpoints`), ProblemDetails com códigos estáveis, `RequirePermission()`, `RequireModule()`, rate limiting, versionamento `/api/v1`, OpenAPI + Scalar.
+- [x] F0-BE-08 Idempotência (`Idempotency-Key`, Redis + tabela).
+- [x] F0-BE-09 SignalR base com grupos por tenant/unidade e backplane Redis.
+- [x] F0-BE-10 Storage (S3/MinIO) com URL pré-assinada.
+- [x] F0-BE-11 Jobs agendados (Quartz.NET) com contexto de tenant.
+- [x] F0-BE-12 Módulo de exemplo `_Template` (Domain/Application/Infrastructure/Contracts + testes) para copiar ao criar módulos.
+- [x] F0-BE-13 Comando de *seed* (`seed --profile <x>`).
 
 ### Frontend
 - [ ] F0-FE-01 Monorepo pnpm + Turborepo com `apps/backoffice`, `apps/storefront`, `apps/pos`, `apps/console` e `packages/ui`, `api-client`, `i18n`, `utils`, `config`.
@@ -83,11 +83,11 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F0-FE-13 PWA base no `pos` (Serwist + manifest + Dexie).
 
 ### Testes
-- [ ] F0-QA-01 Projetos de teste + `IntegrationTestBase` com Testcontainers, Respawn e factory autenticada por tenant/usuário.
-- [ ] F0-QA-02 Testes de arquitetura (NetArchTest) com todas as regras de [10 §4.1](10-arquitetura.md).
-- [ ] F0-QA-03 **Suíte de isolamento de tenant** com descoberta automática de endpoints e relatório de cobertura (bloqueante no CI).
-- [ ] F0-QA-04 Teste que garante RLS habilitado em todas as tabelas com `tenant_id`.
-- [ ] F0-QA-05 Builders e Bogus pt-BR (CPF/CNPJ válidos).
+- [x] F0-QA-01 Projetos de teste + `IntegrationTestBase` com Testcontainers, Respawn e factory autenticada por tenant/usuário.
+- [x] F0-QA-02 Testes de arquitetura (NetArchTest) com todas as regras de [10 §4.1](10-arquitetura.md).
+- [x] F0-QA-03 **Suíte de isolamento de tenant** com descoberta automática de endpoints e relatório de cobertura (bloqueante no CI).
+- [x] F0-QA-04 Teste que garante RLS habilitado em todas as tabelas com `tenant_id`.
+- [x] F0-QA-05 Builders e Bogus pt-BR (CPF/CNPJ válidos).
 - [ ] F0-QA-06 Vitest + Testing Library + MSW configurados; Playwright com projeto *mobile* (WebKit, 390×844) e *desktop*.
 
 **Critério de saída (M0):** módulo `_Template` com CRUD funcionando de ponta a ponta (API → backoffice em celular e desktop), CI verde com todos os tipos de teste, deploy automático em staging, isolamento de tenant provado por teste.

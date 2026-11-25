@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\BuildingBlocks\Orbe.SharedKernel\Orbe.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\Orbe.Testing\Orbe.Testing.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,4 @@
+# Ajuste com os usuários/equipes reais quando o repositório remoto existir.
+*                         @owner
+/backend/src/BuildingBlocks/  @owner
+/docs/                    @owner

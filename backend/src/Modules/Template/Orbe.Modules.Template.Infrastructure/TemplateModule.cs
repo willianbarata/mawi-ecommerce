@@ -36,6 +36,7 @@ public sealed class TemplateModule : IModule, IModuleMigrator
         services.AddScoped<ITemplateItemRepository, TemplateItemRepository>();
         services.AddScoped<ITemplateItemQueries, TemplateItemQueries>();
         services.AddHandlersFromAssembly(typeof(ITemplateItemQueries).Assembly);
+        services.AddScoped<ISeeder, TemplateSeeder>();
         if (configuration.GetValue("Outbox:Enabled", true))
         {
             services.AddSingleton<IHostedService, OutboxProcessor<TemplateDbContext>>();
