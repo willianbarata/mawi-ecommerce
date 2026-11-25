@@ -31,7 +31,8 @@ public static class Units
 /// <summary>Dados fiscais do item (NCM, CEST, CFOP, origem, CST/CSOSN, serviço LC 116, classificação CBS/IBS).</summary>
 public sealed record FiscalData(string? Ncm, string? Cest, string? Cfop, int Origin, string? TaxCode, string? ServiceCode, string? CbsIbsClass)
 {
-    public static readonly FiscalData Empty = new(null, null, null, 0, null, null, null);
+    // Nova instância a cada uso: o EF não aceita a mesma instância owned em duas entidades.
+    public static FiscalData Empty => new(null, null, null, 0, null, null, null);
 
     public Result Validate()
     {

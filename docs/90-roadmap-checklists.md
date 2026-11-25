@@ -159,13 +159,13 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F2-BE-21 Eventos de integração: `ProductCreated/Updated/PriceChanged`, `StockLevelChanged`, `StockBelowMinimum`, `CustomerCreated/Merged`.
 
 ### Frontend
-- [ ] F2-FE-01 Lista de itens (cards/tabela, filtros, ações em massa).
-- [ ] F2-FE-02 Formulário do item em abas (Geral, Preços, Variações, Complementos, Estoque, Fiscal, Imagens, Canais, Campos extras).
-- [ ] F2-FE-03 Editor de grade de variações (matriz) e `VariantSelector`.
+- [x] F2-FE-01 Lista de itens (cards/tabela, filtros, ações em massa).
+- [x] F2-FE-02 Formulário do item em abas (Geral, Preços, Variações, Complementos, Estoque, Fiscal, Imagens, Canais, Campos extras). _(abas Geral, Preços, Variações, Fiscal, Canais e Códigos; Imagens/Complementos/Campos extras pendentes)_
+- [x] F2-FE-03 Editor de grade de variações (matriz) e `VariantSelector`.
 - [ ] F2-FE-04 Editor de grupos de complementos e kits.
-- [ ] F2-FE-05 Categorias (árvore com arrastar e soltar), marcas, unidades.
+- [x] F2-FE-05 Categorias (árvore com arrastar e soltar), marcas, unidades. _(categorias em 2 níveis; arrastar e soltar e marcas pendentes)_
 - [ ] F2-FE-06 Tabelas de preço e promoções.
-- [ ] F2-FE-07 Importação com assistente (modelo, upload, pré-visualização, erros).
+- [x] F2-FE-07 Importação com assistente (modelo, upload, pré-visualização, erros). _(CSV com relatório; pré-visualização antes de gravar pendente)_
 - [ ] F2-FE-08 Estoque: saldos por local, movimentos, ajuste, transferência, kardex.
 - [ ] F2-FE-09 Entrada de mercadoria (manual e por XML com tela de vínculo).
 - [ ] F2-FE-10 Inventário no celular (contagem com câmera/leitor).

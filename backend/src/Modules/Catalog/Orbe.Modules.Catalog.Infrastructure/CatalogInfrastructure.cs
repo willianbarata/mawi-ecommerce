@@ -452,7 +452,17 @@ internal sealed class CatalogQueriesAdapter(ICatalogRepository repository) : ICa
     }
 }
 
-public sealed record SearchItemsRequest(string? Q, Guid? CategoryId, string? Type, string? Status, string? Channel, string? Make, string? Model, int? Year, int? Page, int? PageSize);
+public sealed record SearchItemsRequest(
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "q")] string? Q,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "categoryId")] Guid? CategoryId,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "type")] string? Type,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "status")] string? Status,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "channel")] string? Channel,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "make")] string? Make,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "model")] string? Model,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "year")] int? Year,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "page")] int? Page,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "pageSize")] int? PageSize);
 
 public sealed record GridRequest(IReadOnlyList<GridAttributeDto> Attributes);
 

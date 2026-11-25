@@ -42,8 +42,8 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
     ...(modules.includes('pos') || modules.includes('*')
       ? [{ key: 'vendas', label: t('nav.sales'), href: '/inicio', icon: <PointOfSaleIcon />, primary: true, group: 'Operação' }]
       : []),
-    ...(can(permissions, 'template.items.read')
-      ? [{ key: 'itens', label: t('nav.catalog'), href: '/itens', icon: <CategoryOutlinedIcon />, primary: true, group: 'Cadastros' }]
+    ...(can(permissions, 'catalog.items.read')
+      ? [{ key: 'catalogo', label: t('nav.catalog'), href: '/catalogo', icon: <CategoryOutlinedIcon />, primary: true, group: 'Cadastros' }]
       : []),
     ...(can(permissions, 'identity.users.read')
       ? [{ key: 'equipe', label: 'Equipe', href: '/configuracoes/equipe', icon: <PeopleOutlineIcon />, primary: true, group: 'Cadastros' }]

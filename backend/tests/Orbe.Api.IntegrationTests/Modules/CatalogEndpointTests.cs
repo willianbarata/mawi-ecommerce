@@ -162,6 +162,19 @@ public sealed class CatalogEndpointTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Importacao_com_varias_categorias_novas()
+    {
+        var c = Owner();
+        var csv = "nome;sku;preco;unidade;categoria\nAçaí 500ml;ACAI500;20,00;UN;Sobremesas\nÁgua Mineral;AGUA;3,50;UN;Bebidas\nSem preço;X;;UN;\n";
+        var response = await c.PostAsJsonAsync($"{Items}/import", new { csv });
+        var text = await response.Content.ReadAsStringAsync();
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, text);
+        var result = System.Text.Json.JsonSerializer.Deserialize<ImportResult>(text, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+        result.Created.ShouldBe(2);
+        result.Errors.Single().Line.ShouldBe(4);
+    }
+
+    [Fact]
     public async Task RN_CAT_03_inativar_esconde_da_lista_padrao()
     {
         var c = Owner();

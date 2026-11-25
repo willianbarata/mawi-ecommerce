@@ -1,3 +1,4 @@
+import { goto } from './helpers';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
@@ -42,8 +43,7 @@ test('rota protegida sem sessão volta para o login', async ({ page }) => {
 
 test('cadastro pelo assistente e login com e-mail e senha', async ({ page }) => {
   const email = `wizard${Date.now()}@teste.com.br`;
-  await page.goto('/cadastro');
-  await page.waitForLoadState('networkidle'); // espera a hidratação do React antes de digitar
+  await goto(page, '/cadastro');
   await fillStable([
     [page.getByLabel('Seu nome'), 'Maria Teste'],
     [page.getByLabel('E-mail', { exact: true }), email],
@@ -64,8 +64,7 @@ test('cadastro pelo assistente e login com e-mail e senha', async ({ page }) => 
 
   // Sai e entra de novo com as credenciais criadas.
   await page.request.post('/api/auth/logout');
-  await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await goto(page, '/login');
   await fillStable([
     [page.getByLabel('E-mail ou celular'), email],
     [page.locator('input[autocomplete="current-password"]'), PASSWORD],
@@ -77,8 +76,7 @@ test('cadastro pelo assistente e login com e-mail e senha', async ({ page }) => 
 test('login com senha errada mostra mensagem em português', async ({ page }) => {
   const email = await signupViaApi(page);
   await page.request.post('/api/auth/logout');
-  await page.goto('/login');
-  await page.waitForLoadState('networkidle');
+  await goto(page, '/login');
   await fillStable([
     [page.getByLabel('E-mail ou celular'), email],
     [page.locator('input[autocomplete="current-password"]'), 'Errada123'],
@@ -114,7 +112,7 @@ test.describe('itens (usuário logado)', () => {
   });
 
   test('configurações: adiciona pessoa à equipe e liga um módulo', async ({ page }) => {
-    await page.goto('/configuracoes/equipe');
+    await goto(page, '/configuracoes/equipe');
     await page.getByRole('button', { name: 'Adicionar' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Nome').fill('Garçom Teste');
@@ -125,7 +123,7 @@ test.describe('itens (usuário logado)', () => {
     await expect(page.getByText('Pessoa adicionada à equipe.')).toBeVisible();
     await expect(page.getByText('Garçom Teste')).toBeVisible();
 
-    await page.goto('/configuracoes/modulos');
+    await goto(page, '/configuracoes/modulos');
     const crm = page.getByRole('switch', { name: 'CRM' });
     await expect(crm).not.toBeChecked({ timeout: 30_000 });
     await crm.click();
