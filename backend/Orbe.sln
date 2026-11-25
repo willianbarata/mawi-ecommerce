@@ -1,0 +1,42 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{CC3AE864-E183-48F1-AAA1-31FDB2783F34}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "BuildingBlocks", "BuildingBlocks", "{459F265E-2966-4C22-B858-4B5A326CA8CA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbe.SharedKernel", "src\BuildingBlocks\Orbe.SharedKernel\Orbe.SharedKernel.csproj", "{15CE492D-2B6A-414D-B074-BF3640955616}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{7BB1058A-6698-4068-9FFD-2D85C97155C1}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "BuildingBlocks", "BuildingBlocks", "{D7B65C80-AAC1-4029-945F-5E8D2761BB97}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbe.SharedKernel.UnitTests", "tests\BuildingBlocks\Orbe.SharedKernel.UnitTests\Orbe.SharedKernel.UnitTests.csproj", "{BAB60476-E4DE-4590-B6F0-4F9AC193A680}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{15CE492D-2B6A-414D-B074-BF3640955616}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{15CE492D-2B6A-414D-B074-BF3640955616}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{15CE492D-2B6A-414D-B074-BF3640955616}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{15CE492D-2B6A-414D-B074-BF3640955616}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BAB60476-E4DE-4590-B6F0-4F9AC193A680}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BAB60476-E4DE-4590-B6F0-4F9AC193A680}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BAB60476-E4DE-4590-B6F0-4F9AC193A680}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BAB60476-E4DE-4590-B6F0-4F9AC193A680}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{459F265E-2966-4C22-B858-4B5A326CA8CA} = {CC3AE864-E183-48F1-AAA1-31FDB2783F34}
+		{15CE492D-2B6A-414D-B074-BF3640955616} = {459F265E-2966-4C22-B858-4B5A326CA8CA}
+		{D7B65C80-AAC1-4029-945F-5E8D2761BB97} = {7BB1058A-6698-4068-9FFD-2D85C97155C1}
+		{BAB60476-E4DE-4590-B6F0-4F9AC193A680} = {D7B65C80-AAC1-4029-945F-5E8D2761BB97}
+	EndGlobalSection
+EndGlobal
