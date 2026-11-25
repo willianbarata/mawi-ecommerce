@@ -1,3 +1,4 @@
+using Orbe.Modules.Identity.Infrastructure;
 using Orbe.Modules.Template.Infrastructure;
 using Orbe.Web.Modules;
 
@@ -8,6 +9,7 @@ public static class ModuleCatalog
 {
     public static IReadOnlyList<IModule> All { get; } =
     [
+        new IdentityModule(),
         new TemplateModule(),
     ];
 }

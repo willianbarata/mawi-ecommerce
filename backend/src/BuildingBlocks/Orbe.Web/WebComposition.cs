@@ -41,6 +41,7 @@ public static class WebComposition
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.TryAddScoped<IModuleAccess, AllModulesEnabled>();
         services.TryAddScoped<ITenantHostResolver, NoTenantHostResolver>();
+        services.TryAddScoped<ITenantDirectory, EmptyTenantDirectory>();
 
         services.AddProblemDetails();
         services.AddExceptionHandler<GlobalExceptionHandler>();

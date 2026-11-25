@@ -40,7 +40,9 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All { get; } =
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity];
+
+    public static IReadOnlyList<IsolationScenario> Template { get; } =
     [
         new("GET", "/api/v1/template/items/", CreateTemplateItem,
             (b, _) => b.GetAsync("/api/v1/template/items?pageSize=200"),
@@ -58,6 +60,55 @@ public static class IsolationScenarios
     ];
 
     public static Task AssertListIsolated(HttpResponseMessage r, string id) => ListDoesNotContain(r, id);
+
+    private static async Task<string> CreateRole(HttpClient a)
+    {
+        var response = await a.PostAsJsonAsync("/api/v1/identity/roles", new { name = $"Papel {Guid.NewGuid():N}"[..20], permissions = new[] { "catalog.items.read" } });
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<Guid>()).ToString();
+    }
+
+    private static async Task<string> CreateMember(HttpClient a)
+    {
+        var role = await CreateRole(a);
+        var response = await a.PostAsJsonAsync("/api/v1/identity/members", new { name = "Membro A", email = $"m{Guid.NewGuid():N}@a.com", password = "Senha123", roleIds = new[] { Guid.Parse(role) } });
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<Guid>()).ToString();
+    }
+
+    private static Task Status(HttpResponseMessage r, HttpStatusCode expected)
+    {
+        r.StatusCode.ShouldBe(expected);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Cenários do módulo Identity.</summary>
+    public static IReadOnlyList<IsolationScenario> Identity { get; } =
+    [
+        new("GET", "/api/v1/identity/members", CreateMember, (b, _) => b.GetAsync("/api/v1/identity/members"), r => Status(r, HttpStatusCode.OK)),
+        new("POST", "/api/v1/identity/members", CreateMember,
+            async (b, _) =>
+            {
+                var role = await CreateRole(b);
+                return await b.PostAsJsonAsync("/api/v1/identity/members", new { name = "Membro B", email = $"m{Guid.NewGuid():N}@b.com", password = "Senha123", roleIds = new[] { Guid.Parse(role) } });
+            },
+            r => Status(r, HttpStatusCode.Created)),
+        new("PUT", "/api/v1/identity/members/{id:guid}", CreateMember, (b, id) => b.PutAsJsonAsync($"/api/v1/identity/members/{id}", new { roleIds = Array.Empty<Guid>() }), Is404),
+        new("POST", "/api/v1/identity/members/{id:guid}/suspend", CreateMember, (b, id) => b.PostAsync($"/api/v1/identity/members/{id}/suspend", null), Is404),
+        new("POST", "/api/v1/identity/members/{id:guid}/activate", CreateMember, (b, id) => b.PostAsync($"/api/v1/identity/members/{id}/activate", null), Is404),
+        new("GET", "/api/v1/identity/roles", CreateRole, (b, _) => b.GetAsync("/api/v1/identity/roles"), r => Status(r, HttpStatusCode.OK)),
+        new("POST", "/api/v1/identity/roles", CreateRole, (b, _) => b.PostAsJsonAsync("/api/v1/identity/roles", new { name = "Papel B", permissions = new[] { "x.y.z" } }), r => Status(r, HttpStatusCode.Created)),
+        new("PUT", "/api/v1/identity/roles/{id:guid}", CreateRole, (b, id) => b.PutAsJsonAsync($"/api/v1/identity/roles/{id}", new { name = "Invasão", permissions = Array.Empty<string>() }), Is404),
+        new("DELETE", "/api/v1/identity/roles/{id:guid}", CreateRole, (b, id) => b.DeleteAsync($"/api/v1/identity/roles/{id}"), Is404),
+        new("POST", "/api/v1/identity/step-up", _ => Task.FromResult(string.Empty), (b, _) => b.PostAsJsonAsync("/api/v1/identity/step-up", new { pin = "1234", permission = "sales.orders.cancel" }), r => Status(r, HttpStatusCode.Forbidden)),
+    ];
+
+    /// <summary>
+    /// Endpoints sem dados de tenant para isolar (revisar ao adicionar):
+    /// autenticação (anônima, antes de existir tenant), "me" (sempre o próprio usuário no tenant do token)
+    /// e o catálogo global de permissões.
+    /// </summary>
+    public static readonly string[] TenantAgnosticPrefixes = ["/api/v1/auth/", "/api/v1/me/", "/api/v1/identity/permissions"];
 }
 
 [Collection(ApiCollection.Name)]
@@ -86,13 +137,13 @@ public sealed class TenantIsolationSuite(ApiFixture fixture)
         var response = await scenario.ActAsTenantB(b, id);
         await scenario.AssertBlocked(response);
 
-        if (method == "GET" && !route.Contains('{', StringComparison.Ordinal))
+        if (method == "GET" && !route.Contains('{', StringComparison.Ordinal) && id.Length > 0)
         {
             await IsolationScenarios.AssertListIsolated(response, id);
         }
 
         // O dado do A continua intacto e visível para o A.
-        if (route.Contains('{', StringComparison.Ordinal))
+        if (route.StartsWith("/api/v1/template/", StringComparison.Ordinal) && route.Contains('{', StringComparison.Ordinal))
         {
             var check = await a.GetAsync(route.Replace("{id:guid}", id, StringComparison.Ordinal));
             check.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -108,6 +159,7 @@ public sealed class TenantIsolationSuite(ApiFixture fixture)
             .OfType<RouteEndpoint>()
             .Where(e => e.RoutePattern.RawText?.StartsWith("/api/v1/", StringComparison.Ordinal) == true)
             .Where(e => e.RoutePattern.RawText?.StartsWith("/api/v1/public/", StringComparison.Ordinal) != true)
+            .Where(e => !IsolationScenarios.TenantAgnosticPrefixes.Any(p => e.RoutePattern.RawText!.StartsWith(p, StringComparison.Ordinal)))
             .SelectMany(e => (e.Metadata.GetMetadata<Microsoft.AspNetCore.Routing.HttpMethodMetadata>()?.HttpMethods ?? ["*"])
                 .Select(m => (Method: m, Route: e.RoutePattern.RawText!)))
             .ToList();
@@ -125,7 +177,9 @@ public sealed class TenantIsolationSuite(ApiFixture fixture)
     [Fact]
     public async Task Toda_tabela_com_tenant_id_tem_rls_forcado()
     {
-        string[] infrastructureTables = ["outbox_messages", "idempotency_records"];
+        // Tabelas com tenant_id que são globais por desenho (revisar ao adicionar):
+        // infraestrutura (outbox, idempotência) e índices de login do Identity, lidos antes de existir tenant.
+        string[] infrastructureTables = ["outbox_messages", "idempotency_records", "user_tenants", "refresh_tokens"];
         var connectionString = fixture.Factory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Orbe.Infrastructure.Persistence.DatabaseOptions>>().Value.ConnectionString;
 
         await using var connection = new NpgsqlConnection(connectionString);

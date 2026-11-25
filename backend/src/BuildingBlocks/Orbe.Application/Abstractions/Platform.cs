@@ -7,6 +7,15 @@ namespace Orbe.Application.Abstractions;
 public interface IModuleAccess
 {
     Task<bool> IsEnabledAsync(string moduleCode, CancellationToken cancellationToken = default);
+
+    /// <summary>Códigos dos módulos ativos do tenant atual ("*" = todos).</summary>
+    Task<IReadOnlyCollection<string>> GetEnabledAsync(CancellationToken cancellationToken = default);
+}
+
+/// <summary>Nomes e dados básicos dos tenants (implementado pelo módulo Platform).</summary>
+public interface ITenantDirectory
+{
+    Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(IEnumerable<Guid> tenantIds, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Resolve o tenant a partir do host público (loja/cardápio/agenda).</summary>

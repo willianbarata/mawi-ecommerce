@@ -60,6 +60,22 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         return client;
     }
 
+    /// <summary>Cria um tenant com proprietário real (usuário + senha) pelo módulo Identity.</summary>
+    public async Task<Guid> CreateTenantWithOwnerAsync(string email, string password = "Senha123", string name = "Dono Teste", Guid? tenantId = null)
+    {
+        var tenant = tenantId ?? Guid.CreateVersion7();
+        await using var scope = Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<Orbe.Application.Abstractions.ITenantContextSetter>().SetTenant(tenant);
+        var identity = scope.ServiceProvider.GetRequiredService<Orbe.Modules.Identity.Contracts.IIdentityModule>();
+        var result = await identity.CreateOwnerAsync(name, email, null, password, CancellationToken.None);
+        if (result.IsFailure)
+        {
+            throw new InvalidOperationException(result.Error.Message);
+        }
+
+        return tenant;
+    }
+
     public static string CreateToken(Guid tenantId, Guid userId, IEnumerable<string> permissions)
     {
         var claims = new List<Claim>

@@ -34,4 +34,14 @@ public static class ModuleGateExtensions
 public sealed class AllModulesEnabled : IModuleAccess
 {
     public Task<bool> IsEnabledAsync(string moduleCode, CancellationToken cancellationToken = default) => Task.FromResult(true);
+
+    public Task<IReadOnlyCollection<string>> GetEnabledAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyCollection<string>>(["*"]);
+}
+
+/// <summary>Diretório provisório até o módulo Platform: sem nomes.</summary>
+public sealed class EmptyTenantDirectory : ITenantDirectory
+{
+    public Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(IEnumerable<Guid> tenantIds, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>());
 }
