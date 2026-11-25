@@ -34,10 +34,16 @@ import type {
   ItemDto,
   ModifierGroupDto,
   PagedResultOfItemSummaryDto,
+  PriceListDto,
+  PriceQuote,
+  PriceRequest,
   ProblemDetails,
+  PromotionDto,
   SaveCategoryCommand,
   SaveItemCommand,
   SaveModifierGroupCommand,
+  SavePriceListCommand,
+  SavePromotionCommand,
   SearchCatalogItemsParams,
   UpdateVariantRequest,
   VariantDto
@@ -54,7 +60,860 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 
-export type searchCatalogItemsResponse200 = {
+export type listPriceListsResponse200 = {
+  data: PriceListDto[]
+  status: 200
+}
+    
+export type listPriceListsResponseSuccess = (listPriceListsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listPriceListsResponse = (listPriceListsResponseSuccess)
+
+export const getListPriceListsUrl = () => {
+
+
+  
+
+  return `/api/v1/catalog/price-lists`
+}
+
+export const listPriceLists = async ( options?: RequestInit): Promise<listPriceListsResponse> => {
+  
+  return orbeFetch<listPriceListsResponse>(getListPriceListsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListPriceListsQueryKey = () => {
+    return [
+    `/api/v1/catalog/price-lists`
+    ] as const;
+    }
+
+    
+export const getListPriceListsQueryOptions = <TData = Awaited<ReturnType<typeof listPriceLists>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceLists>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPriceListsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPriceLists>>> = ({ signal }) => listPriceLists({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPriceLists>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPriceListsQueryResult = NonNullable<Awaited<ReturnType<typeof listPriceLists>>>
+export type ListPriceListsQueryError = unknown
+
+
+export function useListPriceLists<TData = Awaited<ReturnType<typeof listPriceLists>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceLists>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPriceLists>>,
+          TError,
+          Awaited<ReturnType<typeof listPriceLists>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPriceLists<TData = Awaited<ReturnType<typeof listPriceLists>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceLists>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPriceLists>>,
+          TError,
+          Awaited<ReturnType<typeof listPriceLists>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPriceLists<TData = Awaited<ReturnType<typeof listPriceLists>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceLists>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListPriceLists<TData = Awaited<ReturnType<typeof listPriceLists>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPriceLists>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPriceListsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type createPriceListResponse201 = {
+  data: string
+  status: 201
+}
+
+export type createPriceListResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type createPriceListResponseSuccess = (createPriceListResponse201) & {
+  headers: Headers;
+};
+export type createPriceListResponseError = (createPriceListResponse400) & {
+  headers: Headers;
+};
+
+export type createPriceListResponse = (createPriceListResponseSuccess | createPriceListResponseError)
+
+export const getCreatePriceListUrl = () => {
+
+
+  
+
+  return `/api/v1/catalog/price-lists`
+}
+
+export const createPriceList = async (savePriceListCommand: SavePriceListCommand, options?: RequestInit): Promise<createPriceListResponse> => {
+  
+  return orbeFetch<createPriceListResponse>(getCreatePriceListUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      savePriceListCommand,)
+  }
+);}
+
+
+
+
+export const getCreatePriceListMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceList>>, TError,{data: SavePriceListCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPriceList>>, TError,{data: SavePriceListCommand}, TContext> => {
+
+const mutationKey = ['createPriceList'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPriceList>>, {data: SavePriceListCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPriceList(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePriceListMutationResult = NonNullable<Awaited<ReturnType<typeof createPriceList>>>
+    export type CreatePriceListMutationBody = SavePriceListCommand
+    export type CreatePriceListMutationError = HttpValidationProblemDetails
+
+    export const useCreatePriceList = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPriceList>>, TError,{data: SavePriceListCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPriceList>>,
+        TError,
+        {data: SavePriceListCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getCreatePriceListMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getPriceListResponse200 = {
+  data: PriceListDto
+  status: 200
+}
+
+export type getPriceListResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getPriceListResponseSuccess = (getPriceListResponse200) & {
+  headers: Headers;
+};
+export type getPriceListResponseError = (getPriceListResponse404) & {
+  headers: Headers;
+};
+
+export type getPriceListResponse = (getPriceListResponseSuccess | getPriceListResponseError)
+
+export const getGetPriceListUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/catalog/price-lists/${id}`
+}
+
+export const getPriceList = async (id: string, options?: RequestInit): Promise<getPriceListResponse> => {
+  
+  return orbeFetch<getPriceListResponse>(getGetPriceListUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetPriceListQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/catalog/price-lists/${id}`
+    ] as const;
+    }
+
+    
+export const getGetPriceListQueryOptions = <TData = Awaited<ReturnType<typeof getPriceList>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceList>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPriceListQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPriceList>>> = ({ signal }) => getPriceList(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPriceList>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPriceListQueryResult = NonNullable<Awaited<ReturnType<typeof getPriceList>>>
+export type GetPriceListQueryError = ProblemDetails
+
+
+export function useGetPriceList<TData = Awaited<ReturnType<typeof getPriceList>>, TError = ProblemDetails>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceList>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPriceList>>,
+          TError,
+          Awaited<ReturnType<typeof getPriceList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPriceList<TData = Awaited<ReturnType<typeof getPriceList>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceList>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPriceList>>,
+          TError,
+          Awaited<ReturnType<typeof getPriceList>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPriceList<TData = Awaited<ReturnType<typeof getPriceList>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceList>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPriceList<TData = Awaited<ReturnType<typeof getPriceList>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPriceList>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPriceListQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type updatePriceListResponse200 = {
+  data: string
+  status: 200
+}
+
+export type updatePriceListResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type updatePriceListResponseSuccess = (updatePriceListResponse200) & {
+  headers: Headers;
+};
+export type updatePriceListResponseError = (updatePriceListResponse400) & {
+  headers: Headers;
+};
+
+export type updatePriceListResponse = (updatePriceListResponseSuccess | updatePriceListResponseError)
+
+export const getUpdatePriceListUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/catalog/price-lists/${id}`
+}
+
+export const updatePriceList = async (id: string,
+    savePriceListCommand: SavePriceListCommand, options?: RequestInit): Promise<updatePriceListResponse> => {
+  
+  return orbeFetch<updatePriceListResponse>(getUpdatePriceListUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      savePriceListCommand,)
+  }
+);}
+
+
+
+
+export const getUpdatePriceListMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePriceList>>, TError,{id: string;data: SavePriceListCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePriceList>>, TError,{id: string;data: SavePriceListCommand}, TContext> => {
+
+const mutationKey = ['updatePriceList'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePriceList>>, {id: string;data: SavePriceListCommand}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePriceList(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePriceListMutationResult = NonNullable<Awaited<ReturnType<typeof updatePriceList>>>
+    export type UpdatePriceListMutationBody = SavePriceListCommand
+    export type UpdatePriceListMutationError = HttpValidationProblemDetails
+
+    export const useUpdatePriceList = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePriceList>>, TError,{id: string;data: SavePriceListCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updatePriceList>>,
+        TError,
+        {id: string;data: SavePriceListCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdatePriceListMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type listPromotionsResponse200 = {
+  data: PromotionDto[]
+  status: 200
+}
+    
+export type listPromotionsResponseSuccess = (listPromotionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listPromotionsResponse = (listPromotionsResponseSuccess)
+
+export const getListPromotionsUrl = () => {
+
+
+  
+
+  return `/api/v1/catalog/promotions`
+}
+
+export const listPromotions = async ( options?: RequestInit): Promise<listPromotionsResponse> => {
+  
+  return orbeFetch<listPromotionsResponse>(getListPromotionsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListPromotionsQueryKey = () => {
+    return [
+    `/api/v1/catalog/promotions`
+    ] as const;
+    }
+
+    
+export const getListPromotionsQueryOptions = <TData = Awaited<ReturnType<typeof listPromotions>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPromotions>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPromotionsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPromotions>>> = ({ signal }) => listPromotions({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPromotions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPromotionsQueryResult = NonNullable<Awaited<ReturnType<typeof listPromotions>>>
+export type ListPromotionsQueryError = unknown
+
+
+export function useListPromotions<TData = Awaited<ReturnType<typeof listPromotions>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPromotions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPromotions>>,
+          TError,
+          Awaited<ReturnType<typeof listPromotions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPromotions<TData = Awaited<ReturnType<typeof listPromotions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPromotions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPromotions>>,
+          TError,
+          Awaited<ReturnType<typeof listPromotions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPromotions<TData = Awaited<ReturnType<typeof listPromotions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPromotions>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListPromotions<TData = Awaited<ReturnType<typeof listPromotions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPromotions>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPromotionsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type createPromotionResponse201 = {
+  data: string
+  status: 201
+}
+
+export type createPromotionResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type createPromotionResponseSuccess = (createPromotionResponse201) & {
+  headers: Headers;
+};
+export type createPromotionResponseError = (createPromotionResponse400) & {
+  headers: Headers;
+};
+
+export type createPromotionResponse = (createPromotionResponseSuccess | createPromotionResponseError)
+
+export const getCreatePromotionUrl = () => {
+
+
+  
+
+  return `/api/v1/catalog/promotions`
+}
+
+export const createPromotion = async (savePromotionCommand: SavePromotionCommand, options?: RequestInit): Promise<createPromotionResponse> => {
+  
+  return orbeFetch<createPromotionResponse>(getCreatePromotionUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      savePromotionCommand,)
+  }
+);}
+
+
+
+
+export const getCreatePromotionMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPromotion>>, TError,{data: SavePromotionCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPromotion>>, TError,{data: SavePromotionCommand}, TContext> => {
+
+const mutationKey = ['createPromotion'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPromotion>>, {data: SavePromotionCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPromotion(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePromotionMutationResult = NonNullable<Awaited<ReturnType<typeof createPromotion>>>
+    export type CreatePromotionMutationBody = SavePromotionCommand
+    export type CreatePromotionMutationError = HttpValidationProblemDetails
+
+    export const useCreatePromotion = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPromotion>>, TError,{data: SavePromotionCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPromotion>>,
+        TError,
+        {data: SavePromotionCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getCreatePromotionMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getPromotionResponse200 = {
+  data: PromotionDto
+  status: 200
+}
+
+export type getPromotionResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getPromotionResponseSuccess = (getPromotionResponse200) & {
+  headers: Headers;
+};
+export type getPromotionResponseError = (getPromotionResponse404) & {
+  headers: Headers;
+};
+
+export type getPromotionResponse = (getPromotionResponseSuccess | getPromotionResponseError)
+
+export const getGetPromotionUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/catalog/promotions/${id}`
+}
+
+export const getPromotion = async (id: string, options?: RequestInit): Promise<getPromotionResponse> => {
+  
+  return orbeFetch<getPromotionResponse>(getGetPromotionUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetPromotionQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/catalog/promotions/${id}`
+    ] as const;
+    }
+
+    
+export const getGetPromotionQueryOptions = <TData = Awaited<ReturnType<typeof getPromotion>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotion>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPromotionQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPromotion>>> = ({ signal }) => getPromotion(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPromotion>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPromotionQueryResult = NonNullable<Awaited<ReturnType<typeof getPromotion>>>
+export type GetPromotionQueryError = ProblemDetails
+
+
+export function useGetPromotion<TData = Awaited<ReturnType<typeof getPromotion>>, TError = ProblemDetails>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotion>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPromotion>>,
+          TError,
+          Awaited<ReturnType<typeof getPromotion>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPromotion<TData = Awaited<ReturnType<typeof getPromotion>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotion>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPromotion>>,
+          TError,
+          Awaited<ReturnType<typeof getPromotion>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPromotion<TData = Awaited<ReturnType<typeof getPromotion>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotion>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPromotion<TData = Awaited<ReturnType<typeof getPromotion>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotion>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPromotionQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type updatePromotionResponse200 = {
+  data: string
+  status: 200
+}
+
+export type updatePromotionResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type updatePromotionResponseSuccess = (updatePromotionResponse200) & {
+  headers: Headers;
+};
+export type updatePromotionResponseError = (updatePromotionResponse400) & {
+  headers: Headers;
+};
+
+export type updatePromotionResponse = (updatePromotionResponseSuccess | updatePromotionResponseError)
+
+export const getUpdatePromotionUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/catalog/promotions/${id}`
+}
+
+export const updatePromotion = async (id: string,
+    savePromotionCommand: SavePromotionCommand, options?: RequestInit): Promise<updatePromotionResponse> => {
+  
+  return orbeFetch<updatePromotionResponse>(getUpdatePromotionUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      savePromotionCommand,)
+  }
+);}
+
+
+
+
+export const getUpdatePromotionMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePromotion>>, TError,{id: string;data: SavePromotionCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePromotion>>, TError,{id: string;data: SavePromotionCommand}, TContext> => {
+
+const mutationKey = ['updatePromotion'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePromotion>>, {id: string;data: SavePromotionCommand}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePromotion(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePromotionMutationResult = NonNullable<Awaited<ReturnType<typeof updatePromotion>>>
+    export type UpdatePromotionMutationBody = SavePromotionCommand
+    export type UpdatePromotionMutationError = HttpValidationProblemDetails
+
+    export const useUpdatePromotion = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePromotion>>, TError,{id: string;data: SavePromotionCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updatePromotion>>,
+        TError,
+        {id: string;data: SavePromotionCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdatePromotionMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type quotePricesResponse200 = {
+  data: PriceQuote
+  status: 200
+}
+    
+export type quotePricesResponseSuccess = (quotePricesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type quotePricesResponse = (quotePricesResponseSuccess)
+
+export const getQuotePricesUrl = () => {
+
+
+  
+
+  return `/api/v1/catalog/pricing/quote`
+}
+
+export const quotePrices = async (priceRequest: PriceRequest, options?: RequestInit): Promise<quotePricesResponse> => {
+  
+  return orbeFetch<quotePricesResponse>(getQuotePricesUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      priceRequest,)
+  }
+);}
+
+
+
+
+export const getQuotePricesMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof quotePrices>>, TError,{data: PriceRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof quotePrices>>, TError,{data: PriceRequest}, TContext> => {
+
+const mutationKey = ['quotePrices'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof quotePrices>>, {data: PriceRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  quotePrices(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type QuotePricesMutationResult = NonNullable<Awaited<ReturnType<typeof quotePrices>>>
+    export type QuotePricesMutationBody = PriceRequest
+    export type QuotePricesMutationError = unknown
+
+    export const useQuotePrices = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof quotePrices>>, TError,{data: PriceRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof quotePrices>>,
+        TError,
+        {data: PriceRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getQuotePricesMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type searchCatalogItemsResponse200 = {
   data: PagedResultOfItemSummaryDto
   status: 200
 }

@@ -12,6 +12,7 @@ export interface PickedItem {
   name: string;
   sku: string | null;
   unit: string;
+  price?: number;
 }
 
 /**
@@ -28,7 +29,7 @@ export function ItemPicker({ value, onChange, label = 'Item', autoFocus }: { val
   }, [input]);
   const query = useSearchCatalogItems({ q: q || undefined, page: 1, pageSize: 20 }, { query: { enabled: q.length >= 2 } });
   const options: PickedItem[] = useMemo(
-    () => (okData(query.data)?.items ?? []).filter((i: ItemSummaryDto) => i.type !== 'Service').map((i) => ({ id: i.id, name: i.name, sku: i.sku, unit: i.unit })),
+    () => (okData(query.data)?.items ?? []).filter((i: ItemSummaryDto) => i.type !== 'Service').map((i) => ({ id: i.id, name: i.name, sku: i.sku, unit: i.unit, price: i.price })),
     [query.data],
   );
 

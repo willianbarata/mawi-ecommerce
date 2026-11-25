@@ -164,7 +164,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F2-FE-03 Editor de grade de variações (matriz) e `VariantSelector`.
 - [ ] F2-FE-04 Editor de grupos de complementos e kits.
 - [x] F2-FE-05 Categorias (árvore com arrastar e soltar), marcas, unidades. _(categorias em 2 níveis; arrastar e soltar e marcas pendentes)_
-- [ ] F2-FE-06 Tabelas de preço e promoções.
+- [x] F2-FE-06 Tabelas de preço e promoções. _(com simulador de preço efetivo)_
 - [x] F2-FE-07 Importação com assistente (modelo, upload, pré-visualização, erros). _(CSV com relatório; pré-visualização antes de gravar pendente)_
 - [x] F2-FE-08 Estoque: saldos por local, movimentos, ajuste, transferência, kardex.
 - [x] F2-FE-09 Entrada de mercadoria (manual e por XML com tela de vínculo). _(tela de XML com vínculo; entrada manual só pela API por enquanto)_

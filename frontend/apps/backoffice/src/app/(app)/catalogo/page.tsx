@@ -5,13 +5,13 @@ import Chip from '@mui/material/Chip';
 import Fab from '@mui/material/Fab';
 import Stack from '@mui/material/Stack';
 import AddIcon from '@mui/icons-material/Add';
-import UploadFileIcon from '@mui/icons-material/UploadFile';
 import { okData, useListCategories, useSearchCatalogItems } from '@orbe/api-client';
 import { EmptyState, PageContainer, PageHeader, ResponsiveList, SearchField, StatusChip } from '@orbe/ui';
 import { formatMoney } from '@orbe/utils';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { CatalogMenu } from '@/features/catalog/CatalogMenu';
 import { ITEM_TYPES } from '@/features/catalog/labels';
 
 /** Catálogo (docs/20 §20.4): busca por nome, SKU, código de barras ou OEM, filtros por categoria e tipo. */
@@ -33,8 +33,7 @@ export default function CatalogoPage() {
         subtitle={data ? `${data.totalCount} itens` : undefined}
         actions={
           <>
-            <Button startIcon={<UploadFileIcon />} onClick={() => router.push('/catalogo/importar')} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>Importar</Button>
-            <Button onClick={() => router.push('/catalogo/categorias')} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>Categorias</Button>
+            <CatalogMenu />
             <Button variant="contained" startIcon={<AddIcon />} onClick={() => router.push('/catalogo/novo')} sx={{ display: { xs: 'none', md: 'inline-flex' } }}>Novo item</Button>
           </>
         }
