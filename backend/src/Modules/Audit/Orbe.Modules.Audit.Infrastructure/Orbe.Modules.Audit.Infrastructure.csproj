@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Orbe.Web\Orbe.Web.csproj" />
+    <ProjectReference Include="..\Orbe.Modules.Audit.Application\Orbe.Modules.Audit.Application.csproj" />
+  </ItemGroup>
+</Project>

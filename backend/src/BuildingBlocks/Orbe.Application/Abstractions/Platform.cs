@@ -50,3 +50,12 @@ public interface ITenantAccessGuard
 {
     Task<Orbe.SharedKernel.Results.Error?> CheckAsync(Guid tenantId, bool isWrite, CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Trilha de auditoria imutável (docs/20 §20.12): login, troca de permissão, cancelamentos,
+/// descontos acima do limite, abertura de gaveta, exportação de dados. Grava em transação própria.
+/// </summary>
+public interface IAuditLog
+{
+    Task RecordAsync(string action, string entityType, string? entityId, string summary, object? data = null, CancellationToken cancellationToken = default);
+}

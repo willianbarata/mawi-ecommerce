@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Orbe.Application\Orbe.Application.csproj" />
+    <ProjectReference Include="..\Orbe.Modules.Audit.Domain\Orbe.Modules.Audit.Domain.csproj" />
+    <ProjectReference Include="..\Orbe.Modules.Audit.Contracts\Orbe.Modules.Audit.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Orbe.Modules.Audit.Infrastructure" />
+    <InternalsVisibleTo Include="Orbe.Modules.Audit.UnitTests" />
+  </ItemGroup>
+</Project>

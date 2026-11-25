@@ -40,7 +40,16 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit];
+
+    public static IReadOnlyList<IsolationScenario> Audit { get; } =
+    [
+        new("GET", "/api/v1/audit/entries", _ => Task.FromResult(string.Empty), (b, _) => b.GetAsync("/api/v1/audit/entries"), async r =>
+        {
+            r.StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await r.Content.ReadAsStringAsync()).ShouldContain("\"totalCount\":0");
+        }),
+    ];
 
     private static async Task<string> CreateEstablishment(HttpClient a)
     {
