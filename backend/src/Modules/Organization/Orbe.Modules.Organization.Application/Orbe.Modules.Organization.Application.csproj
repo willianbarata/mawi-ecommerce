@@ -4,6 +4,7 @@
     <ProjectReference Include="..\Orbe.Modules.Organization.Domain\Orbe.Modules.Organization.Domain.csproj" />
     <ProjectReference Include="..\Orbe.Modules.Organization.Contracts\Orbe.Modules.Organization.Contracts.csproj" />
     <ProjectReference Include="..\..\Platform\Orbe.Modules.Platform.Contracts\Orbe.Modules.Platform.Contracts.csproj" />
+      <ProjectReference Include="..\..\Audit\Orbe.Modules.Audit.Contracts\Orbe.Modules.Audit.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Orbe.Modules.Organization.Infrastructure" />

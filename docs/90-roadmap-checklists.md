@@ -109,7 +109,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F1-BE-10 Assinatura do SaaS: cobrança mensal via PSP, webhook, régua de inadimplência (RN-PLT-02), modo somente leitura. _(parcial: régua de inadimplência, somente leitura e console prontos; cobrança via PSP depende da escolha do PSP — F0-PR-02)_
 - [x] F1-BE-11 Módulo `org`: Company, Establishment, horários e exceções, TenantSettings, CustomFieldDefinition, AssetType, Terminology.
 - [x] F1-BE-12 Consulta de CNPJ e CEP (BrasilAPI/ViaCEP) com cache e *fallback*.
-- [ ] F1-BE-13 Módulo `audit` (trilha *append-only* + consulta). _(pendente)_
+- [x] F1-BE-13 Módulo `audit` (trilha *append-only* + consulta). _(trilha somente-inserção: UPDATE/DELETE revogados no banco)_
 - [ ] F1-BE-14 *Impersonation* para suporte (auditado e com aviso ao tenant). _(pendente)_
 
 ### Frontend

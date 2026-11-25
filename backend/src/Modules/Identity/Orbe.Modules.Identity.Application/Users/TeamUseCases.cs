@@ -2,6 +2,7 @@ using FluentValidation;
 using Orbe.Application.Abstractions;
 using Orbe.Application.Events;
 using Orbe.Application.Messaging;
+using Orbe.Modules.Audit.Contracts;
 using Orbe.Modules.Identity.Application.Abstractions;
 using Orbe.Modules.Identity.Application.Auth;
 using Orbe.Modules.Identity.Contracts;
@@ -79,10 +80,19 @@ internal sealed class AddMemberHandler(
     IIdentityRepository repository,
     IPasswordHasher hasher,
     IClock clock,
-    IEventBus bus) : ICommandHandler<AddMemberCommand, Guid>
+    IEventBus bus,
+    IAuditLog audit) : ICommandHandler<AddMemberCommand, Guid>
 {
-    public async Task<Result<Guid>> Handle(AddMemberCommand request, CancellationToken cancellationToken) =>
-        await MemberFactory.AddAsync(tenant.RequireTenantId(), request.Name, request.Email, request.Phone, request.Password, request.RoleIds.Select(r => new RoleId(r)), false, repository, hasher, clock, bus, cancellationToken);
+    public async Task<Result<Guid>> Handle(AddMemberCommand request, CancellationToken cancellationToken)
+    {
+        var result = await MemberFactory.AddAsync(tenant.RequireTenantId(), request.Name, request.Email, request.Phone, request.Password, request.RoleIds.Select(r => new RoleId(r)), false, repository, hasher, clock, bus, cancellationToken);
+        if (result.IsSuccess)
+        {
+            await audit.RecordAsync(AuditActions.MemberAdded, "membership", result.Value.ToString(), $"{request.Name} adicionado(a) à equipe", new { request.RoleIds }, cancellationToken);
+        }
+
+        return result;
+    }
 }
 
 internal static class MemberFactory
@@ -142,7 +152,7 @@ internal static class MemberFactory
 
 public sealed record UpdateMemberCommand(Guid MembershipId, IReadOnlyList<Guid> RoleIds, IReadOnlyList<Guid> EstablishmentIds) : ICommand;
 
-internal sealed class UpdateMemberHandler(IIdentityRepository repository) : ICommandHandler<UpdateMemberCommand>
+internal sealed class UpdateMemberHandler(IIdentityRepository repository, IAuditLog audit) : ICommandHandler<UpdateMemberCommand>
 {
     public async Task<Result> Handle(UpdateMemberCommand request, CancellationToken cancellationToken)
     {
@@ -158,16 +168,18 @@ internal sealed class UpdateMemberHandler(IIdentityRepository repository) : ICom
             return RoleErrors.NotFound;
         }
 
+        var before = membership.RoleIds.ToList();
         membership.SetRoles(request.RoleIds.Select(r => new RoleId(r)));
         membership.SetEstablishments(request.EstablishmentIds);
         await repository.SaveChangesAsync(cancellationToken);
+        await audit.RecordAsync(AuditActions.MemberRolesChanged, "membership", membership.Id.Value.ToString(), $"Papéis de {membership.DisplayName} alterados", new { before, after = request.RoleIds }, cancellationToken);
         return Result.Success();
     }
 }
 
 public sealed record SetMemberStatusCommand(Guid MembershipId, bool Active) : ICommand;
 
-internal sealed class SetMemberStatusHandler(IIdentityRepository repository) : ICommandHandler<SetMemberStatusCommand>
+internal sealed class SetMemberStatusHandler(IIdentityRepository repository, IAuditLog audit) : ICommandHandler<SetMemberStatusCommand>
 {
     public async Task<Result> Handle(SetMemberStatusCommand request, CancellationToken cancellationToken)
     {
@@ -194,6 +206,8 @@ internal sealed class SetMemberStatusHandler(IIdentityRepository repository) : I
         }
 
         await repository.SaveChangesAsync(cancellationToken);
+        var what = request.Active ? "acesso reativado" : "acesso suspenso";
+        await audit.RecordAsync(AuditActions.MemberStatusChanged, "membership", membership.Id.Value.ToString(), $"{membership.DisplayName}: {what}", null, cancellationToken);
         return Result.Success();
     }
 }
@@ -219,7 +233,7 @@ internal sealed class ListRolesHandler(IIdentityRepository repository) : IQueryH
 
 public sealed record SaveRoleCommand(Guid? Id, string Name, IReadOnlyList<string> Permissions) : ICommand<Guid>;
 
-internal sealed class SaveRoleHandler(ITenantContext tenant, IIdentityRepository repository) : ICommandHandler<SaveRoleCommand, Guid>
+internal sealed class SaveRoleHandler(ITenantContext tenant, IIdentityRepository repository, IAuditLog audit) : ICommandHandler<SaveRoleCommand, Guid>
 {
     public async Task<Result<Guid>> Handle(SaveRoleCommand request, CancellationToken cancellationToken)
     {
@@ -238,6 +252,7 @@ internal sealed class SaveRoleHandler(ITenantContext tenant, IIdentityRepository
             }
 
             await repository.SaveChangesAsync(cancellationToken);
+            await audit.RecordAsync(AuditActions.RoleChanged, "role", role.Id.Value.ToString(), $"Papel {role.Name} alterado", new { request.Permissions }, cancellationToken);
             return role.Id.Value;
         }
 

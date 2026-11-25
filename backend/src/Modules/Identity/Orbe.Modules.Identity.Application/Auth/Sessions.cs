@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Orbe.Application.Abstractions;
+using Orbe.Modules.Audit.Contracts;
 using Orbe.Modules.Identity.Application.Abstractions;
 using Orbe.Modules.Identity.Domain.Access;
 using Orbe.Modules.Identity.Domain.Users;
@@ -63,6 +64,7 @@ public sealed class SessionIssuer(IServiceScopeFactory scopeFactory)
         repository.AddRefreshToken(new RefreshToken(userId, tenantId, hash, familyId ?? Guid.CreateVersion7(), now, tokens.RefreshTokenLifetime, device));
         link.Touch(now);
         await repository.SaveChangesAsync(cancellationToken);
+        await services.GetRequiredService<IAuditLog>().RecordAsync(AuditActions.Login, "user", userId.Value.ToString(), $"Sessão iniciada por {user.Name}", new { device }, cancellationToken);
 
         var names = await directory.GetNamesAsync(links.Select(l => l.TenantId), cancellationToken);
         var options = links

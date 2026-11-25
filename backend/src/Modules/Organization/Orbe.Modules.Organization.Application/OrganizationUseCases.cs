@@ -1,6 +1,7 @@
 using Orbe.Application.Abstractions;
 using Orbe.Application.Events;
 using Orbe.Application.Messaging;
+using Orbe.Modules.Audit.Contracts;
 using Orbe.Modules.Organization.Contracts;
 using Orbe.Modules.Organization.Domain;
 using Orbe.Modules.Platform.Contracts;
@@ -115,7 +116,7 @@ internal sealed class GetSettingsHandler(ITenantContext tenant, IOrganizationRep
 
 public sealed record UpdateSettingsCommand(string? LogoUrl, string PrimaryColor, string SecondaryColor, string FontFamily, int Radius, IReadOnlyDictionary<string, string>? Terminology) : ICommand<SettingsDto>;
 
-internal sealed class UpdateSettingsHandler(ITenantContext tenant, IOrganizationRepository repository) : ICommandHandler<UpdateSettingsCommand, SettingsDto>
+internal sealed class UpdateSettingsHandler(ITenantContext tenant, IOrganizationRepository repository, IAuditLog audit) : ICommandHandler<UpdateSettingsCommand, SettingsDto>
 {
     public async Task<Result<SettingsDto>> Handle(UpdateSettingsCommand request, CancellationToken cancellationToken)
     {
@@ -138,6 +139,7 @@ internal sealed class UpdateSettingsHandler(ITenantContext tenant, IOrganization
         }
 
         await repository.SaveChangesAsync(cancellationToken);
+        await audit.RecordAsync(AuditActions.SettingsChanged, "settings", settings.Id.ToString(), "Aparência/terminologia alteradas", new { request.PrimaryColor, request.FontFamily, request.Terminology }, cancellationToken);
         return GetSettingsHandler.ToDto(settings);
     }
 }

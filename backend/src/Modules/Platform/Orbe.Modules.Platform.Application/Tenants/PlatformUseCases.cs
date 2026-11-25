@@ -4,6 +4,7 @@ using Orbe.Application.Abstractions;
 using Orbe.Application.Events;
 using Orbe.Application.Messaging;
 using Orbe.Application.Pagination;
+using Orbe.Modules.Audit.Contracts;
 using Orbe.Modules.Identity.Contracts;
 using Orbe.Modules.Platform.Contracts;
 using Orbe.Modules.Platform.Domain.Catalog;
@@ -241,7 +242,7 @@ internal sealed class GetCurrentTenantHandler(ITenantContext context, ITenantRep
 
 public sealed record SetModuleCommand(string ModuleCode, bool Enabled) : ICommand;
 
-internal sealed class SetModuleHandler(ITenantContext context, ITenantRepository tenants, ITenantCache cache, IEventBus bus, IClock clock)
+internal sealed class SetModuleHandler(ITenantContext context, ITenantRepository tenants, ITenantCache cache, IEventBus bus, IClock clock, IAuditLog audit)
     : ICommandHandler<SetModuleCommand>
 {
     public static readonly Error PlanLimit = Error.Conflict("platform.module.plan_limit", "Seu plano atingiu o limite de módulos. Faça upgrade para ativar mais.");
@@ -285,6 +286,8 @@ internal sealed class SetModuleHandler(ITenantContext context, ITenantRepository
 
         await tenants.SaveChangesAsync(cancellationToken);
         cache.Invalidate(tenant.Id);
+        var state = request.Enabled ? "ativado" : "desativado";
+        await audit.RecordAsync(AuditActions.ModuleToggled, "module", request.ModuleCode, $"Módulo {request.ModuleCode} {state}", null, cancellationToken);
         return Result.Success();
     }
 }

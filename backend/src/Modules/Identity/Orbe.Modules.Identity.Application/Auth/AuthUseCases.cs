@@ -1,6 +1,7 @@
 using FluentValidation;
 using Orbe.Application.Abstractions;
 using Orbe.Application.Messaging;
+using Orbe.Modules.Audit.Contracts;
 using Orbe.Modules.Identity.Application.Abstractions;
 using Orbe.Modules.Identity.Domain.Access;
 using Orbe.Modules.Identity.Domain.Users;
@@ -291,7 +292,7 @@ public sealed record StepUpResult(string AuthorizationToken, DateTimeOffset Expi
 
 public sealed record StepUpCommand(string Pin, string Permission) : ICommand<StepUpResult>;
 
-internal sealed class StepUpHandler(ITenantContext tenant, IIdentityRepository repository, IPasswordHasher hasher, ITokenIssuer tokens)
+internal sealed class StepUpHandler(ITenantContext tenant, IIdentityRepository repository, IPasswordHasher hasher, ITokenIssuer tokens, IAuditLog audit)
     : ICommandHandler<StepUpCommand, StepUpResult>
 {
     public async Task<Result<StepUpResult>> Handle(StepUpCommand request, CancellationToken cancellationToken)
@@ -318,6 +319,7 @@ internal sealed class StepUpHandler(ITenantContext tenant, IIdentityRepository r
             membership.RegisterPinSuccess();
             await repository.SaveChangesAsync(cancellationToken);
             var token = tokens.IssueStepUpToken(membership.UserId, tenant.RequireTenantId(), request.Permission);
+            await audit.RecordAsync(AuditActions.SupervisorAuthorized, "membership", membership.Id.Value.ToString(), $"{membership.DisplayName} autorizou {request.Permission}", null, cancellationToken);
             return new StepUpResult(token.Token, token.ExpiresAt, membership.UserId.Value, membership.DisplayName);
         }
 
