@@ -57,6 +57,14 @@ export const ptBR = {
     reports: 'Relatórios',
     settings: 'Configurações',
   },
+  scanner: {
+    open: 'Ler código pela câmera',
+    title: 'Aponte para o código de barras',
+    unsupported: 'Este navegador não lê códigos pela câmera. Digite o código ou use um leitor USB/Bluetooth.',
+    denied: 'Sem acesso à câmera. Libere a permissão no navegador ou digite o código.',
+    manual: 'Digitar código',
+    use: 'Usar',
+  },
 } as const;
 
 export type Messages = typeof ptBR;

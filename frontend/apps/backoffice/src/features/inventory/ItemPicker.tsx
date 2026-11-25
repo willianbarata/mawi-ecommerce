@@ -1,9 +1,11 @@
 'use client';
 
 import Autocomplete from '@mui/material/Autocomplete';
+import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import { okData, useSearchCatalogItems, type ItemSummaryDto } from '@orbe/api-client';
-import { useEffect, useState } from 'react';
+import { BarcodeScanButton } from '@orbe/ui';
+import { useEffect, useMemo, useState } from 'react';
 
 export interface PickedItem {
   id: string;
@@ -12,32 +14,54 @@ export interface PickedItem {
   unit: string;
 }
 
-/** Busca de item do catálogo por nome, SKU ou código de barras (só produtos controlam estoque). */
+/**
+ * Busca de item do catálogo por nome, SKU ou código de barras (só produtos controlam estoque).
+ * O botão de câmera lê o código e, havendo um único resultado, já seleciona o item.
+ */
 export function ItemPicker({ value, onChange, label = 'Item', autoFocus }: { value: PickedItem | null; onChange: (item: PickedItem | null) => void; label?: string; autoFocus?: boolean }) {
   const [input, setInput] = useState('');
   const [q, setQ] = useState('');
+  const [scanned, setScanned] = useState<string | null>(null);
   useEffect(() => {
     const t = setTimeout(() => setQ(input), 300);
     return () => clearTimeout(t);
   }, [input]);
   const query = useSearchCatalogItems({ q: q || undefined, page: 1, pageSize: 20 }, { query: { enabled: q.length >= 2 } });
-  const options: PickedItem[] = (okData(query.data)?.items ?? [])
-    .filter((i: ItemSummaryDto) => i.type !== 'Service')
-    .map((i) => ({ id: i.id, name: i.name, sku: i.sku, unit: i.unit }));
+  const options: PickedItem[] = useMemo(
+    () => (okData(query.data)?.items ?? []).filter((i: ItemSummaryDto) => i.type !== 'Service').map((i) => ({ id: i.id, name: i.name, sku: i.sku, unit: i.unit })),
+    [query.data],
+  );
+
+  useEffect(() => {
+    if (scanned && q === scanned && !query.isFetching && query.isSuccess) {
+      if (options.length === 1) onChange(options[0] ?? null);
+      setScanned(null);
+    }
+  }, [scanned, q, query.isFetching, query.isSuccess, options, onChange]);
+
+  const onScan = (code: string) => {
+    setScanned(code);
+    setInput(code);
+    setQ(code);
+  };
 
   return (
-    <Autocomplete
-      value={value}
-      onChange={(_, v) => onChange(v)}
-      inputValue={input}
-      onInputChange={(_, v) => setInput(v)}
-      options={value && !options.some((o) => o.id === value.id) ? [value, ...options] : options}
-      getOptionLabel={(o) => (o.sku ? `${o.name} · ${o.sku}` : o.name)}
-      isOptionEqualToValue={(a, b) => a.id === b.id}
-      filterOptions={(x) => x}
-      loading={query.isFetching}
-      noOptionsText={q.length < 2 ? 'Digite nome, SKU ou código de barras' : 'Nenhum item encontrado'}
-      renderInput={(params) => <TextField {...params} label={label} autoFocus={autoFocus} />}
-    />
+    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+      <Autocomplete
+        sx={{ flex: 1 }}
+        value={value}
+        onChange={(_, v) => onChange(v)}
+        inputValue={input}
+        onInputChange={(_, v) => setInput(v)}
+        options={value && !options.some((o) => o.id === value.id) ? [value, ...options] : options}
+        getOptionLabel={(o) => (o.sku ? `${o.name} · ${o.sku}` : o.name)}
+        isOptionEqualToValue={(a, b) => a.id === b.id}
+        filterOptions={(x) => x}
+        loading={query.isFetching}
+        noOptionsText={q.length < 2 ? 'Digite nome, SKU ou código de barras' : 'Nenhum item encontrado'}
+        renderInput={(params) => <TextField {...params} label={label} autoFocus={autoFocus} />}
+      />
+      <BarcodeScanButton onDetected={onScan} />
+    </Stack>
   );
 }

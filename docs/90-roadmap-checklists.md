@@ -168,10 +168,10 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F2-FE-07 Importação com assistente (modelo, upload, pré-visualização, erros). _(CSV com relatório; pré-visualização antes de gravar pendente)_
 - [x] F2-FE-08 Estoque: saldos por local, movimentos, ajuste, transferência, kardex.
 - [x] F2-FE-09 Entrada de mercadoria (manual e por XML com tela de vínculo). _(tela de XML com vínculo; entrada manual só pela API por enquanto)_
-- [ ] F2-FE-10 Inventário no celular (contagem com câmera/leitor). _(parcial: contagem no celular com leitor USB/Bluetooth (digita o código) e soma; câmera depende do F2-FE-13)_
+- [x] F2-FE-10 Inventário no celular (contagem com câmera/leitor). _(câmera, leitor USB/Bluetooth ou digitação; soma por leitura)_
 - [ ] F2-FE-11 Clientes: lista, cadastro rápido (modal), ficha (resumo, ativos, timeline), mesclagem, importação. _(parcial: lista, cadastro rápido com aviso de duplicado, ficha, endereços, ativos, consentimentos/LGPD e mesclagem prontos; faltam timeline — depende de Vendas/OS — e importação CSV)_
 - [x] F2-FE-12 Ativos do cliente com formulário dinâmico (`CustomFieldsRenderer`).
-- [ ] F2-FE-13 Leitor de código de barras pela câmera (componente reutilizável).
+- [x] F2-FE-13 Leitor de código de barras pela câmera (componente reutilizável). _(`BarcodeScannerDialog`/`BarcodeScanButton` com `BarcodeDetector` nativo — Chrome/Android/Edge; no Safari/iOS cai para digitação ou leitor USB/Bluetooth; leitura via biblioteca JS no iOS fica para avaliar)_
 
 ### Testes
 - [ ] F2-QA-01 CA-CAT-01..04, CA-INV-01..03 e regras RN-CAT/RN-INV/RN-CUS em testes de domínio.

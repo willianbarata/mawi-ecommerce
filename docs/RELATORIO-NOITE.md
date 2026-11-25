@@ -2,7 +2,7 @@
 
 Atualizado a cada iteração. **Commits apenas locais** (nenhum remote configurado, nada enviado).
 
-## Status (06:05): F0 ✅ · F1 ✅ quase toda · F2 em andamento (Catálogo ✅ · Clientes ✅ · Estoque ✅ com telas — próximo: arquivos/imagens, tabelas de preço e promoções)
+## Status (06:00): F0 ✅ · F1 ✅ quase toda · F2 em andamento (Catálogo ✅ · Clientes ✅ · Estoque ✅ com telas — próximo: arquivos/imagens, tabelas de preço e promoções)
 
 ### Retomada das 4h25 — o que foi feito
 - **Auditoria** (F1-BE-13): trilha imutável — a aplicação só insere e lê (UPDATE/DELETE revogados no banco, provado por teste). Registra logins, inclusão/alteração/suspensão de membros, papéis, autorização de supervisor, módulos e aparência. Consulta em `GET /api/v1/audit/entries`.
@@ -11,6 +11,7 @@ Atualizado a cada iteração. **Commits apenas locais** (nenhum remote configura
 - **Clientes** (F2): PF/PJ, cadastro rápido só com nome, aviso de celular/e-mail repetido ("cadastrar mesmo assim"), documento duplicado bloqueado, endereços com CEP, **itens do cliente** pelo tipo de ativo (placa, IMEI, pet...), busca universal (nome, telefone formatado, documento, placa), consentimentos LGPD com histórico, mesclar duplicados, exportar e anonimizar. Telas em `/clientes`. E2E novo (4 casos) passando.
 - **Estoque** (F2, backend): locais (loja, depósito, carro do técnico; permitir ou não negativo), saldo só muda por movimento, **custo médio ponderado**, mínimo/máximo e localização física ("Rua 3 / Prateleira B"), **lotes com validade saindo por FEFO**, **número de série/IMEI** por unidade, transferência entre locais levando lote e custo, **kardex** imutável (UPDATE/DELETE revogados no banco), alertas de mínimo (com sugestão de compra) e de validade. Fornecedores, entrada manual com rateio de frete e **importação do XML da NF-e**: cria o fornecedor pelo CNPJ, lê lotes/validade, impede importar a mesma nota duas vezes e **memoriza o vínculo** código do fornecedor → item (CA-INV-01). **Inventário com contagem cega**: quem conta não vê o saldo; ajustes só na aprovação (CA-INV-03). API para vendas/PDV/OS (baixa, estorno, reserva). 12 testes de domínio + 8 de API + 27 cenários de isolamento.
 - **Telas do Estoque** (menu Estoque): saldos por local com alertas, lançar entrada/saldo inicial/ajuste/perda (com lote, validade e IMEI), transferir, novo local, ficha do item com mínimo/máximo/localização, lotes e kardex; **Entradas**: importar o XML da nota, vincular cada item ao catálogo (com fator de conversão, ex.: pacote com 50) e lançar; **Inventário**: abrir, contar pelo celular (somando a cada leitura) e aprovar. E2E com 3 fluxos (6 casos) passando.
+- **Leitor de código de barras pela câmera** (componente reutilizável no pacote de UI): abre a câmera traseira, lê EAN/Code 128/QR e vibra; já está no seletor de item (lançamentos, vínculo da nota e inventário) — um único resultado é selecionado sozinho. Funciona no Chrome/Android; no iPhone (Safari) ainda não há leitura pela câmera: aparece a opção de digitar ou usar leitor USB/Bluetooth.
 - **Bug real encontrado pelo E2E e corrigido**: na importação, o 2º item ficava sem dados fiscais (instância compartilhada no EF). Teste de regressão adicionado.
 
 ### F1 — o que ficou pronto
