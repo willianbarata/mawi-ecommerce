@@ -40,7 +40,36 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers];
+
+    private static async Task<string> CreateCustomer(HttpClient a)
+    {
+        var r = await a.PostAsJsonAsync("/api/v1/customers", new { type = "Individual", name = "Cliente Secreto A", phone = "11977776666" });
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<Guid>()).ToString();
+    }
+
+    public static IReadOnlyList<IsolationScenario> Customers { get; } =
+    [
+        new("GET", "/api/v1/customers/", CreateCustomer, (b, _) => b.GetAsync("/api/v1/customers?q=secreto"), r => NotContains(r, "Cliente Secreto A")),
+        new("GET", "/api/v1/customers/{id:guid}", CreateCustomer, (b, id) => b.GetAsync($"/api/v1/customers/{id}"), Is404),
+        new("POST", "/api/v1/customers/", CreateCustomer, (b, _) => b.PostAsJsonAsync("/api/v1/customers", new { type = "Individual", name = "Do B", phone = "11977776666" }), r => Status(r, HttpStatusCode.Created)),
+        new("PUT", "/api/v1/customers/{id:guid}", CreateCustomer, (b, id) => b.PutAsJsonAsync($"/api/v1/customers/{id}", new { type = "Individual", name = "Invasão" }), Is404),
+        new("POST", "/api/v1/customers/{id:guid}/{action:regex(^(activate|deactivate)$)}", CreateCustomer, (b, id) => b.PostAsync($"/api/v1/customers/{id}/deactivate", null), Is404),
+        new("GET", "/api/v1/customers/{id:guid}/duplicates", CreateCustomer, (b, id) => b.GetAsync($"/api/v1/customers/{id}/duplicates"), Is404),
+        new("POST", "/api/v1/customers/{id:guid}/addresses", CreateCustomer, (b, id) => b.PostAsJsonAsync($"/api/v1/customers/{id}/addresses", new { label = "X", isDefault = true, address = new { zipCode = "01001000", street = "R", number = "1", district = "D", city = "C", state = "SP" } }), Is404),
+        new("DELETE", "/api/v1/customers/{id:guid}/addresses/{addressId:guid}", CreateCustomer, (b, id) => b.DeleteAsync($"/api/v1/customers/{id}/addresses/{Guid.CreateVersion7()}"), Is404),
+        new("POST", "/api/v1/customers/{id:guid}/assets", CreateCustomer, (b, id) => b.PostAsJsonAsync($"/api/v1/customers/{id}/assets", new { assetType = "pet", name = "X", fields = new Dictionary<string, string>() }), Is404),
+        new("PUT", "/api/v1/customers/{id:guid}/assets/{assetId:guid}", CreateCustomer, (b, id) => b.PutAsJsonAsync($"/api/v1/customers/{id}/assets/{Guid.CreateVersion7()}", new { assetType = "pet", name = "X", fields = new Dictionary<string, string>() }), Is404),
+        new("POST", "/api/v1/customers/{id:guid}/consents", CreateCustomer, (b, id) => b.PostAsJsonAsync($"/api/v1/customers/{id}/consents", new { purpose = "marketing_whatsapp", granted = true }), Is404),
+        new("POST", "/api/v1/customers/merge", CreateCustomer, async (b, id) =>
+        {
+            var own = await (await b.PostAsJsonAsync("/api/v1/customers", new { type = "Individual", name = "B" })).Content.ReadFromJsonAsync<Guid>();
+            return await b.PostAsJsonAsync("/api/v1/customers/merge", new { keepId = own, removeId = Guid.Parse(id) });
+        }, Is404),
+        new("POST", "/api/v1/customers/{id:guid}/anonymize", CreateCustomer, (b, id) => b.PostAsync($"/api/v1/customers/{id}/anonymize", null), Is404),
+        new("GET", "/api/v1/customers/{id:guid}/export", CreateCustomer, (b, id) => b.GetAsync($"/api/v1/customers/{id}/export"), Is404),
+    ];
 
     private static async Task<string> CreateCatalogItem(HttpClient a)
     {

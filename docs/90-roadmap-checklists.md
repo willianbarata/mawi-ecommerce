@@ -152,10 +152,10 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F2-BE-14 Lotes/validade (FEFO) e números de série/IMEI.
 - [ ] F2-BE-15 Fornecedores + entrada manual + **entrada por XML de NF-e** com vínculo memorizado (CA-INV-01).
 - [ ] F2-BE-16 Ajustes, transferências, inventário com contagem cega (CA-INV-03), kardex, alertas.
-- [ ] F2-BE-17 `customers`: PF/PJ, contatos, endereços, tags, campos personalizados, duplicidade e mesclagem.
-- [ ] F2-BE-18 Ativos do cliente com tipos configuráveis e campos criptografados (senha do aparelho).
-- [ ] F2-BE-19 Consentimentos LGPD, exportação e anonimização do titular.
-- [ ] F2-BE-20 Busca universal de clientes (nome, telefone, documento, placa, IMEI, nome do pet).
+- [x] F2-BE-17 `customers`: PF/PJ, contatos, endereços, tags, campos personalizados, duplicidade e mesclagem.
+- [x] F2-BE-18 Ativos do cliente com tipos configuráveis e campos criptografados (senha do aparelho).
+- [x] F2-BE-19 Consentimentos LGPD, exportação e anonimização do titular.
+- [x] F2-BE-20 Busca universal de clientes (nome, telefone, documento, placa, IMEI, nome do pet).
 - [ ] F2-BE-21 Eventos de integração: `ProductCreated/Updated/PriceChanged`, `StockLevelChanged`, `StockBelowMinimum`, `CustomerCreated/Merged`.
 
 ### Frontend
