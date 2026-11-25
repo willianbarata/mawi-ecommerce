@@ -40,7 +40,78 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory];
+
+    private const string Inv = "/api/v1/inventory";
+
+    private static async Task<string> Id(HttpResponseMessage r)
+    {
+        r.IsSuccessStatusCode.ShouldBeTrue(await r.Content.ReadAsStringAsync());
+        return (await r.Content.ReadFromJsonAsync<Guid>()).ToString();
+    }
+
+    private static async Task<string> CreateStockLocation(HttpClient a) => await Id(await a.PostAsJsonAsync($"{Inv}/locations", new { name = "Depósito Secreto A", kind = "Warehouse" }));
+
+    /// <summary>Item com saldo, lote, série e mínimo no tenant A.</summary>
+    private static async Task<string> CreateStockedItem(HttpClient a)
+    {
+        var item = await Modules.InventoryEndpointTests.CreateProduct(a, "Item Secreto de Estoque");
+        (await a.PostAsJsonAsync($"{Inv}/movements", new { itemId = item, kind = "PurchaseIn", quantity = 1, unitCost = 5m, lotNumber = "LOTESECRETO", lotExpiresOn = "2026-12-01", serials = new[] { "SERIESECRETA1" } })).EnsureSuccessStatusCode();
+        (await a.PutAsJsonAsync($"{Inv}/stock/limits", new { itemId = item, minimum = 10 })).EnsureSuccessStatusCode();
+        return item.ToString();
+    }
+
+    private static async Task<string> CreateSupplier(HttpClient a) => await Id(await a.PostAsJsonAsync($"{Inv}/suppliers", new { name = "Fornecedor Secreto A" }));
+
+    private static async Task<string> ImportEntry(HttpClient a) =>
+        await Id(await a.PostAsJsonAsync($"{Inv}/purchase-entries/import-xml", new { xml = Modules.InventoryEndpointTests.Xml("35261111222333000181550010000099991000099999") }));
+
+    private static async Task<string> OpenCount(HttpClient a)
+    {
+        await CreateStockedItem(a);
+        return await Id(await a.PostAsJsonAsync($"{Inv}/counts", new { name = "Contagem Secreta" }));
+    }
+
+    /// <summary>Lista vazia: B não enxerga nada do A (nem paginada, nem simples).</summary>
+    private static async Task Empty(HttpResponseMessage r)
+    {
+        r.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var body = await r.Content.ReadAsStringAsync();
+        (body == "[]" || body.Contains("\"totalCount\":0", StringComparison.Ordinal)).ShouldBeTrue(body);
+    }
+
+    public static IReadOnlyList<IsolationScenario> Inventory { get; } =
+    [
+        new("GET", $"{Inv}/locations", CreateStockLocation, (b, _) => b.GetAsync($"{Inv}/locations?includeInactive=true"), r => NotContains(r, "Depósito Secreto A")),
+        new("POST", $"{Inv}/locations", CreateStockLocation, (b, _) => b.PostAsJsonAsync($"{Inv}/locations", new { name = "Do B", kind = "Store" }), r => Status(r, HttpStatusCode.Created)),
+        new("PUT", $"{Inv}/locations/{{id:guid}}", CreateStockLocation, (b, id) => b.PutAsJsonAsync($"{Inv}/locations/{id}", new { name = "Invasão", kind = "Store" }), Is404),
+        new("GET", $"{Inv}/stock", CreateStockedItem, (b, id) => b.GetAsync($"{Inv}/stock?itemId={id}"), Empty),
+        new("PUT", $"{Inv}/stock/limits", CreateStockedItem, (b, id) => b.PutAsJsonAsync($"{Inv}/stock/limits", new { itemId = id, minimum = 1 }), Is404),
+        new("POST", $"{Inv}/movements", CreateStockedItem, (b, id) => b.PostAsJsonAsync($"{Inv}/movements", new { itemId = id, kind = "Loss", quantity = 1, reason = "Invasão" }), Is404),
+        new("POST", $"{Inv}/transfers", CreateStockLocation, (b, id) => b.PostAsJsonAsync($"{Inv}/transfers", new { itemId = Guid.CreateVersion7(), fromLocationId = Guid.CreateVersion7(), toLocationId = id, quantity = 1 }), Is404),
+        new("GET", $"{Inv}/kardex/{{itemId:guid}}", CreateStockedItem, (b, id) => b.GetAsync($"{Inv}/kardex/{id}"), Empty),
+        new("GET", $"{Inv}/lots", CreateStockedItem, (b, id) => b.GetAsync($"{Inv}/lots?itemId={id}"), Empty),
+        new("GET", $"{Inv}/serials", CreateStockedItem, (b, _) => b.GetAsync($"{Inv}/serials?q=SERIESECRETA"), Empty),
+        new("GET", $"{Inv}/alerts", CreateStockedItem, (b, _) => b.GetAsync($"{Inv}/alerts?expiringInDays=365"), Empty),
+        new("GET", $"{Inv}/suppliers", CreateSupplier, (b, _) => b.GetAsync($"{Inv}/suppliers?q=secreto"), r => NotContains(r, "Fornecedor Secreto A")),
+        new("GET", $"{Inv}/suppliers/{{id:guid}}", CreateSupplier, (b, id) => b.GetAsync($"{Inv}/suppliers/{id}"), Is404),
+        new("POST", $"{Inv}/suppliers", CreateSupplier, (b, _) => b.PostAsJsonAsync($"{Inv}/suppliers", new { name = "Fornecedor do B" }), r => Status(r, HttpStatusCode.Created)),
+        new("PUT", $"{Inv}/suppliers/{{id:guid}}", CreateSupplier, (b, id) => b.PutAsJsonAsync($"{Inv}/suppliers/{id}", new { name = "Invasão" }), Is404),
+        new("GET", $"{Inv}/purchase-entries", ImportEntry, (b, _) => b.GetAsync($"{Inv}/purchase-entries"), Empty),
+        new("GET", $"{Inv}/purchase-entries/{{id:guid}}", ImportEntry, (b, id) => b.GetAsync($"{Inv}/purchase-entries/{id}"), Is404),
+        new("POST", $"{Inv}/purchase-entries", ImportEntry, (b, _) => b.PostAsJsonAsync($"{Inv}/purchase-entries", new { freight = 0m, otherCosts = 0m, lines = Array.Empty<object>() }), r => Status(r, HttpStatusCode.Created)),
+
+        // A mesma NF-e importada pelo A não bloqueia nem vaza para o B (chave única por tenant).
+        new("POST", $"{Inv}/purchase-entries/import-xml", ImportEntry, (b, _) => b.PostAsJsonAsync($"{Inv}/purchase-entries/import-xml", new { xml = Modules.InventoryEndpointTests.Xml("35261111222333000181550010000099991000099999") }), r => Status(r, HttpStatusCode.Created)),
+        new("PUT", $"{Inv}/purchase-entries/{{id:guid}}/lines/{{lineId:guid}}/link", ImportEntry, (b, id) => b.PutAsJsonAsync($"{Inv}/purchase-entries/{id}/lines/{Guid.CreateVersion7()}/link", new { itemId = Guid.CreateVersion7() }), Is404),
+        new("POST", $"{Inv}/purchase-entries/{{id:guid}}/{{action:regex(^(post|cancel)$)}}", ImportEntry, (b, id) => b.PostAsync($"{Inv}/purchase-entries/{id}/cancel", null), Is404),
+        new("GET", $"{Inv}/counts", OpenCount, (b, _) => b.GetAsync($"{Inv}/counts"), Empty),
+        new("GET", $"{Inv}/counts/{{id:guid}}", OpenCount, (b, id) => b.GetAsync($"{Inv}/counts/{id}"), Is404),
+        new("POST", $"{Inv}/counts", OpenCount, (b, _) => b.PostAsJsonAsync($"{Inv}/counts", new { name = "Do B" }), r => Status(r, HttpStatusCode.Created)),
+        new("PUT", $"{Inv}/counts/{{id:guid}}/items", OpenCount, (b, id) => b.PutAsJsonAsync($"{Inv}/counts/{id}/items", new { itemId = Guid.CreateVersion7(), quantity = 1 }), Is404),
+        new("POST", $"{Inv}/counts/{{id:guid}}/approve", OpenCount, (b, id) => b.PostAsync($"{Inv}/counts/{id}/approve", null), Is404),
+        new("POST", $"{Inv}/counts/{{id:guid}}/cancel", OpenCount, (b, id) => b.PostAsync($"{Inv}/counts/{id}/cancel", null), Is404),
+    ];
 
     private static async Task<string> CreateCustomer(HttpClient a)
     {

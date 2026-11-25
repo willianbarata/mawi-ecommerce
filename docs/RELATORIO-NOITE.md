@@ -2,13 +2,14 @@
 
 Atualizado a cada iteração. **Commits apenas locais** (nenhum remote configurado, nada enviado).
 
-## Status (05:15): F0 ✅ · F1 ✅ quase toda · F2 em andamento (Catálogo ✅ · Clientes ✅ — próximo: Estoque)
+## Status (05:45): F0 ✅ · F1 ✅ quase toda · F2 em andamento (Catálogo ✅ · Clientes ✅ · Estoque ✅ no backend — próximo: telas do Estoque)
 
 ### Retomada das 4h25 — o que foi feito
 - **Auditoria** (F1-BE-13): trilha imutável — a aplicação só insere e lê (UPDATE/DELETE revogados no banco, provado por teste). Registra logins, inclusão/alteração/suspensão de membros, papéis, autorização de supervisor, módulos e aparência. Consulta em `GET /api/v1/audit/entries`.
 - **Catálogo** (F2): produto, serviço, kit e insumo; SKU e código de barras únicos; **grade de variações** (Tamanho × Cor gera as combinações com SKU derivado — CA-CAT-01); complementos com mín/máx e preço **pelo maior/média/soma** (pizza meio a meio — CA-FOOD-01/02); dados fiscais (NCM, CEST, CFOP, origem, CST, serviço LC 116, campo CBS/IBS); aplicação veicular e códigos OEM para autopeças (CA-CAT-03); histórico de preço; **busca sem acento por palavras** (índice trigram); **importação CSV** com relatório de erros por linha (CA-CAT-04).
 - **Telas**: lista do catálogo com busca e filtros, formulário em abas (Geral, Preços com margem, Variações, Fiscal, Canais, Códigos), importação de planilha (com modelo para baixar) e categorias.
 - **Clientes** (F2): PF/PJ, cadastro rápido só com nome, aviso de celular/e-mail repetido ("cadastrar mesmo assim"), documento duplicado bloqueado, endereços com CEP, **itens do cliente** pelo tipo de ativo (placa, IMEI, pet...), busca universal (nome, telefone formatado, documento, placa), consentimentos LGPD com histórico, mesclar duplicados, exportar e anonimizar. Telas em `/clientes`. E2E novo (4 casos) passando.
+- **Estoque** (F2, backend): locais (loja, depósito, carro do técnico; permitir ou não negativo), saldo só muda por movimento, **custo médio ponderado**, mínimo/máximo e localização física ("Rua 3 / Prateleira B"), **lotes com validade saindo por FEFO**, **número de série/IMEI** por unidade, transferência entre locais levando lote e custo, **kardex** imutável (UPDATE/DELETE revogados no banco), alertas de mínimo (com sugestão de compra) e de validade. Fornecedores, entrada manual com rateio de frete e **importação do XML da NF-e**: cria o fornecedor pelo CNPJ, lê lotes/validade, impede importar a mesma nota duas vezes e **memoriza o vínculo** código do fornecedor → item (CA-INV-01). **Inventário com contagem cega**: quem conta não vê o saldo; ajustes só na aprovação (CA-INV-03). API para vendas/PDV/OS (baixa, estorno, reserva). 12 testes de domínio + 8 de API + 27 cenários de isolamento.
 - **Bug real encontrado pelo E2E e corrigido**: na importação, o 2º item ficava sem dados fiscais (instância compartilhada no EF). Teste de regressão adicionado.
 
 ### F1 — o que ficou pronto

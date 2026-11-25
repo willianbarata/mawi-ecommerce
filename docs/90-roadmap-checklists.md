@@ -148,15 +148,15 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F2-BE-10 Busca com `pg_trgm` + `unaccent` (nome, SKU, código de barras, OEM). _(busca sem acento por palavras, SKU, código de barras, OEM e aplicação; índice trigram)_
 - [x] F2-BE-11 Importação/exportação CSV/XLSX com pré-visualização e relatório de erros (CA-CAT-04). _(CSV com relatório de erros e atualização por SKU; XLSX pendente)_
 - [ ] F2-BE-12 Etiquetas (PDF: código de barras, gôndola).
-- [ ] F2-BE-13 `inventory`: locais, saldos, movimentos, custo médio, mínimo/máximo, localização física.
-- [ ] F2-BE-14 Lotes/validade (FEFO) e números de série/IMEI.
-- [ ] F2-BE-15 Fornecedores + entrada manual + **entrada por XML de NF-e** com vínculo memorizado (CA-INV-01).
-- [ ] F2-BE-16 Ajustes, transferências, inventário com contagem cega (CA-INV-03), kardex, alertas.
+- [x] F2-BE-13 `inventory`: locais, saldos, movimentos, custo médio, mínimo/máximo, localização física.
+- [x] F2-BE-14 Lotes/validade (FEFO) e números de série/IMEI.
+- [x] F2-BE-15 Fornecedores + entrada manual + **entrada por XML de NF-e** com vínculo memorizado (CA-INV-01). _(vínculo por código do fornecedor; sugestão automática por código de barras pendente)_
+- [x] F2-BE-16 Ajustes, transferências, inventário com contagem cega (CA-INV-03), kardex, alertas.
 - [x] F2-BE-17 `customers`: PF/PJ, contatos, endereços, tags, campos personalizados, duplicidade e mesclagem.
 - [x] F2-BE-18 Ativos do cliente com tipos configuráveis e campos criptografados (senha do aparelho).
 - [x] F2-BE-19 Consentimentos LGPD, exportação e anonimização do titular.
 - [x] F2-BE-20 Busca universal de clientes (nome, telefone, documento, placa, IMEI, nome do pet).
-- [ ] F2-BE-21 Eventos de integração: `ProductCreated/Updated/PriceChanged`, `StockLevelChanged`, `StockBelowMinimum`, `CustomerCreated/Merged`.
+- [ ] F2-BE-21 Eventos de integração: `ProductCreated/Updated/PriceChanged`, `StockLevelChanged`, `StockBelowMinimum`, `CustomerCreated/Merged`. _(parcial: todos publicados via outbox, exceto `ProductUpdated`)_
 
 ### Frontend
 - [x] F2-FE-01 Lista de itens (cards/tabela, filtros, ações em massa).

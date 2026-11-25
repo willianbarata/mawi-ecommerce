@@ -2,6 +2,7 @@ using Orbe.Modules.Audit.Infrastructure;
 using Orbe.Modules.Catalog.Infrastructure;
 using Orbe.Modules.Customers.Infrastructure;
 using Orbe.Modules.Identity.Infrastructure;
+using Orbe.Modules.Inventory.Infrastructure;
 using Orbe.Modules.Organization.Infrastructure;
 using Orbe.Modules.Platform.Infrastructure;
 using Orbe.Modules.Template.Infrastructure;
@@ -20,6 +21,7 @@ public static class ModuleCatalog
         new AuditModule(),
         new CatalogModule(),
         new CustomersModule(),
+        new InventoryModule(),
         new TemplateModule(),
     ];
 }
