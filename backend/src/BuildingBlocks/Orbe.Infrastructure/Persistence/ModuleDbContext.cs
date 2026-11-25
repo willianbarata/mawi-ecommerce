@@ -85,6 +85,16 @@ public abstract class ModuleDbContext : DbContext
 
     private void ConfigureConventions(ModelBuilder modelBuilder)
     {
+        // IDs são gerados pela aplicação (UUID v7 — decisão A8): o EF nunca deve tratar uma chave
+        // preenchida como "registro existente" ao descobrir entidades novas por navegação.
+        foreach (var key in modelBuilder.Model.GetEntityTypes().Select(e => e.FindPrimaryKey()).Where(k => k is not null))
+        {
+            foreach (var property in key!.Properties.Where(p => p.ClrType == typeof(Guid)))
+            {
+                property.ValueGenerated = Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.Never;
+            }
+        }
+
         var infrastructureTypes = new[] { typeof(OutboxMessage), typeof(OutboxConsumer) };
         foreach (var entityType in modelBuilder.Model.GetEntityTypes().Where(e => !e.IsOwned() && e.BaseType is null).ToList())
         {

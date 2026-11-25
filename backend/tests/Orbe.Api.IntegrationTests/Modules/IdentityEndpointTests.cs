@@ -54,7 +54,7 @@ public sealed class IdentityEndpointTests(ApiFixture fixture)
         me!.IsOwner.ShouldBeTrue();
         me.Permissions.ShouldBe(["*"]);
         me.Email.ShouldBe(email);
-        me.Modules.ShouldContain("*");
+        me.Modules.ShouldContain("identity");
 
         // O token real funciona nos módulos (proprietário tem "*").
         (await WithToken(session.AccessToken).GetAsync("/api/v1/template/items")).StatusCode.ShouldBe(HttpStatusCode.OK);

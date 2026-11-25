@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="DnsClient" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Orbe.Web\Orbe.Web.csproj" />
+    <ProjectReference Include="..\Orbe.Modules.Platform.Application\Orbe.Modules.Platform.Application.csproj" />
+  </ItemGroup>
+</Project>

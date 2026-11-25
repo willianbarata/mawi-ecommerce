@@ -10,6 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\BuildingBlocks\Orbe.Web\Orbe.Web.csproj" />
+    <ProjectReference Include="..\..\Modules\Platform\Orbe.Modules.Platform.Infrastructure\Orbe.Modules.Platform.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Orbe.Modules.Identity.Infrastructure\Orbe.Modules.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Template\Orbe.Modules.Template.Infrastructure\Orbe.Modules.Template.Infrastructure.csproj" />
   </ItemGroup>

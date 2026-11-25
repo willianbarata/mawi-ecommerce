@@ -40,7 +40,21 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform];
+
+    /// <summary>
+    /// Cenários do Platform: tabelas globais (ADR-008), sempre filtradas pelo tenant do token.
+    /// O tenant B do cenário não tem cadastro: nada da conta A pode aparecer ou ser alterado.
+    /// O isolamento entre duas contas reais é coberto em PlatformEndpointTests.
+    /// </summary>
+    public static IReadOnlyList<IsolationScenario> Platform { get; } =
+    [
+        new("GET", "/api/v1/platform/tenant", _ => Task.FromResult(string.Empty), (b, _) => b.GetAsync("/api/v1/platform/tenant"), Is404),
+        new("POST", "/api/v1/platform/modules/{code}/enable", _ => Task.FromResult(string.Empty), (b, _) => b.PostAsync("/api/v1/platform/modules/crm/enable", null), Is404),
+        new("POST", "/api/v1/platform/modules/{code}/disable", _ => Task.FromResult(string.Empty), (b, _) => b.PostAsync("/api/v1/platform/modules/crm/disable", null), Is404),
+        new("POST", "/api/v1/platform/domains", _ => Task.FromResult(string.Empty), (b, _) => b.PostAsJsonAsync("/api/v1/platform/domains", new { host = "x-loja.com.br" }), Is404),
+        new("POST", "/api/v1/platform/domains/{id:guid}/verify", _ => Task.FromResult(Guid.CreateVersion7().ToString()), (b, id) => b.PostAsync($"/api/v1/platform/domains/{id}/verify", null), Is404),
+    ];
 
     public static IReadOnlyList<IsolationScenario> Template { get; } =
     [
@@ -108,7 +122,7 @@ public static class IsolationScenarios
     /// autenticação (anônima, antes de existir tenant), "me" (sempre o próprio usuário no tenant do token)
     /// e o catálogo global de permissões.
     /// </summary>
-    public static readonly string[] TenantAgnosticPrefixes = ["/api/v1/auth/", "/api/v1/me/", "/api/v1/identity/permissions"];
+    public static readonly string[] TenantAgnosticPrefixes = ["/api/v1/auth/", "/api/v1/me/", "/api/v1/identity/permissions", "/api/v1/console/"];
 }
 
 [Collection(ApiCollection.Name)]

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.TestHost;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Headers;
 using System.Security.Claims;
@@ -49,7 +50,27 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             ["Jwt:SigningKey"] = SigningKey,
             ["Outbox:Enabled"] = "false",
             ["Serilog:WriteTo:0:Name"] = "Console",
+            ["Platform:PlatformDomain"] = "orbe.test",
         }));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<FakeDnsVerifier>();
+            services.AddSingleton<Orbe.Modules.Platform.Application.Tenants.IDnsVerifier>(sp => sp.GetRequiredService<FakeDnsVerifier>());
+        });
+    }
+
+    /// <summary>Token da equipe da plataforma (console).</summary>
+    public HttpClient PlatformAdminClient()
+    {
+        var token = new JwtSecurityToken(
+            issuer: "orbe",
+            audience: "orbe-api",
+            claims: [new Claim(OrbeClaims.UserId, Guid.CreateVersion7().ToString()), new Claim(OrbeClaims.Scope, PlatformAdmin.Scope)],
+            expires: DateTime.UtcNow.AddMinutes(15),
+            signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey)), SecurityAlgorithms.HmacSha256));
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", new JwtSecurityTokenHandler().WriteToken(token));
+        return client;
     }
 
     /// <summary>Cliente autenticado como um usuário do tenant com as permissões dadas ("*" = proprietário).</summary>
@@ -93,4 +114,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey)), SecurityAlgorithms.HmacSha256));
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
+}
+
+/// <summary>DNS falso: registros TXT definidos pelo próprio teste.</summary>
+public sealed class FakeDnsVerifier : Orbe.Modules.Platform.Application.Tenants.IDnsVerifier
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _records = new();
+
+    public void AddTxt(string name, string value) => _records[name] = value;
+
+    public Task<bool> HasTxtRecordAsync(string name, string expectedValue, CancellationToken cancellationToken) =>
+        Task.FromResult(_records.TryGetValue(name, out var value) && value == expectedValue);
 }

@@ -87,7 +87,9 @@ public static class WebComposition
             });
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
         services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+            options.AddPolicy(PlatformAdmin.Policy, p => p.RequireAuthenticatedUser().RequireClaim(OrbeClaims.Scope, PlatformAdmin.Scope)));
+        services.AddMemoryCache();
 
         // Idempotência.
         services.AddDbContext<IdempotencyDbContext>((sp, o) => o
@@ -138,6 +140,7 @@ public static class WebComposition
         app.UseStatusCodePages();
         app.UseAuthentication();
         app.UseMiddleware<TenantResolutionMiddleware>();
+        app.UseMiddleware<TenantAccessGuardMiddleware>();
         app.UseRateLimiter();
         app.UseAuthorization();
         app.UseMiddleware<IdempotencyMiddleware>();

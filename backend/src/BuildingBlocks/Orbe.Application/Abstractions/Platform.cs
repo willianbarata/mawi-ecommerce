@@ -41,3 +41,12 @@ public interface IFileStorage
 
     Task DeleteAsync(string key, CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Verifica se o tenant atual pode acessar/alterar dados (régua de inadimplência — RN-PLT-02).
+/// Retorna o erro a devolver ou null quando liberado. Implementado pelo módulo Platform.
+/// </summary>
+public interface ITenantAccessGuard
+{
+    Task<Orbe.SharedKernel.Results.Error?> CheckAsync(Guid tenantId, bool isWrite, CancellationToken cancellationToken = default);
+}

@@ -8,6 +8,9 @@ public static class OrbeClaims
     public const string Permission = "perm";
     public const string DeviceId = "device_id";
 
+    /// <summary>Escopo do token: "platform" para a equipe da plataforma (console).</summary>
+    public const string Scope = "scope";
+
     /// <summary>Permissão curinga do proprietário.</summary>
     public const string AllPermissions = "*";
 }
@@ -24,4 +27,18 @@ public sealed class JwtOptions
     public string SigningKey { get; set; } = string.Empty;
 
     public int AccessTokenMinutes { get; set; } = 15;
+}
+
+/// <summary>
+/// Acesso da equipe da plataforma (console). Separado das permissões de tenant:
+/// o "*" do proprietário de uma conta NUNCA dá acesso ao console.
+/// </summary>
+public static class PlatformAdmin
+{
+    public const string Policy = "platform-admin";
+    public const string Scope = "platform";
+
+    public static TBuilder RequirePlatformAdmin<TBuilder>(this TBuilder builder)
+        where TBuilder : Microsoft.AspNetCore.Builder.IEndpointConventionBuilder =>
+        Microsoft.AspNetCore.Builder.AuthorizationEndpointConventionBuilderExtensions.RequireAuthorization(builder, Policy);
 }
