@@ -31,3 +31,6 @@ Thumbs.db
 !.vscode/extensions.json
 # Claude local
 .claude/settings.local.json
+# Playwright
+frontend/e2e/test-results/
+frontend/e2e/playwright-report/
