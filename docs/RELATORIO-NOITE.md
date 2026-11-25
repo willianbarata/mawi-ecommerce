@@ -2,12 +2,13 @@
 
 Atualizado a cada iteração. **Commits apenas locais** (nenhum remote configurado, nada enviado).
 
-## Status (05:00): F0 ✅ · F1 ✅ quase toda · F2 em andamento (Catálogo ✅ — próximos: Estoque e Clientes)
+## Status (05:15): F0 ✅ · F1 ✅ quase toda · F2 em andamento (Catálogo ✅ · Clientes ✅ — próximo: Estoque)
 
 ### Retomada das 4h25 — o que foi feito
 - **Auditoria** (F1-BE-13): trilha imutável — a aplicação só insere e lê (UPDATE/DELETE revogados no banco, provado por teste). Registra logins, inclusão/alteração/suspensão de membros, papéis, autorização de supervisor, módulos e aparência. Consulta em `GET /api/v1/audit/entries`.
 - **Catálogo** (F2): produto, serviço, kit e insumo; SKU e código de barras únicos; **grade de variações** (Tamanho × Cor gera as combinações com SKU derivado — CA-CAT-01); complementos com mín/máx e preço **pelo maior/média/soma** (pizza meio a meio — CA-FOOD-01/02); dados fiscais (NCM, CEST, CFOP, origem, CST, serviço LC 116, campo CBS/IBS); aplicação veicular e códigos OEM para autopeças (CA-CAT-03); histórico de preço; **busca sem acento por palavras** (índice trigram); **importação CSV** com relatório de erros por linha (CA-CAT-04).
 - **Telas**: lista do catálogo com busca e filtros, formulário em abas (Geral, Preços com margem, Variações, Fiscal, Canais, Códigos), importação de planilha (com modelo para baixar) e categorias.
+- **Clientes** (F2): PF/PJ, cadastro rápido só com nome, aviso de celular/e-mail repetido ("cadastrar mesmo assim"), documento duplicado bloqueado, endereços com CEP, **itens do cliente** pelo tipo de ativo (placa, IMEI, pet...), busca universal (nome, telefone formatado, documento, placa), consentimentos LGPD com histórico, mesclar duplicados, exportar e anonimizar. Telas em `/clientes`. E2E novo (4 casos) passando.
 - **Bug real encontrado pelo E2E e corrigido**: na importação, o 2º item ficava sem dados fiscais (instância compartilhada no EF). Teste de regressão adicionado.
 
 ### F1 — o que ficou pronto

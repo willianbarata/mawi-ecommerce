@@ -11,6 +11,7 @@ import MenuItem from '@mui/material/MenuItem';
 import Typography from '@mui/material/Typography';
 import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
 import CheckIcon from '@mui/icons-material/Check';
+import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
@@ -45,8 +46,11 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
     ...(can(permissions, 'catalog.items.read')
       ? [{ key: 'catalogo', label: t('nav.catalog'), href: '/catalogo', icon: <CategoryOutlinedIcon />, primary: true, group: 'Cadastros' }]
       : []),
+    ...(can(permissions, 'customers.customers.read')
+      ? [{ key: 'clientes', label: t('nav.customers'), href: '/clientes', icon: <PeopleOutlineIcon />, primary: true, group: 'Cadastros' }]
+      : []),
     ...(can(permissions, 'identity.users.read')
-      ? [{ key: 'equipe', label: 'Equipe', href: '/configuracoes/equipe', icon: <PeopleOutlineIcon />, primary: true, group: 'Cadastros' }]
+      ? [{ key: 'equipe', label: 'Equipe', href: '/configuracoes/equipe', icon: <GroupsOutlinedIcon />, group: 'Conta' }]
       : []),
     { key: 'configuracoes', label: t('nav.settings'), href: '/configuracoes', icon: <SettingsOutlinedIcon />, group: 'Conta' },
   ];

@@ -169,8 +169,8 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F2-FE-08 Estoque: saldos por local, movimentos, ajuste, transferência, kardex.
 - [ ] F2-FE-09 Entrada de mercadoria (manual e por XML com tela de vínculo).
 - [ ] F2-FE-10 Inventário no celular (contagem com câmera/leitor).
-- [ ] F2-FE-11 Clientes: lista, cadastro rápido (modal), ficha (resumo, ativos, timeline), mesclagem, importação.
-- [ ] F2-FE-12 Ativos do cliente com formulário dinâmico (`CustomFieldsRenderer`).
+- [ ] F2-FE-11 Clientes: lista, cadastro rápido (modal), ficha (resumo, ativos, timeline), mesclagem, importação. _(parcial: lista, cadastro rápido com aviso de duplicado, ficha, endereços, ativos, consentimentos/LGPD e mesclagem prontos; faltam timeline — depende de Vendas/OS — e importação CSV)_
+- [x] F2-FE-12 Ativos do cliente com formulário dinâmico (`CustomFieldsRenderer`).
 - [ ] F2-FE-13 Leitor de código de barras pela câmera (componente reutilizável).
 
 ### Testes
