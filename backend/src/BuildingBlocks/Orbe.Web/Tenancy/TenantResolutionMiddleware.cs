@@ -1,0 +1,46 @@
+using Microsoft.AspNetCore.Http;
+using Orbe.Application.Abstractions;
+using Orbe.Web.Auth;
+
+namespace Orbe.Web.Tenancy;
+
+/// <summary>
+/// Resolve o tenant da requisição (docs/10-arquitetura.md §6.2):
+/// 1) usuário autenticado → claim <c>tenant_id</c> do JWT (+ cabeçalho X-Establishment-Id);
+/// 2) rotas públicas (/api/v1/public/...) → host via <see cref="ITenantHostResolver"/>.
+/// Nunca aceita o tenant informado livremente pelo cliente.
+/// </summary>
+public sealed class TenantResolutionMiddleware(RequestDelegate next)
+{
+    public const string EstablishmentHeader = "X-Establishment-Id";
+    public const string PublicPrefix = "/api/v1/public";
+
+    public async Task InvokeAsync(HttpContext context, ITenantContextSetter setter, ITenantHostResolver hostResolver)
+    {
+        var user = context.User;
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            if (Guid.TryParse(user.FindFirst(OrbeClaims.TenantId)?.Value, out var tenantId))
+            {
+                Guid? establishment = Guid.TryParse(context.Request.Headers[EstablishmentHeader], out var e) ? e : null;
+                setter.SetTenant(tenantId, establishment);
+            }
+        }
+        else if (context.Request.Path.StartsWithSegments(PublicPrefix))
+        {
+            var tenantId = await hostResolver.ResolveAsync(context.Request.Host.Host, context.RequestAborted);
+            if (tenantId.HasValue)
+            {
+                setter.SetTenant(tenantId.Value);
+            }
+        }
+
+        await next(context);
+    }
+}
+
+/// <summary>Resolvedor provisório até o módulo Platform (F1): nenhum host público configurado.</summary>
+public sealed class NoTenantHostResolver : ITenantHostResolver
+{
+    public Task<Guid?> ResolveAsync(string host, CancellationToken cancellationToken = default) => Task.FromResult<Guid?>(null);
+}

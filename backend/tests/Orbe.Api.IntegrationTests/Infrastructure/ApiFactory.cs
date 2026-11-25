@@ -1,0 +1,80 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Net.Http.Headers;
+using System.Security.Claims;
+using System.Text;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.IdentityModel.Tokens;
+using Orbe.Api;
+using Orbe.Testing;
+using Orbe.Web.Auth;
+
+namespace Orbe.Api.IntegrationTests.Infrastructure;
+
+/// <summary>
+/// Sobe a API real contra um PostgreSQL de teste, já migrado com o usuário dono e
+/// executando com o usuário <c>orbe_app</c> (RLS ativo).
+/// </summary>
+public sealed class ApiFactory : WebApplicationFactory<Program>
+{
+    public const string SigningKey = "test-signing-key-0123456789-0123456789-abcdef";
+
+    private readonly string _connectionString;
+
+    private ApiFactory(string connectionString) => _connectionString = connectionString;
+
+    public static async Task<ApiFactory> CreateAsync(PostgresFixture postgres)
+    {
+        var db = await postgres.CreateDatabaseAsync("api");
+
+        await using (var migrator = new ApiFactory(db.AdminConnectionString))
+        {
+            var services = migrator.Services;
+            await DatabaseMigrator.RunAsync(services, ModuleCatalog.All, NullLogger.Instance);
+        }
+
+        return new ApiFactory(db.AppConnectionString);
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Database:ConnectionString"] = _connectionString,
+            ["Database:MigrationsConnectionString"] = _connectionString,
+            ["Jwt:SigningKey"] = SigningKey,
+            ["Outbox:Enabled"] = "false",
+            ["Serilog:WriteTo:0:Name"] = "Console",
+        }));
+    }
+
+    /// <summary>Cliente autenticado como um usuário do tenant com as permissões dadas ("*" = proprietário).</summary>
+    public HttpClient ClientFor(Guid tenantId, params string[] permissions)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CreateToken(tenantId, Guid.CreateVersion7(), permissions));
+        return client;
+    }
+
+    public static string CreateToken(Guid tenantId, Guid userId, IEnumerable<string> permissions)
+    {
+        var claims = new List<Claim>
+        {
+            new(OrbeClaims.UserId, userId.ToString()),
+            new(OrbeClaims.TenantId, tenantId.ToString()),
+        };
+        claims.AddRange(permissions.Select(p => new Claim(OrbeClaims.Permission, p)));
+
+        var token = new JwtSecurityToken(
+            issuer: "orbe",
+            audience: "orbe-api",
+            claims: claims,
+            expires: DateTime.UtcNow.AddMinutes(15),
+            signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey)), SecurityAlgorithms.HmacSha256));
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+}

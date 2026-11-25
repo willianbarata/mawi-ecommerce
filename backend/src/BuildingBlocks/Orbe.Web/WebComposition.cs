@@ -1,0 +1,154 @@
+using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.IdentityModel.Tokens;
+using Orbe.Application;
+using Orbe.Application.Abstractions;
+using Orbe.Infrastructure;
+using Orbe.Infrastructure.Idempotency;
+using Orbe.Infrastructure.Persistence;
+using Orbe.Infrastructure.Storage;
+using Orbe.Web.Auth;
+using Orbe.Web.Http;
+using Orbe.Web.Idempotency;
+using Orbe.Web.Modules;
+using Orbe.Web.Realtime;
+using Orbe.Web.Tenancy;
+
+namespace Orbe.Web;
+
+/// <summary>Composição padrão da API: um único ponto que todo host (API, testes) usa.</summary>
+public static class WebComposition
+{
+    public const string ApiPrefix = "/api/v1";
+    public const string PublicRateLimit = "public";
+
+    public static IServiceCollection AddOrbeWeb(this IServiceCollection services, IConfiguration configuration, IReadOnlyList<IModule> modules)
+    {
+        services.AddOrbeApplication();
+        services.AddOrbeInfrastructure();
+
+        services.Configure<DatabaseOptions>(configuration.GetSection(DatabaseOptions.Section));
+
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUser, CurrentUser>();
+        services.TryAddScoped<IModuleAccess, AllModulesEnabled>();
+        services.TryAddScoped<ITenantHostResolver, NoTenantHostResolver>();
+
+        services.AddProblemDetails();
+        services.AddExceptionHandler<GlobalExceptionHandler>();
+
+        // Autenticação JWT (tokens emitidos pelo módulo Identity — F1).
+        // Opções lidas na resolução (não no registro), para respeitar overrides de configuração (testes, cofre).
+        services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.Section));
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<Microsoft.Extensions.Options.IOptions<JwtOptions>>((options, jwtOptions) =>
+            {
+                var jwt = jwtOptions.Value;
+                if (Encoding.UTF8.GetByteCount(jwt.SigningKey) < 32)
+                {
+                    throw new InvalidOperationException("Jwt:SigningKey deve ter pelo menos 32 bytes.");
+                }
+
+                options.MapInboundClaims = false;
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidIssuer = jwt.Issuer,
+                    ValidAudience = jwt.Audience,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SigningKey)),
+                    ValidateIssuerSigningKey = true,
+                    ClockSkew = TimeSpan.FromSeconds(30),
+                    NameClaimType = OrbeClaims.UserId,
+                };
+
+                // SignalR envia o token pela query string.
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = ctx =>
+                    {
+                        var token = ctx.Request.Query["access_token"];
+                        if (!string.IsNullOrEmpty(token) && ctx.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                        {
+                            ctx.Token = token;
+                        }
+
+                        return Task.CompletedTask;
+                    },
+                };
+            });
+        services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+        services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
+        services.AddAuthorization();
+
+        // Idempotência.
+        services.AddDbContext<IdempotencyDbContext>((sp, o) => o
+            .UseNpgsql(
+                sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<DatabaseOptions>>().Value.ConnectionString,
+                npgsql => npgsql.MigrationsHistoryTable("__ef_migrations_history", IdempotencyDbContext.Schema))
+            .UseSnakeCaseNamingConvention());
+        services.AddScoped<IIdempotencyStore, IdempotencyStore>();
+
+        // Storage.
+        services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.Section));
+        services.AddSingleton<IFileStorage>(sp => new S3FileStorage(sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<StorageOptions>>().Value));
+
+        // Tempo real.
+        services.AddSignalR();
+        services.AddSingleton<IRealtimeNotifier, SignalRNotifier>();
+
+        // Limite de requisições: público por IP, autenticado por tenant.
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(PublicRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1) }));
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    ctx.User.FindFirst(OrbeClaims.TenantId)?.Value ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 1200, Window = TimeSpan.FromMinutes(1) }));
+        });
+
+        services.AddOpenApi();
+        services.AddHealthChecks();
+
+        foreach (var module in modules)
+        {
+            module.Register(services, configuration);
+        }
+
+        return services;
+    }
+
+    public static WebApplication UseOrbeWeb(this WebApplication app, IReadOnlyList<IModule> modules)
+    {
+        app.UseExceptionHandler();
+        app.UseStatusCodePages();
+        app.UseAuthentication();
+        app.UseMiddleware<TenantResolutionMiddleware>();
+        app.UseRateLimiter();
+        app.UseAuthorization();
+        app.UseMiddleware<IdempotencyMiddleware>();
+
+        app.MapHealthChecks("/health/live");
+        app.MapHealthChecks("/health/ready");
+        app.MapOpenApi();
+        app.MapHub<OrbeHub>("/hubs/realtime");
+
+        var api = app.MapGroup(ApiPrefix);
+        foreach (var module in modules)
+        {
+            module.MapEndpoints(api);
+        }
+
+        return app;
+    }
+}

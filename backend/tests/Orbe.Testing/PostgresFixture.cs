@@ -40,7 +40,8 @@ public sealed class PostgresFixture : IAsyncLifetime
     /// <summary>Cria um banco novo e retorna (conexão admin/migrador, conexão da aplicação).</summary>
     public async Task<TestDatabase> CreateDatabaseAsync(string prefix = "test")
     {
-        var name = $"{prefix}_{Interlocked.Increment(ref _databaseCounter)}_{Guid.NewGuid():N}"[..40].ToLowerInvariant();
+        var raw = $"{prefix}_{Interlocked.Increment(ref _databaseCounter)}_{Guid.NewGuid():N}".ToLowerInvariant();
+        var name = raw.Length > 40 ? raw[..40] : raw;
         await using (var connection = new NpgsqlConnection(AdminConnectionString))
         {
             await connection.OpenAsync();

@@ -1,0 +1,34 @@
+namespace Orbe.Application.Abstractions;
+
+/// <summary>
+/// Verifica se um módulo comercial está contratado pelo tenant atual (docs/10-arquitetura.md §6.4).
+/// Implementação real no módulo Platform; até lá, a padrão libera todos.
+/// </summary>
+public interface IModuleAccess
+{
+    Task<bool> IsEnabledAsync(string moduleCode, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Resolve o tenant a partir do host público (loja/cardápio/agenda).</summary>
+public interface ITenantHostResolver
+{
+    Task<Guid?> ResolveAsync(string host, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Envia notificações em tempo real (SignalR) para os grupos de um tenant.</summary>
+public interface IRealtimeNotifier
+{
+    Task SendToTenantAsync(Guid tenantId, string channel, string method, object payload, CancellationToken cancellationToken = default);
+
+    Task SendToEstablishmentAsync(Guid tenantId, Guid establishmentId, string channel, string method, object payload, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Armazenamento de arquivos (S3 compatível) com URLs pré-assinadas.</summary>
+public interface IFileStorage
+{
+    Task<Uri> GetUploadUrlAsync(string key, string contentType, TimeSpan validity, CancellationToken cancellationToken = default);
+
+    Task<Uri> GetDownloadUrlAsync(string key, TimeSpan validity, CancellationToken cancellationToken = default);
+
+    Task DeleteAsync(string key, CancellationToken cancellationToken = default);
+}

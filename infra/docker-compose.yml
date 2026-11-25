@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: orbe_admin_dev
       POSTGRES_DB: orbe
     ports:
-      - "5432:5432"
+      - "5433:5432"   # 5433 no host: a máquina já tem um PostgreSQL nativo na 5432
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
