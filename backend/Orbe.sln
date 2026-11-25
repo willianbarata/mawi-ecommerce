@@ -19,6 +19,12 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbe.Application", "src\Bui
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbe.Application.UnitTests", "tests\BuildingBlocks\Orbe.Application.UnitTests\Orbe.Application.UnitTests.csproj", "{3FF06C8C-189F-46C8-B956-CF6DDC91E30B}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbe.Infrastructure", "src\BuildingBlocks\Orbe.Infrastructure\Orbe.Infrastructure.csproj", "{8BFF884E-E6F0-4E5D-81AA-A419B665E878}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbe.Testing", "tests\Orbe.Testing\Orbe.Testing.csproj", "{C057392F-D33A-40CB-9F6F-6650F8F77BEF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Orbe.Infrastructure.IntegrationTests", "tests\BuildingBlocks\Orbe.Infrastructure.IntegrationTests\Orbe.Infrastructure.IntegrationTests.csproj", "{23B6C28F-1D3B-4626-8A57-DB575A0BAA41}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -44,6 +50,18 @@ Global
 		{3FF06C8C-189F-46C8-B956-CF6DDC91E30B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3FF06C8C-189F-46C8-B956-CF6DDC91E30B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{3FF06C8C-189F-46C8-B956-CF6DDC91E30B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8BFF884E-E6F0-4E5D-81AA-A419B665E878}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8BFF884E-E6F0-4E5D-81AA-A419B665E878}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8BFF884E-E6F0-4E5D-81AA-A419B665E878}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8BFF884E-E6F0-4E5D-81AA-A419B665E878}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C057392F-D33A-40CB-9F6F-6650F8F77BEF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C057392F-D33A-40CB-9F6F-6650F8F77BEF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C057392F-D33A-40CB-9F6F-6650F8F77BEF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C057392F-D33A-40CB-9F6F-6650F8F77BEF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{23B6C28F-1D3B-4626-8A57-DB575A0BAA41}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{23B6C28F-1D3B-4626-8A57-DB575A0BAA41}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{23B6C28F-1D3B-4626-8A57-DB575A0BAA41}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{23B6C28F-1D3B-4626-8A57-DB575A0BAA41}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{459F265E-2966-4C22-B858-4B5A326CA8CA} = {CC3AE864-E183-48F1-AAA1-31FDB2783F34}
@@ -52,5 +70,8 @@ Global
 		{BAB60476-E4DE-4590-B6F0-4F9AC193A680} = {D7B65C80-AAC1-4029-945F-5E8D2761BB97}
 		{24061D7E-0C6C-4041-9F3A-C1AAF098907C} = {459F265E-2966-4C22-B858-4B5A326CA8CA}
 		{3FF06C8C-189F-46C8-B956-CF6DDC91E30B} = {D7B65C80-AAC1-4029-945F-5E8D2761BB97}
+		{8BFF884E-E6F0-4E5D-81AA-A419B665E878} = {459F265E-2966-4C22-B858-4B5A326CA8CA}
+		{C057392F-D33A-40CB-9F6F-6650F8F77BEF} = {7BB1058A-6698-4068-9FFD-2D85C97155C1}
+		{23B6C28F-1D3B-4626-8A57-DB575A0BAA41} = {D7B65C80-AAC1-4029-945F-5E8D2761BB97}
 	EndGlobalSection
 EndGlobal

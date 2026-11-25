@@ -13,6 +13,7 @@
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.0" />
     <PackageVersion Include="EFCore.NamingConventions" Version="9.0.0" />
     <PackageVersion Include="StackExchange.Redis" Version="2.8.16" />
+    <PackageVersion Include="AWSSDK.S3" Version="3.7.410.5" />
 
     <!-- Infra -->
     <PackageVersion Include="FluentValidation" Version="11.11.0" />
