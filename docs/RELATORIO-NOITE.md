@@ -2,7 +2,19 @@
 
 Atualizado a cada iteração. **Commits apenas locais** (nenhum remote configurado, nada enviado).
 
-## Status: F0 (fundação técnica) CONCLUÍDA ✅ — iniciando F1
+## Status: F0 ✅ concluída · F1 ✅ quase toda (02:15) — seguindo para F2
+
+### F1 — o que ficou pronto
+- **Identity**: login por e-mail ou celular, bloqueio após 5 tentativas, refresh rotativo com detecção de roubo (revoga a família), troca de empresa, `/me/context`, equipe (adicionar, papéis, suspender, proteção do último proprietário), 11 papéis padrão, papéis personalizados com curingas, **PIN de operador e autorização de supervisor** (CA-IAM-01).
+- **Platform**: cadastro público (cria conta + proprietário, desfaz se falhar), 12 perfis + 181 segmentos com busca sem acento, 3 planos, liga/desliga módulos com limite do plano, domínio próprio com verificação DNS (TXT), **régua de inadimplência** (somente leitura aos 10 dias — CA-PLT-02), console protegido por escopo próprio (o "*" do dono não dá acesso).
+- **Organization**: unidades (CNPJ, regime, endereço, telefone), horário de funcionamento com feriados/horário especial/virada da meia-noite/fuso/pausa, aparência white label, terminologia por tenant, campos personalizados, tipos de ativo (veículo, aparelho, pet...), consulta CNPJ/CEP (BrasilAPI + ViaCEP).
+- **Frontend**: login real, assistente de cadastro (conta → negócio → cor → pronto), menu pelo contexto, troca de empresa, telas de Unidades, Aparência (pré-visualização + correção de contraste), Equipe, Módulos e Minha conta (senha e PIN). Tema e terminologia aplicados já no servidor.
+- **Pendentes da F1**: MFA TOTP, auditoria, personificação para suporte, telas de campos personalizados/console (APIs prontas), cobrança da assinatura via PSP (depende da escolha do PSP).
+
+### Como testar o fluxo novo (manhã)
+1. Suba tudo como abaixo e abra http://localhost:3000/cadastro → crie uma conta (ex.: "Pizzarias").
+2. Explore **Configurações** (unidades, aparência, equipe, módulos) e **Itens**.
+3. Console (somente API por enquanto): `GET /api/v1/console/tenants` exige token com `scope=platform`.
 
 ### Ambiente encontrado
 - .NET SDK 8.0.404 e 9.0.101 (sem .NET 10). Usando `net9.0`: ver [ADR-007](adr/ADR-007-dotnet-9-temporario.md).
@@ -23,7 +35,7 @@ cd frontend
 pnpm install
 pnpm --filter @orbe/backoffice dev
 ```
-Abra http://localhost:3000 → login de desenvolvimento (o tenant demo já vem preenchido) → **Itens**.
+Abra http://localhost:3000/cadastro para criar uma conta (o login de desenvolvimento foi removido; agora o login é real).
 Documentação da API (Scalar): http://localhost:5080/scalar/v1 · Storybook: `pnpm --filter @orbe/ui storybook`.
 
 ### Testes (todos passando)
@@ -31,11 +43,12 @@ Documentação da API (Scalar): http://localhost:5080/scalar/v1 · Storybook: `p
 |---|---|---|
 | Backend — SharedKernel (unidade) | 44 | CPF, CNPJ alfanumérico, telefone, CEP, Money (rateio, divisão de conta), Result |
 | Backend — Application (unidade) | 3 | Dispatcher, validação → erros por campo |
-| Backend — Arquitetura (NetArchTest) | 8 | Camadas e dependências entre módulos |
+| Backend — Arquitetura (NetArchTest) | 20 | Camadas e dependências entre os 4 módulos |
 | Backend — Infrastructure (PostgreSQL real) | 10 | Filtro global, **RLS** (mesmo ignorando o filtro, sem tenant, INSERT de outro tenant), concorrência xmin, eventos, Outbox com repetição |
-| Backend — API (integração) | 14 | CRUD, 401/403, ProblemDetails, idempotência, **cobertura de isolamento de todo endpoint**, **RLS em toda tabela** |
+| Backend — API (integração) | 69 | Template, Identity, Platform, Organization; **isolamento de todo endpoint**; **RLS em toda tabela** (exceções no ADR-008) |
+| Backend — unidade dos módulos | 53 | Identity (26), Platform (20), Organization (7) |
 | Frontend — Vitest | 33 | utils, i18n/terminologia, tema/contraste WCAG, componentes, cliente HTTP, host da loja, fila offline do PDV |
-| Frontend — E2E Playwright | 6 | Login, rota protegida, criar item, validação — celular (WebKit) e desktop (Chromium) |
+| Frontend — E2E Playwright | 12 | Cadastro pelo assistente, login, senha errada, itens, equipe, módulos — celular (WebKit) e desktop |
 | Builds | — | 4 apps Next.js + Storybook compilando; `turbo lint typecheck test` 24/24 |
 
 ### O que foi construído (commits)
@@ -59,7 +72,12 @@ Documentação da API (Scalar): http://localhost:5080/scalar/v1 · Storybook: `p
 | **OpenTelemetry** | A versão sem vulnerabilidades (1.21) exige .NET 10; as anteriores têm alertas de segurança | Reativar junto com o upgrade para .NET 10 |
 | F0-PR-01..06 | Decisões de negócio (nome, PSP, fiscal, hospedagem, WhatsApp, pilotos) | Ver docs/90 F0 |
 | F0-OP-03/06/07 | Dependem de repositório remoto/nuvem | Quando criar o GitHub e o ambiente de staging |
-| Login real | O login atual é **só de desenvolvimento** (rota desativada em produção) | Implementado na F1 (Identity) |
+| Login real | ✅ Feito na F1 | — |
+
+## Decisões técnicas tomadas sozinho (revise)
+- **ADR-008**: tabelas globais sem RLS por tenant (cadastro de tenants, usuários, refresh tokens, outbox) — isolamento por código + testes.
+- Os IDs são sempre gerados pela aplicação (UUID v7): o EF nunca trata chave preenchida como registro existente.
+- Planos sugeridos: Essencial R$ 99 (1 módulo), Profissional R$ 199 (3), Completo R$ 399 (6) — **valores provisórios**, ajuste em `BusinessCatalog.Plans`.
 
 ## Bloqueios durante a noite
 - Nenhum bloqueio que impedisse o progresso. Ajustes feitos: porta do PostgreSQL (5433), OpenTelemetry adiado.
