@@ -13,6 +13,7 @@ Atualizado a cada iteração. **Commits apenas locais** (nenhum remote configura
 - **Telas do Estoque** (menu Estoque): saldos por local com alertas, lançar entrada/saldo inicial/ajuste/perda (com lote, validade e IMEI), transferir, novo local, ficha do item com mínimo/máximo/localização, lotes e kardex; **Entradas**: importar o XML da nota, vincular cada item ao catálogo (com fator de conversão, ex.: pacote com 50) e lançar; **Inventário**: abrir, contar pelo celular (somando a cada leitura) e aprovar. E2E com 3 fluxos (6 casos) passando.
 - **Leitor de código de barras pela câmera** (componente reutilizável no pacote de UI): abre a câmera traseira, lê EAN/Code 128/QR e vibra; já está no seletor de item (lançamentos, vínculo da nota e inventário) — um único resultado é selecionado sozinho. Funciona no Chrome/Android; no iPhone (Safari) ainda não há leitura pela câmera: aparece a opção de digitar ou usar leitor USB/Bluetooth.
 - **Preços e promoções** (F2, backend): tabelas de preço por cliente, etiqueta do cliente (ex.: "revenda"), canal ou unidade, com vigência e **preço de atacado por quantidade**; promoções percentual, desconto em reais, **leve X pague Y** (as unidades mais baratas saem de graça — CA-CAT-02), preço fixo e frete grátis, por item/categoria/canal, com dias da semana e **happy hour** (inclusive passando da meia-noite) e limite por pedido. O motor de preço (`POST /api/v1/catalog/pricing/quote`) decide: tabela mais específica → melhor promoção por linha (sem acumular). 8 testes de domínio + 3 de API + 9 cenários de isolamento. **Telas**: Catálogo → Tabelas de preço (para quem vale, vigência, preço por item e por quantidade) e Promoções (tipo, categorias/itens, canais, dias, horário, limite) com **simulador** de carrinho que mostra o preço que o cliente pagaria agora. E2E (4 casos) passando.
+- **Arquivos** (F2, backend): envio direto ao storage por URL pré-assinada (ou upload direto até 10 MB), tipos permitidos por finalidade (imagem do catálogo, logo, anexo, documento), **tipo conferido pelo conteúdo** (um .exe renomeado para .png é recusado), imagens convertidas para **WebP em 200/600/1200 px** sem ampliar e corrigindo a rotação da câmera, uso de espaço e cota por tenant. Biblioteca nova: **SkiaSharp (MIT)**. 3 testes de API + 8 de domínio + 6 cenários de isolamento.
 - **Bug real encontrado pelo E2E e corrigido**: na importação, o 2º item ficava sem dados fiscais (instância compartilhada no EF). Teste de regressão adicionado.
 
 ### F1 — o que ficou pronto
@@ -86,6 +87,8 @@ Documentação da API (Scalar): http://localhost:5080/scalar/v1 · Storybook: `p
 | Login real | ✅ Feito na F1 | — |
 
 ## Decisões técnicas tomadas sozinho (revise)
+- Imagens: SkiaSharp (MIT) em vez de ImageSharp (licença comercial acima de US$ 1 mi/ano). Em Linux usa `SkiaSharp.NativeAssets.Linux.NoDependencies`.
+- Cota de arquivos: 1 GB por tenant por configuração até os planos terem limite de armazenamento.
 - **ADR-008**: tabelas globais sem RLS por tenant (cadastro de tenants, usuários, refresh tokens, outbox) — isolamento por código + testes.
 - Os IDs são sempre gerados pela aplicação (UUID v7): o EF nunca trata chave preenchida como registro existente.
 - Planos sugeridos: Essencial R$ 99 (1 módulo), Profissional R$ 199 (3), Completo R$ 399 (6) — **valores provisórios**, ajuste em `BusinessCatalog.Plans`.

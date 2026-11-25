@@ -136,7 +136,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 ## F2 — Catálogo, Estoque, Clientes e Arquivos
 
 ### Backend
-- [ ] F2-BE-01 Módulo `files`: upload pré-assinado, processamento de imagens (WebP, 3 tamanhos), limites por plano.
+- [x] F2-BE-01 Módulo `files`: upload pré-assinado, processamento de imagens (WebP, 3 tamanhos), limites por plano. _(SkiaSharp/MIT; tipo conferido pela assinatura do arquivo; cota por tenant via configuração `Files:QuotaBytes` — ligar ao limite do plano quando o Platform expuser limites)_
 - [x] F2-BE-02 `catalog`: CatalogItem (produto/serviço/kit/insumo), categorias em árvore, marcas, unidades com conversão.
 - [x] F2-BE-03 Atributos e variações + geração de grade (CA-CAT-01).
 - [x] F2-BE-04 Grupos de complementos (mín/máx, regras de preço).

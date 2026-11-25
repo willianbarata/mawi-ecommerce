@@ -48,6 +48,39 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
     public Task DeleteAsync(string key, CancellationToken cancellationToken = default) =>
         _client.DeleteObjectAsync(_options.Bucket, key, cancellationToken);
 
+    public async Task<long?> GetSizeAsync(string key, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var meta = await _client.GetObjectMetadataAsync(_options.Bucket, key, cancellationToken);
+            return meta.ContentLength;
+        }
+        catch (AmazonS3Exception e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+    }
+
+    public async Task<byte[]?> ReadAsync(string key, long maxBytes, CancellationToken cancellationToken = default)
+    {
+        var size = await GetSizeAsync(key, cancellationToken);
+        if (size is null || size > maxBytes)
+        {
+            return null;
+        }
+
+        using var response = await _client.GetObjectAsync(_options.Bucket, key, cancellationToken);
+        using var buffer = new MemoryStream((int)size.Value);
+        await response.ResponseStream.CopyToAsync(buffer, cancellationToken);
+        return buffer.ToArray();
+    }
+
+    public async Task WriteAsync(string key, byte[] content, string contentType, CancellationToken cancellationToken = default)
+    {
+        using var stream = new MemoryStream(content);
+        await _client.PutObjectAsync(new PutObjectRequest { BucketName = _options.Bucket, Key = key, InputStream = stream, ContentType = contentType }, cancellationToken);
+    }
+
     public void Dispose() => _client.Dispose();
 
     private async Task<Uri> PresignAsync(string key, HttpVerb verb, TimeSpan validity, string? contentType)

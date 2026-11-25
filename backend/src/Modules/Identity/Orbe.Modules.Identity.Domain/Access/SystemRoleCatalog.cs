@@ -13,7 +13,7 @@ public static class SystemRoleCatalog
     public static IReadOnlyList<Definition> Defaults { get; } =
     [
         new(SystemRoles.Owner, "Proprietário", ["*"]),
-        new(SystemRoles.Manager, "Gerente", ["identity.*", "org.*", "catalog.*", "inventory.*", "customers.*", "sales.*", "payments.*", "fiscal.*", "finance.*", "crm.*", "ecommerce.*", "foodservice.*", "scheduling.*", "pos.*", "serviceorders.*", "reports.*", "template.*"]),
+        new(SystemRoles.Manager, "Gerente", ["identity.*", "org.*", "catalog.*", "inventory.*", "customers.*", "sales.*", "payments.*", "fiscal.*", "finance.*", "crm.*", "ecommerce.*", "foodservice.*", "scheduling.*", "pos.*", "serviceorders.*", "reports.*", "files.*", "template.*"]),
         new(SystemRoles.Cashier, "Caixa", ["pos.*", "sales.orders.read", "sales.orders.write", "customers.customers.read", "customers.customers.write", "catalog.items.read"]),
         new(SystemRoles.Attendant, "Atendente", ["sales.orders.read", "sales.orders.write", "sales.quotes.*", "customers.customers.*", "scheduling.appointments.*", "catalog.items.read"]),
         new(SystemRoles.Waiter, "Garçom", ["foodservice.tables.*", "foodservice.tabs.*", "catalog.items.read"]),

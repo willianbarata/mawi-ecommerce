@@ -40,6 +40,14 @@ public interface IFileStorage
     Task<Uri> GetDownloadUrlAsync(string key, TimeSpan validity, CancellationToken cancellationToken = default);
 
     Task DeleteAsync(string key, CancellationToken cancellationToken = default);
+
+    /// <summary>Tamanho do objeto já enviado, ou null se não existe (confirmação do upload pré-assinado).</summary>
+    Task<long?> GetSizeAsync(string key, CancellationToken cancellationToken = default);
+
+    /// <summary>Lê o objeto inteiro (processamento de imagem). Recusa objetos maiores que <paramref name="maxBytes"/>.</summary>
+    Task<byte[]?> ReadAsync(string key, long maxBytes, CancellationToken cancellationToken = default);
+
+    Task WriteAsync(string key, byte[] content, string contentType, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

@@ -54,6 +54,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         }));
         builder.ConfigureTestServices(services =>
         {
+            services.AddSingleton<InMemoryFileStorage>();
+            services.AddSingleton<Orbe.Application.Abstractions.IFileStorage>(sp => sp.GetRequiredService<InMemoryFileStorage>());
             services.AddSingleton<FakeDnsVerifier>();
             services.AddSingleton<Orbe.Modules.Platform.Application.Tenants.IDnsVerifier>(sp => sp.GetRequiredService<FakeDnsVerifier>());
             services.AddSingleton<Orbe.Modules.Organization.Application.IBrazilLookup, FakeBrazilLookup>();
@@ -140,4 +142,33 @@ public sealed class FakeBrazilLookup : Orbe.Modules.Organization.Application.IBr
         Task.FromResult<Orbe.Modules.Organization.Application.AddressLookupDto?>(cep == "01001000"
             ? new("01001000", "Praça da Sé", "Sé", "São Paulo", "SP", "3550308")
             : null);
+}
+
+/// <summary>Storage em memória: a "URL pré-assinada" é só um marcador e o teste grava direto pelo <see cref="WriteAsync"/>.</summary>
+public sealed class InMemoryFileStorage : Orbe.Application.Abstractions.IFileStorage
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> _objects = new();
+
+    public IReadOnlyCollection<string> Keys => _objects.Keys.ToList();
+
+    public Task<Uri> GetUploadUrlAsync(string key, string contentType, TimeSpan validity, CancellationToken cancellationToken = default) => Task.FromResult(new Uri($"http://storage.test/upload/{key}"));
+
+    public Task<Uri> GetDownloadUrlAsync(string key, TimeSpan validity, CancellationToken cancellationToken = default) => Task.FromResult(new Uri($"http://storage.test/{key}"));
+
+    public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
+    {
+        _objects.TryRemove(key, out _);
+        return Task.CompletedTask;
+    }
+
+    public Task<long?> GetSizeAsync(string key, CancellationToken cancellationToken = default) => Task.FromResult(_objects.TryGetValue(key, out var v) ? v.LongLength : (long?)null);
+
+    public Task<byte[]?> ReadAsync(string key, long maxBytes, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_objects.TryGetValue(key, out var v) && v.LongLength <= maxBytes ? v : null);
+
+    public Task WriteAsync(string key, byte[] content, string contentType, CancellationToken cancellationToken = default)
+    {
+        _objects[key] = content;
+        return Task.CompletedTask;
+    }
 }

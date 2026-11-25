@@ -40,7 +40,7 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files];
 
     private const string Inv = "/api/v1/inventory";
 
@@ -147,6 +147,32 @@ public static class IsolationScenarios
             var body = await r.Content.ReadAsStringAsync();
             body.ShouldNotContain("Item Promo Secreto");
             body.ShouldNotContain("Secreta");
+        }),
+    ];
+
+    private const string Fil = "/api/v1/files";
+
+    private static async Task<string> UploadFileA(HttpClient a)
+    {
+        var r = await Modules.FilesEndpointTests.UploadAsync(a, Modules.FilesEndpointTests.Png(50, 50), "secreto.png", "image/png");
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+    }
+
+    private static async Task<string> PendingUploadA(HttpClient a) =>
+        (await (await a.PostAsJsonAsync($"{Fil}/uploads", new { purpose = "logo", fileName = "a.png", contentType = "image/png", size = 100 })).Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("fileId").GetString()!;
+
+    public static IReadOnlyList<IsolationScenario> Files { get; } =
+    [
+        new("POST", $"{Fil}/uploads", PendingUploadA, (b, _) => b.PostAsJsonAsync($"{Fil}/uploads", new { purpose = "logo", fileName = "b.png", contentType = "image/png", size = 100 }), r => Status(r, HttpStatusCode.OK)),
+        new("POST", $"{Fil}/{{id:guid}}/complete", PendingUploadA, (b, id) => b.PostAsync($"{Fil}/{id}/complete", null), Is404),
+        new("POST", $"{Fil}/", UploadFileA, (b, _) => Modules.FilesEndpointTests.UploadAsync(b, Modules.FilesEndpointTests.Png(20, 20), "b.png", "image/png"), r => Status(r, HttpStatusCode.Created)),
+        new("GET", $"{Fil}/{{id:guid}}", UploadFileA, (b, id) => b.GetAsync($"{Fil}/{id}"), Is404),
+        new("DELETE", $"{Fil}/{{id:guid}}", UploadFileA, (b, id) => b.DeleteAsync($"{Fil}/{id}"), Is404),
+        new("GET", $"{Fil}/usage", UploadFileA, (b, _) => b.GetAsync($"{Fil}/usage"), async r =>
+        {
+            r.StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await r.Content.ReadAsStringAsync()).ShouldContain("\"usedBytes\":0");
         }),
     ];
 
