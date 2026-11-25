@@ -13,6 +13,7 @@ import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
 import CheckIcon from '@mui/icons-material/Check';
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import LogoutIcon from '@mui/icons-material/Logout';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
@@ -48,6 +49,9 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
       : []),
     ...(can(permissions, 'customers.customers.read')
       ? [{ key: 'clientes', label: t('nav.customers'), href: '/clientes', icon: <PeopleOutlineIcon />, primary: true, group: 'Cadastros' }]
+      : []),
+    ...(can(permissions, 'inventory.stock.read')
+      ? [{ key: 'estoque', label: 'Estoque', href: '/estoque', icon: <Inventory2OutlinedIcon />, group: 'Operação' }]
       : []),
     ...(can(permissions, 'identity.users.read')
       ? [{ key: 'equipe', label: 'Equipe', href: '/configuracoes/equipe', icon: <GroupsOutlinedIcon />, group: 'Conta' }]
