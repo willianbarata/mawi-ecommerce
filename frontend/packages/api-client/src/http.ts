@@ -91,3 +91,8 @@ function safeJson(text: string): unknown {
     return text;
   }
 }
+
+/** Extrai o corpo de respostas de sucesso (200/201) geradas pelo orval; undefined caso contrário. */
+export function okData<R extends { status: number; data: unknown }>(response: R | undefined): Extract<R, { status: 200 | 201 }>['data'] | undefined {
+  return response && (response.status === 200 || response.status === 201) ? (response.data as Extract<R, { status: 200 | 201 }>['data']) : undefined;
+}

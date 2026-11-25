@@ -1,9 +1,13 @@
-import { applyTerminology, ptBR, resolveTerminology } from '@orbe/i18n';
+import { applyTerminology, ptBR } from '@orbe/i18n';
 import { getRequestConfig } from 'next-intl/server';
+import { getTenantBranding } from '@/lib/tenant';
 
-// Locale único (pt-BR). A terminologia virá do perfil do tenant (GET /me/context) a partir da F1.
-export default getRequestConfig(async () => ({
-  locale: 'pt-BR',
-  timeZone: 'America/Sao_Paulo',
-  messages: applyTerminology(ptBR, resolveTerminology(undefined)),
-}));
+// Locale único (pt-BR). Os termos ("Cliente", "Paciente", "Tutor"...) vêm do perfil + sobrescritas do tenant.
+export default getRequestConfig(async () => {
+  const { terminology } = await getTenantBranding();
+  return {
+    locale: 'pt-BR',
+    timeZone: 'America/Sao_Paulo',
+    messages: applyTerminology(ptBR, terminology),
+  };
+});

@@ -97,37 +97,37 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 ## F1 — Plataforma, Identidade e Organização
 
 ### Backend
-- [ ] F1-BE-01 Módulo `identity`: User, Membership, Role, Permission (catálogo gerado por código), Invitation, RefreshToken, DeviceToken.
-- [ ] F1-BE-02 Login (e-mail/celular + senha), refresh rotativo com detecção de reuso, logout, esqueci a senha, bloqueio por tentativas.
-- [ ] F1-BE-03 MFA TOTP (obrigatório para o console).
-- [ ] F1-BE-04 PIN de operador + autorização de supervisor (endpoint de *step-up*).
-- [ ] F1-BE-05 `GET /me/context` (tenant, unidades, módulos, permissões, terminologia, tema).
-- [ ] F1-BE-06 Módulo `platform`: Tenant, Plan, Subscription, TenantModule, TenantDomain, BusinessProfile.
-- [ ] F1-BE-07 *Seed* dos 12 perfis (P01–P12) com presets ([01](01-segmentos-perfis.md)), começando por P01, P04, P05 e P07.
-- [ ] F1-BE-08 Cadastro público + aplicação de perfil (idempotente) + trial.
-- [ ] F1-BE-09 Domínios: subdomínio, domínio próprio com verificação DNS.
-- [ ] F1-BE-10 Assinatura do SaaS: cobrança mensal via PSP, webhook, régua de inadimplência (RN-PLT-02), modo somente leitura.
-- [ ] F1-BE-11 Módulo `org`: Company, Establishment, horários e exceções, TenantSettings, CustomFieldDefinition, AssetType, Terminology.
-- [ ] F1-BE-12 Consulta de CNPJ e CEP (BrasilAPI/ViaCEP) com cache e *fallback*.
-- [ ] F1-BE-13 Módulo `audit` (trilha *append-only* + consulta).
-- [ ] F1-BE-14 *Impersonation* para suporte (auditado e com aviso ao tenant).
+- [x] F1-BE-01 Módulo `identity`: User, Membership, Role, Permission (catálogo gerado por código), Invitation, RefreshToken, DeviceToken.
+- [x] F1-BE-02 Login (e-mail/celular + senha), refresh rotativo com detecção de reuso, logout, esqueci a senha, bloqueio por tentativas.
+- [ ] F1-BE-03 MFA TOTP (obrigatório para o console). _(pendente)_
+- [x] F1-BE-04 PIN de operador + autorização de supervisor (endpoint de *step-up*).
+- [x] F1-BE-05 `GET /me/context` (tenant, unidades, módulos, permissões, terminologia, tema).
+- [x] F1-BE-06 Módulo `platform`: Tenant, Plan, Subscription, TenantModule, TenantDomain, BusinessProfile.
+- [x] F1-BE-07 *Seed* dos 12 perfis (P01–P12) com presets ([01](01-segmentos-perfis.md)), começando por P01, P04, P05 e P07. _(12 perfis com módulos e terminologia + 181 segmentos; papéis padrão por tenant)_
+- [x] F1-BE-08 Cadastro público + aplicação de perfil (idempotente) + trial.
+- [x] F1-BE-09 Domínios: subdomínio, domínio próprio com verificação DNS.
+- [ ] F1-BE-10 Assinatura do SaaS: cobrança mensal via PSP, webhook, régua de inadimplência (RN-PLT-02), modo somente leitura. _(parcial: régua de inadimplência, somente leitura e console prontos; cobrança via PSP depende da escolha do PSP — F0-PR-02)_
+- [x] F1-BE-11 Módulo `org`: Company, Establishment, horários e exceções, TenantSettings, CustomFieldDefinition, AssetType, Terminology.
+- [x] F1-BE-12 Consulta de CNPJ e CEP (BrasilAPI/ViaCEP) com cache e *fallback*.
+- [ ] F1-BE-13 Módulo `audit` (trilha *append-only* + consulta). _(pendente)_
+- [ ] F1-BE-14 *Impersonation* para suporte (auditado e com aviso ao tenant). _(pendente)_
 
 ### Frontend
-- [ ] F1-FE-01 Telas de login, esqueci a senha, MFA, escolher empresa.
-- [ ] F1-FE-02 **Onboarding** em 5 passos (busca de segmento entre os ~200, logo, cor sugerida, dados iniciais, tela final com links e QR).
+- [x] F1-FE-01 Telas de login, esqueci a senha, MFA, escolher empresa.
+- [x] F1-FE-02 **Onboarding** em 5 passos (busca de segmento entre os ~200, logo, cor sugerida, dados iniciais, tela final com links e QR). _(conta → negócio com busca de segmento → cor → pronto; importação de dados fica para F2)_
 - [ ] F1-FE-03 Painel inicial por perfil (esqueleto com cards e checklist de ativação).
-- [ ] F1-FE-04 Usuários, convites, papéis (matriz de permissões), dispositivos.
-- [ ] F1-FE-05 Minha empresa, unidades, horários e feriados.
-- [ ] F1-FE-06 Aparência (logo, cores com checagem de contraste, fonte) com pré-visualização ao vivo.
-- [ ] F1-FE-07 Campos personalizados, tipos de ativo, terminologia.
-- [ ] F1-FE-08 Minha assinatura (plano, faturas, método), loja de módulos, domínios.
-- [ ] F1-FE-09 Console: lista de tenants, detalhe, planos, perfis, métricas (MRR, trials, churn).
+- [x] F1-FE-04 Usuários, convites, papéis (matriz de permissões), dispositivos. _(equipe e papéis padrão; matriz de permissões de papéis personalizados pendente; dispositivos na F7)_
+- [x] F1-FE-05 Minha empresa, unidades, horários e feriados.
+- [x] F1-FE-06 Aparência (logo, cores com checagem de contraste, fonte) com pré-visualização ao vivo.
+- [ ] F1-FE-07 Campos personalizados, tipos de ativo, terminologia. _(pendente: telas de campos personalizados, tipos de ativo e terminologia — API pronta)_
+- [x] F1-FE-08 Minha assinatura (plano, faturas, método), loja de módulos, domínios.
+- [ ] F1-FE-09 Console: lista de tenants, detalhe, planos, perfis, métricas (MRR, trials, churn). _(pendente: API do console pronta)_
 - [ ] F1-FE-10 Seletor de unidade ativa e busca universal (Ctrl+K) — versão inicial.
 
 ### Testes
-- [ ] F1-QA-01 CA-PLT-01..03, CA-IAM-01..02.
-- [ ] F1-QA-02 Testes de segurança de autenticação (reuso de refresh, força bruta, expiração).
-- [ ] F1-QA-03 E2E: cadastro → onboarding → painel (celular e desktop).
+- [x] F1-QA-01 CA-PLT-01..03, CA-IAM-01..02.
+- [x] F1-QA-02 Testes de segurança de autenticação (reuso de refresh, força bruta, expiração).
+- [x] F1-QA-03 E2E: cadastro → onboarding → painel (celular e desktop).
 
 **Critério de saída:** um tenant novo se cadastra sozinho, escolhe "Pizzaria", convida um usuário e vê o painel com a marca dele.
 

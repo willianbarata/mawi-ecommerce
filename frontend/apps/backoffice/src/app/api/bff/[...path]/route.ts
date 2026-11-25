@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { apiBaseUrl, getAccessToken } from '@/lib/session';
+import { apiBaseUrl, getAccessToken, refreshSession } from '@/lib/session';
 
 /**
  * Proxy BFF: /api/bff/api/v1/... → API .NET com Authorization: Bearer <cookie HttpOnly>.
@@ -23,17 +23,19 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
     if (value) headers.set(name, value);
   }
 
-  const token = await getAccessToken();
-  if (token) headers.set('authorization', `Bearer ${token}`);
-
   const hasBody = !['GET', 'HEAD'].includes(request.method);
-  const upstream = await fetch(target, {
-    method: request.method,
-    headers,
-    body: hasBody ? await request.arrayBuffer() : undefined,
-    cache: 'no-store',
-    redirect: 'manual',
-  });
+  const body = hasBody ? await request.arrayBuffer() : undefined;
+  const send = (token?: string) => {
+    if (token) headers.set('authorization', `Bearer ${token}`);
+    return fetch(target, { method: request.method, headers, body, cache: 'no-store', redirect: 'manual' });
+  };
+
+  let upstream = await send(await getAccessToken());
+  // Access token expirado: renova com o refresh (cookie HttpOnly) e repete uma vez, de forma transparente.
+  if (upstream.status === 401) {
+    const renewed = await refreshSession();
+    if (renewed) upstream = await send(renewed);
+  }
 
   const responseHeaders = new Headers();
   for (const name of FORWARDED_RESPONSE_HEADERS) {

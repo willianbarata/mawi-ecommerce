@@ -5,62 +5,130 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
+import Link from '@mui/material/Link';
+import List from '@mui/material/List';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import Visibility from '@mui/icons-material/Visibility';
+import VisibilityOff from '@mui/icons-material/VisibilityOff';
+import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-// Tenant de demonstração criado pelo comando: dotnet run -- seed --tenant <este id> --profile pizzaria
-const DEMO_TENANT = '0193a000-0000-7000-8000-000000000001';
+interface PublicSession {
+  userName: string;
+  tenantId: string;
+  tenants: { tenantId: string; name?: string | null }[];
+}
 
-/**
- * Login provisório de desenvolvimento. O login real (e-mail/celular + senha, MFA, PIN)
- * chega com o módulo Identity na F1 (docs/20 §20.2).
- */
+/** Login com e-mail ou celular (docs/20 §20.2). Quem trabalha em mais de uma empresa escolhe em seguida. */
 export default function LoginPage() {
   const router = useRouter();
-  const [tenantId, setTenantId] = useState(DEMO_TENANT);
+  const [login, setLogin] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [session, setSession] = useState<PublicSession | null>(null);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setLoading(true);
     setError(null);
-    const response = await fetch('/api/auth/dev-login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tenantId }),
-    });
+    const response = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login, password }) });
     setLoading(false);
-    if (response.ok) {
+    if (!response.ok) {
+      const problem = (await response.json().catch(() => ({}))) as { title?: string };
+      setError(problem.title ?? 'Não foi possível entrar.');
+      return;
+    }
+
+    const result = (await response.json()) as PublicSession;
+    if (result.tenants.length > 1) {
+      setSession(result);
+    } else {
       router.replace('/inicio');
       router.refresh();
-    } else {
-      const body = (await response.json().catch(() => ({}))) as { title?: string };
-      setError(body.title ?? 'Não foi possível entrar.');
     }
+  };
+
+  const choose = async (tenantId: string) => {
+    if (tenantId !== session?.tenantId) {
+      await fetch('/api/auth/switch-tenant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tenantId }) });
+    }
+
+    router.replace('/inicio');
+    router.refresh();
   };
 
   return (
     <Box sx={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', p: 2, bgcolor: 'background.default' }}>
       <Card sx={{ width: '100%', maxWidth: 420 }}>
-        <CardContent component="form" onSubmit={submit}>
-          <Stack spacing={2}>
-            <Typography variant="h5" component="h1">
-              Entrar
+        {session ? (
+          <CardContent>
+            <Typography variant="h5" component="h1" gutterBottom>
+              Olá, {session.userName.split(' ')[0]}! Qual empresa?
             </Typography>
-            <Alert severity="info">
-              Login de desenvolvimento: entra como proprietário do tenant informado. O login real chega na F1.
-            </Alert>
-            <TextField label="Tenant (UUID)" value={tenantId} onChange={(e) => setTenantId(e.target.value)} required autoComplete="off" />
-            {error && <Alert severity="error">{error}</Alert>}
-            <Button type="submit" variant="contained" size="large" disabled={loading}>
-              {loading ? 'Entrando…' : 'Entrar'}
-            </Button>
-          </Stack>
-        </CardContent>
+            <List>
+              {session.tenants.map((t) => (
+                <ListItemButton key={t.tenantId} onClick={() => choose(t.tenantId)} sx={{ borderRadius: 1 }}>
+                  <ListItemText primary={t.name ?? 'Empresa'} />
+                </ListItemButton>
+              ))}
+            </List>
+          </CardContent>
+        ) : (
+          <CardContent component="form" onSubmit={submit} noValidate>
+            <Stack spacing={2}>
+              <Typography variant="h5" component="h1">
+                Entrar
+              </Typography>
+              <TextField
+                label="E-mail ou celular"
+                value={login}
+                onChange={(e) => setLogin(e.target.value)}
+                required
+                autoComplete="username"
+                autoFocus
+                slotProps={{ htmlInput: { inputMode: 'email' } }}
+              />
+              <TextField
+                label="Senha"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                autoComplete="current-password"
+                slotProps={{
+                  input: {
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'} onClick={() => setShowPassword((v) => !v)} edge="end">
+                          {showPassword ? <VisibilityOff /> : <Visibility />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+              />
+              {error && <Alert severity="error">{error}</Alert>}
+              <Button type="submit" variant="contained" size="large" disabled={loading || !login || !password}>
+                {loading ? 'Entrando…' : 'Entrar'}
+              </Button>
+              <Typography variant="body2" sx={{ textAlign: 'center' }}>
+                Ainda não tem conta?{' '}
+                <Link component={NextLink} href="/cadastro">
+                  Criar conta grátis
+                </Link>
+              </Typography>
+            </Stack>
+          </CardContent>
+        )}
       </Card>
     </Box>
   );

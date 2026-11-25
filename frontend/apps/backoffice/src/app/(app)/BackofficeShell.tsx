@@ -1,53 +1,113 @@
 'use client';
 
+import Avatar from '@mui/material/Avatar';
+import Box from '@mui/material/Box';
+import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
-import Tooltip from '@mui/material/Tooltip';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemText from '@mui/material/ListItemText';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
+import Typography from '@mui/material/Typography';
 import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
+import CheckIcon from '@mui/icons-material/Check';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
+import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import PointOfSaleIcon from '@mui/icons-material/PointOfSale';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import { okData, useGetMeContext } from '@orbe/api-client';
 import { AppShell, OfflineBanner, type NavItem } from '@orbe/ui';
 import { useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { can } from '@/lib/permissions';
 
 /**
- * Shell do backoffice. Os itens virão de GET /me/context (módulos ativos + permissões + terminologia)
- * a partir da F1; por enquanto a lista é fixa.
+ * Shell do backoffice: menu montado a partir de GET /me/context
+ * (módulos ativos + permissões + terminologia — docs/10 §6.4), marca e troca de empresa.
  */
-export function BackofficeShell({ children }: { children: ReactNode }) {
+export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?: string; logoUrl?: string | null; children: ReactNode }) {
   const t = useTranslations();
   const router = useRouter();
   const pathname = usePathname();
+  const context = okData(useGetMeContext().data);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 
+  const permissions = context?.permissions ?? [];
+  const modules = context?.modules ?? [];
   const items: NavItem[] = [
     { key: 'inicio', label: t('nav.home'), href: '/inicio', icon: <HomeOutlinedIcon />, primary: true },
-    { key: 'vendas', label: t('nav.sales'), href: '/inicio', icon: <PointOfSaleIcon />, primary: true, group: 'Operação' },
-    { key: 'itens', label: t('nav.catalog'), href: '/itens', icon: <CategoryOutlinedIcon />, primary: true, group: 'Cadastros' },
-    { key: 'clientes', label: t('nav.customers'), href: '/inicio', icon: <PeopleOutlineIcon />, primary: true, group: 'Cadastros' },
-    { key: 'config', label: t('nav.settings'), href: '/inicio', icon: <SettingsOutlinedIcon />, group: 'Conta' },
+    ...(modules.includes('pos') || modules.includes('*')
+      ? [{ key: 'vendas', label: t('nav.sales'), href: '/inicio', icon: <PointOfSaleIcon />, primary: true, group: 'Operação' }]
+      : []),
+    ...(can(permissions, 'template.items.read')
+      ? [{ key: 'itens', label: t('nav.catalog'), href: '/itens', icon: <CategoryOutlinedIcon />, primary: true, group: 'Cadastros' }]
+      : []),
+    ...(can(permissions, 'identity.users.read')
+      ? [{ key: 'equipe', label: 'Equipe', href: '/configuracoes/equipe', icon: <PeopleOutlineIcon />, primary: true, group: 'Cadastros' }]
+      : []),
+    { key: 'configuracoes', label: t('nav.settings'), href: '/configuracoes', icon: <SettingsOutlinedIcon />, group: 'Conta' },
   ];
-  const active = items.find((i) => i.href !== '/inicio' && pathname.startsWith(i.href))?.key ?? 'inicio';
+  const active = [...items].sort((a, b) => b.href.length - a.href.length).find((i) => i.href !== '/inicio' && pathname.startsWith(i.href))?.key ?? 'inicio';
+
+  const switchTenant = async (tenantId: string) => {
+    setAnchor(null);
+    if (tenantId === context?.tenantId) return;
+    const response = await fetch('/api/auth/switch-tenant', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tenantId }) });
+    if (response.ok) window.location.href = '/inicio';
+  };
 
   const logout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     router.replace('/login');
   };
 
+  const brand = (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+      {logoUrl && <Box component="img" src={logoUrl} alt="" sx={{ height: 32, width: 32, objectFit: 'contain', borderRadius: 1 }} />}
+      <Typography variant="h6" noWrap>
+        {tenantName ?? context?.tenantName ?? 'Minha empresa'}
+      </Typography>
+    </Box>
+  );
+
   return (
     <AppShell
-      brand="Minha empresa"
+      brand={brand}
       items={items}
       activeKey={active}
       onNavigate={(item) => router.push(item.href)}
       headerActions={
-        <Tooltip title="Sair">
-          <IconButton aria-label="Sair" onClick={logout}>
-            <LogoutIcon />
+        <>
+          <IconButton aria-label="Minha conta" onClick={(e) => setAnchor(e.currentTarget)}>
+            <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 14 }}>{(context?.name ?? '?').slice(0, 1).toUpperCase()}</Avatar>
           </IconButton>
-        </Tooltip>
+          <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
+            <Box sx={{ px: 2, py: 1 }}>
+              <Typography variant="subtitle2">{context?.name}</Typography>
+              <Typography variant="body2" color="text.secondary">{context?.email ?? context?.phone}</Typography>
+            </Box>
+            {(context?.tenants.length ?? 0) > 1 && <Divider />}
+            {(context?.tenants.length ?? 0) > 1 &&
+              context!.tenants.map((option) => (
+                <MenuItem key={option.tenantId} onClick={() => switchTenant(option.tenantId)}>
+                  <ListItemIcon>{option.tenantId === context?.tenantId && <CheckIcon fontSize="small" />}</ListItemIcon>
+                  <ListItemText>{option.name ?? option.tenantId.slice(0, 8)}</ListItemText>
+                </MenuItem>
+              ))}
+            <Divider />
+            <MenuItem onClick={() => { setAnchor(null); router.push('/configuracoes/minha-conta'); }}>
+              <ListItemIcon><PersonOutlineIcon fontSize="small" /></ListItemIcon>
+              <ListItemText>Minha conta</ListItemText>
+            </MenuItem>
+            <MenuItem onClick={logout}>
+              <ListItemIcon><LogoutIcon fontSize="small" /></ListItemIcon>
+              <ListItemText>Sair</ListItemText>
+            </MenuItem>
+          </Menu>
+        </>
       }
     >
       <OfflineBanner />

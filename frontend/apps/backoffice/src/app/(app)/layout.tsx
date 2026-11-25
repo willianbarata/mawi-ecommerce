@@ -1,13 +1,20 @@
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { getAccessToken } from '@/lib/session';
+import { getAccessToken, getRefreshToken } from '@/lib/session';
+import { getTenantBranding } from '@/lib/tenant';
 import { BackofficeShell } from './BackofficeShell';
 
 /** Área autenticada: sem sessão, vai para /login. */
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  if (!(await getAccessToken())) {
+  // Sem access mas com refresh: a primeira chamada pelo BFF renova a sessão.
+  if (!(await getAccessToken()) && !(await getRefreshToken())) {
     redirect('/login');
   }
 
-  return <BackofficeShell>{children}</BackofficeShell>;
+  const { tenantName, logoUrl } = await getTenantBranding();
+  return (
+    <BackofficeShell tenantName={tenantName} logoUrl={logoUrl}>
+      {children}
+    </BackofficeShell>
+  );
 }

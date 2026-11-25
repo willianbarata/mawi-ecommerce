@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { getTenantBranding } from '@/lib/tenant';
 import { Providers } from '@/providers/Providers';
 
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
@@ -21,12 +22,13 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const messages = await getMessages();
+  const { brand } = await getTenantBranding();
   return (
     <html lang="pt-BR" className={inter.variable}>
       <body>
         <AppRouterCacheProvider options={{ key: 'mui' }}>
           <NextIntlClientProvider messages={messages} locale="pt-BR" timeZone="America/Sao_Paulo">
-            <Providers>{children}</Providers>
+            <Providers brand={brand}>{children}</Providers>
           </NextIntlClientProvider>
         </AppRouterCacheProvider>
       </body>

@@ -16,6 +16,9 @@ export interface TenantBrand {
 
 export const DEFAULT_BRAND: TenantBrand = { primary: '#3949ab', secondary: '#00897b', fontFamily: 'Inter', radius: 8 };
 
+/** Cores sugeridas no onboarding e na tela de aparência. */
+export const BRAND_COLOR_PRESETS = ['#3949ab', '#d32f2f', '#2e7d32', '#ef6c00', '#6a1b9a', '#00838f', '#c2185b', '#37474f'] as const;
+
 /** Marca neutra do console da plataforma (super admin). */
 export const PLATFORM_BRAND: TenantBrand = { primary: '#263238', secondary: '#00897b', fontFamily: 'Inter', radius: 8 };
 
