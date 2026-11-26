@@ -27,8 +27,10 @@ import type {
   AddAddressRequest,
   ConsentRequest,
   CustomerDto,
+  CustomerImportResult,
   CustomerListItemDto,
   HttpValidationProblemDetails,
+  ImportCustomersCommand,
   MergeCustomersCommand,
   PagedResultOfCustomerListItemDto,
   ProblemDetails,
@@ -1028,6 +1030,90 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getRecordCustomerConsentMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type importCustomersResponse200 = {
+  data: CustomerImportResult
+  status: 200
+}
+
+export type importCustomersResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type importCustomersResponseSuccess = (importCustomersResponse200) & {
+  headers: Headers;
+};
+export type importCustomersResponseError = (importCustomersResponse400) & {
+  headers: Headers;
+};
+
+export type importCustomersResponse = (importCustomersResponseSuccess | importCustomersResponseError)
+
+export const getImportCustomersUrl = () => {
+
+
+  
+
+  return `/api/v1/customers/import`
+}
+
+export const importCustomers = async (importCustomersCommand: ImportCustomersCommand, options?: RequestInit): Promise<importCustomersResponse> => {
+  
+  return orbeFetch<importCustomersResponse>(getImportCustomersUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      importCustomersCommand,)
+  }
+);}
+
+
+
+
+export const getImportCustomersMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importCustomers>>, TError,{data: ImportCustomersCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importCustomers>>, TError,{data: ImportCustomersCommand}, TContext> => {
+
+const mutationKey = ['importCustomers'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importCustomers>>, {data: ImportCustomersCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  importCustomers(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportCustomersMutationResult = NonNullable<Awaited<ReturnType<typeof importCustomers>>>
+    export type ImportCustomersMutationBody = ImportCustomersCommand
+    export type ImportCustomersMutationError = HttpValidationProblemDetails
+
+    export const useImportCustomers = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importCustomers>>, TError,{data: ImportCustomersCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof importCustomers>>,
+        TError,
+        {data: ImportCustomersCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getImportCustomersMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

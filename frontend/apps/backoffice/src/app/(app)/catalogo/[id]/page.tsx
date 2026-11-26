@@ -30,6 +30,7 @@ import {
   updateVariant,
   useGetCatalogItem,
   useListCategories,
+  type KitComponentDto,
   type SaveItemCommand,
   type VehicleApplicationDto,
 } from '@orbe/api-client';
@@ -39,6 +40,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ImagesTab, type FormImage } from '@/features/catalog/ImagesTab';
+import { KitComponentsSection, ModifierGroupsSection } from '@/features/catalog/ModifiersTab';
 import { CHANNELS, ITEM_TYPES, ORIGINS, UNITS, marginPercent } from '@/features/catalog/labels';
 
 type Form = {
@@ -67,17 +69,19 @@ type Form = {
   bufferAfter: number;
   vehicles: VehicleApplicationDto[];
   images: FormImage[];
+  modifierGroupIds: string[];
+  kitComponents: KitComponentDto[];
 };
 
 const EMPTY: Form = {
   type: 'Product', name: '', sku: '', unit: 'UN', categoryId: '', shortDescription: '', description: '', price: 0, costPrice: null, compareAtPrice: null,
   fractional: false, trackStock: true, channels: ['pos', 'ecommerce', 'menu'], barcodes: '', crossReferences: '', ncm: '', cest: '', cfop: '', origin: 0,
-  taxCode: '', serviceCode: '', duration: 30, bufferAfter: 0, vehicles: [], images: [],
+  taxCode: '', serviceCode: '', duration: 30, bufferAfter: 0, vehicles: [], images: [], modifierGroupIds: [], kitComponents: [],
 };
 
 const list = (text: string) => text.split(/[\n,;]/).map((s) => s.trim()).filter(Boolean);
 
-/** Formulário do item em abas (docs/20 §20.4): Geral, Preços, Variações, Fiscal, Canais, Códigos e Imagens. */
+/** Formulário do item em abas (docs/20 §20.4): Geral, Preços, Variações, Complementos/Kit, Fiscal, Canais, Códigos e Imagens. */
 export default function ItemPage() {
   const { id } = useParams<{ id: string }>();
   const isNew = id === 'novo';
@@ -102,6 +106,7 @@ export default function ItemPage() {
       ncm: item.fiscal.ncm ?? '', cest: item.fiscal.cest ?? '', cfop: item.fiscal.cfop ?? '', origin: item.fiscal.origin, taxCode: item.fiscal.taxCode ?? '',
       serviceCode: item.fiscal.serviceCode ?? '', duration: item.service?.durationMinutes ?? 30, bufferAfter: item.service?.bufferAfterMinutes ?? 0, vehicles: item.vehicleApplications,
       images: (item.gallery ?? []).map((g) => ({ ref: g.ref, url: g.medium ?? g.thumb ?? '' })),
+      modifierGroupIds: item.modifierGroupIds, kitComponents: item.kitComponents,
     });
   }, [item]);
 
@@ -113,6 +118,8 @@ export default function ItemPage() {
       categoryId: form.categoryId || null, shortDescription: form.shortDescription || null, description: form.description || null, fractional: form.fractional,
       trackStock: form.trackStock, channels: form.channels, images: form.images.map((i) => i.ref), barcodes: list(form.barcodes), crossReferences: list(form.crossReferences), vehicleApplications: form.vehicles,
       fiscal: { ncm: form.ncm || null, cest: form.cest || null, cfop: form.cfop || null, origin: form.origin, taxCode: form.taxCode || null, serviceCode: form.serviceCode || null, cbsIbsClass: null },
+      modifierGroupIds: form.modifierGroupIds,
+      kitComponents: form.type === 'Kit' ? form.kitComponents : undefined,
       service: form.type === 'Service' ? { durationMinutes: form.duration, bufferBeforeMinutes: 0, bufferAfterMinutes: form.bufferAfter, requiresDeposit: false, returnInDays: null } : undefined,
     };
     try {
@@ -155,6 +162,7 @@ export default function ItemPage() {
         <Tab label="Canais" />
         <Tab label="Códigos" />
         <Tab label="Imagens" />
+        <Tab label={form.type === 'Kit' ? 'Kit e complementos' : 'Complementos'} disabled={form.type === 'Ingredient'} />
       </Tabs>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -246,6 +254,13 @@ export default function ItemPage() {
         </Stack>
       )}
 
+      {tab === 7 && (
+        <Stack spacing={3}>
+          {form.type === 'Kit' && <KitComponentsSection itemId={isNew ? null : id} value={form.kitComponents} onChange={(kitComponents) => set({ kitComponents })} />}
+          <ModifierGroupsSection value={form.modifierGroupIds} onChange={(modifierGroupIds) => set({ modifierGroupIds })} />
+        </Stack>
+      )}
+
       {tab === 6 && <ImagesTab images={form.images} onChange={(images) => set({ images })} />}
       {tab === 5 && (
         <Stack spacing={2}>
@@ -266,6 +281,7 @@ export default function ItemPage() {
             {item.status === 'Active' ? 'Inativar' : 'Reativar'}
           </Button>
         )}
+        {!isNew && <Button onClick={() => router.push(`/catalogo/etiquetas?item=${id}`)}>Etiquetas</Button>}
         <Button variant="contained" onClick={save} disabled={!form.name}>Salvar</Button>
       </StickyActionBar>
       <Snackbar open={!!toast} autoHideDuration={3000} onClose={() => setToast(null)} message={toast} />

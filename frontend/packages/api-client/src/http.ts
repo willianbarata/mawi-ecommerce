@@ -72,6 +72,11 @@ export async function orbeFetch<T>(url: string, init: RequestInit = {}): Promise
 
   if (response.status === 401) config.onUnauthorized?.();
 
+  // Arquivos (PDF de etiquetas, recibos, exportações): o corpo vem como Blob.
+  if (response.ok && isBinary(response.headers.get('Content-Type'))) {
+    return { data: await response.blob(), status: response.status, headers: response.headers } as T;
+  }
+
   const text = await response.text();
   const body: unknown = text ? safeJson(text) : undefined;
 
@@ -83,6 +88,25 @@ export async function orbeFetch<T>(url: string, init: RequestInit = {}): Promise
 
   // O orval (httpClient fetch) espera { data, status, headers }.
   return { data: body, status: response.status, headers: response.headers } as T;
+}
+
+export function isBinary(contentType: string | null): boolean {
+  if (!contentType) return false;
+  const type = contentType.split(';')[0]!.trim().toLowerCase();
+  return type === 'application/pdf' || type === 'application/octet-stream' || type === 'application/zip' || type.startsWith('image/');
+}
+
+/** Abre o arquivo numa nova aba (PDF) ou baixa com o nome dado quando o navegador bloqueia a aba. */
+export function openBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const tab = window.open(url, '_blank');
+  if (!tab) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 function safeJson(text: string): unknown {

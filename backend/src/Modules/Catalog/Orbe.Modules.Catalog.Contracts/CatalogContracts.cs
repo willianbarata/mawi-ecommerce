@@ -48,6 +48,8 @@ public interface ICatalogQueries
 
 public sealed record CatalogItemCreatedIntegrationEvent(Guid TenantId, Guid ItemId, string Name, string Type) : IntegrationEvent(TenantId);
 
+public sealed record CatalogItemUpdatedIntegrationEvent(Guid TenantId, Guid ItemId, string Name, string Status) : IntegrationEvent(TenantId);
+
 public sealed record CatalogItemPriceChangedIntegrationEvent(Guid TenantId, Guid ItemId, Guid? VariantId, decimal OldPrice, decimal NewPrice) : IntegrationEvent(TenantId);
 
 public static class PricingPermissions

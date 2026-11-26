@@ -10,4 +10,6 @@ export interface LoginRequest {
   password: string;
   /** @nullable */
   tenantId: string | null;
+  /** @nullable */
+  mfaCode?: string | null;
 }

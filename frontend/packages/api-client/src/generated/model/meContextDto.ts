@@ -22,4 +22,5 @@ export interface MeContextDto {
   establishmentIds: string[];
   hasPin: boolean;
   tenants: TenantOption[];
+  mfaEnabled?: boolean;
 }

@@ -33,6 +33,20 @@ public sealed class CatalogItemTests
     }
 
     [Fact]
+    public void F2_BE_21_alteracao_gera_um_unico_evento_de_item_alterado()
+    {
+        var item = Shirt();
+        item.MarkUpdated();
+        item.DomainEvents.OfType<CatalogItemUpdated>().ShouldBeEmpty(); // recém-criado: só o evento de criação
+
+        item.ClearDomainEvents();
+        item.MarkUpdated();
+        item.Deactivate();
+        var updated = item.DomainEvents.OfType<CatalogItemUpdated>().ShouldHaveSingleItem();
+        updated.ItemId.ShouldBe(item.Id);
+    }
+
+    [Fact]
     public void Servico_nao_tem_grade_e_tem_agenda()
     {
         var service = CatalogItem.Create(Tenant, ItemType.Service, "Corte masculino", null, 45m, "UN").Value;

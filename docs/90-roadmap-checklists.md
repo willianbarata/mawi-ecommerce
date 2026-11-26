@@ -99,7 +99,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 ### Backend
 - [x] F1-BE-01 Módulo `identity`: User, Membership, Role, Permission (catálogo gerado por código), Invitation, RefreshToken, DeviceToken.
 - [x] F1-BE-02 Login (e-mail/celular + senha), refresh rotativo com detecção de reuso, logout, esqueci a senha, bloqueio por tentativas.
-- [ ] F1-BE-03 MFA TOTP (obrigatório para o console). _(pendente)_
+- [x] F1-BE-03 MFA TOTP (obrigatório para o console). _(RFC 6238 HMAC-SHA1 6 dígitos 30s + Base32 RFC 4648; setup/confirm/disable em `/me/mfa/*`; login exige `mfaCode` quando ativo; policy `platform-admin` exige claim `amr=mfa`)_
 - [x] F1-BE-04 PIN de operador + autorização de supervisor (endpoint de *step-up*).
 - [x] F1-BE-05 `GET /me/context` (tenant, unidades, módulos, permissões, terminologia, tema).
 - [x] F1-BE-06 Módulo `platform`: Tenant, Plan, Subscription, TenantModule, TenantDomain, BusinessProfile.
@@ -115,13 +115,13 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 ### Frontend
 - [x] F1-FE-01 Telas de login, esqueci a senha, MFA, escolher empresa.
 - [x] F1-FE-02 **Onboarding** em 5 passos (busca de segmento entre os ~200, logo, cor sugerida, dados iniciais, tela final com links e QR). _(conta → negócio com busca de segmento → cor → pronto; importação de dados fica para F2)_
-- [ ] F1-FE-03 Painel inicial por perfil (esqueleto com cards e checklist de ativação).
+- [x] F1-FE-03 Painel inicial por perfil (esqueleto com cards e checklist de ativação). _(12 presets por perfil com 4 KPIs e 4 atalhos operacionais + checklist de ativação em 5 passos verificado contra dados reais)_
 - [x] F1-FE-04 Usuários, convites, papéis (matriz de permissões), dispositivos. _(equipe e papéis padrão; matriz de permissões de papéis personalizados pendente; dispositivos na F7)_
 - [x] F1-FE-05 Minha empresa, unidades, horários e feriados.
 - [x] F1-FE-06 Aparência (logo, cores com checagem de contraste, fonte) com pré-visualização ao vivo.
-- [ ] F1-FE-07 Campos personalizados, tipos de ativo, terminologia. _(pendente: telas de campos personalizados, tipos de ativo e terminologia — API pronta)_
+- [x] F1-FE-07 Campos personalizados, tipos de ativo, terminologia. _(telas em `/configuracoes/campos-personalizados`, `/configuracoes/tipos-ativo` e `/configuracoes/terminologia` com presets por nicho e RN-ORG-03)_
 - [x] F1-FE-08 Minha assinatura (plano, faturas, método), loja de módulos, domínios.
-- [ ] F1-FE-09 Console: lista de tenants, detalhe, planos, perfis, métricas (MRR, trials, churn). _(pendente: API do console pronta)_
+- [x] F1-FE-09 Console: lista de tenants, detalhe, planos, perfis, métricas (MRR, trials, churn). _(app `@orbe/console` com BFF, métricas SaaS, régua de inadimplência, detalhe/status de tenants, planos e simulador de perfis/segmentos)_
 - [ ] F1-FE-10 Seletor de unidade ativa e busca universal (Ctrl+K) — versão inicial.
 
 ### Testes
@@ -147,7 +147,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F2-BE-09 Aplicação veicular e equivalências (P02) — CA-CAT-03.
 - [x] F2-BE-10 Busca com `pg_trgm` + `unaccent` (nome, SKU, código de barras, OEM). _(busca sem acento por palavras, SKU, código de barras, OEM e aplicação; índice trigram)_
 - [x] F2-BE-11 Importação/exportação CSV/XLSX com pré-visualização e relatório de erros (CA-CAT-04). _(CSV com relatório de erros e atualização por SKU; XLSX pendente)_
-- [ ] F2-BE-12 Etiquetas (PDF: código de barras, gôndola).
+- [x] F2-BE-12 Etiquetas (PDF: código de barras, gôndola). _(`POST /catalog/labels`: térmica 40×25, gôndola 60×40 com "de/por" e folha A4 3×10; EAN-13/EAN-8 para GTIN válido, Code 128 para SKU; gerador de PDF e códigos de barras próprios em `Orbe.Infrastructure/Documents` — sem QuestPDF por causa da licença; tela Catálogo → Etiquetas)_
 - [x] F2-BE-13 `inventory`: locais, saldos, movimentos, custo médio, mínimo/máximo, localização física.
 - [x] F2-BE-14 Lotes/validade (FEFO) e números de série/IMEI.
 - [x] F2-BE-15 Fornecedores + entrada manual + **entrada por XML de NF-e** com vínculo memorizado (CA-INV-01). _(vínculo por código do fornecedor; sugestão automática por código de barras pendente)_
@@ -156,13 +156,13 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F2-BE-18 Ativos do cliente com tipos configuráveis e campos criptografados (senha do aparelho).
 - [x] F2-BE-19 Consentimentos LGPD, exportação e anonimização do titular.
 - [x] F2-BE-20 Busca universal de clientes (nome, telefone, documento, placa, IMEI, nome do pet).
-- [ ] F2-BE-21 Eventos de integração: `ProductCreated/Updated/PriceChanged`, `StockLevelChanged`, `StockBelowMinimum`, `CustomerCreated/Merged`. _(parcial: todos publicados via outbox, exceto `ProductUpdated`)_
+- [x] F2-BE-21 Eventos de integração: `ProductCreated/Updated/PriceChanged`, `StockLevelChanged`, `StockBelowMinimum`, `CustomerCreated/Merged`. _(catálogo publica `CatalogItemCreated/Updated/PriceChanged` via outbox — um único `Updated` por gravação; teste lê o outbox no banco)_
 
 ### Frontend
 - [x] F2-FE-01 Lista de itens (cards/tabela, filtros, ações em massa).
 - [x] F2-FE-02 Formulário do item em abas (Geral, Preços, Variações, Complementos, Estoque, Fiscal, Imagens, Canais, Campos extras). _(abas Geral, Preços, Variações, Fiscal, Canais, Códigos e Imagens; Complementos/Campos extras pendentes — estoque fica na tela Estoque)_
 - [x] F2-FE-03 Editor de grade de variações (matriz) e `VariantSelector`.
-- [ ] F2-FE-04 Editor de grupos de complementos e kits.
+- [x] F2-FE-04 Editor de grupos de complementos e kits. _(tela Catálogo → Complementos: mín/máx, repetir, soma/maior/média, opção esgotada; aba Complementos/Kit no item: vincular grupos e montar componentes com quantidade e "cliente escolhe")_
 - [x] F2-FE-05 Categorias (árvore com arrastar e soltar), marcas, unidades. _(categorias em 2 níveis; arrastar e soltar e marcas pendentes)_
 - [x] F2-FE-06 Tabelas de preço e promoções. _(com simulador de preço efetivo)_
 - [x] F2-FE-07 Importação com assistente (modelo, upload, pré-visualização, erros). _(CSV com relatório; pré-visualização antes de gravar pendente)_

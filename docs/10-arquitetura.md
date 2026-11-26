@@ -73,7 +73,7 @@ Cada decisão relevante vira um ADR em `docs/adr/` (modelo em `docs/templates/ad
 | Documentação API | OpenAPI nativo do ASP.NET Core + **Scalar** UI |
 | Resiliência | `Microsoft.Extensions.Http.Resilience` (Polly) para integrações |
 | Arquivos | S3 compatível (Cloudflare R2 em produção; SeaweedFS local — a imagem da MinIO saiu do Docker Hub) com URLs pré-assinadas |
-| PDF | **QuestPDF** (licença Community gratuita até US$ 1M de receita anual — validar) ou geração via HTML + Playwright |
+| PDF | Etiquetas, recibos e comandas: gerador próprio `Orbe.Infrastructure/Documents` (`SimplePdf` + `Barcodes`: EAN-13/EAN-8/Code 128, Helvetica WinAnsi, sem dependência). Documentos ricos (orçamento, relatórios): geração via HTML + Playwright. QuestPDF evitado (licença comercial acima de US$ 1M/ano) — 2026-11-26 |
 
 ### Frontend
 Ver [50-frontend-ux.md](50-frontend-ux.md): Next.js (App Router) + React + TypeScript + **MUI** + TanStack Query + React Hook Form + Zod.

@@ -24,9 +24,14 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BeginMfaSetupRequest,
   ChangePasswordRequest,
+  ConfirmMfaSetupRequest,
+  DisableMfaRequest,
   HttpValidationProblemDetails,
   MeContextDto,
+  MfaSetupResult,
+  ProblemDetails,
   SetPinRequest
 } from '../../model';
 
@@ -312,6 +317,268 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getSetPinMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type beginMfaSetupResponse200 = {
+  data: MfaSetupResult
+  status: 200
+}
+
+export type beginMfaSetupResponse401 = {
+  data: ProblemDetails
+  status: 401
+}
+    
+export type beginMfaSetupResponseSuccess = (beginMfaSetupResponse200) & {
+  headers: Headers;
+};
+export type beginMfaSetupResponseError = (beginMfaSetupResponse401) & {
+  headers: Headers;
+};
+
+export type beginMfaSetupResponse = (beginMfaSetupResponseSuccess | beginMfaSetupResponseError)
+
+export const getBeginMfaSetupUrl = () => {
+
+
+  
+
+  return `/api/v1/me/mfa/setup`
+}
+
+export const beginMfaSetup = async (beginMfaSetupRequest: BeginMfaSetupRequest, options?: RequestInit): Promise<beginMfaSetupResponse> => {
+  
+  return orbeFetch<beginMfaSetupResponse>(getBeginMfaSetupUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      beginMfaSetupRequest,)
+  }
+);}
+
+
+
+
+export const getBeginMfaSetupMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof beginMfaSetup>>, TError,{data: BeginMfaSetupRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof beginMfaSetup>>, TError,{data: BeginMfaSetupRequest}, TContext> => {
+
+const mutationKey = ['beginMfaSetup'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof beginMfaSetup>>, {data: BeginMfaSetupRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  beginMfaSetup(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BeginMfaSetupMutationResult = NonNullable<Awaited<ReturnType<typeof beginMfaSetup>>>
+    export type BeginMfaSetupMutationBody = BeginMfaSetupRequest
+    export type BeginMfaSetupMutationError = ProblemDetails
+
+    export const useBeginMfaSetup = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof beginMfaSetup>>, TError,{data: BeginMfaSetupRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof beginMfaSetup>>,
+        TError,
+        {data: BeginMfaSetupRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getBeginMfaSetupMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type confirmMfaSetupResponse204 = {
+  data: void
+  status: 204
+}
+
+export type confirmMfaSetupResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type confirmMfaSetupResponse401 = {
+  data: ProblemDetails
+  status: 401
+}
+    
+export type confirmMfaSetupResponseSuccess = (confirmMfaSetupResponse204) & {
+  headers: Headers;
+};
+export type confirmMfaSetupResponseError = (confirmMfaSetupResponse400 | confirmMfaSetupResponse401) & {
+  headers: Headers;
+};
+
+export type confirmMfaSetupResponse = (confirmMfaSetupResponseSuccess | confirmMfaSetupResponseError)
+
+export const getConfirmMfaSetupUrl = () => {
+
+
+  
+
+  return `/api/v1/me/mfa/confirm`
+}
+
+export const confirmMfaSetup = async (confirmMfaSetupRequest: ConfirmMfaSetupRequest, options?: RequestInit): Promise<confirmMfaSetupResponse> => {
+  
+  return orbeFetch<confirmMfaSetupResponse>(getConfirmMfaSetupUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      confirmMfaSetupRequest,)
+  }
+);}
+
+
+
+
+export const getConfirmMfaSetupMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmMfaSetup>>, TError,{data: ConfirmMfaSetupRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmMfaSetup>>, TError,{data: ConfirmMfaSetupRequest}, TContext> => {
+
+const mutationKey = ['confirmMfaSetup'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmMfaSetup>>, {data: ConfirmMfaSetupRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  confirmMfaSetup(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmMfaSetupMutationResult = NonNullable<Awaited<ReturnType<typeof confirmMfaSetup>>>
+    export type ConfirmMfaSetupMutationBody = ConfirmMfaSetupRequest
+    export type ConfirmMfaSetupMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useConfirmMfaSetup = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmMfaSetup>>, TError,{data: ConfirmMfaSetupRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmMfaSetup>>,
+        TError,
+        {data: ConfirmMfaSetupRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getConfirmMfaSetupMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type disableMfaResponse204 = {
+  data: void
+  status: 204
+}
+
+export type disableMfaResponse401 = {
+  data: ProblemDetails
+  status: 401
+}
+
+export type disableMfaResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type disableMfaResponseSuccess = (disableMfaResponse204) & {
+  headers: Headers;
+};
+export type disableMfaResponseError = (disableMfaResponse401 | disableMfaResponse409) & {
+  headers: Headers;
+};
+
+export type disableMfaResponse = (disableMfaResponseSuccess | disableMfaResponseError)
+
+export const getDisableMfaUrl = () => {
+
+
+  
+
+  return `/api/v1/me/mfa/disable`
+}
+
+export const disableMfa = async (disableMfaRequest: DisableMfaRequest, options?: RequestInit): Promise<disableMfaResponse> => {
+  
+  return orbeFetch<disableMfaResponse>(getDisableMfaUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      disableMfaRequest,)
+  }
+);}
+
+
+
+
+export const getDisableMfaMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disableMfa>>, TError,{data: DisableMfaRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof disableMfa>>, TError,{data: DisableMfaRequest}, TContext> => {
+
+const mutationKey = ['disableMfa'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disableMfa>>, {data: DisableMfaRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  disableMfa(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DisableMfaMutationResult = NonNullable<Awaited<ReturnType<typeof disableMfa>>>
+    export type DisableMfaMutationBody = DisableMfaRequest
+    export type DisableMfaMutationError = ProblemDetails
+
+    export const useDisableMfa = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disableMfa>>, TError,{data: DisableMfaRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof disableMfa>>,
+        TError,
+        {data: DisableMfaRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getDisableMfaMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

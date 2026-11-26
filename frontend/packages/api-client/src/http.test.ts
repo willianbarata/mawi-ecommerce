@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, configureApiClient, orbeFetch } from './http';
+import { ApiError, configureApiClient, isBinary, orbeFetch } from './http';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -10,6 +10,18 @@ function stubFetch(status: number, body: unknown) {
 }
 
 describe('orbeFetch', () => {
+  it('devolve PDF como Blob (etiquetas, recibos)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new Uint8Array([37, 80, 68, 70]), { status: 200, headers: { 'Content-Type': 'application/pdf' } })));
+    configureApiClient({ baseUrl: '' });
+
+    const result = await orbeFetch<{ data: Blob; status: number }>('/api/v1/catalog/labels', { method: 'POST', body: '{}' });
+
+    expect(result.data).toBeInstanceOf(Blob);
+    expect(await result.data.text()).toBe('%PDF');
+    expect(isBinary('application/json; charset=utf-8')).toBe(false);
+    expect(isBinary('image/webp')).toBe(true);
+  });
+
   it('envia token, unidade e Idempotency-Key em POST', async () => {
     const fetchMock = stubFetch(201, '0193a000-0000-7000-8000-000000000001');
     configureApiClient({ baseUrl: 'http://api', getAccessToken: () => 'abc', getEstablishmentId: () => 'est-1' });
