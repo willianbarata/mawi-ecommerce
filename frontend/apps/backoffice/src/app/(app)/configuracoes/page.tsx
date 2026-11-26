@@ -6,11 +6,14 @@ import CardContent from '@mui/material/CardContent';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
 import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
+import TranslateOutlinedIcon from '@mui/icons-material/TranslateOutlined';
+import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import { okData, useGetCurrentTenant } from '@orbe/api-client';
 import { PageContainer, PageHeader, StatusChip } from '@orbe/ui';
 import NextLink from 'next/link';
@@ -19,9 +22,12 @@ import type { ReactNode } from 'react';
 const SECTIONS: { href: string; title: string; description: string; icon: ReactNode }[] = [
   { href: '/configuracoes/unidades', title: 'Empresa e unidades', description: 'Dados fiscais, endereço e horário de funcionamento.', icon: <StorefrontOutlinedIcon /> },
   { href: '/configuracoes/aparencia', title: 'Aparência', description: 'Logo, cores e fonte usadas no painel, loja e cardápio.', icon: <PaletteOutlinedIcon /> },
+  { href: '/configuracoes/terminologia', title: 'Terminologia', description: 'Adapte os termos (Cliente, Paciente, Tutor, Pet, Veículo) ao seu negócio.', icon: <TranslateOutlinedIcon /> },
+  { href: '/configuracoes/campos-personalizados', title: 'Campos personalizados', description: 'Crie campos extras em clientes, produtos, ativos, agendamentos e OS.', icon: <TuneOutlinedIcon /> },
+  { href: '/configuracoes/tipos-ativo', title: 'Tipos de ativo', description: 'Configure veículos, aparelhos, pets, imóveis ou equipamentos dos clientes.', icon: <CategoryOutlinedIcon /> },
   { href: '/configuracoes/equipe', title: 'Equipe e permissões', description: 'Convide pessoas e defina o que cada uma pode fazer.', icon: <PeopleOutlineIcon /> },
   { href: '/configuracoes/modulos', title: 'Módulos e assinatura', description: 'Ative cardápio, agenda, PDV, OS e mais.', icon: <ExtensionOutlinedIcon /> },
-  { href: '/configuracoes/minha-conta', title: 'Minha conta', description: 'Senha e PIN de operador.', icon: <PersonOutlineIcon /> },
+  { href: '/configuracoes/minha-conta', title: 'Minha conta', description: 'Senha, PIN de operador e verificação em duas etapas (MFA).', icon: <PersonOutlineIcon /> },
 ];
 
 const STATUS: Record<string, { label: string; tone: 'info' | 'success' | 'warning' | 'danger' | 'neutral' }> = {
