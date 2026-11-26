@@ -50,7 +50,7 @@ test('F2-BE-12 gera PDF de etiquetas a partir da ficha do item', async ({ page }
   await goto(page, `/catalogo/etiquetas?item=${id}`);
   await expect(page.getByText('Camiseta Básica')).toBeVisible();
   await page.getByRole('button', { name: /Folha A4/ }).click();
-  await page.getByLabel('Etiquetas').last().fill('3');
+  await page.getByRole('textbox', { name: 'Etiquetas', exact: true }).last().fill('3');
   await expect(page.getByText('3 etiquetas · 1 folha')).toBeVisible();
 
   page.on('popup', (popup) => popup.close().catch(() => undefined));

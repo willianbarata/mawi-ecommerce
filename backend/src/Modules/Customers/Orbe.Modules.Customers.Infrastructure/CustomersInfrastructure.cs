@@ -302,6 +302,12 @@ public sealed class CustomersModule : IModule, IModuleMigrator
             .Produces(StatusCodes.Status204NoContent)
             .WithName("RecordCustomerConsent");
 
+        g.MapPost("/import", async (ImportCustomersCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .RequirePermission(CustomersPermissions.Write)
+            .Produces<CustomerImportResult>()
+            .ProducesValidationProblem()
+            .WithName("ImportCustomers");
+
         g.MapPost("/merge", async (MergeCustomersCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
             .RequirePermission(CustomersPermissions.Merge)
             .Produces(StatusCodes.Status204NoContent)
