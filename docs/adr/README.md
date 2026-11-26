@@ -22,3 +22,4 @@ Use o modelo em [../templates/adr.md](../templates/adr.md). Numeração sequenci
 | ADR-004 | SSL para domínios próprios (Cloudflare for SaaS × Caddy on-demand TLS) |
 | ADR-005 | Gerador do cliente de API (orval × openapi-typescript) |
 | ADR-006 | Biblioteca de PDF (QuestPDF × HTML + Playwright) |
+- [ADR-009 — Busca textual sob Row-Level Security](ADR-009-busca-com-rls.md)

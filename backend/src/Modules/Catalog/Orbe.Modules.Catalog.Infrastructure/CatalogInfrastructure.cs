@@ -38,13 +38,17 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options,
 
     public DbSet<ModifierGroup> ModifierGroups => Set<ModifierGroup>();
 
-    /// <summary>Texto de busca normalizado (minúsculas, sem acento): nome, SKU, códigos, tags.</summary>
+    /// <summary>
+    /// Texto de busca normalizado (minúsculas, sem acento): nome, SKU, códigos, tags, variações e aplicação veicular.
+    /// Tudo o que a busca livre encontra fica aqui, para uma única condição LIKE usar o índice trigram (F2-QA-02).
+    /// </summary>
     public static string BuildSearchText(CatalogItem item) =>
         Normalize.RemoveDiacritics(string.Join(' ', new[] { item.Name, item.Sku ?? string.Empty }
             .Concat(item.Barcodes)
             .Concat(item.CrossReferences)
             .Concat(item.Tags)
-            .Concat(item.Variants.Select(v => $"{v.Sku} {v.Barcode}")))).ToLowerInvariant();
+            .Concat(item.Variants.Select(v => $"{v.Sku} {v.Barcode}"))
+            .Concat(item.VehicleApplications.Select(a => $"{a.Make} {a.Model}")))).ToLowerInvariant();
 
     public static string NormalizeQuery(string text) => Normalize.RemoveDiacritics(text.Trim()).ToLowerInvariant();
 
@@ -144,6 +148,7 @@ internal sealed class CatalogItemConfiguration : IEntityTypeConfiguration<Catalo
 
         b.HasIndex(x => new { x.TenantId, x.Sku }).IsUnique().HasFilter("sku IS NOT NULL");
         b.HasIndex(x => new { x.TenantId, x.Status });
+        b.HasIndex(x => new { x.TenantId, x.Name });
         b.HasIndex(x => new { x.TenantId, x.CategoryId });
     }
 }
@@ -230,10 +235,10 @@ internal sealed class CatalogRepository(CatalogDbContext db) : ICatalogRepositor
             {
                 var like = $"%{term}%";
                 var code = CatalogItem.NormalizeCode(term);
+                // Marca/modelo do veículo já estão no texto de busca: sem subconsulta por linha (F2-QA-02).
                 query = query.Where(i =>
                     EF.Functions.Like(EF.Property<string>(i, CatalogDbContext.SearchText), like) ||
-                    (code.Length > 0 && EF.Property<List<string>>(i, "_crossReferences").Contains(code)) ||
-                    i.VehicleApplications.Any(a => EF.Functions.ILike(a.Make, like) || EF.Functions.ILike(a.Model, like)));
+                    (code.Length > 0 && EF.Property<List<string>>(i, "_crossReferences").Contains(code)));
             }
         }
 
@@ -266,8 +271,10 @@ internal sealed class CatalogRepository(CatalogDbContext db) : ICatalogRepositor
                 (year == null || ((a.YearFrom == null || a.YearFrom <= year) && (a.YearTo == null || a.YearTo >= year)))));
         }
 
-        var total = await query.LongCountAsync(cancellationToken);
+        // Página primeiro: busca seletiva (SKU, nome exato, sem resultado) cabe numa página e dispensa a contagem,
+        // que custaria uma segunda varredura (F2-QA-02).
         var items = await query.OrderBy(i => i.Name).Skip(page.Skip).Take(page.SafePageSize).ToListAsync(cancellationToken);
+        var total = page.Skip == 0 && items.Count < page.SafePageSize ? items.Count : await query.LongCountAsync(cancellationToken);
         return new PagedResult<CatalogItem>(items, page.SafePage, page.SafePageSize, total);
     }
 

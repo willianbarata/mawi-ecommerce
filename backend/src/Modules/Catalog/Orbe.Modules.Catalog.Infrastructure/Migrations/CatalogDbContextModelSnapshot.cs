@@ -314,6 +314,9 @@ namespace Orbe.Modules.Catalog.Infrastructure.Migrations
                     b.HasIndex("TenantId", "CategoryId")
                         .HasDatabaseName("ix_items_tenant_id_category_id");
 
+                    b.HasIndex("TenantId", "Name")
+                        .HasDatabaseName("ix_items_tenant_id_name");
+
                     b.HasIndex("TenantId", "Sku")
                         .IsUnique()
                         .HasDatabaseName("ix_items_tenant_id_sku")

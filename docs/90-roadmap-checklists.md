@@ -174,8 +174,8 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F2-FE-13 Leitor de código de barras pela câmera (componente reutilizável). _(`BarcodeScannerDialog`/`BarcodeScanButton` com `BarcodeDetector` nativo — Chrome/Android/Edge; no Safari/iOS cai para digitação ou leitor USB/Bluetooth; leitura via biblioteca JS no iOS fica para avaliar)_
 
 ### Testes
-- [ ] F2-QA-01 CA-CAT-01..04, CA-INV-01..03 e regras RN-CAT/RN-INV/RN-CUS em testes de domínio.
-- [ ] F2-QA-02 Teste de performance da busca (100 mil itens < 200 ms p95).
+- [x] F2-QA-01 CA-CAT-01..04, CA-INV-01..03 e regras RN-CAT/RN-INV/RN-CUS em testes de domínio. _(CA-CAT-04 agora com as 1.000 linhas da spec; CA-INV-02/RN-INV-05 (ficha técnica) ficam para a F8 e RN-CAT-06 (kit baixa componentes) para a F3-BE-05)_
+- [x] F2-QA-02 Teste de performance da busca (100 mil itens < 200 ms p95). _(`CatalogSearchPerformanceTests`: p95 182 ms pela API; corrigida a busca que varria a tabela — ver [ADR-009](adr/ADR-009-busca-com-rls.md))_
 - [ ] F2-QA-03 E2E: cadastrar produto com grade e imagem pelo celular.
 
 **Critério de saída:** catálogo completo de uma loja de roupas e de uma pizzaria cadastrado (inclusive por importação), com estoque e clientes.

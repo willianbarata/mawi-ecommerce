@@ -208,9 +208,10 @@ public sealed class CatalogEndpointTests(ApiFixture fixture)
     {
         var c = Owner();
         var csv = new StringBuilder("nome;sku;preco;unidade;categoria;codigo_barras;ncm\n");
-        for (var i = 1; i <= 50; i++)
+        // Spec: 1.000 linhas com 3 inválidas → 997 itens e relatório das 3 linhas.
+        for (var i = 1; i <= 997; i++)
         {
-            csv.Append($"Produto {i};P{i:000};{i},90;UN;Bebidas;;22021000\n");
+            csv.Append($"Produto {i};P{i:0000};{i},90;UN;Bebidas;;22021000\n");
         }
 
         csv.Append("Sem preço;P900;;UN;;;\n");
@@ -220,15 +221,15 @@ public sealed class CatalogEndpointTests(ApiFixture fixture)
         var response = await c.PostAsJsonAsync($"{Items}/import", new { csv = csv.ToString() });
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         var result = (await response.Content.ReadFromJsonAsync<ImportResult>())!;
-        result.Created.ShouldBe(50);
+        result.Created.ShouldBe(997);
         result.Errors.Count.ShouldBe(3);
-        result.Errors.Select(e => e.Line).ShouldBe([52, 53, 54]);
+        result.Errors.Select(e => e.Line).ShouldBe([999, 1000, 1001]);
 
-        (await c.GetFromJsonAsync<Paged>($"{Items}?pageSize=200"))!.TotalCount.ShouldBe(50);
+        (await c.GetFromJsonAsync<Paged>($"{Items}?pageSize=200"))!.TotalCount.ShouldBe(997);
         (await c.GetFromJsonAsync<List<Dictionary<string, object>>>("/api/v1/catalog/categories"))!.Count.ShouldBe(1);
 
         // Reimportar atualiza pelo SKU em vez de duplicar.
-        var again = await (await c.PostAsJsonAsync($"{Items}/import", new { csv = "nome;sku;preco\nProduto 1;P001;99,00\n" })).Content.ReadFromJsonAsync<ImportResult>();
+        var again = await (await c.PostAsJsonAsync($"{Items}/import", new { csv = "nome;sku;preco\nProduto 1;P0001;99,00\n" })).Content.ReadFromJsonAsync<ImportResult>();
         again!.Updated.ShouldBe(1);
         again.Created.ShouldBe(0);
     }
