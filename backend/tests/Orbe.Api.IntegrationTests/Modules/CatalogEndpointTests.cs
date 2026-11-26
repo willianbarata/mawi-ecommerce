@@ -1,7 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Npgsql;
 using Orbe.Api.IntegrationTests.Infrastructure;
+using Orbe.Infrastructure.Persistence;
 
 namespace Orbe.Api.IntegrationTests.Modules;
 
@@ -56,6 +60,33 @@ public sealed class CatalogEndpointTests(ApiFixture fixture)
         item.Fiscal.Ncm.ShouldBe("22021000");
         item.Barcodes.ShouldBe(["7894900011517"]);
         item.PriceHistory.ShouldContain(p => p.From == 12.9m && p.To == 13.5m);
+    }
+
+    [Fact]
+    public async Task F2_BE_21_cadastro_alteracao_e_preco_publicam_eventos_no_outbox()
+    {
+        var c = Owner();
+        var id = await Create(c, new { type = "Product", name = "Evento", sku = $"EV{Guid.NewGuid():N}"[..12], price = 10m, unit = "UN" });
+        (await c.PutAsJsonAsync($"{Items}/{id}", new { type = "Product", name = "Evento 2", price = 11m, unit = "UN" })).EnsureSuccessStatusCode();
+
+        var connectionString = fixture.Factory.Services.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString;
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT type FROM catalog.outbox_messages WHERE payload::text LIKE @id";
+        command.Parameters.AddWithValue("id", $"%{id}%");
+        var types = new List<string>();
+        await using (var reader = await command.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                types.Add(reader.GetString(0));
+            }
+        }
+
+        types.Count(t => t.Contains("CatalogItemCreatedIntegrationEvent", StringComparison.Ordinal)).ShouldBe(1);
+        types.Count(t => t.Contains("CatalogItemUpdatedIntegrationEvent", StringComparison.Ordinal)).ShouldBe(1);
+        types.Count(t => t.Contains("CatalogItemPriceChangedIntegrationEvent", StringComparison.Ordinal)).ShouldBe(1);
     }
 
     [Fact]

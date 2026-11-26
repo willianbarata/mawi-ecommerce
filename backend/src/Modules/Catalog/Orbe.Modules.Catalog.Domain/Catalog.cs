@@ -444,9 +444,31 @@ public sealed partial class CatalogItem : AggregateRoot<Guid>
         variantId is { } id && _variants.FirstOrDefault(v => v.Id == id) is { Price: { } p } ? p : Price;
 
     /// <summary>RN-CAT-03: item com vendas não é excluído, só inativado.</summary>
-    public void Deactivate() => Status = ItemStatus.Inactive;
+    public void Deactivate()
+    {
+        Status = ItemStatus.Inactive;
+        MarkUpdated();
+    }
 
-    public void Activate() => Status = ItemStatus.Active;
+    public void Activate()
+    {
+        Status = ItemStatus.Active;
+        MarkUpdated();
+    }
+
+    /// <summary>
+    /// Sinaliza que o item mudou (para vitrine, cardápio e PDV invalidarem cache).
+    /// Um único evento por gravação; item recém-criado já tem o seu evento de criação.
+    /// </summary>
+    public void MarkUpdated()
+    {
+        if (DomainEvents.Any(e => e is CatalogItemCreated or CatalogItemUpdated))
+        {
+            return;
+        }
+
+        Raise(new CatalogItemUpdated(Id, Name, Status));
+    }
 
     /// <summary>Código normalizado para busca (OEM, fabricante, similares): só letras e dígitos em maiúsculas.</summary>
     public static string NormalizeCode(string code) => new(code.Where(char.IsLetterOrDigit).Select(char.ToUpperInvariant).ToArray());
@@ -481,6 +503,8 @@ public sealed partial class CatalogItem : AggregateRoot<Guid>
 public sealed record CatalogItemCreated(Guid ItemId, string Name, ItemType Type) : DomainEvent;
 
 public sealed record CatalogItemPriceChanged(Guid ItemId, Guid? VariantId, decimal OldPrice, decimal NewPrice) : DomainEvent;
+
+public sealed record CatalogItemUpdated(Guid ItemId, string Name, ItemStatus Status) : DomainEvent;
 
 /// <summary>Categoria em árvore (até 3 níveis).</summary>
 public sealed class Category : AggregateRoot<Guid>

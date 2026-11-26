@@ -156,13 +156,13 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F2-BE-18 Ativos do cliente com tipos configuráveis e campos criptografados (senha do aparelho).
 - [x] F2-BE-19 Consentimentos LGPD, exportação e anonimização do titular.
 - [x] F2-BE-20 Busca universal de clientes (nome, telefone, documento, placa, IMEI, nome do pet).
-- [ ] F2-BE-21 Eventos de integração: `ProductCreated/Updated/PriceChanged`, `StockLevelChanged`, `StockBelowMinimum`, `CustomerCreated/Merged`. _(parcial: todos publicados via outbox, exceto `ProductUpdated`)_
+- [x] F2-BE-21 Eventos de integração: `ProductCreated/Updated/PriceChanged`, `StockLevelChanged`, `StockBelowMinimum`, `CustomerCreated/Merged`. _(catálogo publica `CatalogItemCreated/Updated/PriceChanged` via outbox — um único `Updated` por gravação; teste lê o outbox no banco)_
 
 ### Frontend
 - [x] F2-FE-01 Lista de itens (cards/tabela, filtros, ações em massa).
 - [x] F2-FE-02 Formulário do item em abas (Geral, Preços, Variações, Complementos, Estoque, Fiscal, Imagens, Canais, Campos extras). _(abas Geral, Preços, Variações, Fiscal, Canais, Códigos e Imagens; Complementos/Campos extras pendentes — estoque fica na tela Estoque)_
 - [x] F2-FE-03 Editor de grade de variações (matriz) e `VariantSelector`.
-- [ ] F2-FE-04 Editor de grupos de complementos e kits.
+- [x] F2-FE-04 Editor de grupos de complementos e kits. _(tela Catálogo → Complementos: mín/máx, repetir, soma/maior/média, opção esgotada; aba Complementos/Kit no item: vincular grupos e montar componentes com quantidade e "cliente escolhe")_
 - [x] F2-FE-05 Categorias (árvore com arrastar e soltar), marcas, unidades. _(categorias em 2 níveis; arrastar e soltar e marcas pendentes)_
 - [x] F2-FE-06 Tabelas de preço e promoções. _(com simulador de preço efetivo)_
 - [x] F2-FE-07 Importação com assistente (modelo, upload, pré-visualização, erros). _(CSV com relatório; pré-visualização antes de gravar pendente)_

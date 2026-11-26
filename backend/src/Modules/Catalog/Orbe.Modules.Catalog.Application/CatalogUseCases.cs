@@ -296,6 +296,7 @@ internal sealed class SaveItemHandler(ITenantContext tenant, ICatalogRepository 
             item.SetCustomFields(r.CustomFields);
         }
 
+        item.MarkUpdated();
         await repository.SaveChangesAsync(cancellationToken);
         return item.Id;
     }
@@ -389,6 +390,7 @@ internal sealed class GenerateGridHandler(ICatalogRepository repository) : IComm
             return result.Error;
         }
 
+        item.MarkUpdated();
         await repository.SaveChangesAsync(cancellationToken);
         IReadOnlyList<VariantDto> dtos = result.Value.Select(v => new VariantDto(v.Id, v.Attributes, v.Label, v.Sku, v.Barcode, v.Price, v.IsActive)).ToList();
         return Result.Success(dtos);
@@ -418,6 +420,7 @@ internal sealed class UpdateVariantHandler(ICatalogRepository repository, IClock
             return result;
         }
 
+        item.MarkUpdated();
         await repository.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
@@ -542,6 +545,7 @@ internal sealed class ImportItemsHandler(ITenantContext tenant, ICatalogReposito
             }
             else
             {
+                item.MarkUpdated();
                 updated++;
             }
         }
