@@ -37,6 +37,7 @@ import type {
   PriceListDto,
   PriceQuote,
   PriceRequest,
+  PrintLabelsCommand,
   ProblemDetails,
   PromotionDto,
   SaveCategoryCommand,
@@ -45,6 +46,7 @@ import type {
   SavePriceListCommand,
   SavePromotionCommand,
   SearchCatalogItemsParams,
+  Stream,
   UpdateVariantRequest,
   VariantDto
 } from '../../model';
@@ -1642,6 +1644,95 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getImportCatalogItemsMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type printCatalogLabelsResponse200 = {
+  data: Stream
+  status: 200
+}
+
+export type printCatalogLabelsResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type printCatalogLabelsResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type printCatalogLabelsResponseSuccess = (printCatalogLabelsResponse200) & {
+  headers: Headers;
+};
+export type printCatalogLabelsResponseError = (printCatalogLabelsResponse400 | printCatalogLabelsResponse404) & {
+  headers: Headers;
+};
+
+export type printCatalogLabelsResponse = (printCatalogLabelsResponseSuccess | printCatalogLabelsResponseError)
+
+export const getPrintCatalogLabelsUrl = () => {
+
+
+  
+
+  return `/api/v1/catalog/labels`
+}
+
+export const printCatalogLabels = async (printLabelsCommand: PrintLabelsCommand, options?: RequestInit): Promise<printCatalogLabelsResponse> => {
+  
+  return orbeFetch<printCatalogLabelsResponse>(getPrintCatalogLabelsUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      printLabelsCommand,)
+  }
+);}
+
+
+
+
+export const getPrintCatalogLabelsMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof printCatalogLabels>>, TError,{data: PrintLabelsCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof printCatalogLabels>>, TError,{data: PrintLabelsCommand}, TContext> => {
+
+const mutationKey = ['printCatalogLabels'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof printCatalogLabels>>, {data: PrintLabelsCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  printCatalogLabels(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PrintCatalogLabelsMutationResult = NonNullable<Awaited<ReturnType<typeof printCatalogLabels>>>
+    export type PrintCatalogLabelsMutationBody = PrintLabelsCommand
+    export type PrintCatalogLabelsMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const usePrintCatalogLabels = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof printCatalogLabels>>, TError,{data: PrintLabelsCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof printCatalogLabels>>,
+        TError,
+        {data: PrintLabelsCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getPrintCatalogLabelsMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

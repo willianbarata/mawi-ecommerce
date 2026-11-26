@@ -89,6 +89,47 @@ public sealed class CatalogEndpointTests(ApiFixture fixture)
         types.Count(t => t.Contains("CatalogItemPriceChangedIntegrationEvent", StringComparison.Ordinal)).ShouldBe(1);
     }
 
+    [Theory]
+    [InlineData("Thermal40x25", 3)]
+    [InlineData("Shelf60x40", 3)]
+    [InlineData("A4Sheet", 1)]
+    public async Task F2_BE_12_etiquetas_em_pdf_por_item_e_variacao(string layout, int expectedPages)
+    {
+        var c = Owner();
+        var id = await Create(c, new { type = "Product", name = "Camiseta Básica", sku = $"CB{Guid.NewGuid():N}"[..10], price = 59.9m, compareAtPrice = 79.9m, unit = "UN", barcodes = new[] { "7894900011517" } });
+        var grid = await c.PostAsJsonAsync($"{Items}/{id}/grid", new { attributes = new[] { new { attribute = "Tamanho", values = new[] { "P" } } } });
+        var variant = (await grid.Content.ReadFromJsonAsync<List<Variant>>())![0];
+
+        var r = await c.PostAsJsonAsync("/api/v1/catalog/labels", new
+        {
+            layout,
+            showPrice = true,
+            lines = new object[] { new { itemId = id, copies = 2 }, new { itemId = id, variantId = variant.Id, copies = 1 } },
+        });
+
+        r.StatusCode.ShouldBe(HttpStatusCode.OK, await r.Content.ReadAsStringAsync());
+        r.Content.Headers.ContentType!.MediaType.ShouldBe("application/pdf");
+        var pdf = Encoding.Latin1.GetString(await r.Content.ReadAsByteArrayAsync());
+        pdf.ShouldStartWith("%PDF-");
+        pdf.ShouldContain($"/Count {expectedPages}");
+    }
+
+    [Fact]
+    public async Task F2_BE_12_etiquetas_validam_formato_quantidade_e_variacao()
+    {
+        var c = Owner();
+        var id = await Create(c, new { type = "Product", name = "Etiqueta", price = 1m, unit = "UN" });
+
+        var layout = await c.PostAsJsonAsync("/api/v1/catalog/labels", new { layout = "Gigante", lines = new[] { new { itemId = id, copies = 1 } } });
+        (await layout.Content.ReadAsStringAsync()).ShouldContain("catalog.labels.invalid_layout");
+
+        var copies = await c.PostAsJsonAsync("/api/v1/catalog/labels", new { layout = "A4Sheet", lines = new[] { new { itemId = id, copies = 0 } } });
+        (await copies.Content.ReadAsStringAsync()).ShouldContain("catalog.labels.invalid_copies");
+
+        var variant = await c.PostAsJsonAsync("/api/v1/catalog/labels", new { layout = "A4Sheet", lines = new[] { new { itemId = id, variantId = Guid.CreateVersion7(), copies = 1 } } });
+        variant.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
     [Fact]
     public async Task RN_CAT_01_sku_e_codigo_de_barras_unicos_no_tenant()
     {

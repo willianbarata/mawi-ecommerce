@@ -323,6 +323,7 @@ public sealed class CatalogModule : IModule, IModuleMigrator
         services.AddScoped<ICatalogRepository, CatalogRepository>();
         services.AddScoped<IPricingRepository, PricingRepository>();
         services.AddScoped<ItemImageResolver>();
+        services.AddSingleton<ILabelRenderer, LabelRenderer>();
         services.AddScoped<IPricingService, PricingService>();
         services.AddScoped<ICatalogQueries>(sp => ActivatorUtilities.CreateInstance<CatalogQueriesAdapter>(sp));
         services.AddHandlersFromAssembly(typeof(ICatalogRepository).Assembly);
@@ -390,6 +391,17 @@ public sealed class CatalogModule : IModule, IModuleMigrator
             .Produces<ImportResult>()
             .ProducesValidationProblem()
             .WithName("ImportCatalogItems");
+
+        catalog.MapPost("/labels", async (PrintLabelsCommand body, IDispatcher d, CancellationToken ct) =>
+            {
+                var result = await d.Send(body, ct);
+                return result.IsSuccess ? Results.File(result.Value.Content, "application/pdf", result.Value.FileName) : result.ToHttp();
+            })
+            .RequirePermission(CatalogPermissions.ItemsRead)
+            .Produces<Stream>(StatusCodes.Status200OK, "application/pdf")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("PrintCatalogLabels");
 
         catalog.MapGet("/categories", async (IDispatcher d, CancellationToken ct) => (await d.Send(new ListCategoriesQuery(), ct)).ToHttp())
             .RequirePermission(CatalogPermissions.ItemsRead)

@@ -41,7 +41,7 @@ export function ModifierGroupsSection({ value, onChange }: { value: string[]; on
             {groups.map((g) => (
               <ListItemButton key={g.id} onClick={() => toggle(g.id)}>
                 <ListItemIcon><Checkbox edge="start" checked={value.includes(g.id)} tabIndex={-1} disableRipple slotProps={{ input: { 'aria-label': g.name } }} /></ListItemIcon>
-                <ListItemText primary={g.name} secondary={`${describeChoice(g)} · ${g.options.length} opções · ${priceRange(g.options)}`} />
+                <ListItemText primary={g.name} secondary={`${describeChoice(g)} · ${g.options.length} ${g.options.length === 1 ? 'opção' : 'opções'} · ${priceRange(g.options)}`} />
               </ListItemButton>
             ))}
           </List>

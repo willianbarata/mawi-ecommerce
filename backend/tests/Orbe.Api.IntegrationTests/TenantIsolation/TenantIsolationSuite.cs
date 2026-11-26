@@ -249,6 +249,7 @@ public static class IsolationScenarios
         new("POST", "/api/v1/catalog/items/{id:guid}/grid", CreateCatalogItem, (b, id) => b.PostAsJsonAsync($"/api/v1/catalog/items/{id}/grid", new { attributes = new[] { new { attribute = "T", values = new[] { "P" } } } }), Is404),
         new("PUT", "/api/v1/catalog/items/{id:guid}/variants/{variantId:guid}", CreateCatalogItem, (b, id) => b.PutAsJsonAsync($"/api/v1/catalog/items/{id}/variants/{Guid.CreateVersion7()}", new { isActive = true }), Is404),
         new("POST", "/api/v1/catalog/items/import", CreateCatalogItem, (b, _) => b.PostAsJsonAsync("/api/v1/catalog/items/import", new { csv = "nome;preco\nDo B;1\n" }), r => Status(r, HttpStatusCode.OK)),
+        new("POST", "/api/v1/catalog/labels", CreateCatalogItem, (b, id) => b.PostAsJsonAsync("/api/v1/catalog/labels", new { layout = "Thermal40x25", lines = new[] { new { itemId = Guid.Parse(id), copies = 1 } } }), Is404),
         new("GET", "/api/v1/catalog/categories", CreateCategory, (b, _) => b.GetAsync("/api/v1/catalog/categories"), r => NotContains(r, "Categoria A")),
         new("POST", "/api/v1/catalog/categories", CreateCategory, (b, id) => b.PostAsJsonAsync("/api/v1/catalog/categories", new { name = "Filha invasora", parentId = Guid.Parse(id), order = 0 }), Is404),
         new("PUT", "/api/v1/catalog/categories/{id:guid}", CreateCategory, (b, id) => b.PutAsJsonAsync($"/api/v1/catalog/categories/{id}", new { name = "Invasão", order = 0, isActive = true }), Is404),

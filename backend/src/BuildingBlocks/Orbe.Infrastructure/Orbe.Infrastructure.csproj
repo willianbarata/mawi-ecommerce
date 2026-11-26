@@ -13,4 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Orbe.Application\Orbe.Application.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Orbe.Infrastructure.IntegrationTests" />
+  </ItemGroup>
 </Project>

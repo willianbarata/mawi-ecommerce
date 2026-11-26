@@ -120,7 +120,20 @@ public static class WebComposition
                     _ => new FixedWindowRateLimiterOptions { PermitLimit = 1200, Window = TimeSpan.FromMinutes(1) }));
         });
 
-        services.AddOpenApi();
+        services.AddOpenApi(options =>
+            options.AddSchemaTransformer((schema, context, _) =>
+            {
+                // Arquivos (PDF, imagens): "string/binary" — o cliente gerado recebe Blob.
+                if (typeof(Stream).IsAssignableFrom(context.JsonTypeInfo.Type))
+                {
+                    schema.Type = "string";
+                    schema.Format = "binary";
+                    schema.Properties.Clear();
+                    schema.Required.Clear();
+                }
+
+                return Task.CompletedTask;
+            }));
         services.AddHealthChecks()
             .AddNpgSql(sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<DatabaseOptions>>().Value.ConnectionString, name: "postgres", tags: ["ready"]);
 

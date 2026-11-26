@@ -281,6 +281,7 @@ export default function ItemPage() {
             {item.status === 'Active' ? 'Inativar' : 'Reativar'}
           </Button>
         )}
+        {!isNew && <Button onClick={() => router.push(`/catalogo/etiquetas?item=${id}`)}>Etiquetas</Button>}
         <Button variant="contained" onClick={save} disabled={!form.name}>Salvar</Button>
       </StickyActionBar>
       <Snackbar open={!!toast} autoHideDuration={3000} onClose={() => setToast(null)} message={toast} />

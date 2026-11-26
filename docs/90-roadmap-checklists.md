@@ -147,7 +147,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F2-BE-09 Aplicação veicular e equivalências (P02) — CA-CAT-03.
 - [x] F2-BE-10 Busca com `pg_trgm` + `unaccent` (nome, SKU, código de barras, OEM). _(busca sem acento por palavras, SKU, código de barras, OEM e aplicação; índice trigram)_
 - [x] F2-BE-11 Importação/exportação CSV/XLSX com pré-visualização e relatório de erros (CA-CAT-04). _(CSV com relatório de erros e atualização por SKU; XLSX pendente)_
-- [ ] F2-BE-12 Etiquetas (PDF: código de barras, gôndola).
+- [x] F2-BE-12 Etiquetas (PDF: código de barras, gôndola). _(`POST /catalog/labels`: térmica 40×25, gôndola 60×40 com "de/por" e folha A4 3×10; EAN-13/EAN-8 para GTIN válido, Code 128 para SKU; gerador de PDF e códigos de barras próprios em `Orbe.Infrastructure/Documents` — sem QuestPDF por causa da licença; tela Catálogo → Etiquetas)_
 - [x] F2-BE-13 `inventory`: locais, saldos, movimentos, custo médio, mínimo/máximo, localização física.
 - [x] F2-BE-14 Lotes/validade (FEFO) e números de série/IMEI.
 - [x] F2-BE-15 Fornecedores + entrada manual + **entrada por XML de NF-e** com vínculo memorizado (CA-INV-01). _(vínculo por código do fornecedor; sugestão automática por código de barras pendente)_

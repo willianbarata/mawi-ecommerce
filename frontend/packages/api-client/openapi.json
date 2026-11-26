@@ -2531,6 +2531,56 @@
         }
       }
     },
+    "/api/v1/catalog/labels": {
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "operationId": "PrintCatalogLabels",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrintLabelsCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalog/categories": {
       "get": {
         "tags": [
@@ -6943,6 +6993,29 @@
           }
         }
       },
+      "LabelLineRequest": {
+        "required": [
+          "itemId",
+          "variantId",
+          "copies"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "copies": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "LinkLineRequest": {
         "required": [
           "itemId",
@@ -8172,6 +8245,28 @@
           "quantity": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "PrintLabelsCommand": {
+        "required": [
+          "layout",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "layout": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LabelLineRequest"
+            }
+          },
+          "showPrice": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -9622,6 +9717,10 @@
             "format": "int64"
           }
         }
+      },
+      "Stream": {
+        "type": "string",
+        "format": "binary"
       },
       "SupplierDto": {
         "required": [

@@ -12,6 +12,7 @@ const LINKS = [
   { label: 'Importar', href: '/catalogo/importar' },
   { label: 'Categorias', href: '/catalogo/categorias' },
   { label: 'Complementos', href: '/catalogo/complementos' },
+  { label: 'Etiquetas', href: '/catalogo/etiquetas' },
   { label: 'Tabelas de preço', href: '/catalogo/precos' },
   { label: 'Promoções', href: '/catalogo/promocoes' },
 ];
