@@ -1,0 +1,30 @@
+using Orbe.SharedKernel.Events;
+
+namespace Orbe.Modules.Sales.Contracts;
+
+public static class SalesModuleInfo
+{
+    public const string Code = "sales";
+    public const string Schema = "sales";
+}
+
+public static class SalesPermissions
+{
+    public const string OrdersRead = "sales.orders.read";
+    public const string OrdersWrite = "sales.orders.write";
+
+    /// <summary>RN-SAL-02: desconto acima do limite padrão (10%) ou cancelamento de pedido pago.</summary>
+    public const string OrdersSupervise = "sales.orders.supervise";
+}
+
+public sealed record OrderLineSnapshot(Guid ItemId, Guid? VariantId, decimal Quantity, decimal Total);
+
+/// <summary>Pedido saiu do rascunho (número atribuído). Estoque reserva; notificações avisam o cliente.</summary>
+public sealed record OrderPlacedIntegrationEvent(Guid TenantId, Guid OrderId, long Number, string Channel, Guid? CustomerId, decimal Total, IReadOnlyList<OrderLineSnapshot> Lines) : IntegrationEvent(TenantId);
+
+/// <summary>Pedido pago por completo (financeiro lança a receita; fiscal pode emitir).</summary>
+public sealed record OrderPaidIntegrationEvent(Guid TenantId, Guid OrderId, long Number, decimal Total) : IntegrationEvent(TenantId);
+
+public sealed record OrderCompletedIntegrationEvent(Guid TenantId, Guid OrderId, long Number, Guid? CustomerId, decimal Total) : IntegrationEvent(TenantId);
+
+public sealed record OrderCanceledIntegrationEvent(Guid TenantId, Guid OrderId, long? Number, string Reason, bool WasPaid) : IntegrationEvent(TenantId);

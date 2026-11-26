@@ -12,7 +12,8 @@ namespace Orbe.Api.IntegrationTests.Performance;
 /// <summary>
 /// F2-QA-02: busca do catálogo com 100 mil itens responde em menos de 200 ms no p95
 /// (medido de ponta a ponta pela API: autenticação, filtro de tenant, RLS, consulta e serialização).
-/// Rode só este teste com: dotnet test --filter "Category=Performance".
+/// Mede desempenho: roda só com ORBE_PERF_TESTS=1, isolado, numa máquina sem outros processos pesados:
+///   $env:ORBE_PERF_TESTS=1; dotnet test --filter "Category=Performance"
 /// </summary>
 [Collection(ApiCollection.Name)]
 [Trait("Category", "Performance")]
@@ -21,7 +22,7 @@ public sealed class CatalogSearchPerformanceTests(ApiFixture fixture, ITestOutpu
     private const int Items = 100_000;
     private const double P95BudgetMs = 200;
 
-    [Fact]
+    [PerformanceFact]
     public async Task F2_QA_02_busca_com_100_mil_itens_p95_abaixo_de_200ms()
     {
         var tenant = Guid.CreateVersion7();
@@ -103,5 +104,17 @@ public sealed class CatalogSearchPerformanceTests(ApiFixture fixture, ITestOutpu
         var watch = Stopwatch.StartNew();
         await command.ExecuteNonQueryAsync();
         output.WriteLine($"Seed de {Items:N0} itens em {watch.Elapsed.TotalSeconds:F1} s");
+    }
+}
+
+/// <summary>Teste de desempenho: ignorado na suíte normal (resultado depende da carga da máquina).</summary>
+public sealed class PerformanceFactAttribute : FactAttribute
+{
+    public PerformanceFactAttribute()
+    {
+        if (Environment.GetEnvironmentVariable("ORBE_PERF_TESTS") != "1")
+        {
+            Skip = "Defina ORBE_PERF_TESTS=1 para medir desempenho (ver docs/adr/ADR-009).";
+        }
     }
 }

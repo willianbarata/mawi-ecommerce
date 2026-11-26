@@ -40,7 +40,31 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales];
+
+    private const string Ord = "/api/v1/sales/orders";
+
+    /// <summary>Pedido colocado e pago no tenant A, do cliente "Cliente Secreto A".</summary>
+    private static async Task<string> CreateOrder(HttpClient a)
+    {
+        var item = await CreateCatalogItem(a);
+        var r = await a.PostAsJsonAsync(Ord, new { channel = "Phone", serviceType = "Takeout", customerName = "Cliente Secreto A", lines = new[] { new { itemId = Guid.Parse(item), quantity = 1 } }, place = true });
+        r.EnsureSuccessStatusCode();
+        var id = (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+        return id;
+    }
+
+    public static IReadOnlyList<IsolationScenario> Sales { get; } =
+    [
+        new("GET", $"{Ord}/", CreateOrder, (b, _) => b.GetAsync($"{Ord}?q=secreto"), r => NotContains(r, "Cliente Secreto A")),
+        new("GET", $"{Ord}/{{id:guid}}", CreateOrder, (b, id) => b.GetAsync($"{Ord}/{id}"), Is404),
+        new("POST", $"{Ord}/", CreateCatalogItem, (b, item) => b.PostAsJsonAsync(Ord, new { channel = "Pos", serviceType = "Counter", lines = new[] { new { itemId = Guid.Parse(item), quantity = 1 } } }), async r => (await r.Content.ReadAsStringAsync()).ShouldContain("sales.item_unavailable")),
+        new("PUT", $"{Ord}/{{id:guid}}", CreateOrder, (b, id) => b.PutAsJsonAsync($"{Ord}/{id}", new { channel = "Pos", serviceType = "Counter", lines = Array.Empty<object>() }), Is404),
+        new("POST", $"{Ord}/{{id:guid}}/place", CreateOrder, (b, id) => b.PostAsync($"{Ord}/{id}/place", null), Is404),
+        new("POST", $"{Ord}/{{id:guid}}/status", CreateOrder, (b, id) => b.PostAsJsonAsync($"{Ord}/{id}/status", new { status = "Completed" }), Is404),
+        new("POST", $"{Ord}/{{id:guid}}/cancel", CreateOrder, (b, id) => b.PostAsJsonAsync($"{Ord}/{id}/cancel", new { reason = "invasão" }), Is404),
+        new("POST", $"{Ord}/{{id:guid}}/payments", CreateOrder, (b, id) => b.PostAsJsonAsync($"{Ord}/{id}/payments", new { method = "Cash", amount = 1m }), Is404),
+    ];
 
     private const string Inv = "/api/v1/inventory";
 
