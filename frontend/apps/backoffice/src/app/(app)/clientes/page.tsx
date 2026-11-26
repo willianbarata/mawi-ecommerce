@@ -27,7 +27,12 @@ export default function ClientesPage() {
       <PageHeader
         title={t('nav.customers')}
         subtitle={data ? `${data.totalCount} cadastrados` : undefined}
-        actions={<Button variant="contained" startIcon={<PersonAddAlt1Icon />} onClick={() => setCreating(true)} sx={{ display: { xs: 'none', md: 'inline-flex' } }}>Novo cliente</Button>}
+        actions={
+          <>
+            <Button onClick={() => router.push('/clientes/importar')}>Importar</Button>
+            <Button variant="contained" startIcon={<PersonAddAlt1Icon />} onClick={() => setCreating(true)} sx={{ display: { xs: 'none', md: 'inline-flex' } }}>Novo cliente</Button>
+          </>
+        }
       />
       <Stack spacing={2}>
         <SearchField value={q} onChange={setQ} placeholder="Nome, telefone, CPF/CNPJ, placa, IMEI ou pet" />

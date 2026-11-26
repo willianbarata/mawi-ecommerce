@@ -24,10 +24,10 @@ test('F2-FE-04 cria grupo de complementos e vincula ao item', async ({ page }) =
   await page.getByRole('button', { name: 'Novo grupo' }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nome do grupo').fill('Borda recheada');
-  await dialog.getByLabel('Opção').first().fill('Catupiry');
+  await dialog.getByLabel('Opção', { exact: true }).first().fill('Catupiry');
   await dialog.getByLabel('Acréscimo').first().fill('8,00');
   await dialog.getByRole('button', { name: 'Adicionar opção' }).click();
-  await dialog.getByLabel('Opção').nth(1).fill('Cheddar');
+  await dialog.getByLabel('Opção', { exact: true }).nth(1).fill('Cheddar');
   await dialog.getByLabel('Acréscimo').nth(1).fill('9,00');
   await dialog.getByRole('button', { name: 'Salvar' }).click();
   await expect(dialog).toBeHidden();

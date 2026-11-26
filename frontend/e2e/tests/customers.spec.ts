@@ -48,3 +48,20 @@ test('CA-CUS-02 celular repetido pede confirmação antes de cadastrar', async (
   await page.waitForURL(/\/clientes\/[0-9a-f-]{36}$/, { timeout: 30_000 });
   await expect(page.getByRole('heading', { name: 'João Pedro' })).toBeVisible();
 });
+
+test('F2-FE-11 importa clientes com pré-visualização e relatório por linha', async ({ page }) => {
+  await goto(page, '/clientes/importar');
+  const csv = 'nome;celular;email\nAna Importada;11933334444;ana@ex.com\nBruno Importado;11944445555;\n;11955556666;\n';
+  await expect(async () => {
+    await page.getByLabel('Conteúdo do CSV').fill(csv);
+    await expect(page.getByLabel('Conteúdo do CSV')).toHaveValue(csv, { timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Pré-visualizar' }).click();
+  await expect(page.getByText(/3 linhas: 2 prontas para importar/)).toBeVisible();
+  await expect(page.getByText('Linha 4')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Importar 2 clientes' }).click();
+  await expect(page.getByText('2 clientes importados.')).toBeVisible();
+  await page.getByRole('button', { name: 'Ver clientes' }).click();
+  await expect(page.getByText('Ana Importada')).toBeVisible();
+});

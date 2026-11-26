@@ -28,6 +28,65 @@ public sealed class CustomersEndpointTests(ApiFixture fixture)
         return await r.Content.ReadFromJsonAsync<Guid>();
     }
 
+    private sealed record ImportError(int Line, string Message);
+
+    private sealed record ImportResult(bool DryRun, int Total, int Created, int Skipped, List<ImportError> Errors);
+
+    private static async Task<ImportResult> Import(HttpClient c, string csv, bool dryRun = false, bool allowDuplicates = false)
+    {
+        var r = await c.PostAsJsonAsync($"{Url}/import", new { csv, dryRun, allowDuplicates });
+        r.StatusCode.ShouldBe(HttpStatusCode.OK, await r.Content.ReadAsStringAsync());
+        return (await r.Content.ReadFromJsonAsync<ImportResult>())!;
+    }
+
+    [Fact]
+    public async Task F2_FE_11_importacao_com_pre_visualizacao_e_relatorio_por_linha()
+    {
+        var c = Owner();
+        await Create(c, new { type = "Individual", name = "Já Cadastrado", document = "529.982.247-25", phone = "11911112222" });
+
+        const string csv = """
+            nome;tipo;documento;celular;email;nascimento;etiquetas;cep;rua;numero;bairro;cidade;uf
+            Ana Souza;pf;;11933334444;ana@ex.com;15/03/1990;vip|revenda;01001-000;"Praça da Sé; lado ímpar";1;Sé;São Paulo;SP
+            Oficina do Zé Ltda;;11.222.333/0001-81;;contato@ze.com;;;;;;;;
+            Repetido;pf;529.982.247-25;;;;;;;;;;
+            Mesmo Celular;pf;;11911112222;;;;;;;;;
+            ;pf;;;;;;;;;;;
+            Data Ruim;pf;;;;31/02/1990;;;;;;;
+            """;
+
+        var preview = await Import(c, csv, dryRun: true);
+        preview.DryRun.ShouldBeTrue();
+        preview.Total.ShouldBe(6);
+        preview.Created.ShouldBe(2);
+        preview.Skipped.ShouldBe(1);
+        preview.Errors.Select(e => e.Line).ShouldBe([4, 5, 6, 7]);
+        (await c.GetFromJsonAsync<Paged>($"{Url}?q=Ana"))!.TotalCount.ShouldBe(0); // pré-visualização não grava
+
+        var result = await Import(c, csv);
+        result.Created.ShouldBe(2);
+        var ana = (await c.GetFromJsonAsync<Paged>($"{Url}?q=Ana Souza"))!.Items.ShouldHaveSingleItem();
+        var full = await c.GetFromJsonAsync<Customer>($"{Url}/{ana.Id}");
+        full!.Addresses.ShouldHaveSingleItem().IsDefault.ShouldBeTrue();
+        var company = (await c.GetFromJsonAsync<Paged>($"{Url}?q=Oficina do Zé"))!.Items.ShouldHaveSingleItem();
+        company.Document.ShouldBe("11222333000181");
+
+        // Reimportar: documento e celular já existem.
+        var again = await Import(c, csv, dryRun: true);
+        again.Created.ShouldBe(0);
+
+        // Confirmando duplicados por celular/e-mail, a linha entra (documento continua bloqueado).
+        var allowed = await Import(c, "nome;celular\nMesmo Celular;11911112222\n", allowDuplicates: true);
+        allowed.Created.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task F2_FE_11_importacao_exige_coluna_nome()
+    {
+        var r = await Owner().PostAsJsonAsync($"{Url}/import", new { csv = "celular\n11999998888\n" });
+        (await r.Content.ReadAsStringAsync()).ShouldContain("customers.import.missing_columns");
+    }
+
     [Fact]
     public async Task RN_CUS_01_cadastro_rapido_e_completo()
     {
