@@ -32,11 +32,14 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ISe
 
     public DbSet<OrderSequence> Sequences => Set<OrderSequence>();
 
+    public DbSet<Quote> Quotes => Set<Quote>();
+
     protected override void BeforeConfigurations(ModelBuilder modelBuilder)
     {
         modelBuilder.Ignore<OrderFee>();
         modelBuilder.Ignore<OrderPayment>();
         modelBuilder.Ignore<StatusChange>();
+        modelBuilder.Ignore<QuoteLine>();
     }
 }
 
@@ -250,6 +253,8 @@ public sealed partial class SalesModule : IModule, IModuleMigrator
         services.AddModuleDbContext<SalesDbContext>(SalesModuleInfo.Schema, sp => sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString);
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<OrderStock>();
+        services.AddScoped<IQuoteRepository, QuoteRepository>();
+        services.AddSingleton<IQuoteDocument, QuoteDocument>();
         services.AddHandlersFromAssembly(typeof(IOrderRepository).Assembly);
 
         if (configuration.GetValue("Outbox:Enabled", true))
@@ -263,6 +268,7 @@ public sealed partial class SalesModule : IModule, IModuleMigrator
 
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
+        MapQuoteEndpoints(api);
         var g = api.MapGroup("/sales/orders").WithTags("Sales");
 
         g.MapGet("/", async ([AsParameters] SearchOrdersRequest q, IDispatcher d, CancellationToken ct) =>
@@ -318,7 +324,16 @@ public sealed partial class SalesModule : IModule, IModuleMigrator
     }
 }
 
-public sealed record SearchOrdersRequest(string? Q, string? Status, string? Channel, string? PaymentStatus, Guid? CustomerId, DateTimeOffset? From, DateTimeOffset? To, int? Page, int? PageSize);
+public sealed record SearchOrdersRequest(
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "q")] string? Q,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "status")] string? Status,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "channel")] string? Channel,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "paymentStatus")] string? PaymentStatus,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "customerId")] Guid? CustomerId,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "from")] DateTimeOffset? From,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "to")] DateTimeOffset? To,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "page")] int? Page,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "pageSize")] int? PageSize);
 
 public sealed record ChangeStatusRequest(string Status, string? Note);
 

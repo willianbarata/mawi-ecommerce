@@ -62,6 +62,8 @@ export default function PedidoPage() {
   const status = ORDER_STATUS[order.status];
   const payment = PAYMENT_STATUS[order.paymentStatus];
   const steps = nextSteps(order.status, order.serviceType);
+  const quotedParam = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('orcadoEm');
+  const quotedTotal = quotedParam ? Number(quotedParam) : null;
   const open = order.status !== 'Canceled' && order.status !== 'Completed' && order.status !== 'Delivered';
 
   return (
@@ -80,6 +82,9 @@ export default function PedidoPage() {
       <Stack spacing={2}>
         {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
         {order.status === 'Canceled' && <Alert severity="warning">Cancelado: {order.cancelReason}</Alert>}
+        {quotedTotal !== null && order.status === 'Draft' && (
+          <Alert severity="warning">Orçamento vencido: o pedido saiu com os preços de hoje ({formatMoney(order.total)} em vez de {formatMoney(quotedTotal)}). Confirme com o cliente antes de finalizar.</Alert>
+        )}
 
         <Grid container spacing={2}>
           <Grid size={{ xs: 12, md: 7 }}>

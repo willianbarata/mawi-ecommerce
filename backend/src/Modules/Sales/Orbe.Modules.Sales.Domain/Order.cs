@@ -507,6 +507,9 @@ public static class SalesErrors
     public static readonly Error CancelPaidNeedsSupervisor = Error.Forbidden("sales.cancel_paid_needs_supervisor", "Pedido com pagamento só pode ser cancelado por um supervisor (gera estorno ou crédito).");
     public static readonly Error InvalidChange = Error.Validation("sales.invalid_change", "Troco só no dinheiro, e o valor recebido não pode ser menor que o pagamento.");
     public static readonly Error DeliveryAddressRequired = Error.Validation("sales.delivery_address_required", "Informe o endereço de entrega.");
+    public static readonly Error QuoteNotFound = Error.NotFound("sales.quote_not_found", "Orçamento não encontrado.");
+    public static readonly Error QuoteClosed = Error.Conflict("sales.quote_closed", "Este orçamento já foi convertido ou recusado.");
+    public static readonly Error QuoteValidity = Error.Validation("sales.quote_validity", "A validade do orçamento não pode estar no passado.");
     public static readonly Error ItemUnavailable = Error.Validation("sales.item_unavailable", "Um ou mais itens não existem ou estão inativos.");
 
     public static Error InvalidTransition(OrderStatus from, OrderStatus to) =>

@@ -485,6 +485,48 @@ async function lojaOrders(api, item, customer) {
   await order(api, { channel: 'Pos', serviceType: 'Counter', customerId: customer('Pedro Henrique'), lines: [{ itemId: item('Óculos'), quantity: 1 }] }, { cancel: 'Troca registrada por engano' });
 }
 
+// ---------------------------------------------------------------- 4. Dados da unidade e orçamentos
+
+/** Nome, CNPJ, endereço e contato da loja (aparecem no orçamento em PDF e nos recibos). Idempotente. */
+async function companyProfile(email, profile) {
+  const api = await loginAs(email);
+  if (!api) return;
+  const establishments = await api.get('/org/establishments');
+  const main = establishments.find((e) => e.isHeadquarters) ?? establishments[0];
+  if (!main) return;
+  await api.put(`/org/establishments/${main.id}`, { taxRegime: 'SimplesNacional', stateRegistration: null, municipalRegistration: null, ...profile });
+  console.log(`  • ${profile.name}: dados da unidade atualizados.`);
+}
+
+async function seedQuotes(email, build) {
+  const api = await loginAs(email);
+  if (!api) return;
+  const existing = await api.call('GET', '/sales/quotes?pageSize=1', undefined, { allow: [403, 404] });
+  if (existing.status !== 200 || existing.data.totalCount > 0) return;
+  const items = (await api.get('/catalog/items?pageSize=100')).items;
+  const customers = (await api.get('/customers?pageSize=50')).items;
+  const find = (text) => items.find((i) => i.name.toLowerCase().includes(text.toLowerCase()))?.id;
+  const who = (text) => customers.find((c) => c.name.toLowerCase().includes(text.toLowerCase()))?.id ?? null;
+  await build(api, find, who);
+  console.log(`  • ${email}: orçamentos criados.`);
+}
+
+async function pizzariaQuotes(api, item, customer) {
+  await api.post('/sales/quotes', {
+    customerId: customer('Exata'), lines: [{ itemId: item('Pizza Margherita'), quantity: 10 }, { itemId: item('Pizza Calabresa'), quantity: 10 }, { itemId: item('Coca-Cola 2L'), quantity: 12 }, { itemId: item('Pudim'), quantity: 20 }],
+    discountAmount: 150, deliveryFee: 0, conditions: 'Confraternização de fim de ano (sexta, 19h). Entrega no escritório sem taxa. Pagamento: 50% na confirmação e 50% na entrega.', notes: '4 pizzas vegetarianas podem substituir as de calabresa sem custo.',
+  });
+  await api.post('/sales/quotes', { customerName: 'Buffet Alegria (aniversário)', customerPhone: '11977776666', lines: [{ itemId: item('Combo Família'), quantity: 6 }, { itemId: item('Guaraná'), quantity: 6 }], deliveryFee: 25, conditions: 'Sábado, entrega às 18h.' });
+}
+
+async function lojaQuotes(api, item, customer) {
+  await api.post('/sales/quotes', {
+    customerId: customer('Estilo Fino'), lines: [{ itemId: item('Óculos'), quantity: 10 }, { itemId: item('Boné'), quantity: 12 }, { itemId: item('Mochila'), quantity: 4 }],
+    discountAmount: 120, deliveryFee: 45, conditions: 'Pagamento: 30/60 dias no boleto. Entrega em até 5 dias úteis após a aprovação.', notes: 'Cores sortidas conforme disponibilidade.',
+  });
+  await api.post('/sales/quotes', { customerId: customer('Bairro Jovem'), lines: [{ itemId: item('Meia'), quantity: 24 }, { itemId: item('Cinto'), quantity: 6 }], conditions: 'Pix com 5% de desconto adicional.' });
+}
+
 // ---------------------------------------------------------------- main
 
 const health = await fetch(`${API}/health/ready`).catch(() => null);
@@ -498,4 +540,15 @@ await loja();
 console.log('\n🧾 Pedidos');
 await seedOrders('demo.pizzaria@orbe.test', pizzariaOrders);
 await seedOrders('demo.modaurbana@orbe.test', lojaOrders);
+console.log('\n🏢 Unidades e orçamentos');
+await companyProfile('demo.pizzaria@orbe.test', {
+  name: 'Pizzaria Bella Napoli', document: '45723174000110', phone: '1132550101', email: 'contato@bellanapoli.test',
+  address: { zipCode: '01310-200', street: 'Avenida Paulista', number: '1578', complement: 'Loja 3', district: 'Bela Vista', city: 'São Paulo', state: 'SP', cityIbgeCode: '3550308' },
+});
+await companyProfile('demo.modaurbana@orbe.test', {
+  name: 'Moda Urbana Store', document: '27865757000102', phone: '1130620202', email: 'atendimento@modaurbana.test',
+  address: { zipCode: '05422-001', street: 'Rua dos Pinheiros', number: '640', complement: null, district: 'Pinheiros', city: 'São Paulo', state: 'SP', cityIbgeCode: '3550308' },
+});
+await seedQuotes('demo.pizzaria@orbe.test', pizzariaQuotes);
+await seedQuotes('demo.modaurbana@orbe.test', lojaQuotes);
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');

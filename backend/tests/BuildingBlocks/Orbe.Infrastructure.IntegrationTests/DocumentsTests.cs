@@ -91,6 +91,17 @@ public sealed class DocumentsTests
     }
 
     [Fact]
+    public void Travessao_menos_e_aspas_curvas_viram_caracteres_do_winansi()
+    {
+        var pdf = new SimplePdf();
+        pdf.AddPage(100, 50).Text(2, 10, "Desconto −R$ 5 — “promo”…", 8);
+        var bytes = pdf.ToBytes();
+        var content = Inflate(bytes, Encoding.Latin1.GetString(bytes), firstStream: true);
+        content.ShouldNotContain("?");
+        content.ShouldContain("-R$ 5 \u0097 \u0093promo\u0094\u0085");
+    }
+
+    [Fact]
     public void Codigo_que_nao_cabe_nao_e_desenhado()
     {
         var page = new SimplePdf().AddPage(40, 25);

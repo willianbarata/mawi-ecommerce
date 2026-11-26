@@ -271,8 +271,22 @@ public sealed class SimplePdf
             var sb = new StringBuilder(text.Length);
             foreach (var ch in text)
             {
-                var c = ch is '…' ? '.' : ch;
-                if (c > 255 || char.IsControl(c))
+                // Caracteres do Windows-1252 fora do Latin-1 (WinAnsiEncoding): travessões, aspas curvas, reticências, sinal de menos.
+                var c = ch switch
+                {
+                    '−' => '-',
+                    '–' => (char)0x96,
+                    '—' => (char)0x97,
+                    '‘' => (char)0x91,
+                    '’' => (char)0x92,
+                    '“' => (char)0x93,
+                    '”' => (char)0x94,
+                    '•' => (char)0x95,
+                    '…' => (char)0x85,
+                    '€' => (char)0x80,
+                    _ => ch,
+                };
+                if (c > 255 || (char.IsControl(c) && c is < (char)0x80 or > (char)0x9F))
                 {
                     c = '?';
                 }

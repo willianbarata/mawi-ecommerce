@@ -25,4 +25,9 @@ public static class CustomFieldTargets
 public interface IOrganizationQueries
 {
     Task<bool> IsEstablishmentOpenAsync(Guid establishmentId, DateTimeOffset at, CancellationToken cancellationToken);
+
+    /// <summary>Dados da unidade (ou da matriz) para documentos: orçamento, recibo, comanda.</summary>
+    Task<CompanyProfile?> GetCompanyProfileAsync(Guid? establishmentId, CancellationToken cancellationToken);
 }
+
+public sealed record CompanyProfile(string Name, string? Document, string? Phone, string? Email, string? AddressLine, string PrimaryColor, string? LogoUrl);

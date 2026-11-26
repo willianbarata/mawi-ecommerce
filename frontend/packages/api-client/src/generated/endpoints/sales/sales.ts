@@ -26,13 +26,20 @@ import type {
 import type {
   CancelRequest,
   ChangeStatusRequest,
+  ConvertQuoteRequest,
+  ConvertQuoteResult,
   HttpValidationProblemDetails,
   OrderDto,
   PagedResultOfOrderSummaryDto,
+  PagedResultOfQuoteSummaryDto,
   PaymentRequest,
   ProblemDetails,
+  QuoteDto,
   SaveOrderCommand,
-  SearchOrdersParams
+  SaveQuoteCommand,
+  SearchOrdersParams,
+  SearchQuotesParams,
+  Stream
 } from '../../model';
 
 import { orbeFetch } from '../../../http';
@@ -46,7 +53,688 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 
-export type searchOrdersResponse200 = {
+export type searchQuotesResponse200 = {
+  data: PagedResultOfQuoteSummaryDto
+  status: 200
+}
+    
+export type searchQuotesResponseSuccess = (searchQuotesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type searchQuotesResponse = (searchQuotesResponseSuccess)
+
+export const getSearchQuotesUrl = (params?: SearchQuotesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/sales/quotes?${stringifiedParams}` : `/api/v1/sales/quotes`
+}
+
+export const searchQuotes = async (params?: SearchQuotesParams, options?: RequestInit): Promise<searchQuotesResponse> => {
+  
+  return orbeFetch<searchQuotesResponse>(getSearchQuotesUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getSearchQuotesQueryKey = (params?: SearchQuotesParams,) => {
+    return [
+    `/api/v1/sales/quotes`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getSearchQuotesQueryOptions = <TData = Awaited<ReturnType<typeof searchQuotes>>, TError = unknown>(params?: SearchQuotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchQuotes>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchQuotesQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchQuotes>>> = ({ signal }) => searchQuotes(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchQuotes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SearchQuotesQueryResult = NonNullable<Awaited<ReturnType<typeof searchQuotes>>>
+export type SearchQuotesQueryError = unknown
+
+
+export function useSearchQuotes<TData = Awaited<ReturnType<typeof searchQuotes>>, TError = unknown>(
+ params: undefined |  SearchQuotesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchQuotes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchQuotes>>,
+          TError,
+          Awaited<ReturnType<typeof searchQuotes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSearchQuotes<TData = Awaited<ReturnType<typeof searchQuotes>>, TError = unknown>(
+ params?: SearchQuotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchQuotes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchQuotes>>,
+          TError,
+          Awaited<ReturnType<typeof searchQuotes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSearchQuotes<TData = Awaited<ReturnType<typeof searchQuotes>>, TError = unknown>(
+ params?: SearchQuotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchQuotes>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useSearchQuotes<TData = Awaited<ReturnType<typeof searchQuotes>>, TError = unknown>(
+ params?: SearchQuotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchQuotes>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSearchQuotesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type createQuoteResponse201 = {
+  data: QuoteDto
+  status: 201
+}
+
+export type createQuoteResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type createQuoteResponseSuccess = (createQuoteResponse201) & {
+  headers: Headers;
+};
+export type createQuoteResponseError = (createQuoteResponse400) & {
+  headers: Headers;
+};
+
+export type createQuoteResponse = (createQuoteResponseSuccess | createQuoteResponseError)
+
+export const getCreateQuoteUrl = () => {
+
+
+  
+
+  return `/api/v1/sales/quotes`
+}
+
+export const createQuote = async (saveQuoteCommand: SaveQuoteCommand, options?: RequestInit): Promise<createQuoteResponse> => {
+  
+  return orbeFetch<createQuoteResponse>(getCreateQuoteUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      saveQuoteCommand,)
+  }
+);}
+
+
+
+
+export const getCreateQuoteMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createQuote>>, TError,{data: SaveQuoteCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createQuote>>, TError,{data: SaveQuoteCommand}, TContext> => {
+
+const mutationKey = ['createQuote'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createQuote>>, {data: SaveQuoteCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createQuote(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof createQuote>>>
+    export type CreateQuoteMutationBody = SaveQuoteCommand
+    export type CreateQuoteMutationError = HttpValidationProblemDetails
+
+    export const useCreateQuote = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createQuote>>, TError,{data: SaveQuoteCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createQuote>>,
+        TError,
+        {data: SaveQuoteCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateQuoteMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getQuoteResponse200 = {
+  data: QuoteDto
+  status: 200
+}
+
+export type getQuoteResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getQuoteResponseSuccess = (getQuoteResponse200) & {
+  headers: Headers;
+};
+export type getQuoteResponseError = (getQuoteResponse404) & {
+  headers: Headers;
+};
+
+export type getQuoteResponse = (getQuoteResponseSuccess | getQuoteResponseError)
+
+export const getGetQuoteUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/sales/quotes/${id}`
+}
+
+export const getQuote = async (id: string, options?: RequestInit): Promise<getQuoteResponse> => {
+  
+  return orbeFetch<getQuoteResponse>(getGetQuoteUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetQuoteQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/sales/quotes/${id}`
+    ] as const;
+    }
+
+    
+export const getGetQuoteQueryOptions = <TData = Awaited<ReturnType<typeof getQuote>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuote>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuoteQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuote>>> = ({ signal }) => getQuote(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuote>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetQuoteQueryResult = NonNullable<Awaited<ReturnType<typeof getQuote>>>
+export type GetQuoteQueryError = ProblemDetails
+
+
+export function useGetQuote<TData = Awaited<ReturnType<typeof getQuote>>, TError = ProblemDetails>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuote>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuote>>,
+          TError,
+          Awaited<ReturnType<typeof getQuote>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuote<TData = Awaited<ReturnType<typeof getQuote>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuote>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuote>>,
+          TError,
+          Awaited<ReturnType<typeof getQuote>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuote<TData = Awaited<ReturnType<typeof getQuote>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuote>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetQuote<TData = Awaited<ReturnType<typeof getQuote>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuote>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetQuoteQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type updateQuoteResponse200 = {
+  data: QuoteDto
+  status: 200
+}
+
+export type updateQuoteResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type updateQuoteResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type updateQuoteResponseSuccess = (updateQuoteResponse200) & {
+  headers: Headers;
+};
+export type updateQuoteResponseError = (updateQuoteResponse400 | updateQuoteResponse409) & {
+  headers: Headers;
+};
+
+export type updateQuoteResponse = (updateQuoteResponseSuccess | updateQuoteResponseError)
+
+export const getUpdateQuoteUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/sales/quotes/${id}`
+}
+
+export const updateQuote = async (id: string,
+    saveQuoteCommand: SaveQuoteCommand, options?: RequestInit): Promise<updateQuoteResponse> => {
+  
+  return orbeFetch<updateQuoteResponse>(getUpdateQuoteUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      saveQuoteCommand,)
+  }
+);}
+
+
+
+
+export const getUpdateQuoteMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateQuote>>, TError,{id: string;data: SaveQuoteCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateQuote>>, TError,{id: string;data: SaveQuoteCommand}, TContext> => {
+
+const mutationKey = ['updateQuote'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateQuote>>, {id: string;data: SaveQuoteCommand}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateQuote(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof updateQuote>>>
+    export type UpdateQuoteMutationBody = SaveQuoteCommand
+    export type UpdateQuoteMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useUpdateQuote = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateQuote>>, TError,{id: string;data: SaveQuoteCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateQuote>>,
+        TError,
+        {id: string;data: SaveQuoteCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateQuoteMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getQuotePdfResponse200 = {
+  data: Stream
+  status: 200
+}
+
+export type getQuotePdfResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getQuotePdfResponseSuccess = (getQuotePdfResponse200) & {
+  headers: Headers;
+};
+export type getQuotePdfResponseError = (getQuotePdfResponse404) & {
+  headers: Headers;
+};
+
+export type getQuotePdfResponse = (getQuotePdfResponseSuccess | getQuotePdfResponseError)
+
+export const getGetQuotePdfUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/sales/quotes/${id}/pdf`
+}
+
+export const getQuotePdf = async (id: string, options?: RequestInit): Promise<getQuotePdfResponse> => {
+  
+  return orbeFetch<getQuotePdfResponse>(getGetQuotePdfUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetQuotePdfQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/sales/quotes/${id}/pdf`
+    ] as const;
+    }
+
+    
+export const getGetQuotePdfQueryOptions = <TData = Awaited<ReturnType<typeof getQuotePdf>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotePdf>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuotePdfQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuotePdf>>> = ({ signal }) => getQuotePdf(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuotePdf>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetQuotePdfQueryResult = NonNullable<Awaited<ReturnType<typeof getQuotePdf>>>
+export type GetQuotePdfQueryError = ProblemDetails
+
+
+export function useGetQuotePdf<TData = Awaited<ReturnType<typeof getQuotePdf>>, TError = ProblemDetails>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotePdf>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuotePdf>>,
+          TError,
+          Awaited<ReturnType<typeof getQuotePdf>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuotePdf<TData = Awaited<ReturnType<typeof getQuotePdf>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotePdf>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getQuotePdf>>,
+          TError,
+          Awaited<ReturnType<typeof getQuotePdf>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetQuotePdf<TData = Awaited<ReturnType<typeof getQuotePdf>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotePdf>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetQuotePdf<TData = Awaited<ReturnType<typeof getQuotePdf>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getQuotePdf>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetQuotePdfQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type convertQuoteResponse200 = {
+  data: ConvertQuoteResult
+  status: 200
+}
+
+export type convertQuoteResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type convertQuoteResponseSuccess = (convertQuoteResponse200) & {
+  headers: Headers;
+};
+export type convertQuoteResponseError = (convertQuoteResponse409) & {
+  headers: Headers;
+};
+
+export type convertQuoteResponse = (convertQuoteResponseSuccess | convertQuoteResponseError)
+
+export const getConvertQuoteUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/sales/quotes/${id}/convert`
+}
+
+export const convertQuote = async (id: string,
+    convertQuoteRequest: ConvertQuoteRequest, options?: RequestInit): Promise<convertQuoteResponse> => {
+  
+  return orbeFetch<convertQuoteResponse>(getConvertQuoteUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      convertQuoteRequest,)
+  }
+);}
+
+
+
+
+export const getConvertQuoteMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof convertQuote>>, TError,{id: string;data: ConvertQuoteRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof convertQuote>>, TError,{id: string;data: ConvertQuoteRequest}, TContext> => {
+
+const mutationKey = ['convertQuote'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof convertQuote>>, {id: string;data: ConvertQuoteRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  convertQuote(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConvertQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof convertQuote>>>
+    export type ConvertQuoteMutationBody = ConvertQuoteRequest
+    export type ConvertQuoteMutationError = ProblemDetails
+
+    export const useConvertQuote = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof convertQuote>>, TError,{id: string;data: ConvertQuoteRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof convertQuote>>,
+        TError,
+        {id: string;data: ConvertQuoteRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getConvertQuoteMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type rejectQuoteResponse200 = {
+  data: QuoteDto
+  status: 200
+}
+
+export type rejectQuoteResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type rejectQuoteResponseSuccess = (rejectQuoteResponse200) & {
+  headers: Headers;
+};
+export type rejectQuoteResponseError = (rejectQuoteResponse409) & {
+  headers: Headers;
+};
+
+export type rejectQuoteResponse = (rejectQuoteResponseSuccess | rejectQuoteResponseError)
+
+export const getRejectQuoteUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/sales/quotes/${id}/reject`
+}
+
+export const rejectQuote = async (id: string, options?: RequestInit): Promise<rejectQuoteResponse> => {
+  
+  return orbeFetch<rejectQuoteResponse>(getRejectQuoteUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getRejectQuoteMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectQuote>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rejectQuote>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['rejectQuote'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rejectQuote>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  rejectQuote(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RejectQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof rejectQuote>>>
+    
+    export type RejectQuoteMutationError = ProblemDetails
+
+    export const useRejectQuote = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectQuote>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof rejectQuote>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getRejectQuoteMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type searchOrdersResponse200 = {
   data: PagedResultOfOrderSummaryDto
   status: 200
 }

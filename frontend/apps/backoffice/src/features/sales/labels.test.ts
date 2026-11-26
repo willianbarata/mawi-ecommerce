@@ -16,3 +16,12 @@ describe('vendas', () => {
     expect(changeFor(18, null)).toBe(0);
   });
 });
+
+describe('orçamentos', () => {
+  it('mostra a validade sem mudar o dia por causa do fuso', async () => {
+    const { dateOnly, quoteStatus } = await import('./labels');
+    expect(dateOnly('2026-12-03')).toBe('03/12/2026');
+    expect(quoteStatus('Open', true).label).toBe('Vencido');
+    expect(quoteStatus('Converted', false).label).toBe('Virou pedido');
+  });
+});

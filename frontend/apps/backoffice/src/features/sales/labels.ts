@@ -78,3 +78,19 @@ export function nextSteps(status: string, serviceType: string): { status: string
 
 /** Troco do dinheiro (só quando recebeu mais do que paga). */
 export const changeFor = (amount: number, received: number | null): number => (received && received > amount ? Math.round((received - amount) * 100) / 100 : 0);
+
+/** Situação do orçamento; "vencido" é calculado pela validade. */
+export function quoteStatus(status: string, expired: boolean): { label: string; tone: StatusTone } {
+  if (status === 'Converted') return { label: 'Virou pedido', tone: 'success' };
+  if (status === 'Rejected') return { label: 'Recusado', tone: 'neutral' };
+  return expired ? { label: 'Vencido', tone: 'danger' } : { label: 'Aberto', tone: 'info' };
+}
+
+/** Texto do orçamento para mandar pelo WhatsApp. */
+export function quoteWhatsappText(q: { number: number; customerName?: string | null; total: number; validUntil: string; lines: { quantity: number; name: string; total: number }[] }, company: string, money: (v: number) => string, date: (v: string) => string): string {
+  const items = q.lines.map((l) => `• ${l.quantity.toLocaleString('pt-BR')}× ${l.name} — ${money(l.total)}`).join('\n');
+  return `Olá${q.customerName ? `, ${q.customerName.split(' ')[0]}` : ''}! Segue o orçamento nº ${q.number} da ${company}:\n\n${items}\n\n*Total: ${money(q.total)}*\nVálido até ${date(q.validUntil)}.\n\nPosso confirmar o pedido?`;
+}
+
+/** "2026-12-03" → "03/12/2026" sem converter fuso (data pura, como a validade do orçamento). */
+export const dateOnly = (value: string): string => value.slice(0, 10).split('-').reverse().join('/');

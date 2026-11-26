@@ -515,4 +515,20 @@ internal sealed class OrganizationQueries(IOrganizationRepository repository) : 
 {
     public async Task<bool> IsEstablishmentOpenAsync(Guid establishmentId, DateTimeOffset at, CancellationToken cancellationToken) =>
         await repository.GetEstablishmentAsync(new EstablishmentId(establishmentId), cancellationToken) is { } e && e.IsOpenAt(at);
+
+    public async Task<CompanyProfile?> GetCompanyProfileAsync(Guid? establishmentId, CancellationToken cancellationToken)
+    {
+        var all = await repository.GetEstablishmentsAsync(cancellationToken);
+        var establishment = (establishmentId is { } id ? all.FirstOrDefault(e => e.Id.Value == id) : null)
+            ?? all.FirstOrDefault(e => e.IsHeadquarters) ?? all.FirstOrDefault();
+        if (establishment is null)
+        {
+            return null;
+        }
+
+        var settings = await repository.GetSettingsAsync(cancellationToken);
+        var a = establishment.Address;
+        var line = a is null ? null : $"{a.Street}, {a.Number}{(a.Complement is null ? string.Empty : $" — {a.Complement}")} · {a.District}, {a.City}/{a.State} · CEP {(a.ZipCode.Length == 8 ? $"{a.ZipCode[..5]}-{a.ZipCode[5..]}" : a.ZipCode)}";
+        return new CompanyProfile(establishment.Name, establishment.Document, establishment.Phone, establishment.Email, line, settings?.PrimaryColor ?? "#1F2937", settings?.LogoUrl);
+    }
 }

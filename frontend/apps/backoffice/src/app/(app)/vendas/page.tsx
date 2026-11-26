@@ -38,7 +38,12 @@ export default function VendasPage() {
       <PageHeader
         title="Pedidos"
         subtitle={data ? `${data.totalCount} ${data.totalCount === 1 ? 'pedido' : 'pedidos'}` : undefined}
-        actions={<Button variant="contained" startIcon={<AddIcon />} onClick={() => router.push('/vendas/novo')} sx={{ display: { xs: 'none', md: 'inline-flex' } }}>Novo pedido</Button>}
+        actions={
+          <>
+            <Button onClick={() => router.push('/vendas/orcamentos')}>Orçamentos</Button>
+            <Button variant="contained" startIcon={<AddIcon />} onClick={() => router.push('/vendas/novo')} sx={{ display: { xs: 'none', md: 'inline-flex' } }}>Novo pedido</Button>
+          </>
+        }
       />
       <Stack spacing={2}>
         <SearchField value={q} onChange={setQ} placeholder="Número do pedido, nome ou telefone do cliente" />

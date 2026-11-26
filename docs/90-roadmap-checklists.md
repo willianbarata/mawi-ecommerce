@@ -186,7 +186,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 
 ### Backend
 - [x] F3-BE-01 `sales`: Order com máquina de estados, *snapshots*, descontos (rateio RN-SAL-04), acréscimos, numeração sem buracos. _(pedido único para todos os canais; preço do motor de preço (tabela + promoção do canal) congelado; desconto acima de 10% e cancelamento de pedido pago exigem `sales.orders.supervise`; pagamentos manuais com troco; numeração por unidade com contador travado — testado com pedidos simultâneos; complementos (pizza) entram na F5)_
-- [ ] F3-BE-02 Orçamentos (Quote) com conversão (CA-SAL-02) e PDF.
+- [x] F3-BE-02 Orçamentos (Quote) com conversão (CA-SAL-02) e PDF. _(numeração própria; preços congelados até a validade e, vencido, conversão recalcula e avisa; PDF A4 com dados da unidade; recusar; telas em Vendas → Orçamentos com PDF e envio pelo WhatsApp)_
 - [ ] F3-BE-03 Cupons (validação e limites) e crédito do cliente (vale-troca).
 - [ ] F3-BE-04 Devoluções e trocas (CA-SAL-03).
 - [ ] F3-BE-05 Reserva e baixa de estoque por eventos (`OrderPlaced`, `OrderPaid`, `OrderCanceled`). _(parcial: recebido reserva, concluído baixa (respeitando saldo negativo do local), cancelado libera; falta o kit baixar os componentes — RN-CAT-06)_
@@ -202,7 +202,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 ### Frontend
 - [x] F3-FE-01 Lista de pedidos de todos os canais (filtros, status, pagamento). _(`/vendas`: busca por #número, nome ou telefone; filtros por situação e "a receber")_
 - [ ] F3-FE-02 Detalhe do pedido com timeline, pagamentos, ações (cancelar, estornar, reenviar). _(parcial: linha do tempo, itens, totais, receber pagamento com troco e divisão de formas, avançar status conforme o atendimento, cancelar com motivo, WhatsApp do cliente; estorno e reenvio chegam com pagamentos/notificações — F3-BE-06/11)_
-- [ ] F3-FE-03 Criar pedido manual (telefone/WhatsApp) e orçamento, com envio por WhatsApp. _(parcial: `/vendas/novo` com cliente cadastrado ou avulso, entrega com CEP, taxa, desconto com motivo e totais calculados pelo servidor a cada mudança; orçamento depende da F3-BE-02)_
+- [ ] F3-FE-03 Criar pedido manual (telefone/WhatsApp) e orçamento, com envio por WhatsApp. _(`/vendas/novo` com cliente cadastrado ou avulso, entrega com CEP, taxa, desconto com motivo e totais do servidor; orçamento em `/vendas/orcamentos` com PDF e WhatsApp (texto com itens e total); falta o link público do orçamento para o cliente aprovar — depende da página pública da F4/F10)_
 - [ ] F3-FE-04 Componente `PixPayment` (QR, copia e cola, contador, confirmação em tempo real).
 - [ ] F3-FE-05 Trocas e devoluções; cupons.
 - [ ] F3-FE-06 Financeiro: visão geral, a receber, a pagar, extrato por conta.
