@@ -166,6 +166,10 @@ public sealed class CatalogEndpointTests(ApiFixture fixture)
         (await c.PutAsJsonAsync($"{Items}/{id}/variants/{gg.Id}", new { sku = gg.Sku, barcode = "1234567890", price = 64.9m, isActive = true })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         var item = await c.GetFromJsonAsync<Item>($"{Items}/{id}");
         item!.Variants.Single(v => v.Id == gg.Id).Price.ShouldBe(64.9m);
+
+        // Depois de gravar e ler do banco, o rótulo mantém a ordem informada (Tamanho / Cor), não a do jsonb.
+        item.Variants.Select(v => v.Label).ShouldContain("P / Azul");
+        item.Variants.Select(v => v.Label).ShouldNotContain("Azul / P");
     }
 
     [Fact]

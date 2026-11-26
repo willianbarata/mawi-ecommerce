@@ -163,7 +163,7 @@ internal sealed class VariantConfiguration : IEntityTypeConfiguration<Variant>
         b.Property(x => x.Barcode).HasMaxLength(30);
         b.Property(x => x.Price).HasPrecision(18, 4);
         b.Property(x => x.Attributes).HasJsonConversion();
-        b.Ignore(x => x.Label);
+        b.Property(x => x.Label).HasMaxLength(200);
     }
 }
 

@@ -684,6 +684,12 @@ namespace Orbe.Modules.Catalog.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("item_id");
 
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("label");
+
                     b.Property<decimal?>("Price")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)")

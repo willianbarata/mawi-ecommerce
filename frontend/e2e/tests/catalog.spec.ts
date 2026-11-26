@@ -65,3 +65,35 @@ test('RN-CAT-05 envia foto na aba Imagens e a miniatura aparece na lista', async
   await goto(page, '/catalogo');
   await expect(page.locator('img[src*="thumb.webp"]').first()).toBeVisible({ timeout: 30_000 });
 });
+
+test('F2-QA-03 cadastra produto com grade e foto pelo celular', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Fluxo pensado para o celular (projeto mobile).');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64');
+
+  await goto(page, '/catalogo/novo');
+  await expect(async () => {
+    await page.getByLabel('Nome').fill('Camiseta Grade');
+    await expect(page.getByLabel('Nome')).toHaveValue('Camiseta Grade', { timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+  await page.getByLabel('SKU / código').fill('cgrade');
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await page.waitForURL(/\/catalogo\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+  const id = page.url().split('/').pop()!;
+
+  // Grade Tamanho (P, M, G) × Cor (Azul, Preto) = 6 variações com SKU derivado (CA-CAT-01).
+  await page.getByRole('tab', { name: 'Variações' }).click();
+  await page.getByLabel('Valores').nth(1).fill('Azul, Preto');
+  await page.getByRole('button', { name: 'Gerar grade' }).click();
+  await expect(page.getByText('G / Preto')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('CGRADE-P-AZU')).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Imagens' }).click();
+  await page.locator('input[type=file][accept^="image"]').setInputFiles({ name: 'camiseta.png', mimeType: 'image/png', buffer: png });
+  await expect(page.locator('img[src*="medium.webp"]')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Salvar' }).click();
+  await expect(page.getByText('Alterações salvas.')).toBeVisible();
+
+  const item = await (await page.request.get(`/api/bff/api/v1/catalog/items/${id}`)).json();
+  expect(item.variants).toHaveLength(6);
+  expect(item.images).toHaveLength(1);
+});

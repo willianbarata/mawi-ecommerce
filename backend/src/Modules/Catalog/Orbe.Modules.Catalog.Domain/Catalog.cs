@@ -77,6 +77,7 @@ public sealed class Variant : Entity<Guid>
         : base(Ids.New())
     {
         Attributes = new Dictionary<string, string>(attributes);
+        Label = string.Join(" / ", attributes.Values);
         Sku = sku;
         Price = price;
         IsActive = true;
@@ -93,7 +94,11 @@ public sealed class Variant : Entity<Guid>
 
     public bool IsActive { get; private set; }
 
-    public string Label => string.Join(" / ", Attributes.Values);
+    /// <summary>
+    /// "P / Azul" na ordem em que os atributos foram informados. Gravado na criação: o jsonb dos atributos
+    /// reordena as chaves (por tamanho), então o rótulo não pode ser derivado deles depois.
+    /// </summary>
+    public string Label { get; private set; } = string.Empty;
 
     internal void Update(string? sku, string? barcode, decimal? price, bool active)
     {
