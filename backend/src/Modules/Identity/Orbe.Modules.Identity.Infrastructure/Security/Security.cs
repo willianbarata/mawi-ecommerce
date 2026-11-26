@@ -35,7 +35,7 @@ internal sealed class JwtTokenIssuer(IOptions<JwtOptions> options, IClock clock)
 
     public TimeSpan RefreshTokenLifetime => TimeSpan.FromDays(30);
 
-    public IssuedAccessToken IssueAccessToken(UserId userId, string name, Guid tenantId, IReadOnlyCollection<string> permissions)
+    public IssuedAccessToken IssueAccessToken(UserId userId, string name, Guid tenantId, IReadOnlyCollection<string> permissions, bool mfaVerified = false)
     {
         var claims = new List<Claim>
         {
@@ -44,6 +44,11 @@ internal sealed class JwtTokenIssuer(IOptions<JwtOptions> options, IClock clock)
             new("name", name),
             new(JwtRegisteredClaimNames.Jti, Guid.CreateVersion7().ToString()),
         };
+        if (mfaVerified)
+        {
+            claims.Add(new Claim(OrbeClaims.AuthenticationMethod, OrbeClaims.MfaAuthenticationMethod));
+        }
+
         claims.AddRange(permissions.Select(p => new Claim(OrbeClaims.Permission, p)));
         return Write(claims, TimeSpan.FromMinutes(Jwt.AccessTokenMinutes), Jwt.Audience);
     }

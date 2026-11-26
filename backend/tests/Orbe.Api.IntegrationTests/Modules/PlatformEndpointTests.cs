@@ -191,11 +191,12 @@ public sealed class PlatformEndpointTests(ApiFixture fixture)
     }
 
     [Fact]
-    public async Task Console_exige_escopo_da_plataforma_mesmo_para_proprietario()
+    public async Task Console_exige_escopo_da_plataforma_e_mfa_mesmo_para_proprietario()
     {
         var (_, owner, _) = await SignupAsync("retail");
         (await owner.GetAsync("/api/v1/console/tenants")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        (await fixture.Factory.PlatformAdminClient().GetAsync("/api/v1/console/tenants?pageSize=5")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await fixture.Factory.PlatformAdminClient(mfaVerified: false).GetAsync("/api/v1/console/tenants?pageSize=5")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await fixture.Factory.PlatformAdminClient(mfaVerified: true).GetAsync("/api/v1/console/tenants?pageSize=5")).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]

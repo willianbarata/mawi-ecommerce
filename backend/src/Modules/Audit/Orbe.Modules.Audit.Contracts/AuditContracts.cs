@@ -20,6 +20,8 @@ public static class AuditActions
     public const string MemberStatusChanged = "identity.member_status_changed";
     public const string RoleChanged = "identity.role_changed";
     public const string SupervisorAuthorized = "identity.supervisor_authorized";
+    public const string MfaEnabled = "identity.mfa_enabled";
+    public const string MfaDisabled = "identity.mfa_disabled";
     public const string ModuleToggled = "platform.module_toggled";
     public const string SettingsChanged = "org.settings_changed";
 }

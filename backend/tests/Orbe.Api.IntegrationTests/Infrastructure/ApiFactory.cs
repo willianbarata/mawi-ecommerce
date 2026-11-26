@@ -62,13 +62,23 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         });
     }
 
-    /// <summary>Token da equipe da plataforma (console).</summary>
-    public HttpClient PlatformAdminClient()
+    /// <summary>Token da equipe da plataforma (console, com MFA obrigatório).</summary>
+    public HttpClient PlatformAdminClient(bool mfaVerified = true)
     {
+        var claims = new List<Claim>
+        {
+            new(OrbeClaims.UserId, Guid.CreateVersion7().ToString()),
+            new(OrbeClaims.Scope, PlatformAdmin.Scope),
+        };
+        if (mfaVerified)
+        {
+            claims.Add(new Claim(OrbeClaims.AuthenticationMethod, OrbeClaims.MfaAuthenticationMethod));
+        }
+
         var token = new JwtSecurityToken(
             issuer: "orbe",
             audience: "orbe-api",
-            claims: [new Claim(OrbeClaims.UserId, Guid.CreateVersion7().ToString()), new Claim(OrbeClaims.Scope, PlatformAdmin.Scope)],
+            claims: claims,
             expires: DateTime.UtcNow.AddMinutes(15),
             signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey)), SecurityAlgorithms.HmacSha256));
         var client = CreateClient();

@@ -62,6 +62,14 @@ public sealed class User : Entity<UserId>
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    public bool MfaEnabled { get; private set; }
+
+    public string? MfaSecret { get; private set; }
+
+    public string? MfaPendingSecret { get; private set; }
+
+    public DateTimeOffset? MfaEnabledAt { get; private set; }
+
     public static Result<User> Create(string name, string? email, string? phone, string passwordHash, DateTimeOffset now)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 120)
@@ -132,6 +140,47 @@ public sealed class User : Entity<UserId>
     }
 
     public void Disable() => Status = UserStatus.Disabled;
+
+    /// <summary>Inicia a configuração do MFA TOTP gerando um segredo pendente de confirmação.</summary>
+    public string BeginMfaSetup()
+    {
+        var secret = TotpAuthenticator.GenerateSecret();
+        MfaPendingSecret = secret;
+        return secret;
+    }
+
+    /// <summary>Confirma a ativação do MFA TOTP validando um código de 6 dígitos do aplicativo autenticador.</summary>
+    public Result ConfirmMfaSetup(string code, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(MfaPendingSecret))
+        {
+            return UserErrors.MfaSetupNotStarted;
+        }
+
+        if (!TotpAuthenticator.VerifyCode(MfaPendingSecret, code, now))
+        {
+            return UserErrors.MfaCodeInvalid;
+        }
+
+        MfaSecret = MfaPendingSecret;
+        MfaPendingSecret = null;
+        MfaEnabled = true;
+        MfaEnabledAt = now;
+        return Result.Success();
+    }
+
+    /// <summary>Valida o código TOTP de um usuário que já possui MFA ativo.</summary>
+    public bool VerifyMfaCode(string? code, DateTimeOffset now) =>
+        MfaEnabled && TotpAuthenticator.VerifyCode(MfaSecret, code, now);
+
+    /// <summary>Desativa o MFA TOTP do usuário.</summary>
+    public void DisableMfa()
+    {
+        MfaEnabled = false;
+        MfaSecret = null;
+        MfaPendingSecret = null;
+        MfaEnabledAt = null;
+    }
 }
 
 /// <summary>Índice global "usuário ↔ tenants" (sem RLS) usado no login para listar as empresas do usuário.</summary>
@@ -223,6 +272,10 @@ public static class UserErrors
     public static readonly Error AlreadyMember = Error.Conflict("identity.member.already_member", "Esta pessoa já faz parte da equipe.");
     public static readonly Error MemberNotFound = Error.NotFound("identity.member.not_found", "Membro da equipe não encontrado.");
     public static readonly Error LastOwner = Error.Conflict("identity.member.last_owner", "A empresa precisa de pelo menos um proprietário.");
+    public static readonly Error MfaRequired = Error.Unauthorized("identity.auth.mfa_required", "Informe o código de 6 dígitos do seu aplicativo autenticador (MFA).");
+    public static readonly Error MfaCodeInvalid = Error.Unauthorized("identity.auth.mfa_invalid_code", "Código de verificação MFA inválido ou expirado.");
+    public static readonly Error MfaSetupNotStarted = Error.Validation("identity.mfa.setup_not_started", "Inicie a configuração do MFA antes de confirmar o código.");
+    public static readonly Error MfaNotEnabled = Error.Conflict("identity.mfa.not_enabled", "A verificação em duas etapas (MFA) não está ativa nesta conta.");
 }
 
 /// <summary>Política de senha mínima (docs/10 §9).</summary>

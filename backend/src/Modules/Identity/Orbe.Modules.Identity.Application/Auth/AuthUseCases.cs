@@ -29,7 +29,7 @@ internal static class LoginParser
 
 // ---------- Login ----------
 
-public sealed record LoginCommand(string Login, string Password, Guid? TenantId = null, string? Device = null) : ICommand<SessionResult>;
+public sealed record LoginCommand(string Login, string Password, Guid? TenantId = null, string? Device = null, string? MfaCode = null) : ICommand<SessionResult>;
 
 internal sealed class LoginValidator : AbstractValidator<LoginCommand>
 {
@@ -74,6 +74,21 @@ internal sealed class LoginHandler(IIdentityRepository repository, IPasswordHash
             user.RegisterFailedLogin(now);
             await repository.SaveChangesAsync(cancellationToken);
             return user.IsLocked(now) ? UserErrors.Locked : UserErrors.InvalidCredentials;
+        }
+
+        if (user.MfaEnabled)
+        {
+            if (string.IsNullOrWhiteSpace(request.MfaCode))
+            {
+                return UserErrors.MfaRequired;
+            }
+
+            if (!user.VerifyMfaCode(request.MfaCode, now))
+            {
+                user.RegisterFailedLogin(now);
+                await repository.SaveChangesAsync(cancellationToken);
+                return user.IsLocked(now) ? UserErrors.Locked : UserErrors.MfaCodeInvalid;
+            }
         }
 
         user.RegisterSuccessfulLogin(now);
@@ -184,7 +199,8 @@ public sealed record MeContextDto(
     IReadOnlyCollection<string> Modules,
     IReadOnlyList<Guid> EstablishmentIds,
     bool HasPin,
-    IReadOnlyList<TenantOption> Tenants);
+    IReadOnlyList<TenantOption> Tenants,
+    bool MfaEnabled = false);
 
 public sealed record GetMeContextQuery : IQuery<MeContextDto>;
 
@@ -226,7 +242,8 @@ internal sealed class GetMeContextHandler(
             await modules.GetEnabledAsync(cancellationToken),
             membership.EstablishmentIds,
             membership.PinHash is not null,
-            links.Select(l => new TenantOption(l.TenantId, names.GetValueOrDefault(l.TenantId))).ToList());
+            links.Select(l => new TenantOption(l.TenantId, names.GetValueOrDefault(l.TenantId))).ToList(),
+            user.MfaEnabled);
     }
 }
 
@@ -282,6 +299,88 @@ internal sealed class SetPinHandler(ICurrentUser currentUser, IIdentityRepositor
 
         membership.SetPin(hasher.Hash(request.Pin));
         await repository.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+}
+
+// ---------- MFA TOTP (F1-BE-03 — obrigatório para o console) ----------
+
+public sealed record MfaSetupResult(string Secret, string OtpAuthUri, string Issuer, string AccountName);
+
+public sealed record BeginMfaSetupCommand(string CurrentPassword) : ICommand<MfaSetupResult>;
+
+internal sealed class BeginMfaSetupHandler(ICurrentUser currentUser, IIdentityRepository repository, IPasswordHasher hasher)
+    : ICommandHandler<BeginMfaSetupCommand, MfaSetupResult>
+{
+    public const string Issuer = "Orbe";
+
+    public async Task<Result<MfaSetupResult>> Handle(BeginMfaSetupCommand request, CancellationToken cancellationToken)
+    {
+        var user = currentUser.UserId is { } id ? await repository.GetUserAsync(new UserId(id), cancellationToken) : null;
+        if (user is null || !hasher.Verify(user.PasswordHash, request.CurrentPassword))
+        {
+            return UserErrors.InvalidCredentials;
+        }
+
+        var secret = user.BeginMfaSetup();
+        await repository.SaveChangesAsync(cancellationToken);
+        var accountName = user.Email ?? user.Phone ?? user.Name;
+        var uri = TotpAuthenticator.BuildOtpAuthUri(Issuer, accountName, secret);
+        return new MfaSetupResult(secret, uri, Issuer, accountName);
+    }
+}
+
+public sealed record ConfirmMfaSetupCommand(string Code) : ICommand;
+
+internal sealed class ConfirmMfaSetupHandler(ICurrentUser currentUser, IIdentityRepository repository, IClock clock, IAuditLog audit)
+    : ICommandHandler<ConfirmMfaSetupCommand>
+{
+    public async Task<Result> Handle(ConfirmMfaSetupCommand request, CancellationToken cancellationToken)
+    {
+        var user = currentUser.UserId is { } id ? await repository.GetUserAsync(new UserId(id), cancellationToken) : null;
+        if (user is null)
+        {
+            return UserErrors.InvalidCredentials;
+        }
+
+        var result = user.ConfirmMfaSetup(request.Code, clock.UtcNow);
+        if (result.IsFailure)
+        {
+            return result.Error;
+        }
+
+        await repository.SaveChangesAsync(cancellationToken);
+        await audit.RecordAsync(AuditActions.MfaEnabled, "user", user.Id.Value.ToString(), $"MFA TOTP ativado por {user.Name}", null, cancellationToken);
+        return Result.Success();
+    }
+}
+
+public sealed record DisableMfaCommand(string CurrentPassword, string Code) : ICommand;
+
+internal sealed class DisableMfaHandler(ICurrentUser currentUser, IIdentityRepository repository, IPasswordHasher hasher, IClock clock, IAuditLog audit)
+    : ICommandHandler<DisableMfaCommand>
+{
+    public async Task<Result> Handle(DisableMfaCommand request, CancellationToken cancellationToken)
+    {
+        var user = currentUser.UserId is { } id ? await repository.GetUserAsync(new UserId(id), cancellationToken) : null;
+        if (user is null || !hasher.Verify(user.PasswordHash, request.CurrentPassword))
+        {
+            return UserErrors.InvalidCredentials;
+        }
+
+        if (!user.MfaEnabled)
+        {
+            return UserErrors.MfaNotEnabled;
+        }
+
+        if (!user.VerifyMfaCode(request.Code, clock.UtcNow))
+        {
+            return UserErrors.MfaCodeInvalid;
+        }
+
+        user.DisableMfa();
+        await repository.SaveChangesAsync(cancellationToken);
+        await audit.RecordAsync(AuditActions.MfaDisabled, "user", user.Id.Value.ToString(), $"MFA TOTP desativado por {user.Name}", null, cancellationToken);
         return Result.Success();
     }
 }

@@ -11,6 +11,10 @@ public static class OrbeClaims
     /// <summary>Escopo do token: "platform" para a equipe da plataforma (console).</summary>
     public const string Scope = "scope";
 
+    /// <summary>Method of Authentication Reference: "mfa" quando autenticado com TOTP.</summary>
+    public const string AuthenticationMethod = "amr";
+    public const string MfaAuthenticationMethod = "mfa";
+
     /// <summary>Permissão curinga do proprietário.</summary>
     public const string AllPermissions = "*";
 }

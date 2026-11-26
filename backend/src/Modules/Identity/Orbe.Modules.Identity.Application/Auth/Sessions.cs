@@ -59,7 +59,7 @@ public sealed class SessionIssuer(IServiceScopeFactory scopeFactory)
         }
 
         var permissions = await PermissionResolver.ResolveAsync(repository, membership, cancellationToken);
-        var access = tokens.IssueAccessToken(userId, user.Name, tenantId, permissions);
+        var access = tokens.IssueAccessToken(userId, user.Name, tenantId, permissions, user.MfaEnabled);
         var (refresh, hash) = tokens.NewRefreshToken();
         repository.AddRefreshToken(new RefreshToken(userId, tenantId, hash, familyId ?? Guid.CreateVersion7(), now, tokens.RefreshTokenLifetime, device));
         link.Touch(now);

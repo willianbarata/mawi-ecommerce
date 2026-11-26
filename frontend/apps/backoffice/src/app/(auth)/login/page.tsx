@@ -31,6 +31,8 @@ export default function LoginPage() {
   const router = useRouter();
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaRequired, setMfaRequired] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -40,10 +42,17 @@ export default function LoginPage() {
     event.preventDefault();
     setLoading(true);
     setError(null);
-    const response = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login, password }) });
+    const response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ login, password, mfaCode: mfaCode.trim() || undefined }),
+    });
     setLoading(false);
     if (!response.ok) {
-      const problem = (await response.json().catch(() => ({}))) as { title?: string };
+      const problem = (await response.json().catch(() => ({}))) as { title?: string; code?: string };
+      if (problem.code === 'identity.auth.mfa_required') {
+        setMfaRequired(true);
+      }
       setError(problem.title ?? 'Não foi possível entrar.');
       return;
     }
@@ -116,8 +125,18 @@ export default function LoginPage() {
                   },
                 }}
               />
+              {mfaRequired && (
+                <TextField
+                  label="Código MFA (6 dígitos do autenticador)"
+                  value={mfaCode}
+                  onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  required
+                  autoFocus
+                  slotProps={{ htmlInput: { inputMode: 'numeric', autoComplete: 'one-time-code' } }}
+                />
+              )}
               {error && <Alert severity="error">{error}</Alert>}
-              <Button type="submit" variant="contained" size="large" disabled={loading || !login || !password}>
+              <Button type="submit" variant="contained" size="large" disabled={loading || !login || !password || (mfaRequired && mfaCode.length !== 6)}>
                 {loading ? 'Entrando…' : 'Entrar'}
               </Button>
               <Typography variant="body2" sx={{ textAlign: 'center' }}>

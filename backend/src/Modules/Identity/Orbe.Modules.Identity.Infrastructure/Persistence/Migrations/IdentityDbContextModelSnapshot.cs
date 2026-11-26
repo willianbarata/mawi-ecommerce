@@ -48,7 +48,6 @@ namespace Orbe.Modules.Identity.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Orbe.Infrastructure.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -245,7 +244,6 @@ namespace Orbe.Modules.Identity.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Orbe.Modules.Identity.Domain.Users.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -330,6 +328,24 @@ namespace Orbe.Modules.Identity.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset?>("LockedUntil")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("locked_until");
+
+                    b.Property<bool>("MfaEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("mfa_enabled");
+
+                    b.Property<DateTimeOffset?>("MfaEnabledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("mfa_enabled_at");
+
+                    b.Property<string>("MfaPendingSecret")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("mfa_pending_secret");
+
+                    b.Property<string>("MfaSecret")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("mfa_secret");
 
                     b.Property<string>("Name")
                         .IsRequired()

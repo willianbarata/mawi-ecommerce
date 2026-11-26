@@ -46,7 +46,7 @@ public sealed class IdentityModule : IModule, IModuleMigrator
         var auth = api.MapGroup("/auth").WithTags("Auth").RequireRateLimiting(WebComposition.PublicRateLimit);
 
         auth.MapPost("/login", async (LoginRequest body, HttpContext http, IDispatcher dispatcher, CancellationToken ct) =>
-                (await dispatcher.Send(new LoginCommand(body.Login, body.Password, body.TenantId, Device(http)), ct)).ToHttp())
+                (await dispatcher.Send(new LoginCommand(body.Login, body.Password, body.TenantId, Device(http), body.MfaCode), ct)).ToHttp())
             .AllowAnonymous()
             .Produces<SessionResult>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -91,6 +91,26 @@ public sealed class IdentityModule : IModule, IModuleMigrator
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .WithName("SetPin");
+
+        me.MapPost("/mfa/setup", async (BeginMfaSetupRequest body, IDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Send(new BeginMfaSetupCommand(body.CurrentPassword), ct)).ToHttp())
+            .Produces<MfaSetupResult>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .WithName("BeginMfaSetup");
+
+        me.MapPost("/mfa/confirm", async (ConfirmMfaSetupRequest body, IDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Send(new ConfirmMfaSetupCommand(body.Code), ct)).ToHttp())
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .WithName("ConfirmMfaSetup");
+
+        me.MapPost("/mfa/disable", async (DisableMfaRequest body, IDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Send(new DisableMfaCommand(body.CurrentPassword, body.Code), ct)).ToHttp())
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("DisableMfa");
 
         // ---------- Equipe, papéis e autorização de supervisor ----------
         var identity = api.MapGroup("/identity").WithTags("Identity");
@@ -188,7 +208,7 @@ public sealed class IdentityModule : IModule, IModuleMigrator
     }
 }
 
-public sealed record LoginRequest(string Login, string Password, Guid? TenantId);
+public sealed record LoginRequest(string Login, string Password, Guid? TenantId, string? MfaCode = null);
 
 public sealed record RefreshRequest(string RefreshToken);
 
@@ -197,6 +217,12 @@ public sealed record SwitchTenantRequest(Guid TenantId);
 public sealed record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
 public sealed record SetPinRequest(string CurrentPassword, string Pin);
+
+public sealed record BeginMfaSetupRequest(string CurrentPassword);
+
+public sealed record ConfirmMfaSetupRequest(string Code);
+
+public sealed record DisableMfaRequest(string CurrentPassword, string Code);
 
 public sealed record AddMemberRequest(string Name, string? Email, string? Phone, string Password, IReadOnlyList<Guid> RoleIds);
 

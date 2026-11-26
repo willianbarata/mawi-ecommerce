@@ -88,7 +88,10 @@ public static class WebComposition
         services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
         services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
         services.AddAuthorization(options =>
-            options.AddPolicy(PlatformAdmin.Policy, p => p.RequireAuthenticatedUser().RequireClaim(OrbeClaims.Scope, PlatformAdmin.Scope)));
+            options.AddPolicy(PlatformAdmin.Policy, p => p
+                .RequireAuthenticatedUser()
+                .RequireClaim(OrbeClaims.Scope, PlatformAdmin.Scope)
+                .RequireClaim(OrbeClaims.AuthenticationMethod, OrbeClaims.MfaAuthenticationMethod)));
         services.AddMemoryCache();
 
         // Idempotência.

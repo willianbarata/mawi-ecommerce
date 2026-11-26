@@ -13,7 +13,9 @@ public sealed class IdentityEndpointTests(ApiFixture fixture)
 
     private sealed record TenantOption(Guid TenantId, string? Name);
 
-    private sealed record MeContext(Guid UserId, string Name, string? Email, Guid TenantId, bool IsOwner, List<string> Permissions, List<string> Modules, bool HasPin);
+    private sealed record MeContext(Guid UserId, string Name, string? Email, Guid TenantId, bool IsOwner, List<string> Permissions, List<string> Modules, bool HasPin, bool MfaEnabled = false);
+
+    private sealed record MfaSetup(string Secret, string OtpAuthUri, string Issuer, string AccountName);
 
     private sealed record Role(Guid Id, string Name, string? SystemCode, List<string> Permissions);
 
@@ -30,12 +32,12 @@ public sealed class IdentityEndpointTests(ApiFixture fixture)
         return client;
     }
 
-    private async Task<HttpResponseMessage> LoginRaw(string login, string password, Guid? tenantId = null) =>
-        await Anonymous.PostAsJsonAsync("/api/v1/auth/login", new { login, password, tenantId });
+    private async Task<HttpResponseMessage> LoginRaw(string login, string password, Guid? tenantId = null, string? mfaCode = null) =>
+        await Anonymous.PostAsJsonAsync("/api/v1/auth/login", new { login, password, tenantId, mfaCode });
 
-    private async Task<Session> Login(string login, string password = "Senha123", Guid? tenantId = null)
+    private async Task<Session> Login(string login, string password = "Senha123", Guid? tenantId = null, string? mfaCode = null)
     {
-        var response = await LoginRaw(login, password, tenantId);
+        var response = await LoginRaw(login, password, tenantId, mfaCode);
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<Session>())!;
     }
@@ -235,5 +237,56 @@ public sealed class IdentityEndpointTests(ApiFixture fixture)
         (await client.PutAsJsonAsync("/api/v1/me/password", new { currentPassword = "Senha123", newPassword = "curta" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await client.PutAsJsonAsync("/api/v1/me/password", new { currentPassword = "Senha123", newPassword = "NovaSenha1" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         await Login(email, "NovaSenha1");
+    }
+
+    [Fact]
+    public async Task Mfa_totp_configura_exige_no_login_e_desativa()
+    {
+        var email = NewEmail();
+        await fixture.Factory.CreateTenantWithOwnerAsync(email);
+        var session = await Login(email);
+        var client = WithToken(session.AccessToken);
+
+        // Senha errada não inicia o setup do MFA.
+        (await client.PostAsJsonAsync("/api/v1/me/mfa/setup", new { currentPassword = "errada" })).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
+        var setupRes = await client.PostAsJsonAsync("/api/v1/me/mfa/setup", new { currentPassword = "Senha123" });
+        setupRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var setup = (await setupRes.Content.ReadFromJsonAsync<MfaSetup>())!;
+        setup.Secret.ShouldNotBeNullOrWhiteSpace();
+        setup.OtpAuthUri.ShouldStartWith("otpauth://totp/Orbe:");
+
+        // Código inválido não ativa.
+        var badConfirm = await client.PostAsJsonAsync("/api/v1/me/mfa/confirm", new { code = "000000" });
+        badConfirm.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await badConfirm.Content.ReadAsStringAsync()).ShouldContain("identity.auth.mfa_invalid_code");
+
+        var code = Orbe.Modules.Identity.Domain.Users.TotpAuthenticator.ComputeCode(setup.Secret, DateTimeOffset.UtcNow);
+        (await client.PostAsJsonAsync("/api/v1/me/mfa/confirm", new { code })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var me = await client.GetFromJsonAsync<MeContext>("/api/v1/me/context");
+        me!.MfaEnabled.ShouldBeTrue();
+
+        // Com MFA ativo, login sem código retorna identity.auth.mfa_required.
+        var withoutMfa = await LoginRaw(email, "Senha123");
+        withoutMfa.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await withoutMfa.Content.ReadAsStringAsync()).ShouldContain("identity.auth.mfa_required");
+
+        // Código errado retorna identity.auth.mfa_invalid_code.
+        var wrongMfa = await LoginRaw(email, "Senha123", mfaCode: "000000");
+        wrongMfa.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await wrongMfa.Content.ReadAsStringAsync()).ShouldContain("identity.auth.mfa_invalid_code");
+
+        // Código válido conclui o login.
+        var validCode = Orbe.Modules.Identity.Domain.Users.TotpAuthenticator.ComputeCode(setup.Secret, DateTimeOffset.UtcNow);
+        var mfaSession = await Login(email, "Senha123", mfaCode: validCode);
+        mfaSession.AccessToken.ShouldNotBeNullOrEmpty();
+
+        // Desativa MFA com senha e código TOTP válidos.
+        var disableClient = WithToken(mfaSession.AccessToken);
+        (await disableClient.PostAsJsonAsync("/api/v1/me/mfa/disable", new { currentPassword = "Senha123", code = validCode })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // Volta a entrar apenas com senha.
+        await Login(email, "Senha123");
     }
 }

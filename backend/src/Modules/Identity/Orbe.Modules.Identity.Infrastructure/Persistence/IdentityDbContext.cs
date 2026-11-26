@@ -39,6 +39,8 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(x => x.Phone).HasMaxLength(20);
         b.Property(x => x.PasswordHash).HasMaxLength(500);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Property(x => x.MfaSecret).HasMaxLength(128);
+        b.Property(x => x.MfaPendingSecret).HasMaxLength(128);
         b.HasIndex(x => x.Email).IsUnique().HasFilter("email IS NOT NULL");
         b.HasIndex(x => x.Phone).IsUnique().HasFilter("phone IS NOT NULL");
     }

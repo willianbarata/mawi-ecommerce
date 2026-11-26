@@ -62,7 +62,7 @@ public sealed record StepUpClaims(Guid SupervisorUserId, string Permission, Guid
 /// <summary>Emissão de tokens (JWT de acesso, refresh opaco e token de autorização de supervisor).</summary>
 public interface ITokenIssuer
 {
-    IssuedAccessToken IssueAccessToken(UserId userId, string name, Guid tenantId, IReadOnlyCollection<string> permissions);
+    IssuedAccessToken IssueAccessToken(UserId userId, string name, Guid tenantId, IReadOnlyCollection<string> permissions, bool mfaVerified = false);
 
     /// <summary>Token opaco aleatório e seu hash (somente o hash é guardado).</summary>
     (string Token, string Hash) NewRefreshToken();

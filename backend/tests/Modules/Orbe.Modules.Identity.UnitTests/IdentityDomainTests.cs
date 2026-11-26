@@ -43,6 +43,57 @@ public sealed class UserTests
     [InlineData("12345678", false)]
     [InlineData("Ab1", false)]
     public void Politica_de_senha(string password, bool ok) => PasswordPolicy.IsAcceptable(password).ShouldBe(ok);
+
+    [Fact]
+    public void Totp_rfc6238_gera_e_valida_codigo_com_janela_de_relogio()
+    {
+        // Segredo de teste RFC 6238 ("12345678901234567890" em ASCII → Base32 GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ).
+        var secret = TotpAuthenticator.EncodeBase32("12345678901234567890"u8);
+        secret.ShouldBe("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
+        TotpAuthenticator.DecodeBase32(secret).ShouldBe("12345678901234567890"u8.ToArray());
+
+        var code = TotpAuthenticator.ComputeCode(secret, Now);
+        code.Length.ShouldBe(6);
+
+        TotpAuthenticator.VerifyCode(secret, code, Now).ShouldBeTrue();
+        TotpAuthenticator.VerifyCode(secret, code, Now.AddSeconds(30)).ShouldBeTrue();
+        TotpAuthenticator.VerifyCode(secret, code, Now.AddSeconds(-30)).ShouldBeTrue();
+        TotpAuthenticator.VerifyCode(secret, code, Now.AddSeconds(90)).ShouldBeFalse();
+        TotpAuthenticator.VerifyCode(secret, "000000", Now).ShouldBeFalse();
+
+        var uri = TotpAuthenticator.BuildOtpAuthUri("Orbe", "admin@orbe.app", secret);
+        uri.ShouldStartWith("otpauth://totp/Orbe:admin%40orbe.app?secret=");
+        uri.ShouldContain("digits=6&period=30");
+    }
+
+    [Fact]
+    public void Fluxo_mfa_no_usuario_inicia_confirma_valida_e_desativa()
+    {
+        var user = User.Create("Maria", "m@x.com", null, "hash", Now).Value;
+        user.MfaEnabled.ShouldBeFalse();
+
+        user.ConfirmMfaSetup("123456", Now).Error.Code.ShouldBe("identity.mfa.setup_not_started");
+
+        var secret = user.BeginMfaSetup();
+        secret.Length.ShouldBeGreaterThanOrEqualTo(32);
+        user.MfaEnabled.ShouldBeFalse();
+
+        user.ConfirmMfaSetup("000000", Now).Error.Code.ShouldBe("identity.auth.mfa_invalid_code");
+        user.MfaEnabled.ShouldBeFalse();
+
+        var validCode = TotpAuthenticator.ComputeCode(secret, Now);
+        user.ConfirmMfaSetup(validCode, Now).IsSuccess.ShouldBeTrue();
+        user.MfaEnabled.ShouldBeTrue();
+        user.MfaPendingSecret.ShouldBeNull();
+        user.MfaEnabledAt.ShouldBe(Now);
+
+        user.VerifyMfaCode(validCode, Now).ShouldBeTrue();
+        user.VerifyMfaCode("999999", Now).ShouldBeFalse();
+
+        user.DisableMfa();
+        user.MfaEnabled.ShouldBeFalse();
+        user.MfaSecret.ShouldBeNull();
+    }
 }
 
 public sealed class PermissionTests
