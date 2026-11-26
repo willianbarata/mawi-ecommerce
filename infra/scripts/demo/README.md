@@ -1,0 +1,49 @@
+# Empresas de demonstração (dados fictícios)
+
+Para vídeos, apresentações e testes manuais. **Ambiente local apenas**: os acessos abaixo são de teste.
+
+## Como criar
+Com a infraestrutura, as migrações e a API rodando (ver `docs/RELATORIO-NOITE.md`):
+
+```powershell
+node infra/scripts/demo/seed-demo.mjs
+```
+
+Rodar de novo não duplica: uma empresa que já tem itens é pulada.
+
+## Acessos (senha de todos: `Demo@2026`)
+
+Painel: http://localhost:3000/login
+
+| Empresa | Perfil | Login do proprietário | Equipe (mesma senha) |
+|---|---|---|---|
+| **Pizzaria Bella Napoli** | Alimentação | `demo.pizzaria@orbe.test` | `carla.caixa@orbe.test` (caixa), `rafael.garcom@orbe.test` (garçom), `lucia.cozinha@orbe.test` (cozinha) |
+| **Moda Urbana Store** | Varejo | `demo.modaurbana@orbe.test` | `thiago.vendas@orbe.test` (atendente), `patricia.caixa@orbe.test` (caixa), `lucas.estoque@orbe.test` (gerente) |
+
+## O que cada uma tem
+
+### Pizzaria Bella Napoli
+- Aparência vermelha e verde, fonte Poppins e a terminologia de alimentação ("Cardápio").
+- 6 categorias e 30 itens com foto: 8 pizzas salgadas, 3 doces, 6 bebidas (com código de barras), 3 porções, 3 sobremesas e o combo "Combo Família" (kit).
+- 3 grupos de complementos: tipo de massa (obrigatório), borda recheada e adicionais (pode repetir).
+- Insumos com estoque, lote e validade: o molho vence em 4 dias, então aparece nos alertas.
+- Estoque de bebidas e 2 fornecedores.
+- Promoções "Terça da Pizza — 20% off" e "Happy hour: leve 3 cervejas, pague 2" (quinta e sexta, das 18h às 21h).
+- 10 clientes com endereço, etiquetas (vip, delivery) e consentimento de marketing.
+
+### Moda Urbana Store
+- Aparência grafite e âmbar.
+- 6 categorias e 12 produtos com 2 fotos cada. 7 deles têm **grade** (tamanho × cor ou numeração), somando ~90 variações com SKU derivado.
+- Estoque em 2 locais (Loja e Depósito) por variação. Acessórios com código de barras EAN.
+- Promoções "Leve 3 camisetas, pague 2" e "Black Friday — 30% em tênis" (loja online).
+- Tabela de preço "Revenda (atacado)" para clientes com a etiqueta `revenda`, com preço por quantidade.
+- 10 clientes, entre eles 2 lojistas de revenda (pessoa jurídica).
+
+## Sugestões de roteiro para vídeos
+1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).
+2. **Catálogo**: abrir uma pizza (fotos, complementos, dados fiscais) e uma camiseta (grade de variações).
+3. **Etiquetas**: Catálogo → Etiquetas → gôndola 60×40 com o "de/por" da Calça Jeans.
+4. **Estoque**: saldos por local, alertas de validade (pizzaria) e transferência Loja → Depósito (loja).
+5. **Inventário pelo celular** com a câmera lendo o código de barras dos acessórios.
+6. **Promoções**: o simulador mostra "leve 3 pague 2" e a tabela de revenda no preço final.
+7. **Clientes**: busca por telefone em qualquer formato e importação de planilha com pré-visualização.

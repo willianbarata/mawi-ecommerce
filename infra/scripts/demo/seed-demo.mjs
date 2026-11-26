@@ -1,0 +1,434 @@
+#!/usr/bin/env node
+/**
+ * Empresas de demonstração para vídeos e apresentações (dados 100% fictícios).
+ *
+ * Cria, pela própria API (com todas as regras de negócio), duas empresas completas:
+ *   1. Pizzaria Bella Napoli  (perfil Alimentação)
+ *   2. Moda Urbana Store      (perfil Varejo)
+ * com aparência, equipe, categorias, produtos com fotos, grade, complementos, combos,
+ * estoque, fornecedores, clientes, tabelas de preço e promoções.
+ *
+ * Uso (API rodando em http://localhost:5080):
+ *   node infra/scripts/demo/seed-demo.mjs
+ *   ORBE_API=http://localhost:5090 node infra/scripts/demo/seed-demo.mjs
+ *
+ * Os acessos ficam em infra/scripts/demo/README.md. Rodar de novo não duplica: empresa que
+ * já existe (mesmo e-mail) é pulada.
+ */
+import { randomUUID } from 'node:crypto';
+import zlib from 'node:zlib';
+
+const API = process.env.ORBE_API ?? 'http://localhost:5080';
+const PASSWORD = 'Demo@2026';
+
+// ---------------------------------------------------------------- HTTP
+
+class Api {
+  constructor(token) {
+    this.token = token;
+  }
+
+  async call(method, path, body, { allow = [] } = {}) {
+    const headers = { Accept: 'application/json' };
+    if (this.token) headers.Authorization = `Bearer ${this.token}`;
+    if (method === 'POST' || method === 'PATCH') headers['Idempotency-Key'] = randomUUID();
+    let payload;
+    if (body instanceof FormData) payload = body;
+    else if (body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      payload = JSON.stringify(body);
+    }
+    const response = await fetch(`${API}/api/v1${path}`, { method, headers, body: payload });
+    const text = await response.text();
+    const data = text ? safeJson(text) : undefined;
+    if (!response.ok && !allow.includes(response.status)) {
+      throw new Error(`${method} ${path} → ${response.status}: ${typeof data === 'object' ? JSON.stringify(data) : text}`);
+    }
+    return { status: response.status, data };
+  }
+
+  get = (p) => this.call('GET', p).then((r) => r.data);
+  post = (p, b, o) => this.call('POST', p, b, o).then((r) => r.data);
+  put = (p, b) => this.call('PUT', p, b).then((r) => r.data);
+}
+
+const safeJson = (t) => {
+  try {
+    return JSON.parse(t);
+  } catch {
+    return t;
+  }
+};
+
+// ---------------------------------------------------------------- Fotos (PNG gerado, sem dependências)
+
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+const crc32 = (buf) => {
+  let c = 0xffffffff;
+  for (const b of buf) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+const chunk = (type, data) => {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length);
+  const td = Buffer.concat([Buffer.from(type), data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(td));
+  return Buffer.concat([len, td, crc]);
+};
+const hsl = (h, s, l) => {
+  const a = s * Math.min(l, 1 - l);
+  const f = (n) => {
+    const k = (n + h / 30) % 12;
+    return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+  };
+  return [f(0), f(8), f(4)];
+};
+
+/** Foto "de estúdio": fundo em degradê e um objeto redondo com sombra, na cor do produto. */
+function productPhoto(hue, shape = 'circle', size = 600) {
+  const raw = Buffer.alloc((size * 3 + 1) * size);
+  const bgTop = hsl(hue, 0.25, 0.94);
+  const bgBottom = hsl(hue, 0.3, 0.82);
+  const main = hsl(hue, 0.65, 0.5);
+  const light = hsl(hue, 0.7, 0.68);
+  const c = size / 2;
+  const r = size * 0.32;
+  for (let y = 0; y < size; y++) {
+    raw[y * (size * 3 + 1)] = 0;
+    for (let x = 0; x < size; x++) {
+      const t = y / size;
+      let px = bgTop.map((v, i) => Math.round(v + (bgBottom[i] - v) * t));
+      // sombra
+      const sx = (x - c) / (r * 1.05);
+      const sy = (y - (c + r * 0.9)) / (r * 0.22);
+      if (sx * sx + sy * sy < 1) px = px.map((v) => Math.round(v * 0.82));
+      // objeto
+      let inside;
+      if (shape === 'bottle') inside = Math.abs(x - c) < r * 0.42 && y > c - r * 1.1 && y < c + r * 0.85 || (Math.abs(x - c) < r * 0.16 && y > c - r * 1.45 && y <= c - r * 1.1);
+      else if (shape === 'shirt') inside = (Math.abs(x - c) < r * 0.7 && y > c - r * 0.75 && y < c + r * 0.9) || (Math.abs(x - c) < r * 1.15 && y > c - r * 0.75 && y < c - r * 0.25);
+      else if (shape === 'box') inside = Math.abs(x - c) < r * 0.85 && Math.abs(y - c) < r * 0.7;
+      else inside = (x - c) ** 2 + (y - c) ** 2 < r * r;
+      if (inside) {
+        const lx = (x - (c - r * 0.35)) / r;
+        const ly = (y - (c - r * 0.35)) / r;
+        const glow = Math.max(0, 1 - Math.sqrt(lx * lx + ly * ly) * 1.6);
+        px = main.map((v, i) => Math.round(v + (light[i] - v) * glow));
+        if (shape === 'circle' && (x - c) ** 2 + (y - c) ** 2 > (r * 0.86) ** 2) px = hsl(hue + 25, 0.55, 0.42); // borda (pizza, prato)
+      }
+      raw.set(px, y * (size * 3 + 1) + 1 + x * 3);
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8; // bits
+  ihdr[9] = 2; // RGB
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+async function uploadPhoto(api, name, hue, shape) {
+  const form = new FormData();
+  form.append('file', new Blob([productPhoto(hue, shape)], { type: 'image/png' }), `${name}.png`);
+  const file = await api.post('/files?purpose=catalog_image', form);
+  return file.id;
+}
+
+// ---------------------------------------------------------------- Empresa
+
+async function createCompany({ businessName, profileCode, ownerName, email, phone, document, slug }) {
+  const pub = new Api();
+  const signup = await pub.call('POST', '/public/platform/signup', { businessName, profileCode, ownerName, email, phone, password: PASSWORD, document, slug }, { allow: [409, 400] });
+  if (signup.status === 201 || signup.status === 200) {
+    const session = await pub.post('/auth/login', { login: email, password: PASSWORD, tenantId: signup.data.tenantId });
+    console.log(`  • ${businessName} criada (tenant ${signup.data.tenantId}).`);
+    return new Api(session.accessToken);
+  }
+
+  // Já existe: entra e só continua se o catálogo ainda estiver vazio (execução anterior interrompida).
+  const login = await pub.call('POST', '/auth/login', { login: email, password: PASSWORD }, { allow: [400, 401] });
+  if (login.status !== 200) {
+    console.log(`  • ${businessName}: já existe e não foi possível entrar — pulando.`);
+    return null;
+  }
+  const api = new Api(login.data.accessToken);
+  const items = await api.get('/catalog/items?pageSize=1');
+  if (items.totalCount > 0) {
+    console.log(`  • ${businessName}: já existe com dados — pulando.`);
+    return null;
+  }
+  console.log(`  • ${businessName}: já existia vazia — completando.`);
+  return api;
+}
+
+const money = (v) => Math.round(v * 100) / 100;
+
+async function addTeam(api, people) {
+  const roles = await api.get('/identity/roles');
+  for (const p of people) {
+    const role = roles.find((r) => r.systemCode === p.role) ?? roles.find((r) => r.name.toLowerCase().includes(p.role));
+    await api.post('/identity/members', { name: p.name, email: p.email, phone: p.phone ?? null, password: PASSWORD, roleIds: role ? [role.id] : [] }, { allow: [409] });
+  }
+}
+
+async function addCustomers(api, list) {
+  const ids = [];
+  for (const c of list) {
+    const res = await api.call('POST', '/customers', { type: c.type ?? 'Individual', allowDuplicate: true, ...c, address: undefined, asset: undefined }, { allow: [409] });
+    if (res.status !== 201) continue;
+    const id = res.data;
+    ids.push(id);
+    if (c.address) await api.post(`/customers/${id}/addresses`, { label: 'Casa', address: c.address, isDefault: true });
+    if (c.asset) await api.post(`/customers/${id}/assets`, c.asset, { allow: [400] });
+    if (c.marketing) await api.post(`/customers/${id}/consents`, { purpose: 'marketing_whatsapp', granted: true, channel: 'balcao', text: 'Aceitou receber promoções no WhatsApp.' }, { allow: [400] });
+  }
+  return ids;
+}
+
+async function stockIn(api, locationId, itemId, quantity, unitCost, variantId = null, extra = {}) {
+  await api.post('/inventory/movements', { itemId, variantId, locationId, kind: 'InitialBalance', quantity, unitCost, reason: 'Saldo inicial (demonstração)', ...extra });
+}
+
+const addr = (street, number, district, zipCode, city = 'São Paulo', state = 'SP') => ({ zipCode, street, number, complement: null, district, city, state, reference: null });
+
+// ---------------------------------------------------------------- 1. Pizzaria
+
+async function pizzaria() {
+  console.log('\n🍕 Pizzaria Bella Napoli');
+  const api = await createCompany({ businessName: 'Pizzaria Bella Napoli', profileCode: 'food_service', ownerName: 'Giovanni Rossi', email: 'demo.pizzaria@orbe.test', phone: '11987650001', slug: 'bella-napoli' });
+  if (!api) return;
+
+  await api.put('/org/settings', { logoUrl: null, primaryColor: '#B3261E', secondaryColor: '#2E7D32', fontFamily: 'Poppins', radius: 16, terminology: null });
+  await addTeam(api, [
+    { name: 'Carla Mendes', email: 'carla.caixa@orbe.test', role: 'cashier' },
+    { name: 'Rafael Souza', email: 'rafael.garcom@orbe.test', role: 'waiter' },
+    { name: 'Dona Lúcia', email: 'lucia.cozinha@orbe.test', role: 'kitchen' },
+  ]);
+
+  const cat = {};
+  for (const [i, name] of ['Pizzas Salgadas', 'Pizzas Doces', 'Bebidas', 'Porções', 'Sobremesas', 'Insumos'].entries()) {
+    cat[name] = await api.post('/catalog/categories', { name, order: i, isActive: true });
+  }
+
+  const borda = await api.post('/catalog/modifier-groups', {
+    name: 'Borda recheada', min: 0, max: 1, allowRepeat: false, pricing: 'Sum',
+    options: [['Catupiry', 9], ['Cheddar', 9], ['Chocolate', 11], ['Cream cheese', 10]].map(([name, price]) => ({ id: randomUUID(), name, price, linkedItemId: null, available: true })),
+  });
+  const adicionais = await api.post('/catalog/modifier-groups', {
+    name: 'Adicionais', min: 0, max: 5, allowRepeat: true, pricing: 'Sum',
+    options: [['Bacon', 6], ['Azeitona', 3], ['Ovo', 3], ['Cebola caramelizada', 5], ['Rúcula', 4]].map(([name, price]) => ({ id: randomUUID(), name, price, linkedItemId: null, available: true })),
+  });
+  const massa = await api.post('/catalog/modifier-groups', {
+    name: 'Tipo de massa', min: 1, max: 1, allowRepeat: false, pricing: 'Sum',
+    options: [['Tradicional', 0], ['Fina e crocante', 0], ['Integral', 4]].map(([name, price]) => ({ id: randomUUID(), name, price, linkedItemId: null, available: true })),
+  });
+
+  const pizzas = [
+    ['Margherita', 'Molho de tomate, muçarela, tomate e manjericão fresco.', 54.9, 0],
+    ['Calabresa', 'Calabresa fatiada, cebola roxa e azeitonas pretas.', 56.9, 15],
+    ['Portuguesa', 'Presunto, ovos, cebola, ervilha, muçarela e azeitona.', 62.9, 35],
+    ['Quatro Queijos', 'Muçarela, provolone, parmesão e gorgonzola.', 66.9, 48],
+    ['Frango com Catupiry', 'Frango desfiado temperado e o legítimo Catupiry.', 62.9, 40],
+    ['Pepperoni', 'Pepperoni importado e muçarela.', 69.9, 5],
+    ['Napolitana', 'Muçarela, tomate, parmesão e alho frito.', 58.9, 10],
+    ['Vegetariana', 'Abobrinha, berinjela, pimentão, champignon e cebola.', 59.9, 110],
+  ];
+  const pizzaIds = [];
+  for (const [i, [name, desc, price, hue]] of pizzas.entries()) {
+    const img = await uploadPhoto(api, name, hue, 'circle');
+    pizzaIds.push(await api.post('/catalog/items', {
+      type: 'Product', name: `Pizza ${name}`, sku: `PZ-${String(i + 1).padStart(2, '0')}`, price, costPrice: money(price * 0.32), unit: 'UN',
+      categoryId: cat['Pizzas Salgadas'], shortDescription: desc, description: `${desc} Pizza grande com 8 fatias, assada em forno a lenha.`,
+      trackStock: false, channels: ['pos', 'menu', 'ecommerce'], images: [img], modifierGroupIds: [massa, borda, adicionais], tags: i < 3 ? ['mais vendida'] : [],
+      fiscal: { ncm: '19059090', cest: null, cfop: '5102', origin: 0, taxCode: '102', serviceCode: null, cbsIbsClass: null },
+    }));
+  }
+  for (const [name, price, hue] of [['Chocolate com Morango', 59.9, 340], ['Romeu e Julieta', 54.9, 330], ['Banana com Canela', 52.9, 45]]) {
+    const img = await uploadPhoto(api, name, hue, 'circle');
+    await api.post('/catalog/items', {
+      type: 'Product', name: `Pizza ${name}`, sku: `PZD-${name.slice(0, 3).toUpperCase()}`, price, costPrice: money(price * 0.3), unit: 'UN',
+      categoryId: cat['Pizzas Doces'], shortDescription: 'Pizza doce broto (4 fatias).', trackStock: false, channels: ['pos', 'menu', 'ecommerce'], images: [img],
+      modifierGroupIds: [borda], fiscal: { ncm: '19059090', cest: null, cfop: '5102', origin: 0, taxCode: '102', serviceCode: null, cbsIbsClass: null },
+    });
+  }
+
+  const bebidas = [
+    ['Coca-Cola 2L', 14.9, 7.2, '7894900011517', 0, 'bottle'],
+    ['Guaraná Antarctica 2L', 12.9, 6.1, '7891991000826', 120, 'bottle'],
+    ['Coca-Cola lata 350ml', 6.5, 2.9, '7894900010015', 0, 'bottle'],
+    ['Suco natural de laranja 500ml', 9.9, 3.5, null, 30, 'bottle'],
+    ['Água mineral 500ml', 4.0, 1.2, '7896045504831', 200, 'bottle'],
+    ['Cerveja Heineken long neck', 9.9, 5.4, '7896045506873', 100, 'bottle'],
+  ];
+  const bebidaIds = [];
+  for (const [i, [name, price, cost, ean, hue, shape]] of bebidas.entries()) {
+    const img = await uploadPhoto(api, name, hue, shape);
+    bebidaIds.push(await api.post('/catalog/items', {
+      type: 'Product', name, sku: `BEB-${String(i + 1).padStart(2, '0')}`, price, costPrice: cost, unit: 'UN', categoryId: cat['Bebidas'],
+      barcodes: ean ? [ean] : [], trackStock: true, channels: ['pos', 'menu', 'ecommerce'], images: [img],
+      fiscal: { ncm: '22021000', cest: '0300700', cfop: '5405', origin: 0, taxCode: '500', serviceCode: null, cbsIbsClass: null },
+    }));
+  }
+
+  const porcoes = [['Batata frita com cheddar e bacon', 34.9, 40], ['Calabresa acebolada', 32.9, 15], ['Frango a passarinho', 36.9, 35]];
+  for (const [name, price, hue] of porcoes) {
+    const img = await uploadPhoto(api, name, hue, 'box');
+    await api.post('/catalog/items', { type: 'Product', name, sku: `POR-${name.slice(0, 3).toUpperCase()}`, price, costPrice: money(price * 0.35), unit: 'UN', categoryId: cat['Porções'], trackStock: false, channels: ['pos', 'menu'], images: [img] });
+  }
+  for (const [name, price, hue] of [['Petit gâteau com sorvete', 22.9, 20], ['Pudim de leite', 12.9, 38], ['Mousse de maracujá', 11.9, 52]]) {
+    const img = await uploadPhoto(api, name, hue, 'circle');
+    await api.post('/catalog/items', { type: 'Product', name, sku: `SOB-${name.slice(0, 3).toUpperCase()}`, price, costPrice: money(price * 0.3), unit: 'UN', categoryId: cat['Sobremesas'], trackStock: false, channels: ['pos', 'menu', 'ecommerce'], images: [img] });
+  }
+
+  // Combo (kit) e insumos com estoque e validade.
+  const combo = await uploadPhoto(api, 'Combo família', 10, 'box');
+  await api.post('/catalog/items', {
+    type: 'Kit', name: 'Combo Família (2 pizzas + Coca 2L)', sku: 'COMBO-FAM', price: 119.9, unit: 'UN', categoryId: cat['Pizzas Salgadas'],
+    shortDescription: 'Duas pizzas grandes salgadas à sua escolha + Coca-Cola 2L.', channels: ['pos', 'menu', 'ecommerce'], images: [combo], trackStock: false,
+    kitComponents: [{ itemId: pizzaIds[1], quantity: 1, selectable: true }, { itemId: pizzaIds[0], quantity: 1, selectable: true }, { itemId: bebidaIds[0], quantity: 1, selectable: false }],
+  });
+  const insumos = [['Muçarela', 'KG', 38.9, 25], ['Calabresa', 'KG', 29.9, 12], ['Farinha de trigo 00', 'KG', 6.5, 80], ['Molho de tomate artesanal', 'KG', 14.0, 15], ['Caixa de pizza 35cm', 'UN', 1.8, 500]];
+  const insumoIds = [];
+  for (const [name, unit, cost] of insumos) {
+    insumoIds.push(await api.post('/catalog/items', { type: 'Ingredient', name, sku: `INS-${name.slice(0, 4).toUpperCase()}`, price: cost, costPrice: cost, unit, fractional: unit === 'KG', categoryId: cat['Insumos'], trackStock: true, channels: [] }));
+  }
+
+  const locations = await api.get('/inventory/locations');
+  const loja = locations.find((l) => l.isDefault)?.id ?? locations[0]?.id ?? (await api.post('/inventory/locations', { name: 'Loja', kind: 'Store', allowNegative: false, isActive: true, isDefault: true }));
+  const stockQty = [48, 36, 96, 20, 120, 60];
+  for (const [i, id] of bebidaIds.entries()) await stockIn(api, loja, id, stockQty[i], bebidas[i][2]);
+  const soon = (days) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+  await stockIn(api, loja, insumoIds[0], 18.5, 38.9, null, { lotNumber: 'MUC-2611', lotExpiresOn: soon(12) });
+  await stockIn(api, loja, insumoIds[1], 9.2, 29.9, null, { lotNumber: 'CAL-2611', lotExpiresOn: soon(20) });
+  await stockIn(api, loja, insumoIds[2], 75, 6.5);
+  await stockIn(api, loja, insumoIds[3], 4, 14.0, null, { lotNumber: 'MOL-2511', lotExpiresOn: soon(4) }); // vence logo: aparece nos alertas
+  await stockIn(api, loja, insumoIds[4], 320, 1.8);
+
+  await api.post('/inventory/suppliers', { name: 'Laticínios Serra Azul Ltda', tradeName: 'Serra Azul', document: '11222333000181', phone: '1133334444', email: 'vendas@serraazul.test', contactName: 'Marcos', paymentTermDays: 28, isActive: true });
+  await api.post('/inventory/suppliers', { name: 'Distribuidora de Bebidas Paulista', tradeName: 'DBP', document: '45997418000153', phone: '1144445555', email: 'pedidos@dbp.test', contactName: 'Fernanda', paymentTermDays: 21, isActive: true });
+
+  // Promoções: terça da pizza e happy hour de cerveja.
+  await api.post('/catalog/promotions', { name: 'Terça da Pizza — 20% off', kind: 'Percent', value: 20, categoryIds: [cat['Pizzas Salgadas']], itemIds: [], channels: [], daysOfWeek: [2], isActive: true });
+  await api.post('/catalog/promotions', { name: 'Happy hour: leve 3 cervejas, pague 2', kind: 'BuyXPayY', buyQuantity: 3, payQuantity: 2, itemIds: [bebidaIds[5]], categoryIds: [], channels: [], daysOfWeek: [4, 5], startTime: '18:00', endTime: '21:00', isActive: true });
+
+  await addCustomers(api, [
+    { name: 'Ana Paula Ferreira', phone: '11991234501', email: 'ana.ferreira@exemplo.test', tags: ['vip'], marketing: true, birthDate: '1988-04-12', address: addr('Rua Augusta', '1500', 'Consolação', '01304-001') },
+    { name: 'Bruno Carvalho', phone: '11991234502', address: addr('Avenida Paulista', '900', 'Bela Vista', '01310-100'), marketing: true },
+    { name: 'Camila Rocha', phone: '11991234503', email: 'camila.rocha@exemplo.test', tags: ['delivery'], address: addr('Rua Oscar Freire', '320', 'Jardim Paulista', '01426-000') },
+    { name: 'Diego Martins', phone: '11991234504', address: addr('Rua Haddock Lobo', '595', 'Cerqueira César', '01414-001') },
+    { name: 'Eduarda Lima', phone: '11991234505', email: 'duda.lima@exemplo.test', tags: ['vip', 'aniversariante'], marketing: true, address: addr('Rua Bela Cintra', '1200', 'Consolação', '01415-000') },
+    { name: 'Felipe Andrade', phone: '11991234506', address: addr('Alameda Santos', '2100', 'Jardim Paulista', '01419-002') },
+    { name: 'Gabriela Nunes', phone: '11991234507', email: 'gabi.nunes@exemplo.test', address: addr('Rua da Consolação', '2800', 'Cerqueira César', '01416-000') },
+    { name: 'Henrique Barros', phone: '11991234508', tags: ['delivery'] },
+    { name: 'Escritório Contábil Exata Ltda', type: 'Company', document: '19131243000197', phone: '1132223344', email: 'financeiro@exata.test', tags: ['empresa', 'pedido semanal'], address: addr('Rua Frei Caneca', '1000', 'Consolação', '01307-002') },
+    { name: 'Isabela Teixeira', phone: '11991234509', birthDate: '1995-11-30', marketing: true },
+  ]);
+}
+
+// ---------------------------------------------------------------- 2. Loja de roupas
+
+async function loja() {
+  console.log('\n👕 Moda Urbana Store');
+  const api = await createCompany({ businessName: 'Moda Urbana Store', profileCode: 'retail', ownerName: 'Juliana Prado', email: 'demo.modaurbana@orbe.test', phone: '11987650003', slug: 'moda-urbana-store' });
+  if (!api) return;
+
+  await api.put('/org/settings', { logoUrl: null, primaryColor: '#1F2937', secondaryColor: '#F59E0B', fontFamily: 'Inter', radius: 8, terminology: null });
+  await addTeam(api, [
+    { name: 'Thiago Alves', email: 'thiago.vendas@orbe.test', role: 'attendant' },
+    { name: 'Patrícia Gomes', email: 'patricia.caixa@orbe.test', role: 'cashier' },
+    { name: 'Lucas Ribeiro', email: 'lucas.estoque@orbe.test', role: 'manager' },
+  ]);
+
+  const cat = {};
+  for (const [i, name] of ['Camisetas', 'Calças', 'Bermudas', 'Tênis', 'Moletons', 'Acessórios'].entries()) {
+    cat[name] = await api.post('/catalog/categories', { name, order: i, isActive: true });
+  }
+
+  const brand = await api.post('/catalog/brands', { name: 'Urbana Basics' });
+  const locations = await api.get('/inventory/locations');
+  const loja = locations.find((l) => l.isDefault)?.id ?? locations[0]?.id ?? (await api.post('/inventory/locations', { name: 'Loja', kind: 'Store', allowNegative: false, isActive: true, isDefault: true }));
+  const deposito = await api.post('/inventory/locations', { name: 'Depósito', kind: 'Warehouse', allowNegative: false, isActive: true, isDefault: false });
+
+  const fiscal = (ncm) => ({ ncm, cest: null, cfop: '5102', origin: 0, taxCode: '102', serviceCode: null, cbsIbsClass: null });
+  const products = [
+    { name: 'Camiseta Básica Algodão', sku: 'CAM-BAS', price: 59.9, compare: 79.9, cost: 18, cat: 'Camisetas', hue: 215, shape: 'shirt', grid: [['Tamanho', ['P', 'M', 'G', 'GG']], ['Cor', ['Preto', 'Branco', 'Azul']]], ncm: '61091000' },
+    { name: 'Camiseta Oversized Estampada', sku: 'CAM-OVS', price: 89.9, cost: 27, cat: 'Camisetas', hue: 15, shape: 'shirt', grid: [['Tamanho', ['P', 'M', 'G', 'GG']], ['Cor', ['Off-white', 'Preto']]], ncm: '61091000' },
+    { name: 'Calça Jeans Slim', sku: 'CAL-JSL', price: 179.9, compare: 219.9, cost: 62, cat: 'Calças', hue: 220, shape: 'box', grid: [['Tamanho', ['38', '40', '42', '44', '46']]], ncm: '62034200' },
+    { name: 'Calça Jogger Moletom', sku: 'CAL-JOG', price: 139.9, cost: 45, cat: 'Calças', hue: 0, shape: 'box', grid: [['Tamanho', ['P', 'M', 'G']], ['Cor', ['Cinza mescla', 'Preto']]], ncm: '61034200' },
+    { name: 'Bermuda Sarja', sku: 'BER-SAR', price: 99.9, cost: 32, cat: 'Bermudas', hue: 35, shape: 'box', grid: [['Tamanho', ['38', '40', '42', '44']], ['Cor', ['Bege', 'Verde militar']]], ncm: '62034300' },
+    { name: 'Tênis Casual Urbano', sku: 'TEN-CAS', price: 249.9, compare: 299.9, cost: 98, cat: 'Tênis', hue: 0, shape: 'box', grid: [['Número', ['37', '38', '39', '40', '41', '42', '43']]], ncm: '64041900' },
+    { name: 'Moletom Canguru com Capuz', sku: 'MOL-CAN', price: 199.9, cost: 66, cat: 'Moletons', hue: 260, shape: 'shirt', grid: [['Tamanho', ['P', 'M', 'G', 'GG']], ['Cor', ['Preto', 'Vinho', 'Cinza']]], ncm: '61102000' },
+  ];
+  const itemIds = [];
+  for (const p of products) {
+    const images = [await uploadPhoto(api, p.name, p.hue, p.shape), await uploadPhoto(api, `${p.name} 2`, p.hue + 30, p.shape)];
+    const id = await api.post('/catalog/items', {
+      type: 'Product', name: p.name, sku: p.sku, price: p.price, compareAtPrice: p.compare ?? null, costPrice: p.cost, unit: 'UN', categoryId: cat[p.cat], brandId: brand,
+      shortDescription: `${p.name} da coleção Verão 2027.`, description: 'Tecido de alta qualidade, modelagem confortável e acabamento reforçado. Lavar à mão ou em máquina, no avesso.',
+      trackStock: true, channels: ['pos', 'ecommerce'], images, tags: p.compare ? ['promoção'] : ['novidade'], fiscal: fiscal(p.ncm),
+    });
+    itemIds.push(id);
+    const variants = await api.post(`/catalog/items/${id}/grid`, { attributes: p.grid.map(([attribute, values]) => ({ attribute, values })) });
+    for (const [i, v] of variants.entries()) {
+      await stockIn(api, loja, id, 2 + ((i * 7) % 9), p.cost, v.id);
+      if (i % 3 === 0) await stockIn(api, deposito, id, 6 + (i % 5), p.cost, v.id);
+    }
+  }
+
+  const acessorios = [
+    ['Boné Aba Curva', 'ACE-BON', 69.9, 21, 200, '7898357410015'],
+    ['Meia Cano Médio (kit 3 pares)', 'ACE-MEI', 39.9, 11, 330, '7898357410022'],
+    ['Cinto de Couro Legítimo', 'ACE-CIN', 89.9, 28, 25, '7898357410039'],
+    ['Mochila Urbana 20L', 'ACE-MOC', 159.9, 55, 190, '7898357410046'],
+    ['Óculos de Sol Retrô', 'ACE-OCU', 119.9, 30, 45, '7898357410053'],
+  ];
+  for (const [name, sku, price, cost, hue, ean] of acessorios) {
+    const img = await uploadPhoto(api, name, hue, 'box');
+    const id = await api.post('/catalog/items', { type: 'Product', name, sku, price, costPrice: cost, unit: 'UN', categoryId: cat['Acessórios'], brandId: brand, barcodes: [ean], trackStock: true, channels: ['pos', 'ecommerce'], images: [img], fiscal: fiscal('42022220') });
+    itemIds.push(id);
+    await stockIn(api, loja, id, 8 + (Math.round(price) % 7), cost);
+  }
+
+  await api.post('/inventory/suppliers', { name: 'Confecções Horizonte Ltda', tradeName: 'Horizonte Têxtil', document: '04252011000110', phone: '4733221100', email: 'comercial@horizonte.test', contactName: 'Paulo', paymentTermDays: 30, isActive: true });
+  await api.post('/inventory/suppliers', { name: 'Calçados Passo Firme S.A.', tradeName: 'Passo Firme', document: '60746948000112', phone: '5136547788', email: 'vendas@passofirme.test', contactName: 'Renata', paymentTermDays: 45, isActive: true });
+
+  // Promoções e tabela de revenda.
+  await api.post('/catalog/promotions', { name: 'Leve 3 camisetas, pague 2', kind: 'BuyXPayY', buyQuantity: 3, payQuantity: 2, categoryIds: [cat['Camisetas']], itemIds: [], channels: [], daysOfWeek: [], isActive: true });
+  await api.post('/catalog/promotions', { name: 'Black Friday — 30% em tênis', kind: 'Percent', value: 30, categoryIds: [cat['Tênis']], itemIds: [], channels: ['ecommerce'], daysOfWeek: [], validFrom: '2026-11-20', validUntil: '2026-11-30', isActive: true });
+  await api.post('/catalog/price-lists', {
+    name: 'Revenda (atacado)', customerTag: 'revenda', isActive: true,
+    entries: [
+      { itemId: itemIds[0], variantId: null, minQuantity: 1, price: 44.9 }, { itemId: itemIds[0], variantId: null, minQuantity: 12, price: 39.9 },
+      { itemId: itemIds[2], variantId: null, minQuantity: 1, price: 139.9 }, { itemId: itemIds[2], variantId: null, minQuantity: 6, price: 129.9 },
+    ],
+  });
+
+  await addCustomers(api, [
+    { name: 'Mariana Costa', phone: '11992345601', email: 'mari.costa@exemplo.test', tags: ['vip'], marketing: true, birthDate: '1992-07-08', address: addr('Rua Teodoro Sampaio', '1020', 'Pinheiros', '05406-050') },
+    { name: 'Rodrigo Pereira', phone: '11992345602', email: 'rodrigo.p@exemplo.test', address: addr('Rua dos Pinheiros', '870', 'Pinheiros', '05422-001') },
+    { name: 'Fernanda Oliveira', phone: '11992345603', tags: ['instagram'], marketing: true },
+    { name: 'Gustavo Henrique', phone: '11992345604', document: '52998224725', address: addr('Rua Cardeal Arcoverde', '1500', 'Pinheiros', '05407-002') },
+    { name: 'Larissa Moura', phone: '11992345605', email: 'lari.moura@exemplo.test', tags: ['vip'], marketing: true },
+    { name: 'Boutique Estilo Fino ME', type: 'Company', document: '11444777000161', phone: '1934561234', email: 'compras@estilofino.test', tags: ['revenda'], address: addr('Rua Barão de Jaguara', '700', 'Centro', '13015-001', 'Campinas', 'SP') },
+    { name: 'Loja Bairro Jovem Ltda', type: 'Company', document: '33014556000196', phone: '1332215566', tags: ['revenda'] },
+    { name: 'Vinícius Santos', phone: '11992345606' },
+    { name: 'Beatriz Almeida', phone: '11992345607', email: 'bia.almeida@exemplo.test', birthDate: '2000-01-25', marketing: true },
+    { name: 'Pedro Henrique Silva', phone: '11992345608', tags: ['troca pendente'], notes: 'Trocar camiseta M por G quando chegar.' },
+  ]);
+}
+
+// ---------------------------------------------------------------- main
+
+const health = await fetch(`${API}/health/ready`).catch(() => null);
+if (!health?.ok) {
+  console.error(`API indisponível em ${API}. Suba a API e rode as migrações antes (ver docs/RELATORIO-NOITE.md).`);
+  process.exit(1);
+}
+console.log(`Criando empresas de demonstração em ${API}…`);
+await pizzaria();
+await loja();
+console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');
