@@ -13,3 +13,4 @@ export * from './generated/endpoints/organization/organization';
 export * from './generated/endpoints/platform/platform';
 export * from './generated/endpoints/public/public';
 export * from './generated/endpoints/template/template';
+export * from './generated/endpoints/sales/sales';

@@ -200,9 +200,9 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F3-BE-13 Comprovante/recibo em PDF e envio por WhatsApp.
 
 ### Frontend
-- [ ] F3-FE-01 Lista de pedidos de todos os canais (filtros, status, pagamento).
-- [ ] F3-FE-02 Detalhe do pedido com timeline, pagamentos, ações (cancelar, estornar, reenviar).
-- [ ] F3-FE-03 Criar pedido manual (telefone/WhatsApp) e orçamento, com envio por WhatsApp.
+- [x] F3-FE-01 Lista de pedidos de todos os canais (filtros, status, pagamento). _(`/vendas`: busca por #número, nome ou telefone; filtros por situação e "a receber")_
+- [ ] F3-FE-02 Detalhe do pedido com timeline, pagamentos, ações (cancelar, estornar, reenviar). _(parcial: linha do tempo, itens, totais, receber pagamento com troco e divisão de formas, avançar status conforme o atendimento, cancelar com motivo, WhatsApp do cliente; estorno e reenvio chegam com pagamentos/notificações — F3-BE-06/11)_
+- [ ] F3-FE-03 Criar pedido manual (telefone/WhatsApp) e orçamento, com envio por WhatsApp. _(parcial: `/vendas/novo` com cliente cadastrado ou avulso, entrega com CEP, taxa, desconto com motivo e totais calculados pelo servidor a cada mudança; orçamento depende da F3-BE-02)_
 - [ ] F3-FE-04 Componente `PixPayment` (QR, copia e cola, contador, confirmação em tempo real).
 - [ ] F3-FE-05 Trocas e devoluções; cupons.
 - [ ] F3-FE-06 Financeiro: visão geral, a receber, a pagar, extrato por conta.

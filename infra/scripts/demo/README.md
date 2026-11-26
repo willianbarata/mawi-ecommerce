@@ -39,6 +39,11 @@ Painel: http://localhost:3000/login
 - Tabela de preço "Revenda (atacado)" para clientes com a etiqueta `revenda`, com preço por quantidade.
 - 10 clientes, entre eles 2 lojistas de revenda (pessoa jurídica).
 
+### Pedidos (as duas empresas)
+- Pizzaria: 8 pedidos. Tem entrega já concluída e paga em dinheiro com troco, um em preparo pago por Pix, um pronto pago no cartão (Mesa 7), um confirmado ainda a receber, um pedido de empresa no fiado com 10% de desconto, um cancelado e um recebido aguardando.
+- Loja: 5 pedidos. Vendas de balcão concluídas, um envio por transportadora com frete, um lojista com pagamento parcial e um cancelado.
+- O estoque das bebidas e dos acessórios já reflete as vendas concluídas.
+
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).
 2. **Catálogo**: abrir uma pizza (fotos, complementos, dados fiscais) e uma camiseta (grade de variações).
@@ -47,3 +52,4 @@ Painel: http://localhost:3000/login
 5. **Inventário pelo celular** com a câmera lendo o código de barras dos acessórios.
 6. **Promoções**: o simulador mostra "leve 3 pague 2" e a tabela de revenda no preço final.
 7. **Clientes**: busca por telefone em qualquer formato e importação de planilha com pré-visualização.
+8. **Pedido por telefone**: Vendas → Novo pedido → buscar a cliente "Ana", adicionar pizzas, entrega (o endereço dela vem preenchido), finalizar, receber em dinheiro com troco e avançar até "Concluído".

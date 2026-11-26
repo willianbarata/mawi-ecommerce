@@ -38,11 +38,10 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 
   const permissions = context?.permissions ?? [];
-  const modules = context?.modules ?? [];
   const items: NavItem[] = [
     { key: 'inicio', label: t('nav.home'), href: '/inicio', icon: <HomeOutlinedIcon />, primary: true },
-    ...(modules.includes('pos') || modules.includes('*')
-      ? [{ key: 'vendas', label: t('nav.sales'), href: '/inicio', icon: <PointOfSaleIcon />, primary: true, group: 'Operação' }]
+    ...(can(permissions, 'sales.orders.read')
+      ? [{ key: 'vendas', label: t('nav.sales'), href: '/vendas', icon: <PointOfSaleIcon />, primary: true, group: 'Operação' }]
       : []),
     ...(can(permissions, 'catalog.items.read')
       ? [{ key: 'catalogo', label: t('nav.catalog'), href: '/catalogo', icon: <CategoryOutlinedIcon />, primary: true, group: 'Cadastros' }]

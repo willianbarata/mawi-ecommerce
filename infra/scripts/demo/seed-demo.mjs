@@ -421,6 +421,70 @@ async function loja() {
   ]);
 }
 
+// ---------------------------------------------------------------- 3. Pedidos (vendas)
+
+async function loginAs(email) {
+  const login = await new Api().call('POST', '/auth/login', { login: email, password: PASSWORD }, { allow: [400, 401] });
+  return login.status === 200 ? new Api(login.data.accessToken) : null;
+}
+
+/** Cria o pedido já finalizado e aplica pagamentos ('all' = Pix do total), avanços de status e cancelamento. */
+async function order(api, body, { pay = [], status = [], cancel } = {}) {
+  const o = await api.post('/sales/orders', { place: true, ...body });
+  for (const p of pay) await api.post(`/sales/orders/${o.id}/payments`, p === 'all' ? { method: 'Pix', amount: o.total } : { ...p, amount: p.amount ?? o.total });
+  for (const s of status) await api.post(`/sales/orders/${o.id}/status`, { status: s });
+  if (cancel) await api.post(`/sales/orders/${o.id}/cancel`, { reason: cancel });
+  return o;
+}
+
+async function seedOrders(email, build) {
+  const api = await loginAs(email);
+  if (!api) return;
+  const existing = await api.call('GET', '/sales/orders?pageSize=1', undefined, { allow: [403, 404] });
+  if (existing.status !== 200) {
+    console.log(`  • ${email}: módulo de vendas indisponível — pulando pedidos.`);
+    return;
+  }
+  if (existing.data.totalCount > 0) {
+    console.log(`  • ${email}: já tem pedidos — pulando.`);
+    return;
+  }
+  const items = (await api.get('/catalog/items?pageSize=100')).items;
+  const customers = (await api.get('/customers?pageSize=50')).items;
+  const find = (text) => items.find((i) => i.name.toLowerCase().includes(text.toLowerCase()))?.id;
+  const who = (text) => customers.find((c) => c.name.toLowerCase().includes(text.toLowerCase()))?.id ?? null;
+  await build(api, find, who);
+  console.log(`  • ${email}: pedidos criados.`);
+}
+
+async function pizzariaOrders(api, item, customer) {
+  const augusta = { zipCode: '01304-001', street: 'Rua Augusta', number: '1500', complement: 'Apto 42', district: 'Consolação', city: 'São Paulo', state: 'SP', reference: 'Portaria 24h' };
+  await order(api, { channel: 'Phone', serviceType: 'Delivery', customerId: customer('Ana Paula'), lines: [{ itemId: item('Calabresa'), quantity: 1 }, { itemId: item('Margherita'), quantity: 1 }, { itemId: item('Coca-Cola 2L'), quantity: 1 }], fees: [{ kind: 'Delivery', amount: 8 }], delivery: augusta, notes: 'Sem cebola na calabresa. Troco para R$ 200.' },
+    { pay: [{ method: 'Cash', amount: null, received: 200 }], status: ['Confirmed', 'InPreparation', 'Ready', 'Dispatched', 'Delivered', 'Completed'] });
+  await order(api, { channel: 'Pos', serviceType: 'Counter', lines: [{ itemId: item('Portuguesa'), quantity: 1 }, { itemId: item('Guaraná'), quantity: 2 }] }, { pay: ['all'], status: ['Completed'] });
+  await order(api, { channel: 'Whatsapp', serviceType: 'Delivery', customerId: customer('Camila'), lines: [{ itemId: item('Quatro Queijos'), quantity: 1 }, { itemId: item('Petit'), quantity: 2 }], fees: [{ kind: 'Delivery', amount: 6 }], delivery: { ...augusta, street: 'Rua Oscar Freire', number: '320', complement: null, district: 'Jardim Paulista', zipCode: '01426-000' } },
+    { pay: ['all'], status: ['Confirmed', 'InPreparation'] });
+  await order(api, { channel: 'Phone', serviceType: 'Takeout', customerId: customer('Diego'), lines: [{ itemId: item('Frango com Catupiry'), quantity: 2 }, { itemId: item('Heineken'), quantity: 6 }] }, { status: ['Confirmed'] });
+  await order(api, { channel: 'Pos', serviceType: 'DineIn', customerName: 'Mesa 7', lines: [{ itemId: item('Batata frita'), quantity: 1 }, { itemId: item('Heineken'), quantity: 3 }, { itemId: item('Pepperoni'), quantity: 1 }] },
+    { pay: [{ method: 'CreditCard', amount: null, reference: 'NSU 004512' }], status: ['Ready'] });
+  await order(api, { channel: 'Phone', serviceType: 'Delivery', customerId: customer('Exata'), lines: [{ itemId: item('Combo Família'), quantity: 2 }], discountPercent: 10, discountReason: 'Cliente empresa (pedido semanal)', delivery: { ...augusta, street: 'Rua Frei Caneca', number: '1000', complement: '5º andar', zipCode: '01307-002' } },
+    { pay: [{ method: 'OnAccount', amount: null }], status: ['Completed'] });
+  await order(api, { channel: 'Whatsapp', serviceType: 'Takeout', customerId: customer('Bruno'), lines: [{ itemId: item('Napolitana'), quantity: 1 }] }, { cancel: 'Cliente desistiu antes do preparo' });
+  await order(api, { channel: 'Phone', serviceType: 'Delivery', customerId: customer('Eduarda'), lines: [{ itemId: item('Chocolate com Morango'), quantity: 1 }, { itemId: item('Suco'), quantity: 2 }], fees: [{ kind: 'Delivery', amount: 8 }], delivery: { ...augusta, street: 'Rua Bela Cintra', number: '1200', complement: null, zipCode: '01415-000' } });
+}
+
+async function lojaOrders(api, item, customer) {
+  await order(api, { channel: 'Pos', serviceType: 'Counter', customerId: customer('Mariana'), lines: [{ itemId: item('Boné'), quantity: 1 }, { itemId: item('Mochila'), quantity: 1 }] },
+    { pay: [{ method: 'CreditCard', amount: null, reference: 'Crédito 3x' }], status: ['Completed'] });
+  await order(api, { channel: 'Pos', serviceType: 'Counter', lines: [{ itemId: item('Meia'), quantity: 2 }, { itemId: item('Cinto'), quantity: 1 }] },
+    { pay: [{ method: 'Cash', amount: null, received: 200 }], status: ['Completed'] });
+  await order(api, { channel: 'Phone', serviceType: 'Pickup', customerId: customer('Estilo Fino'), lines: [{ itemId: item('Óculos'), quantity: 4 }, { itemId: item('Cinto'), quantity: 3 }], discountAmount: 50, discountReason: 'Lojista parceiro' },
+    { pay: [{ method: 'Pix', amount: 300 }] });
+  await order(api, { channel: 'Whatsapp', serviceType: 'Shipping', customerId: customer('Fernanda'), lines: [{ itemId: item('Mochila'), quantity: 1 }], fees: [{ kind: 'Delivery', amount: 19.9, description: 'Frete PAC' }], delivery: { zipCode: '05406-050', street: 'Rua Teodoro Sampaio', number: '1020', complement: null, district: 'Pinheiros', city: 'São Paulo', state: 'SP', reference: null } },
+    { pay: ['all'], status: ['Confirmed', 'Ready'] });
+  await order(api, { channel: 'Pos', serviceType: 'Counter', customerId: customer('Pedro Henrique'), lines: [{ itemId: item('Óculos'), quantity: 1 }] }, { cancel: 'Troca registrada por engano' });
+}
+
 // ---------------------------------------------------------------- main
 
 const health = await fetch(`${API}/health/ready`).catch(() => null);
@@ -431,4 +495,7 @@ if (!health?.ok) {
 console.log(`Criando empresas de demonstração em ${API}…`);
 await pizzaria();
 await loja();
+console.log('\n🧾 Pedidos');
+await seedOrders('demo.pizzaria@orbe.test', pizzariaOrders);
+await seedOrders('demo.modaurbana@orbe.test', lojaOrders);
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');
