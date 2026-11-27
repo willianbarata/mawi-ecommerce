@@ -1,4 +1,5 @@
 using Orbe.Application.Abstractions;
+using Orbe.Modules.Finance.Contracts;
 using Orbe.Modules.Sales.Contracts;
 using Orbe.Modules.Sales.Domain;
 using Orbe.SharedKernel.Results;
@@ -6,7 +7,7 @@ using Orbe.SharedKernel.Time;
 
 namespace Orbe.Modules.Sales.Application;
 
-internal sealed class OrderPaymentsService(IOrderRepository orders, IStoreCreditRepository storeCredits, IClock clock, ICurrentUser user) : IOrderPayments
+internal sealed class OrderPaymentsService(IOrderRepository orders, IStoreCreditRepository storeCredits, IClock clock, ICurrentUser user, IFinanceService? finance = null) : IOrderPayments
 {
     public async Task<OrderBalance?> GetBalanceAsync(Guid orderId, CancellationToken cancellationToken) =>
         await orders.GetAsync(orderId, cancellationToken) is { } o ? new OrderBalance(o.Id, o.Number, o.Status.ToString(), o.Total, o.Balance, o.CustomerName) : null;
@@ -51,6 +52,15 @@ internal sealed class OrderPaymentsService(IOrderRepository orders, IStoreCredit
         if (result.IsFailure)
         {
             return result.Error;
+        }
+
+        if (payMethod == PaymentMethod.OnAccount)
+        {
+            await (finance?.RegisterSaleOnAccountAsync(order.Id, order.Number ?? 0, order.CustomerId, order.CustomerName, amount, clock.UtcNow.AddDays(30), cancellationToken) ?? Task.CompletedTask);
+        }
+        else
+        {
+            await (finance?.RegisterSalePaymentAsync(order.Id, order.Number ?? 0, order.CustomerId, order.CustomerName, method, amount, clock.UtcNow, cancellationToken) ?? Task.CompletedTask);
         }
 
         await orders.SaveChangesAsync(cancellationToken);

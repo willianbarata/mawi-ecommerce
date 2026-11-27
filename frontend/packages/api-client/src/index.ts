@@ -15,3 +15,4 @@ export * from './generated/endpoints/public/public';
 export * from './generated/endpoints/template/template';
 export * from './generated/endpoints/sales/sales';
 export * from './generated/endpoints/payments/payments';
+export * from './generated/endpoints/finance/finance';

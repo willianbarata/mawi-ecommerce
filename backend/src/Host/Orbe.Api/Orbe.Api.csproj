@@ -18,6 +18,7 @@
     <ProjectReference Include="..\..\Modules\Inventory\Orbe.Modules.Inventory.Infrastructure\Orbe.Modules.Inventory.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Sales\Orbe.Modules.Sales.Infrastructure\Orbe.Modules.Sales.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Payments\Orbe.Modules.Payments.Infrastructure\Orbe.Modules.Payments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Finance\Orbe.Modules.Finance.Infrastructure\Orbe.Modules.Finance.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Files\Orbe.Modules.Files.Infrastructure\Orbe.Modules.Files.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Identity\Orbe.Modules.Identity.Infrastructure\Orbe.Modules.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Template\Orbe.Modules.Template.Infrastructure\Orbe.Modules.Template.Infrastructure.csproj" />

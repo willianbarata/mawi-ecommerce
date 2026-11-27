@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Orbe.Application\Orbe.Application.csproj" />
+    <ProjectReference Include="..\Orbe.Modules.Finance.Domain\Orbe.Modules.Finance.Domain.csproj" />
+    <ProjectReference Include="..\Orbe.Modules.Finance.Contracts\Orbe.Modules.Finance.Contracts.csproj" />
+    <ProjectReference Include="..\..\Sales\Orbe.Modules.Sales.Contracts\Orbe.Modules.Sales.Contracts.csproj" />
+    <ProjectReference Include="..\..\Payments\Orbe.Modules.Payments.Contracts\Orbe.Modules.Payments.Contracts.csproj" />
+    <ProjectReference Include="..\..\Inventory\Orbe.Modules.Inventory.Contracts\Orbe.Modules.Inventory.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Orbe.Modules.Finance.Infrastructure" />
+    <InternalsVisibleTo Include="Orbe.Modules.Finance.UnitTests" />
+  </ItemGroup>
+</Project>

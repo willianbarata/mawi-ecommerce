@@ -3,6 +3,7 @@ using Orbe.Application.Messaging;
 using Orbe.Application.Pagination;
 using Orbe.Modules.Catalog.Contracts;
 using Orbe.Modules.Customers.Contracts;
+using Orbe.Modules.Finance.Contracts;
 using Orbe.Modules.Sales.Contracts;
 using Orbe.Modules.Sales.Domain;
 using Orbe.SharedKernel.Results;
@@ -358,7 +359,7 @@ internal sealed class ChangeOrderStatusHandler(IOrderRepository repository, IClo
 
 public sealed record CancelOrderCommand(Guid Id, string Reason) : ICommand<OrderDto>;
 
-internal sealed class CancelOrderHandler(IOrderRepository repository, IClock clock, ICurrentUser user, OrderStock stock) : ICommandHandler<CancelOrderCommand, OrderDto>
+internal sealed class CancelOrderHandler(IOrderRepository repository, IClock clock, ICurrentUser user, OrderStock stock, IFinanceService? finance = null) : ICommandHandler<CancelOrderCommand, OrderDto>
 {
     public async Task<Result<OrderDto>> Handle(CancelOrderCommand r, CancellationToken cancellationToken)
     {
@@ -380,13 +381,15 @@ internal sealed class CancelOrderHandler(IOrderRepository repository, IClock clo
         {
             await stock.ReleaseAsync(order, cancellationToken);
         }
+
+        await (finance?.CancelSaleAsync(order.Id, r.Reason, cancellationToken) ?? Task.CompletedTask);
         return OrderMapping.ToDto(order);
     }
 }
 
 public sealed record AddOrderPaymentCommand(Guid Id, string Method, decimal Amount, decimal? Received = null, string? Reference = null) : ICommand<OrderDto>;
 
-internal sealed class AddOrderPaymentHandler(IOrderRepository repository, IStoreCreditRepository storeCredits, IClock clock, ICurrentUser user) : ICommandHandler<AddOrderPaymentCommand, OrderDto>
+internal sealed class AddOrderPaymentHandler(IOrderRepository repository, IStoreCreditRepository storeCredits, IClock clock, ICurrentUser user, IFinanceService? finance = null) : ICommandHandler<AddOrderPaymentCommand, OrderDto>
 {
     public async Task<Result<OrderDto>> Handle(AddOrderPaymentCommand r, CancellationToken cancellationToken)
     {
@@ -425,6 +428,15 @@ internal sealed class AddOrderPaymentHandler(IOrderRepository repository, IStore
         if (result.IsFailure)
         {
             return result.Error;
+        }
+
+        if (method == PaymentMethod.OnAccount)
+        {
+            await (finance?.RegisterSaleOnAccountAsync(order.Id, order.Number ?? 0, order.CustomerId, order.CustomerName, r.Amount, clock.UtcNow.AddDays(30), cancellationToken) ?? Task.CompletedTask);
+        }
+        else
+        {
+            await (finance?.RegisterSalePaymentAsync(order.Id, order.Number ?? 0, order.CustomerId, order.CustomerName, method.ToString(), r.Amount, clock.UtcNow, cancellationToken) ?? Task.CompletedTask);
         }
 
         await storeCredits.SaveChangesAsync(cancellationToken);

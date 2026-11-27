@@ -11,7 +11,9 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
 | **F3-BE-03** | Cupons (validação e limites) e crédito do cliente (vale-troca) | ✅ Concluído |
 | **F3-BE-04** | Devoluções e trocas (CA-SAL-03) | ✅ Concluído |
 | **F3-BE-05** | Reserva e baixa de estoque por eventos (`OrderPlaced`, `OrderPaid`, `OrderCanceled`) + kit baixa componentes (RN-CAT-06) | ✅ Concluído |
+| **F3-BE-10** | `finance` básico: contas financeiras, contas a receber/pagar, lançamento automático das vendas (RN-FIN-01), crediário com parcelas (RN-FIN-02), compras e cancelamentos | ✅ Concluído |
 | **F3-FE-05** | Trocas e devoluções; cupons (Backoffice) | ✅ Concluído |
+| **F3-FE-06** | Financeiro: visão geral, a receber, a pagar, extrato por conta (Backoffice) | ✅ Concluído |
 | **F3-QA-01** | CA-SAL-01..03 (Troca de camisa M por G vinculada, sem nova cobrança se valor igual) | ✅ Concluído |
 | **F3-QA-02** | Testes de concorrência (dois pagamentos simultâneos com vale-troca / controle de saldo) | ✅ Concluído |
 
@@ -60,6 +62,22 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
 - **Ficha do Cliente (`/clientes/[id]`)**:
   - Badge no cabeçalho com o saldo disponível de crédito da loja quando positivo.
   - Nova aba "Crédito da loja" apresentando o saldo total e o histórico completo de transações (entradas/saídas, valores, saldo resultante e referências).
+
+### 2.4 F3-BE-10 & F3-FE-06 — Financeiro Básico (`Orbe.Modules.Finance`)
+- **Módulo Backend (`backend/src/Modules/Finance`)**:
+  - Agregados: `FinancialAccount` (contas bancárias, caixas físicos, PSPs, carteiras), `FinancialTransaction` (lançamentos imutáveis de débito e crédito com cálculo de saldo após), `Receivable` (contas a receber com suporte a parcelas e liquidação total ou parcial), `Payable` (contas a pagar com suporte a parcelas e pagamento total ou parcial) e `FinancialCategory`.
+  - Regra **RN-FIN-01**: venda paga (dinheiro, pix, cartão) gera recebimento conciliado automaticamente na conta correspondente à forma de pagamento via `IFinanceService`.
+  - Regra **RN-FIN-02**: venda no fiado / crediário gera conta a receber (`Receivable`) por parcela com status `Pending` e datas de vencimento configuradas.
+  - Integração de Compras: confirmação de entrada de mercadorias no estoque (`PostEntry`) lança automaticamente conta a pagar vinculada ao fornecedor.
+  - Cancelamento: cancelamento de pedido cancela títulos a receber pendentes vinculados à venda.
+  - Clean Architecture estrita (Domain, Contracts, Application, Infrastructure) registrada no catálogo modular (`ModuleCatalog.cs`).
+  - Multi-tenancy RLS ativado nas tabelas do schema `finance` (`accounts`, `transactions`, `receivables`, `payables`, `categories`) e grant para `app_user`.
+- **Frontend Backoffice (`frontend/apps/backoffice`)**:
+  - Visão Geral Financeira (`/financeiro`): KPIs de saldo consolidado, a receber pendente, a pagar pendente, projeção de fluxo de caixa, listagem de contas e atalhos rápidos.
+  - Contas e Extrato (`/financeiro/contas`): gestão de contas correntes/caixas físicos, criação de nova conta, lançamentos avulsos de depósitos/saques e extrato detalhado de movimentações.
+  - Contas a Receber (`/financeiro/a-receber`): lista filtrável por status, novo título a receber, baixa/liquidação para conta financeira e cancelamento.
+  - Contas a Pagar (`/financeiro/a-pagar`): lista filtrável por status, novo título a pagar, baixa/liquidação a partir de conta de débito e cancelamento.
+  - Shell atualizado com o menu "Financeiro" sob permissão `finance.accounts.read`.
 
 ---
 

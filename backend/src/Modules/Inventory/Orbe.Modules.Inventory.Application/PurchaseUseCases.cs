@@ -2,6 +2,7 @@ using Orbe.Application.Abstractions;
 using Orbe.Application.Events;
 using Orbe.Application.Messaging;
 using Orbe.Application.Pagination;
+using Orbe.Modules.Finance.Contracts;
 using Orbe.Modules.Inventory.Contracts;
 using Orbe.Modules.Inventory.Domain;
 using Orbe.SharedKernel.Results;
@@ -337,7 +338,7 @@ internal sealed class LinkEntryLineHandler(ITenantContext tenant, IInventoryRepo
 public sealed record PostEntryCommand(Guid EntryId) : ICommand;
 
 /// <summary>Lança a entrada: um movimento por linha, com custo de entrada já com frete/despesas rateados (RN-INV-02).</summary>
-internal sealed class PostEntryHandler(IInventoryRepository repository, StockPoster poster, IClock clock, IEventBus bus) : ICommandHandler<PostEntryCommand>
+internal sealed class PostEntryHandler(IInventoryRepository repository, StockPoster poster, IClock clock, IEventBus bus, IFinanceService? finance = null) : ICommandHandler<PostEntryCommand>
 {
     public async Task<Result> Handle(PostEntryCommand r, CancellationToken cancellationToken)
     {
@@ -366,7 +367,9 @@ internal sealed class PostEntryHandler(IInventoryRepository repository, StockPos
         }
 
         var supplier = entry.SupplierId is { } sid ? await repository.GetSupplierAsync(sid, cancellationToken) : null;
+        var dueDays = supplier?.PaymentTermDays ?? 30;
         bus.Publish(new PurchaseEntryPostedIntegrationEvent(entry.TenantId, entry.Id, entry.SupplierId, entry.Total, supplier?.PaymentTermDays, entry.InvoiceNumber));
+        await (finance?.RegisterPurchasePayableAsync(entry.Id, entry.InvoiceNumber, entry.SupplierId, entry.Total, clock.UtcNow.AddDays(dueDays), cancellationToken) ?? Task.CompletedTask);
         await repository.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

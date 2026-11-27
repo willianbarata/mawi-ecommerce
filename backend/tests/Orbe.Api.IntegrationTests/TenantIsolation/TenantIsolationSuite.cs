@@ -40,7 +40,7 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments, .. Coupons];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments, .. Coupons, .. Finance];
 
     private const string Ord = "/api/v1/sales/orders";
 
@@ -125,6 +125,63 @@ public static class IsolationScenarios
         new("POST", $"{Cup}/", CreateCoupon, (b, _) => b.PostAsJsonAsync(Cup, new { code = "SEGREDOA", kind = "Percent", value = 5m }), r => Status(r, HttpStatusCode.Created)),
         new("PUT", $"{Cup}/{{id:guid}}", CreateCoupon, (b, id) => b.PutAsJsonAsync($"{Cup}/{id}", new { code = "X", kind = "Percent", value = 99m }), Is404),
         new("POST", $"{Cup}/validate", CreateCoupon, (b, _) => b.PostAsJsonAsync($"{Cup}/validate", new { code = "SEGREDOA", itemsValue = 100m }), Is404),
+    ];
+
+    private const string Fin = "/api/v1/finance";
+
+    private static async Task<string> CreateFinancialAccount(HttpClient a)
+    {
+        var r = await a.PostAsJsonAsync($"{Fin}/accounts", new { name = "Conta Secreta A", type = "CashBox", initialBalance = 100m, isDefault = true });
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+    }
+
+    private static async Task<string> CreateReceivable(HttpClient a)
+    {
+        var r = await a.PostAsJsonAsync($"{Fin}/receivables", new { description = "Recebível Secreto A", amount = 100m, dueDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(7)) });
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+    }
+
+    private static async Task<string> CreatePayable(HttpClient a)
+    {
+        var r = await a.PostAsJsonAsync($"{Fin}/payables", new { description = "Conta a Pagar Secreta A", amount = 100m, dueDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(7)) });
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+    }
+
+    private static async Task<string> CreateFinancialCategory(HttpClient a)
+    {
+        var r = await a.PostAsJsonAsync($"{Fin}/categories", new { name = "Categoria Secreta A", type = "Income" });
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+    }
+
+    public static IReadOnlyList<IsolationScenario> Finance { get; } =
+    [
+        new("GET", $"{Fin}/overview", CreateFinancialAccount, (b, _) => b.GetAsync($"{Fin}/overview"), async r => (await r.Content.ReadAsStringAsync()).ShouldContain("\"totalBalance\":0")),
+        new("GET", $"{Fin}/accounts/", CreateFinancialAccount, (b, _) => b.GetAsync($"{Fin}/accounts"), r => NotContains(r, "Conta Secreta A")),
+        new("POST", $"{Fin}/accounts/", CreateFinancialAccount, (b, _) => b.PostAsJsonAsync($"{Fin}/accounts", new { name = "Conta B", type = "CashBox", initialBalance = 0m, isDefault = false }), r => Status(r, HttpStatusCode.OK)),
+        new("GET", $"{Fin}/accounts/{{id:guid}}", CreateFinancialAccount, (b, id) => b.GetAsync($"{Fin}/accounts/{id}"), Is404),
+        new("PUT", $"{Fin}/accounts/{{id:guid}}", CreateFinancialAccount, (b, id) => b.PutAsJsonAsync($"{Fin}/accounts/{id}", new { name = "Invadido", isDefault = false }), Is404),
+        new("GET", $"{Fin}/accounts/{{id:guid}}/statement", CreateFinancialAccount, (b, id) => b.GetAsync($"{Fin}/accounts/{id}/statement"), Is404),
+        new("POST", $"{Fin}/accounts/{{id:guid}}/deposit", CreateFinancialAccount, (b, id) => b.PostAsJsonAsync($"{Fin}/accounts/{id}/deposit", new { amount = 10m, description = "teste" }), Is404),
+        new("POST", $"{Fin}/accounts/{{id:guid}}/withdraw", CreateFinancialAccount, (b, id) => b.PostAsJsonAsync($"{Fin}/accounts/{id}/withdraw", new { amount = 10m, description = "teste" }), Is404),
+
+        new("GET", $"{Fin}/receivables/", CreateReceivable, (b, _) => b.GetAsync($"{Fin}/receivables"), async r => (await r.Content.ReadAsStringAsync()).ShouldContain("\"totalCount\":0")),
+        new("POST", $"{Fin}/receivables/", CreateReceivable, (b, _) => b.PostAsJsonAsync($"{Fin}/receivables", new { description = "Rec B", amount = 50m, dueDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(5)) }), r => Status(r, HttpStatusCode.OK)),
+        new("GET", $"{Fin}/receivables/{{id:guid}}", CreateReceivable, (b, id) => b.GetAsync($"{Fin}/receivables/{id}"), Is404),
+        new("POST", $"{Fin}/receivables/{{id:guid}}/receive", CreateReceivable, (b, id) => b.PostAsJsonAsync($"{Fin}/receivables/{id}/receive", new { amount = 50m, accountId = Guid.NewGuid() }), Is404),
+        new("POST", $"{Fin}/receivables/{{id:guid}}/cancel", CreateReceivable, (b, id) => b.PostAsJsonAsync($"{Fin}/receivables/{id}/cancel", new { reason = "teste" }), Is404),
+
+        new("GET", $"{Fin}/payables/", CreatePayable, (b, _) => b.GetAsync($"{Fin}/payables"), async r => (await r.Content.ReadAsStringAsync()).ShouldContain("\"totalCount\":0")),
+        new("POST", $"{Fin}/payables/", CreatePayable, (b, _) => b.PostAsJsonAsync($"{Fin}/payables", new { description = "Pay B", amount = 50m, dueDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(5)) }), r => Status(r, HttpStatusCode.OK)),
+        new("GET", $"{Fin}/payables/{{id:guid}}", CreatePayable, (b, id) => b.GetAsync($"{Fin}/payables/{id}"), Is404),
+        new("POST", $"{Fin}/payables/{{id:guid}}/pay", CreatePayable, (b, id) => b.PostAsJsonAsync($"{Fin}/payables/{id}/pay", new { amount = 50m, accountId = Guid.NewGuid() }), Is404),
+        new("POST", $"{Fin}/payables/{{id:guid}}/cancel", CreatePayable, (b, id) => b.PostAsJsonAsync($"{Fin}/payables/{id}/cancel", new { reason = "teste" }), Is404),
+
+        new("GET", $"{Fin}/categories/", CreateFinancialCategory, (b, _) => b.GetAsync($"{Fin}/categories"), r => NotContains(r, "Categoria Secreta A")),
+        new("POST", $"{Fin}/categories/", CreateFinancialCategory, (b, _) => b.PostAsJsonAsync($"{Fin}/categories", new { name = "Cat B", type = "Income" }), r => Status(r, HttpStatusCode.OK)),
     ];
 
     private const string Inv = "/api/v1/inventory";

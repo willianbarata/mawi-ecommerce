@@ -194,7 +194,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F3-BE-07 Webhooks verificados e idempotentes + reconciliação a cada 10 min (RN-PAY-01..03).
 - [ ] F3-BE-08 Link de pagamento.
 - [ ] F3-BE-09 Configuração de formas de pagamento por canal (parcelas, juros, desconto no Pix).
-- [ ] F3-BE-10 `finance` básico: contas financeiras, contas a receber/pagar, lançamento automático das vendas (RN-FIN-01), crediário com parcelas.
+- [x] F3-BE-10 `finance` básico: contas financeiras, contas a receber/pagar, lançamento automático das vendas (RN-FIN-01), crediário com parcelas (RN-FIN-02), lançamento de compras e cancelamentos sincronizados.
 - [ ] F3-BE-11 `notifications`: porta de canais + WhatsApp Cloud API + e-mail; modelos com variáveis; fila com repetição; opt-out; horário de silêncio.
 - [ ] F3-BE-12 Notificações transacionais de pedido e pagamento.
 - [ ] F3-BE-13 Comprovante/recibo em PDF e envio por WhatsApp.
@@ -205,7 +205,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F3-FE-03 Criar pedido manual (telefone/WhatsApp) e orçamento, com envio por WhatsApp. _(`/vendas/novo` com cliente cadastrado ou avulso, entrega com CEP, taxa, desconto com motivo e totais do servidor; orçamento em `/vendas/orcamentos` com PDF e WhatsApp (texto com itens e total); falta o link público do orçamento para o cliente aprovar — depende da página pública da F4/F10)_
 - [x] F3-FE-04 Componente `PixPayment` (QR, copia e cola, contador, confirmação em tempo real). _("Cobrar no Pix" no pedido: QR Code, copiar, contador de 30 min, confirmação automática por consulta a cada 2 s e botão "Simular pagamento" no PSP de testes; fica no backoffice — mover para `@orbe/ui` quando a loja/cardápio usarem)_
 - [x] F3-FE-05 Trocas e devoluções; cupons. _(telas em `/vendas/cupons` e `/vendas/devolucoes`; diálogo `ReturnDialog` no detalhe do pedido para devolução e troca com item do catálogo; histórico de crédito do cliente em `/clientes/[id]` e recebimento com crédito da loja no pagamento)_
-- [ ] F3-FE-06 Financeiro: visão geral, a receber, a pagar, extrato por conta.
+- [x] F3-FE-06 Financeiro: visão geral, a receber, a pagar, extrato por conta (`/financeiro`, `/financeiro/contas`, `/financeiro/a-receber`, `/financeiro/a-pagar`).
 - [ ] F3-FE-07 Configurações de pagamento (conectar PSP) e de notificações (modelos, conexão do WhatsApp).
 
 ### Testes
