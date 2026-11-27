@@ -73,4 +73,6 @@ public interface ISalesStorefrontService
 {
     Task<SharedKernel.Results.Result<StorefrontOrderSummary>> CreateOrderAsync(CreateOrderFromStorefrontRequest request, CancellationToken cancellationToken);
     Task<IReadOnlyList<StorefrontOrderSummary>> GetOrdersByCustomerAsync(Guid customerId, CancellationToken cancellationToken);
+    Task<SharedKernel.Results.Result> CancelOrderAsync(Guid orderId, string reason, CancellationToken cancellationToken);
+    Task<bool> HasCustomerPurchasedItemAsync(Guid customerId, Guid itemId, CancellationToken cancellationToken);
 }

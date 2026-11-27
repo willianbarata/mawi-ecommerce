@@ -308,4 +308,235 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
         waResult.WhatsAppUrl.ShouldStartWith("https://wa.me/5511977776666?text=");
         waResult.WhatsAppUrl.ShouldContain("Novo%20Pedido");
     }
+
+    [Fact]
+    public async Task Ecommerce_extensoes_reviews_wishlist_avise_me_abandono_feeds_leads_e_expiracao()
+    {
+        var tenantId = Guid.CreateVersion7();
+        var client = fixture.Factory.ClientFor(tenantId, "*");
+        var publicClient = fixture.Factory.CreateClient();
+
+        var primaryDomain = $"loja-ext-{Guid.NewGuid():N}.orbe.test";
+
+        // Setup Loja
+        var sfRes = await client.PutAsJsonAsync("/api/v1/storefront", new
+        {
+            name = "E-Commerce Extensões",
+            type = "Ecommerce",
+            primaryDomain = primaryDomain
+        });
+        sfRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var sfJson = await sfRes.Content.ReadFromJsonAsync<JsonElement>();
+        var storefrontId = Guid.Parse(sfJson.GetProperty("id").GetString()!);
+
+        await client.PostAsync("/api/v1/storefront/publish", null);
+        publicClient.DefaultRequestHeaders.Host = primaryDomain;
+
+        // Setup Produtos
+        var item1Res = await client.PostAsJsonAsync("/api/v1/catalog/items", new
+        {
+            name = "Tênis Running Pro",
+            sku = "TEN-RUN-01",
+            type = "Product",
+            unit = "UN",
+            price = 350.00m,
+            trackStock = true
+        });
+        item1Res.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var itemCompradoId = await item1Res.Content.ReadFromJsonAsync<Guid>();
+
+        var item2Res = await client.PostAsJsonAsync("/api/v1/catalog/items", new
+        {
+            name = "Jaqueta Corta Vento",
+            sku = "JAQ-COR-01",
+            type = "Product",
+            unit = "UN",
+            price = 280.00m,
+            trackStock = true
+        });
+        item2Res.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var itemNaoCompradoId = await item2Res.Content.ReadFromJsonAsync<Guid>();
+
+        // Autenticar Comprador
+        var sessionToken = $"sess-ext-{Guid.NewGuid():N}";
+        var buyerEmail = "compradora@teste.com";
+
+        await publicClient.PostAsJsonAsync("/api/v1/public/ecommerce/auth/send-code", new
+        {
+            storefrontId = storefrontId,
+            recipient = buyerEmail,
+            channel = "Email"
+        });
+
+        string code;
+        using (var scope = fixture.Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<EcommerceDbContext>();
+            var loginCode = await db.CustomerLoginCodes
+                .IgnoreQueryFilters()
+                .Where(c => c.StorefrontId == storefrontId && c.Recipient == buyerEmail)
+                .OrderByDescending(c => c.CreatedAt)
+                .FirstAsync();
+            code = loginCode.Code;
+        }
+
+        var verifyRes = await publicClient.PostAsJsonAsync("/api/v1/public/ecommerce/auth/verify-code", new
+        {
+            storefrontId = storefrontId,
+            recipient = buyerEmail,
+            code = code,
+            sessionToken = sessionToken
+        });
+        var authDto = (await verifyRes.Content.ReadFromJsonAsync<BuyerAuthDto>(JsonOpts))!;
+
+        // Realizar compra do itemCompradoId para habilitar avaliação
+        await publicClient.PostAsJsonAsync("/api/v1/public/ecommerce/cart/items", new
+        {
+            storefrontId = storefrontId,
+            sessionToken = sessionToken,
+            itemId = itemCompradoId,
+            quantity = 1m
+        });
+
+        await publicClient.PostAsJsonAsync("/api/v1/public/ecommerce/checkout", new
+        {
+            storefrontId = storefrontId,
+            sessionToken = sessionToken,
+            customer = new
+            {
+                name = "Compradora Avaliadora",
+                email = buyerEmail,
+                phone = "11999990000",
+                document = "12345678909"
+            },
+            address = new
+            {
+                postalCode = "01001-000",
+                street = "Av Paulista",
+                number = "1000",
+                complement = "cj 10",
+                neighborhood = "Bela Vista",
+                city = "São Paulo",
+                state = "SP"
+            },
+            shippingMethodName = "Retirada",
+            shippingAmount = 0m,
+            paymentMethod = "pix",
+            idempotencyKey = $"idemp-ext-{Guid.NewGuid():N}",
+            storefrontMode = "Ecommerce"
+        });
+
+        // Configurar client autenticado do comprador
+        var buyerClient = fixture.Factory.CreateClient();
+        buyerClient.DefaultRequestHeaders.Host = primaryDomain;
+        buyerClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", authDto.Token);
+
+        // 1. AVALIAÇÕES (F4-BE-07 / CA-ECO-04)
+        // Tentar avaliar produto NÃO comprado -> 403 Forbidden
+        var reviewFailRes = await buyerClient.PostAsJsonAsync($"/api/v1/public/ecommerce/products/{itemNaoCompradoId}/reviews", new
+        {
+            storefrontId = storefrontId,
+            rating = 5,
+            title = "Muito bom",
+            comment = "Gostei muito do produto."
+        });
+        reviewFailRes.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        // Avaliar produto COMPRADO -> Sucesso (Pending)
+        var reviewOkRes = await buyerClient.PostAsJsonAsync($"/api/v1/public/ecommerce/products/{itemCompradoId}/reviews", new
+        {
+            storefrontId = storefrontId,
+            rating = 5,
+            title = "Excelente tênis",
+            comment = "Tênis super confortável para correr."
+        });
+        reviewOkRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var reviewDto = (await reviewOkRes.Content.ReadFromJsonAsync<ProductReviewDto>(JsonOpts))!;
+        reviewDto.Status.ShouldBe("Pending");
+
+        // Listagem pública não exibe review pendente
+        var pubReviewsRes = await publicClient.GetAsync($"/api/v1/public/ecommerce/products/{itemCompradoId}/reviews?storefrontId={storefrontId}");
+        pubReviewsRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var pubReviews = await pubReviewsRes.Content.ReadFromJsonAsync<List<ProductReviewDto>>(JsonOpts);
+        pubReviews!.ShouldBeEmpty();
+
+        // Moderação: Aprovar review no backoffice
+        var approveRes = await client.PostAsJsonAsync($"/api/v1/ecommerce/reviews/{reviewDto.Id}/approve", new { notes = "Avaliação legítima" });
+        approveRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // Agora listagem pública exibe a avaliação aprovada
+        pubReviewsRes = await publicClient.GetAsync($"/api/v1/public/ecommerce/products/{itemCompradoId}/reviews?storefrontId={storefrontId}");
+        pubReviews = await pubReviewsRes.Content.ReadFromJsonAsync<List<ProductReviewDto>>(JsonOpts);
+        pubReviews!.Count.ShouldBe(1);
+        pubReviews[0].Title.ShouldBe("Excelente tênis");
+
+        // 2. FAVORITOS / WISHLIST (F4-BE-07)
+        var addFavRes = await buyerClient.PostAsync($"/api/v1/public/ecommerce/wishlist/{itemNaoCompradoId}?storefrontId={storefrontId}", null);
+        addFavRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var listFavRes = await buyerClient.GetAsync($"/api/v1/public/ecommerce/wishlist?storefrontId={storefrontId}");
+        listFavRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var favs = await listFavRes.Content.ReadFromJsonAsync<List<WishlistItemDto>>(JsonOpts);
+        favs!.Any(f => f.ItemId == itemNaoCompradoId).ShouldBeTrue();
+
+        var remFavRes = await buyerClient.DeleteAsync($"/api/v1/public/ecommerce/wishlist/{itemNaoCompradoId}?storefrontId={storefrontId}");
+        remFavRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // 3. AVISE-ME QUANDO VOLTAR AO ESTOQUE (F4-BE-07)
+        var backInStockRes = await publicClient.PostAsJsonAsync("/api/v1/public/ecommerce/back-in-stock", new
+        {
+            storefrontId = storefrontId,
+            itemId = itemNaoCompradoId,
+            email = "interessado@teste.com"
+        });
+        backInStockRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // 4. MODO VITRINE & LEADS (F4-BE-10)
+        var leadRes = await publicClient.PostAsJsonAsync("/api/v1/public/ecommerce/leads", new
+        {
+            storefrontId = storefrontId,
+            itemId = itemNaoCompradoId,
+            name = "Interessado Atacado",
+            email = "contato@empresa.com",
+            phone = "11988887777",
+            message = "Gostaria de saber o valor para 100 peças."
+        });
+        leadRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var leadDto = (await leadRes.Content.ReadFromJsonAsync<ShowcaseLeadDto>(JsonOpts))!;
+        leadDto.Status.ShouldBe("New");
+
+        var listLeadsRes = await client.GetAsync($"/api/v1/ecommerce/leads?storefrontId={storefrontId}");
+        listLeadsRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var updateLeadRes = await client.PutAsJsonAsync($"/api/v1/ecommerce/leads/{leadDto.Id}/status", new { status = "Contacted" });
+        updateLeadRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // 5. FEEDS E SEO (F4-BE-09)
+        var sitemapRes = await publicClient.GetAsync($"/api/v1/public/ecommerce/sitemap.xml?storefrontId={storefrontId}");
+        sitemapRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await sitemapRes.Content.ReadAsStringAsync()).ShouldContain("<urlset");
+
+        var robotsRes = await publicClient.GetAsync("/api/v1/public/ecommerce/robots.txt");
+        robotsRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await robotsRes.Content.ReadAsStringAsync()).ShouldContain("User-agent: *");
+
+        var gmRes = await publicClient.GetAsync($"/api/v1/public/ecommerce/feeds/google-merchant.xml?storefrontId={storefrontId}");
+        gmRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await gmRes.Content.ReadAsStringAsync()).ShouldContain("<rss version=\"2.0\"");
+
+        var metaRes = await publicClient.GetAsync($"/api/v1/public/ecommerce/feeds/meta-catalog.csv?storefrontId={storefrontId}");
+        metaRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await metaRes.Content.ReadAsStringAsync()).ShouldContain("id,title,description");
+
+        // 6. CARRINHO ABANDONADO (F4-BE-08)
+        var processCartsRes = await client.PostAsJsonAsync("/api/v1/ecommerce/abandoned-carts/process", new { storefrontId = storefrontId });
+        processCartsRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var listCartsRes = await client.GetAsync($"/api/v1/ecommerce/abandoned-carts?storefrontId={storefrontId}");
+        listCartsRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // 7. EXPIRAÇÃO DE SESSÕES / RESERVAS DE ESTOQUE (F4-BE-06 & RN-ECO-02)
+        var expireRes = await client.PostAsync("/api/v1/ecommerce/checkout/expire-sessions", null);
+        expireRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
 }

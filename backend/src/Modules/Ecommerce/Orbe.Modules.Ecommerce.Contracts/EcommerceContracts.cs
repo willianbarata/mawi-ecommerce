@@ -65,3 +65,69 @@ public record BuyerOrderDto(
     decimal Total,
     DateTimeOffset CreatedAt,
     string? TrackingCode);
+
+public record ProductReviewDto(
+    Guid Id,
+    Guid StorefrontId,
+    Guid ItemId,
+    Guid CustomerId,
+    string CustomerName,
+    int Rating,
+    string? Title,
+    string Comment,
+    string Status,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? ModeratedAt);
+
+public record WishlistItemDto(
+    Guid Id,
+    Guid StorefrontId,
+    Guid CustomerId,
+    Guid ItemId,
+    DateTimeOffset CreatedAt);
+
+public record BackInStockDto(
+    Guid Id,
+    Guid StorefrontId,
+    Guid ItemId,
+    Guid? VariantId,
+    string? Email,
+    string? Phone,
+    bool IsNotified,
+    DateTimeOffset CreatedAt);
+
+public record AbandonedCartDto(
+    Guid CartId,
+    Guid StorefrontId,
+    string SessionToken,
+    Guid? CustomerId,
+    string? CustomerName,
+    string? CustomerEmail,
+    string? CustomerPhone,
+    decimal Subtotal,
+    decimal Total,
+    int ItemCount,
+    DateTimeOffset UpdatedAt,
+    bool Notified1h,
+    bool Notified24h);
+
+public record ShowcaseLeadDto(
+    Guid Id,
+    Guid StorefrontId,
+    Guid? ItemId,
+    string Name,
+    string? Email,
+    string? Phone,
+    string? Message,
+    string Status,
+    DateTimeOffset CreatedAt);
+
+public record FeedItemDto(
+    Guid ItemId,
+    string Title,
+    string Description,
+    string Link,
+    string ImageLink,
+    decimal Price,
+    string Availability,
+    string Brand);

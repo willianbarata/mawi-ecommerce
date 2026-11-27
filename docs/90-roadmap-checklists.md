@@ -225,11 +225,11 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F4-BE-03 `ecommerce`: Cart (anônimo → logado), recálculo no checkout (RN-ECO-01), CheckoutSession idempotente. _(carrinho persistente anônimo via SessionToken e com vinculação automática ao cliente no login; use cases de itens, quantidades, cupons e frete; recálculo rigoroso de preços frescos no checkout via IPricingService e ICatalogQueries prevenindo itens esgotados CA-ECO-02; CheckoutSession idempotente com geração de pedido no núcleo de vendas e cobrança Pix Bacen)_
 - [x] F4-BE-04 Login do comprador por código (WhatsApp/e-mail) e conta do cliente. _(código aleatório de 6 dígitos sem senha via CustomerLoginCode com expiração de 10 min, limite de tentativas e disparo de notificações; login com emissão de token HMAC-SHA256 do comprador, vinculação automática do carrinho anônimo e consulta protegida de histórico de pedidos)_
 - [x] F4-BE-05 Frete: regras próprias (CEP, bairro, raio, grátis acima de X, retirada, entrega agendada) + adaptador Melhor Envio/Frenet (cotação, etiqueta, rastreio). _(regras de frete por faixa de CEP, bairro, raio km, retirada e frete grátis condicional CA-ECO-03 com CRUD administrativo e cotação pública anônima no storefront; pipeline de resolução multi-host com isolamento RLS e 204 cenários aprovados)_
-- [ ] F4-BE-06 Reserva de estoque com expiração (RN-ECO-02).
-- [ ] F4-BE-07 Avaliações (só compradores, moderação), favoritos, avise-me.
-- [ ] F4-BE-08 Carrinho abandonado (jobs 1 h/24 h, consentimento).
-- [ ] F4-BE-09 Sitemap, robots, feeds Google Merchant e Meta por tenant.
-- [ ] F4-BE-10 Modo "Catálogo WhatsApp" e modo vitrine (lead para o CRM).
+- [x] F4-BE-06 Reserva de estoque com expiração (RN-ECO-02). _(sessões de checkout com expiração automática de 30 minutos liberando reservas de estoque no módulo de vendas e estoque; use case `ExpireCheckoutSessionsCommand` e endpoint administrativo dedicado)_
+- [x] F4-BE-07 Avaliações (só compradores, moderação), favoritos, avise-me. _(avaliações `ProductReview` com verificação estrita de compra do item via `ISalesStorefrontService` CA-ECO-04 e fluxo de moderação com aprovação/rejeição; lista de desejos `Wishlist` por comprador; cadastro de interesse `BackInStockSubscription` com alerta de reposição)_
+- [x] F4-BE-08 Carrinho abandonado (jobs 1 h/24 h, consentimento). _(rastreamento de carrinhos abandonados com dados de contato e disparo de mensagens em dois estágios de 1h e 24h via `INotificationsService`, com registro anti-duplicação em `abandoned_cart_notifications` e consulta no backoffice)_
+- [x] F4-BE-09 Sitemap, robots, feeds Google Merchant e Meta por tenant. _(endpoints públicos geradores de XML sitemap padrão com URLs da loja, robots.txt com link dinâmico, feed XML RSS 2.0 do Google Merchant Center e catálogo CSV formatado para Meta/Facebook por tenant/host)_
+- [x] F4-BE-10 Modo "Catálogo WhatsApp" e modo vitrine (lead para o CRM). _(modo WhatsApp com formatação de link `wa.me` com detalhes do pedido; modo vitrine com entidade `ShowcaseLead`, captura pública de leads com interesse e gestão administrativa de status no CRM)_
 
 ### Frontend (storefront)
 - [ ] F4-FE-01 Renderização do tema e dos blocos (home, páginas).

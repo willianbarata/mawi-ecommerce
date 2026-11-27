@@ -39,6 +39,11 @@ public sealed class EcommerceDbContext(DbContextOptions<EcommerceDbContext> opti
     public DbSet<CheckoutSession> CheckoutSessions => Set<CheckoutSession>();
     public DbSet<CustomerLoginCode> CustomerLoginCodes => Set<CustomerLoginCode>();
     public DbSet<ShippingRule> ShippingRules => Set<ShippingRule>();
+    public DbSet<ProductReview> ProductReviews => Set<ProductReview>();
+    public DbSet<Wishlist> Wishlists => Set<Wishlist>();
+    public DbSet<BackInStockSubscription> BackInStockSubscriptions => Set<BackInStockSubscription>();
+    public DbSet<AbandonedCartNotification> AbandonedCartNotifications => Set<AbandonedCartNotification>();
+    public DbSet<ShowcaseLead> ShowcaseLeads => Set<ShowcaseLead>();
 }
 
 internal sealed class CartConfiguration : IEntityTypeConfiguration<Cart>
@@ -154,6 +159,89 @@ internal sealed class ShippingRuleConfiguration : IEntityTypeConfiguration<Shipp
     }
 }
 
+internal sealed class ProductReviewConfiguration : IEntityTypeConfiguration<ProductReview>
+{
+    public void Configure(EntityTypeBuilder<ProductReview> b)
+    {
+        b.ToTable("product_reviews");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.StorefrontId).IsRequired();
+        b.Property(x => x.ItemId).IsRequired();
+        b.Property(x => x.CustomerId).IsRequired();
+        b.Property(x => x.CustomerName).HasMaxLength(150).IsRequired();
+        b.Property(x => x.Rating).IsRequired();
+        b.Property(x => x.Title).HasMaxLength(150);
+        b.Property(x => x.Comment).HasMaxLength(2000).IsRequired();
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(30).IsRequired();
+        b.Property(x => x.ModerationNotes).HasMaxLength(500);
+
+        b.HasIndex(x => new { x.StorefrontId, x.ItemId, x.Status });
+        b.HasIndex(x => new { x.StorefrontId, x.CustomerId });
+    }
+}
+
+internal sealed class WishlistConfiguration : IEntityTypeConfiguration<Wishlist>
+{
+    public void Configure(EntityTypeBuilder<Wishlist> b)
+    {
+        b.ToTable("wishlists");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.StorefrontId).IsRequired();
+        b.Property(x => x.CustomerId).IsRequired();
+        b.Property(x => x.ItemId).IsRequired();
+
+        b.HasIndex(x => new { x.StorefrontId, x.CustomerId, x.ItemId }).IsUnique();
+    }
+}
+
+internal sealed class BackInStockSubscriptionConfiguration : IEntityTypeConfiguration<BackInStockSubscription>
+{
+    public void Configure(EntityTypeBuilder<BackInStockSubscription> b)
+    {
+        b.ToTable("back_in_stock_subscriptions");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.StorefrontId).IsRequired();
+        b.Property(x => x.ItemId).IsRequired();
+        b.Property(x => x.Email).HasMaxLength(200);
+        b.Property(x => x.Phone).HasMaxLength(30);
+
+        b.HasIndex(x => new { x.StorefrontId, x.ItemId, x.IsNotified });
+    }
+}
+
+internal sealed class AbandonedCartNotificationConfiguration : IEntityTypeConfiguration<AbandonedCartNotification>
+{
+    public void Configure(EntityTypeBuilder<AbandonedCartNotification> b)
+    {
+        b.ToTable("abandoned_cart_notifications");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.StorefrontId).IsRequired();
+        b.Property(x => x.CartId).IsRequired();
+        b.Property(x => x.Channel).HasMaxLength(20).IsRequired();
+        b.Property(x => x.Recipient).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Stage).HasMaxLength(20).IsRequired();
+
+        b.HasIndex(x => new { x.StorefrontId, x.CartId, x.Stage }).IsUnique();
+    }
+}
+
+internal sealed class ShowcaseLeadConfiguration : IEntityTypeConfiguration<ShowcaseLead>
+{
+    public void Configure(EntityTypeBuilder<ShowcaseLead> b)
+    {
+        b.ToTable("showcase_leads");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.StorefrontId).IsRequired();
+        b.Property(x => x.Name).HasMaxLength(150).IsRequired();
+        b.Property(x => x.Email).HasMaxLength(200);
+        b.Property(x => x.Phone).HasMaxLength(30);
+        b.Property(x => x.Message).HasMaxLength(2000);
+        b.Property(x => x.Status).HasMaxLength(30).IsRequired();
+
+        b.HasIndex(x => new { x.StorefrontId, x.Status });
+    }
+}
+
 // ==========================================
 // REPOSITÓRIOS
 // ==========================================
@@ -175,6 +263,13 @@ internal sealed class CartRepository(EcommerceDbContext db) : ICartRepository
             .Include(c => c.Items)
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Cart>> ListAbandonedAsync(Guid storefrontId, DateTimeOffset updatedBefore, CancellationToken cancellationToken) =>
+        await db.Carts
+            .Include(c => c.Items)
+            .Where(c => c.StorefrontId == storefrontId && c.UpdatedAt <= updatedBefore && c.Items.Count > 0)
+            .OrderByDescending(c => c.UpdatedAt)
+            .ToListAsync(cancellationToken);
+
     public void Add(Cart cart) => db.Carts.Add(cart);
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken) =>
@@ -188,6 +283,11 @@ internal sealed class CheckoutSessionRepository(EcommerceDbContext db) : IChecko
 
     public async Task<CheckoutSession?> FindByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken) =>
         await db.CheckoutSessions.FirstOrDefaultAsync(c => c.IdempotencyKey == idempotencyKey, cancellationToken);
+
+    public async Task<IReadOnlyList<CheckoutSession>> ListExpiredAsync(DateTimeOffset threshold, CancellationToken cancellationToken) =>
+        await db.CheckoutSessions
+            .Where(c => (c.Status == CheckoutSessionStatus.Initiated || c.Status == CheckoutSessionStatus.Processing) && c.ExpiresAt <= threshold)
+            .ToListAsync(cancellationToken);
 
     public void Add(CheckoutSession session) => db.CheckoutSessions.Add(session);
 
@@ -233,6 +333,74 @@ internal sealed class ShippingRuleRepository(EcommerceDbContext db) : IShippingR
         await db.SaveChangesAsync(cancellationToken);
 }
 
+internal sealed class ProductReviewRepository(EcommerceDbContext db) : IProductReviewRepository
+{
+    public async Task<IReadOnlyList<ProductReview>> ListByItemAsync(Guid storefrontId, Guid itemId, bool onlyApproved, CancellationToken cancellationToken)
+    {
+        var query = db.ProductReviews.Where(r => r.StorefrontId == storefrontId && r.ItemId == itemId);
+        if (onlyApproved) query = query.Where(r => r.Status == ReviewStatus.Approved);
+        return await query.OrderByDescending(r => r.CreatedAt).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ProductReview>> ListAllAsync(Guid storefrontId, ReviewStatus? status, CancellationToken cancellationToken)
+    {
+        var query = db.ProductReviews.Where(r => r.StorefrontId == storefrontId);
+        if (status.HasValue) query = query.Where(r => r.Status == status.Value);
+        return await query.OrderByDescending(r => r.CreatedAt).ToListAsync(cancellationToken);
+    }
+
+    public async Task<ProductReview?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        await db.ProductReviews.FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+    public void Add(ProductReview review) => db.ProductReviews.Add(review);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken) => await db.SaveChangesAsync(cancellationToken);
+}
+
+internal sealed class WishlistRepository(EcommerceDbContext db) : IWishlistRepository
+{
+    public async Task<IReadOnlyList<Wishlist>> ListByCustomerAsync(Guid storefrontId, Guid customerId, CancellationToken cancellationToken) =>
+        await db.Wishlists.Where(w => w.StorefrontId == storefrontId && w.CustomerId == customerId).OrderByDescending(w => w.CreatedAt).ToListAsync(cancellationToken);
+
+    public async Task<Wishlist?> FindAsync(Guid storefrontId, Guid customerId, Guid itemId, CancellationToken cancellationToken) =>
+        await db.Wishlists.FirstOrDefaultAsync(w => w.StorefrontId == storefrontId && w.CustomerId == customerId && w.ItemId == itemId, cancellationToken);
+
+    public void Add(Wishlist wishlist) => db.Wishlists.Add(wishlist);
+    public void Remove(Wishlist wishlist) => db.Wishlists.Remove(wishlist);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken) => await db.SaveChangesAsync(cancellationToken);
+}
+
+internal sealed class BackInStockSubscriptionRepository(EcommerceDbContext db) : IBackInStockSubscriptionRepository
+{
+    public async Task<IReadOnlyList<BackInStockSubscription>> ListPendingByItemAsync(Guid storefrontId, Guid itemId, Guid? variantId, CancellationToken cancellationToken) =>
+        await db.BackInStockSubscriptions
+            .Where(b => b.StorefrontId == storefrontId && b.ItemId == itemId && b.VariantId == variantId && !b.IsNotified)
+            .ToListAsync(cancellationToken);
+
+    public void Add(BackInStockSubscription subscription) => db.BackInStockSubscriptions.Add(subscription);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken) => await db.SaveChangesAsync(cancellationToken);
+}
+
+internal sealed class AbandonedCartNotificationRepository(EcommerceDbContext db) : IAbandonedCartNotificationRepository
+{
+    public async Task<bool> HasBeenNotifiedAsync(Guid storefrontId, Guid cartId, string stage, CancellationToken cancellationToken) =>
+        await db.AbandonedCartNotifications.AnyAsync(n => n.StorefrontId == storefrontId && n.CartId == cartId && n.Stage == stage, cancellationToken);
+
+    public void Add(AbandonedCartNotification notification) => db.AbandonedCartNotifications.Add(notification);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken) => await db.SaveChangesAsync(cancellationToken);
+}
+
+internal sealed class ShowcaseLeadRepository(EcommerceDbContext db) : IShowcaseLeadRepository
+{
+    public async Task<IReadOnlyList<ShowcaseLead>> ListAllAsync(Guid storefrontId, CancellationToken cancellationToken) =>
+        await db.ShowcaseLeads.Where(l => l.StorefrontId == storefrontId).OrderByDescending(l => l.CreatedAt).ToListAsync(cancellationToken);
+
+    public async Task<ShowcaseLead?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        await db.ShowcaseLeads.FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
+
+    public void Add(ShowcaseLead lead) => db.ShowcaseLeads.Add(lead);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken) => await db.SaveChangesAsync(cancellationToken);
+}
+
 // ==========================================
 // MÓDULO & ENDPOINTS
 // ==========================================
@@ -251,6 +419,11 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         services.AddScoped<ICheckoutSessionRepository, CheckoutSessionRepository>();
         services.AddScoped<ICustomerLoginCodeRepository, CustomerLoginCodeRepository>();
         services.AddScoped<IShippingRuleRepository, ShippingRuleRepository>();
+        services.AddScoped<IProductReviewRepository, ProductReviewRepository>();
+        services.AddScoped<IWishlistRepository, WishlistRepository>();
+        services.AddScoped<IBackInStockSubscriptionRepository, BackInStockSubscriptionRepository>();
+        services.AddScoped<IAbandonedCartNotificationRepository, AbandonedCartNotificationRepository>();
+        services.AddScoped<IShowcaseLeadRepository, ShowcaseLeadRepository>();
         services.AddSingleton<IBuyerTokenService, BuyerTokenService>();
 
         services.AddHandlersFromAssembly(typeof(GetOrCreateCartQuery).Assembly);
@@ -394,31 +567,179 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
             return Results.Ok(session);
         });
 
-        // ------------------------------------------
-        // ROTAS ADMINISTRATIVAS (BACKOFFICE)
-        // ------------------------------------------
-        var admin = app.MapGroup("/ecommerce/shipping/rules").RequireAuthorization();
-
-        admin.MapGet("", async (Guid storefrontId, IShippingRuleRepository rules, CancellationToken ct) =>
+        // Avaliações públicas e envio
+        pub.MapGet("/products/{itemId:guid}/reviews", async (Guid itemId, Guid storefrontId, IDispatcher mediator, CancellationToken ct) =>
         {
-            var list = await rules.ListAllAsync(storefrontId, ct);
-            return Results.Ok(list);
+            var result = await mediator.Send(new ListPublicReviewsQuery(storefrontId, itemId), ct);
+            return result.ToHttp();
         });
 
-        admin.MapPost("", async (CreateShippingRuleCommand cmd, IDispatcher mediator, CancellationToken ct) =>
+        pub.MapPost("/products/{itemId:guid}/reviews", async (
+            Guid itemId,
+            SubmitReviewRequest req,
+            IBuyerTokenService tokenService,
+            IDispatcher mediator,
+            HttpContext http,
+            CancellationToken ct) =>
+        {
+            var authHeader = http.Request.Headers.Authorization.ToString();
+            if (!authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.Unauthorized();
+            }
+
+            var buyer = tokenService.ValidateToken(authHeader["Bearer ".Length..].Trim());
+            if (buyer is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var cmd = new SubmitProductReviewCommand(req.StorefrontId, buyer.Value.CustomerId, buyer.Value.Name, itemId, req.Rating, req.Title, req.Comment);
+            var result = await mediator.Send(cmd, ct);
+            return result.ToHttp();
+        });
+
+        // Favoritos (Wishlist)
+        pub.MapGet("/wishlist", async (
+            Guid storefrontId,
+            IBuyerTokenService tokenService,
+            IDispatcher mediator,
+            HttpContext http,
+            CancellationToken ct) =>
+        {
+            var authHeader = http.Request.Headers.Authorization.ToString();
+            if (!authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.Unauthorized();
+            }
+
+            var buyer = tokenService.ValidateToken(authHeader["Bearer ".Length..].Trim());
+            if (buyer is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await mediator.Send(new ListWishlistQuery(storefrontId, buyer.Value.CustomerId), ct);
+            return result.ToHttp();
+        });
+
+        pub.MapPost("/wishlist/{itemId:guid}", async (
+            Guid itemId,
+            Guid storefrontId,
+            IBuyerTokenService tokenService,
+            IDispatcher mediator,
+            HttpContext http,
+            CancellationToken ct) =>
+        {
+            var authHeader = http.Request.Headers.Authorization.ToString();
+            if (!authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.Unauthorized();
+            }
+
+            var buyer = tokenService.ValidateToken(authHeader["Bearer ".Length..].Trim());
+            if (buyer is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await mediator.Send(new AddWishlistItemCommand(storefrontId, buyer.Value.CustomerId, itemId), ct);
+            return result.ToHttp();
+        });
+
+        pub.MapDelete("/wishlist/{itemId:guid}", async (
+            Guid itemId,
+            Guid storefrontId,
+            IBuyerTokenService tokenService,
+            IDispatcher mediator,
+            HttpContext http,
+            CancellationToken ct) =>
+        {
+            var authHeader = http.Request.Headers.Authorization.ToString();
+            if (!authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            {
+                return Results.Unauthorized();
+            }
+
+            var buyer = tokenService.ValidateToken(authHeader["Bearer ".Length..].Trim());
+            if (buyer is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var result = await mediator.Send(new RemoveWishlistItemCommand(storefrontId, buyer.Value.CustomerId, itemId), ct);
+            return result.ToHttp();
+        });
+
+        // Avise-me quando voltar ao estoque
+        pub.MapPost("/back-in-stock", async (SubscribeBackInStockCommand cmd, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(cmd, ct);
             return result.ToHttp();
         });
 
-        admin.MapGet("/{id:guid}", async (Guid id, IShippingRuleRepository rules, CancellationToken ct) =>
+        // Modo Vitrine & Leads
+        pub.MapPost("/leads", async (SubmitShowcaseLeadCommand cmd, IDispatcher mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(cmd, ct);
+            return result.ToHttp();
+        });
+
+        // Feeds e SEO
+        pub.MapGet("/sitemap.xml", async (Guid storefrontId, IDispatcher mediator, HttpContext http, CancellationToken ct) =>
+        {
+            var host = http.Request.Host.Value ?? "localhost";
+            var result = await mediator.Send(new GenerateSitemapQuery(storefrontId, host), ct);
+            return Results.Content(result.Value, "application/xml");
+        });
+
+        pub.MapGet("/robots.txt", async (IDispatcher mediator, HttpContext http, CancellationToken ct) =>
+        {
+            var host = http.Request.Host.Value ?? "localhost";
+            var result = await mediator.Send(new GenerateRobotsTxtQuery(host), ct);
+            return Results.Content(result.Value, "text/plain");
+        });
+
+        pub.MapGet("/feeds/google-merchant.xml", async (Guid storefrontId, IDispatcher mediator, HttpContext http, CancellationToken ct) =>
+        {
+            var host = http.Request.Host.Value ?? "localhost";
+            var result = await mediator.Send(new GenerateGoogleMerchantFeedQuery(storefrontId, host), ct);
+            return Results.Content(result.Value, "application/xml");
+        });
+
+        pub.MapGet("/feeds/meta-catalog.csv", async (Guid storefrontId, IDispatcher mediator, HttpContext http, CancellationToken ct) =>
+        {
+            var host = http.Request.Host.Value ?? "localhost";
+            var result = await mediator.Send(new GenerateMetaCatalogCsvQuery(storefrontId, host), ct);
+            return Results.Content(result.Value, "text/csv");
+        });
+
+        // ------------------------------------------
+        // ROTAS ADMINISTRATIVAS (BACKOFFICE)
+        // ------------------------------------------
+        // Frete
+        var adminShipping = app.MapGroup("/ecommerce/shipping/rules").RequireAuthorization();
+
+        adminShipping.MapGet("", async (Guid storefrontId, IShippingRuleRepository rules, CancellationToken ct) =>
+        {
+            var list = await rules.ListAllAsync(storefrontId, ct);
+            return Results.Ok(list);
+        });
+
+        adminShipping.MapPost("", async (CreateShippingRuleCommand cmd, IDispatcher mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(cmd, ct);
+            return result.ToHttp();
+        });
+
+        adminShipping.MapGet("/{id:guid}", async (Guid id, IShippingRuleRepository rules, CancellationToken ct) =>
         {
             var rule = await rules.GetByIdAsync(id, ct);
             if (rule is null) return Results.NotFound();
             return Results.Ok(rule);
         });
 
-        admin.MapPut("/{id:guid}", async (Guid id, UpdateShippingRuleRequest req, IDispatcher mediator, CancellationToken ct) =>
+        adminShipping.MapPut("/{id:guid}", async (Guid id, UpdateShippingRuleRequest req, IDispatcher mediator, CancellationToken ct) =>
         {
             var cmd = new UpdateShippingRuleCommand(
                 id,
@@ -438,15 +759,77 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
             return result.ToHttp();
         });
 
-        admin.MapDelete("/{id:guid}", async (Guid id, IDispatcher mediator, CancellationToken ct) =>
+        adminShipping.MapDelete("/{id:guid}", async (Guid id, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(new DeleteShippingRuleCommand(id), ct);
+            return result.ToHttp();
+        });
+
+        // Expiração de Sessões de Checkout (F4-BE-06 / RN-ECO-02)
+        var adminCheckout = app.MapGroup("/ecommerce/checkout").RequireAuthorization();
+        adminCheckout.MapPost("/expire-sessions", async (IDispatcher mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(new ExpireCheckoutSessionsCommand(), ct);
+            return result.ToHttp();
+        });
+
+        // Moderação de Avaliações (F4-BE-07)
+        var adminReviews = app.MapGroup("/ecommerce/reviews").RequireAuthorization();
+        adminReviews.MapGet("", async (Guid storefrontId, ReviewStatus? status, IDispatcher mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(new ListAdminReviewsQuery(storefrontId, status), ct);
+            return result.ToHttp();
+        });
+
+        adminReviews.MapPost("/{id:guid}/approve", async (Guid id, ModerateReviewRequest? req, IDispatcher mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(new ApproveProductReviewCommand(id, req?.Notes), ct);
+            return result.ToHttp();
+        });
+
+        adminReviews.MapPost("/{id:guid}/reject", async (Guid id, ModerateReviewRequest? req, IDispatcher mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(new RejectProductReviewCommand(id, req?.Notes), ct);
+            return result.ToHttp();
+        });
+
+        // Carrinhos Abandonados (F4-BE-08)
+        var adminCarts = app.MapGroup("/ecommerce/abandoned-carts").RequireAuthorization();
+        adminCarts.MapGet("", async (Guid storefrontId, IDispatcher mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(new ListAbandonedCartsQuery(storefrontId), ct);
+            return result.ToHttp();
+        });
+
+        adminCarts.MapPost("/process", async (ProcessAbandonedCartsCommand cmd, IDispatcher mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(cmd, ct);
+            return result.ToHttp();
+        });
+
+        // Leads do Modo Vitrine (F4-BE-10)
+        var adminLeads = app.MapGroup("/ecommerce/leads").RequireAuthorization();
+        adminLeads.MapGet("", async (Guid storefrontId, IDispatcher mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(new ListShowcaseLeadsQuery(storefrontId), ct);
+            return result.ToHttp();
+        });
+
+        adminLeads.MapPut("/{id:guid}/status", async (Guid id, UpdateLeadStatusRequest req, IDispatcher mediator, CancellationToken ct) =>
+        {
+            var result = await mediator.Send(new UpdateShowcaseLeadStatusCommand(id, req.Status), ct);
             return result.ToHttp();
         });
     }
 }
 
 public sealed record UpdateCartItemRequest(Guid StorefrontId, string SessionToken, Guid? VariantId, decimal Quantity);
+
+public sealed record SubmitReviewRequest(Guid StorefrontId, int Rating, string? Title, string Comment);
+
+public sealed record ModerateReviewRequest(string? Notes);
+
+public sealed record UpdateLeadStatusRequest(string Status);
 
 public sealed record UpdateShippingRuleRequest(
     string Name,

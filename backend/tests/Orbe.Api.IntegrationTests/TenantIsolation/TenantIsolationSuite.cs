@@ -409,6 +409,22 @@ public static class IsolationScenarios
             isActive = true
         }), Is404),
         new("DELETE", $"{Eco}/shipping/rules/{{id:guid}}", CreateShippingRule, (b, id) => b.DeleteAsync($"{Eco}/shipping/rules/{id}"), Is404),
+
+        // Checkout & Expiração (F4-BE-06)
+        new("POST", $"{Eco}/checkout/expire-sessions", CreateStorefront, (b, _) => b.PostAsync($"{Eco}/checkout/expire-sessions", null), r => Status(r, HttpStatusCode.OK)),
+
+        // Reviews (F4-BE-07)
+        new("GET", $"{Eco}/reviews/", CreateStorefront, (b, _) => b.GetAsync($"{Eco}/reviews/?storefrontId={Guid.NewGuid()}"), r => Status(r, HttpStatusCode.OK)),
+        new("POST", $"{Eco}/reviews/{{id:guid}}/approve", CreateStorefront, (b, _) => b.PostAsJsonAsync($"{Eco}/reviews/{Guid.NewGuid()}/approve", new { notes = "ok" }), Is404),
+        new("POST", $"{Eco}/reviews/{{id:guid}}/reject", CreateStorefront, (b, _) => b.PostAsJsonAsync($"{Eco}/reviews/{Guid.NewGuid()}/reject", new { notes = "no" }), Is404),
+
+        // Carrinhos Abandonados (F4-BE-08)
+        new("GET", $"{Eco}/abandoned-carts/", CreateStorefront, (b, _) => b.GetAsync($"{Eco}/abandoned-carts/?storefrontId={Guid.NewGuid()}"), r => Status(r, HttpStatusCode.OK)),
+        new("POST", $"{Eco}/abandoned-carts/process", CreateStorefront, (b, _) => b.PostAsJsonAsync($"{Eco}/abandoned-carts/process", new { storefrontId = Guid.NewGuid() }), r => Status(r, HttpStatusCode.OK)),
+
+        // Leads Vitrine (F4-BE-10)
+        new("GET", $"{Eco}/leads/", CreateStorefront, (b, _) => b.GetAsync($"{Eco}/leads/?storefrontId={Guid.NewGuid()}"), r => Status(r, HttpStatusCode.OK)),
+        new("PUT", $"{Eco}/leads/{{id:guid}}/status", CreateStorefront, (b, _) => b.PutAsJsonAsync($"{Eco}/leads/{Guid.NewGuid()}/status", new { status = "Contacted" }), Is404),
     ];
 
     private const string Inv = "/api/v1/inventory";

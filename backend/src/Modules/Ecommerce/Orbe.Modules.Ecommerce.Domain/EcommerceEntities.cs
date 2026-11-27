@@ -485,3 +485,209 @@ public sealed class ShippingRule : AggregateRoot<Guid>
         return new string(cep.Where(char.IsDigit).ToArray());
     }
 }
+
+/// <summary>
+/// Avaliação de produto (docs/30 §4.3). Apenas compradores verificados podem avaliar.
+/// </summary>
+public sealed class ProductReview : AggregateRoot<Guid>
+{
+    private ProductReview()
+    {
+    }
+
+    public ProductReview(
+        Guid tenantId,
+        Guid storefrontId,
+        Guid itemId,
+        Guid customerId,
+        string customerName,
+        int rating,
+        string? title,
+        string comment)
+        : base(Ids.New(), tenantId)
+    {
+        StorefrontId = storefrontId;
+        ItemId = itemId;
+        CustomerId = customerId;
+        CustomerName = customerName.Trim();
+        Rating = Math.Clamp(rating, 1, 5);
+        Title = title?.Trim();
+        Comment = comment.Trim();
+        Status = ReviewStatus.Pending;
+        CreatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public Guid StorefrontId { get; private set; }
+    public Guid ItemId { get; private set; }
+    public Guid CustomerId { get; private set; }
+    public string CustomerName { get; private set; } = string.Empty;
+    public int Rating { get; private set; }
+    public string? Title { get; private set; }
+    public string Comment { get; private set; } = string.Empty;
+    public ReviewStatus Status { get; private set; } = ReviewStatus.Pending;
+    public Guid? ModeratedBy { get; private set; }
+    public DateTimeOffset? ModeratedAt { get; private set; }
+    public string? ModerationNotes { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public void Approve(Guid userId, string? notes = null)
+    {
+        Status = ReviewStatus.Approved;
+        ModeratedBy = userId;
+        ModeratedAt = DateTimeOffset.UtcNow;
+        ModerationNotes = notes?.Trim();
+    }
+
+    public void Reject(Guid userId, string? notes = null)
+    {
+        Status = ReviewStatus.Rejected;
+        ModeratedBy = userId;
+        ModeratedAt = DateTimeOffset.UtcNow;
+        ModerationNotes = notes?.Trim();
+    }
+}
+
+/// <summary>
+/// Lista de desejos / favoritos do comprador (docs/30 §4.3).
+/// </summary>
+public sealed class Wishlist : AggregateRoot<Guid>
+{
+    private Wishlist()
+    {
+    }
+
+    public Wishlist(Guid tenantId, Guid storefrontId, Guid customerId, Guid itemId)
+        : base(Ids.New(), tenantId)
+    {
+        StorefrontId = storefrontId;
+        CustomerId = customerId;
+        ItemId = itemId;
+        CreatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public Guid StorefrontId { get; private set; }
+    public Guid CustomerId { get; private set; }
+    public Guid ItemId { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
+}
+
+/// <summary>
+/// Assinatura de aviso quando produto/variante esgotado voltar ao estoque (docs/30 §4.3).
+/// </summary>
+public sealed class BackInStockSubscription : AggregateRoot<Guid>
+{
+    private BackInStockSubscription()
+    {
+    }
+
+    public BackInStockSubscription(
+        Guid tenantId,
+        Guid storefrontId,
+        Guid itemId,
+        Guid? variantId,
+        string? email,
+        string? phone)
+        : base(Ids.New(), tenantId)
+    {
+        StorefrontId = storefrontId;
+        ItemId = itemId;
+        VariantId = variantId;
+        Email = email?.Trim().ToLowerInvariant();
+        Phone = phone?.Trim();
+        IsNotified = false;
+        CreatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public Guid StorefrontId { get; private set; }
+    public Guid ItemId { get; private set; }
+    public Guid? VariantId { get; private set; }
+    public string? Email { get; private set; }
+    public string? Phone { get; private set; }
+    public bool IsNotified { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset? NotifiedAt { get; private set; }
+
+    public void MarkNotified()
+    {
+        IsNotified = true;
+        NotifiedAt = DateTimeOffset.UtcNow;
+    }
+}
+
+/// <summary>
+/// Notificação de recuperação de carrinho abandonado enviada (docs/30 §4.2).
+/// </summary>
+public sealed class AbandonedCartNotification : AggregateRoot<Guid>
+{
+    private AbandonedCartNotification()
+    {
+    }
+
+    public AbandonedCartNotification(
+        Guid tenantId,
+        Guid storefrontId,
+        Guid cartId,
+        string channel,
+        string recipient,
+        string stage)
+        : base(Ids.New(), tenantId)
+    {
+        StorefrontId = storefrontId;
+        CartId = cartId;
+        Channel = channel.Trim();
+        Recipient = recipient.Trim().ToLowerInvariant();
+        Stage = stage.Trim(); // "1h" ou "24h"
+        SentAt = DateTimeOffset.UtcNow;
+    }
+
+    public Guid StorefrontId { get; private set; }
+    public Guid CartId { get; private set; }
+    public string Channel { get; private set; } = string.Empty;
+    public string Recipient { get; private set; } = string.Empty;
+    public string Stage { get; private set; } = string.Empty;
+    public DateTimeOffset SentAt { get; private set; }
+}
+
+/// <summary>
+/// Lead capturado no modo vitrine ou pedido sob consulta (docs/30 §4.1).
+/// </summary>
+public sealed class ShowcaseLead : AggregateRoot<Guid>
+{
+    private ShowcaseLead()
+    {
+    }
+
+    public ShowcaseLead(
+        Guid tenantId,
+        Guid storefrontId,
+        Guid? itemId,
+        string name,
+        string? email,
+        string? phone,
+        string? message)
+        : base(Ids.New(), tenantId)
+    {
+        StorefrontId = storefrontId;
+        ItemId = itemId;
+        Name = name.Trim();
+        Email = email?.Trim().ToLowerInvariant();
+        Phone = phone?.Trim();
+        Message = message?.Trim();
+        Status = "New";
+        CreatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public Guid StorefrontId { get; private set; }
+    public Guid? ItemId { get; private set; }
+    public string Name { get; private set; } = string.Empty;
+    public string? Email { get; private set; }
+    public string? Phone { get; private set; }
+    public string? Message { get; private set; }
+    public string Status { get; private set; } = "New";
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public void UpdateStatus(string status)
+    {
+        Status = status.Trim();
+    }
+}

@@ -24,6 +24,7 @@ public interface ICartRepository
     Task<Cart?> GetBySessionAsync(Guid storefrontId, string sessionToken, CancellationToken cancellationToken);
     Task<Cart?> GetByCustomerAsync(Guid storefrontId, Guid customerId, CancellationToken cancellationToken);
     Task<Cart?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Cart>> ListAbandonedAsync(Guid storefrontId, DateTimeOffset updatedBefore, CancellationToken cancellationToken);
     void Add(Cart cart);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
@@ -32,6 +33,7 @@ public interface ICheckoutSessionRepository
 {
     Task<CheckoutSession?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
     Task<CheckoutSession?> FindByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken);
+    Task<IReadOnlyList<CheckoutSession>> ListExpiredAsync(DateTimeOffset threshold, CancellationToken cancellationToken);
     void Add(CheckoutSession session);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
@@ -50,6 +52,46 @@ public interface IShippingRuleRepository
     Task<ShippingRule?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
     void Add(ShippingRule rule);
     void Remove(ShippingRule rule);
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}
+
+public interface IProductReviewRepository
+{
+    Task<IReadOnlyList<ProductReview>> ListByItemAsync(Guid storefrontId, Guid itemId, bool onlyApproved, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ProductReview>> ListAllAsync(Guid storefrontId, ReviewStatus? status, CancellationToken cancellationToken);
+    Task<ProductReview?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+    void Add(ProductReview review);
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}
+
+public interface IWishlistRepository
+{
+    Task<IReadOnlyList<Wishlist>> ListByCustomerAsync(Guid storefrontId, Guid customerId, CancellationToken cancellationToken);
+    Task<Wishlist?> FindAsync(Guid storefrontId, Guid customerId, Guid itemId, CancellationToken cancellationToken);
+    void Add(Wishlist wishlist);
+    void Remove(Wishlist wishlist);
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}
+
+public interface IBackInStockSubscriptionRepository
+{
+    Task<IReadOnlyList<BackInStockSubscription>> ListPendingByItemAsync(Guid storefrontId, Guid itemId, Guid? variantId, CancellationToken cancellationToken);
+    void Add(BackInStockSubscription subscription);
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}
+
+public interface IAbandonedCartNotificationRepository
+{
+    Task<bool> HasBeenNotifiedAsync(Guid storefrontId, Guid cartId, string stage, CancellationToken cancellationToken);
+    void Add(AbandonedCartNotification notification);
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}
+
+public interface IShowcaseLeadRepository
+{
+    Task<IReadOnlyList<ShowcaseLead>> ListAllAsync(Guid storefrontId, CancellationToken cancellationToken);
+    Task<ShowcaseLead?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+    void Add(ShowcaseLead lead);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
 
@@ -156,6 +198,62 @@ internal static class EcommerceMapping
         finalPrice,
         r.EstimatedDays,
         finalPrice == 0);
+
+    public static ProductReviewDto ToDto(ProductReview r) => new(
+        r.Id,
+        r.StorefrontId,
+        r.ItemId,
+        r.CustomerId,
+        r.CustomerName,
+        r.Rating,
+        r.Title,
+        r.Comment,
+        r.Status.ToString(),
+        r.CreatedAt,
+        r.ModeratedAt);
+
+    public static WishlistItemDto ToDto(Wishlist w) => new(
+        w.Id,
+        w.StorefrontId,
+        w.CustomerId,
+        w.ItemId,
+        w.CreatedAt);
+
+    public static BackInStockDto ToDto(BackInStockSubscription b) => new(
+        b.Id,
+        b.StorefrontId,
+        b.ItemId,
+        b.VariantId,
+        b.Email,
+        b.Phone,
+        b.IsNotified,
+        b.CreatedAt);
+
+    public static ShowcaseLeadDto ToDto(ShowcaseLead l) => new(
+        l.Id,
+        l.StorefrontId,
+        l.ItemId,
+        l.Name,
+        l.Email,
+        l.Phone,
+        l.Message,
+        l.Status,
+        l.CreatedAt);
+
+    public static AbandonedCartDto ToAbandonedCartDto(Cart c, bool notified1h, bool notified24h) => new(
+        c.Id,
+        c.StorefrontId,
+        c.SessionToken,
+        c.CustomerId,
+        c.CustomerName,
+        c.CustomerEmail,
+        c.CustomerPhone,
+        c.Subtotal,
+        c.Total,
+        c.Items.Count,
+        c.UpdatedAt,
+        notified1h,
+        notified24h);
 }
 
 // ==========================================
@@ -880,5 +978,494 @@ internal sealed class ProcessCheckoutHandler(
             PixQrCode: pixQrCode,
             PixCopyPaste: pixCopyPaste,
             WhatsAppUrl: null);
+    }
+}
+
+// ==========================================
+// F4-BE-06: RESERVA DE ESTOQUE COM EXPIRAÇÃO (RN-ECO-02)
+// ==========================================
+
+public sealed record ExpireCheckoutSessionsCommand : ICommand<int>;
+
+internal sealed class ExpireCheckoutSessionsHandler(
+    ICheckoutSessionRepository sessions,
+    ISalesStorefrontService sales) : ICommandHandler<ExpireCheckoutSessionsCommand, int>
+{
+    public async Task<Result<int>> Handle(ExpireCheckoutSessionsCommand cmd, CancellationToken cancellationToken)
+    {
+        var expiredList = await sessions.ListExpiredAsync(DateTimeOffset.UtcNow, cancellationToken);
+        var count = 0;
+
+        foreach (var session in expiredList)
+        {
+            session.Cancel();
+
+            if (session.OrderId.HasValue)
+            {
+                await sales.CancelOrderAsync(
+                    session.OrderId.Value,
+                    "Expiração de checkout/Pix após 30 minutos (RN-ECO-02)",
+                    cancellationToken);
+            }
+
+            count++;
+        }
+
+        if (count > 0)
+        {
+            await sessions.SaveChangesAsync(cancellationToken);
+        }
+
+        return count;
+    }
+}
+
+// ==========================================
+// F4-BE-07: AVALIAÇÕES (PRODUCT REVIEWS)
+// ==========================================
+
+public sealed record SubmitProductReviewCommand(
+    Guid StorefrontId,
+    Guid CustomerId,
+    string CustomerName,
+    Guid ItemId,
+    int Rating,
+    string? Title,
+    string Comment) : ICommand<ProductReviewDto>;
+
+internal sealed class SubmitProductReviewHandler(
+    ITenantContext tenant,
+    IProductReviewRepository reviews,
+    ISalesStorefrontService sales) : ICommandHandler<SubmitProductReviewCommand, ProductReviewDto>
+{
+    public async Task<Result<ProductReviewDto>> Handle(SubmitProductReviewCommand cmd, CancellationToken cancellationToken)
+    {
+        var tenantId = tenant.RequireTenantId();
+
+        // CA-ECO-04: Apenas quem comprou pode avaliar
+        var hasPurchased = await sales.HasCustomerPurchasedItemAsync(cmd.CustomerId, cmd.ItemId, cancellationToken);
+        if (!hasPurchased)
+        {
+            return Error.Forbidden("ecommerce.reviews.only_purchased_items", "Apenas clientes que compraram o produto podem enviar uma avaliação.");
+        }
+
+        var review = new ProductReview(
+            tenantId,
+            cmd.StorefrontId,
+            cmd.ItemId,
+            cmd.CustomerId,
+            cmd.CustomerName,
+            cmd.Rating,
+            cmd.Title,
+            cmd.Comment);
+
+        reviews.Add(review);
+        await reviews.SaveChangesAsync(cancellationToken);
+
+        return EcommerceMapping.ToDto(review);
+    }
+}
+
+public sealed record ListPublicReviewsQuery(Guid StorefrontId, Guid ItemId) : IQuery<IReadOnlyList<ProductReviewDto>>;
+
+internal sealed class ListPublicReviewsHandler(
+    IProductReviewRepository reviews) : IQueryHandler<ListPublicReviewsQuery, IReadOnlyList<ProductReviewDto>>
+{
+    public async Task<Result<IReadOnlyList<ProductReviewDto>>> Handle(ListPublicReviewsQuery q, CancellationToken cancellationToken)
+    {
+        var list = await reviews.ListByItemAsync(q.StorefrontId, q.ItemId, onlyApproved: true, cancellationToken);
+        return Result.Success<IReadOnlyList<ProductReviewDto>>(list.Select(EcommerceMapping.ToDto).ToList());
+    }
+}
+
+public sealed record ListAdminReviewsQuery(Guid StorefrontId, ReviewStatus? Status = null) : IQuery<IReadOnlyList<ProductReviewDto>>;
+
+internal sealed class ListAdminReviewsHandler(
+    IProductReviewRepository reviews) : IQueryHandler<ListAdminReviewsQuery, IReadOnlyList<ProductReviewDto>>
+{
+    public async Task<Result<IReadOnlyList<ProductReviewDto>>> Handle(ListAdminReviewsQuery q, CancellationToken cancellationToken)
+    {
+        var list = await reviews.ListAllAsync(q.StorefrontId, q.Status, cancellationToken);
+        return Result.Success<IReadOnlyList<ProductReviewDto>>(list.Select(EcommerceMapping.ToDto).ToList());
+    }
+}
+
+public sealed record ApproveProductReviewCommand(Guid Id, string? Notes = null) : ICommand<ProductReviewDto>;
+
+internal sealed class ApproveProductReviewHandler(
+    ICurrentUser user,
+    IProductReviewRepository reviews) : ICommandHandler<ApproveProductReviewCommand, ProductReviewDto>
+{
+    public async Task<Result<ProductReviewDto>> Handle(ApproveProductReviewCommand cmd, CancellationToken cancellationToken)
+    {
+        var review = await reviews.GetByIdAsync(cmd.Id, cancellationToken);
+        if (review is null)
+        {
+            return Error.NotFound("ecommerce.review_not_found", "Avaliação não encontrada.");
+        }
+
+        review.Approve(user.UserId ?? Guid.Empty, cmd.Notes);
+        await reviews.SaveChangesAsync(cancellationToken);
+
+        return EcommerceMapping.ToDto(review);
+    }
+}
+
+public sealed record RejectProductReviewCommand(Guid Id, string? Notes = null) : ICommand<ProductReviewDto>;
+
+internal sealed class RejectProductReviewHandler(
+    ICurrentUser user,
+    IProductReviewRepository reviews) : ICommandHandler<RejectProductReviewCommand, ProductReviewDto>
+{
+    public async Task<Result<ProductReviewDto>> Handle(RejectProductReviewCommand cmd, CancellationToken cancellationToken)
+    {
+        var review = await reviews.GetByIdAsync(cmd.Id, cancellationToken);
+        if (review is null)
+        {
+            return Error.NotFound("ecommerce.review_not_found", "Avaliação não encontrada.");
+        }
+
+        review.Reject(user.UserId ?? Guid.Empty, cmd.Notes);
+        await reviews.SaveChangesAsync(cancellationToken);
+
+        return EcommerceMapping.ToDto(review);
+    }
+}
+
+// ==========================================
+// F4-BE-07: FAVORITOS (WISHLIST)
+// ==========================================
+
+public sealed record AddWishlistItemCommand(Guid StorefrontId, Guid CustomerId, Guid ItemId) : ICommand<WishlistItemDto>;
+
+internal sealed class AddWishlistItemHandler(
+    ITenantContext tenant,
+    IWishlistRepository wishlist) : ICommandHandler<AddWishlistItemCommand, WishlistItemDto>
+{
+    public async Task<Result<WishlistItemDto>> Handle(AddWishlistItemCommand cmd, CancellationToken cancellationToken)
+    {
+        var tenantId = tenant.RequireTenantId();
+        var existing = await wishlist.FindAsync(cmd.StorefrontId, cmd.CustomerId, cmd.ItemId, cancellationToken);
+        if (existing is not null)
+        {
+            return EcommerceMapping.ToDto(existing);
+        }
+
+        var entry = new Wishlist(tenantId, cmd.StorefrontId, cmd.CustomerId, cmd.ItemId);
+        wishlist.Add(entry);
+        await wishlist.SaveChangesAsync(cancellationToken);
+
+        return EcommerceMapping.ToDto(entry);
+    }
+}
+
+public sealed record RemoveWishlistItemCommand(Guid StorefrontId, Guid CustomerId, Guid ItemId) : ICommand<bool>;
+
+internal sealed class RemoveWishlistItemHandler(
+    IWishlistRepository wishlist) : ICommandHandler<RemoveWishlistItemCommand, bool>
+{
+    public async Task<Result<bool>> Handle(RemoveWishlistItemCommand cmd, CancellationToken cancellationToken)
+    {
+        var existing = await wishlist.FindAsync(cmd.StorefrontId, cmd.CustomerId, cmd.ItemId, cancellationToken);
+        if (existing is not null)
+        {
+            wishlist.Remove(existing);
+            await wishlist.SaveChangesAsync(cancellationToken);
+        }
+
+        return true;
+    }
+}
+
+public sealed record ListWishlistQuery(Guid StorefrontId, Guid CustomerId) : IQuery<IReadOnlyList<WishlistItemDto>>;
+
+internal sealed class ListWishlistHandler(
+    IWishlistRepository wishlist) : IQueryHandler<ListWishlistQuery, IReadOnlyList<WishlistItemDto>>
+{
+    public async Task<Result<IReadOnlyList<WishlistItemDto>>> Handle(ListWishlistQuery q, CancellationToken cancellationToken)
+    {
+        var items = await wishlist.ListByCustomerAsync(q.StorefrontId, q.CustomerId, cancellationToken);
+        return Result.Success<IReadOnlyList<WishlistItemDto>>(items.Select(EcommerceMapping.ToDto).ToList());
+    }
+}
+
+// ==========================================
+// F4-BE-07: AVISE-ME QUANDO VOLTAR AO ESTOQUE
+// ==========================================
+
+public sealed record SubscribeBackInStockCommand(
+    Guid StorefrontId,
+    Guid ItemId,
+    Guid? VariantId,
+    string? Email,
+    string? Phone) : ICommand<BackInStockDto>;
+
+internal sealed class SubscribeBackInStockHandler(
+    ITenantContext tenant,
+    IBackInStockSubscriptionRepository subscriptions) : ICommandHandler<SubscribeBackInStockCommand, BackInStockDto>
+{
+    public async Task<Result<BackInStockDto>> Handle(SubscribeBackInStockCommand cmd, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(cmd.Email) && string.IsNullOrWhiteSpace(cmd.Phone))
+        {
+            return Error.Validation("ecommerce.back_in_stock.contact_required", "Informe seu e-mail ou telefone para ser avisado.");
+        }
+
+        var tenantId = tenant.RequireTenantId();
+        var sub = new BackInStockSubscription(tenantId, cmd.StorefrontId, cmd.ItemId, cmd.VariantId, cmd.Email, cmd.Phone);
+        subscriptions.Add(sub);
+        await subscriptions.SaveChangesAsync(cancellationToken);
+
+        return EcommerceMapping.ToDto(sub);
+    }
+}
+
+// ==========================================
+// F4-BE-08: CARRINHO ABANDONADO (1h / 24h)
+// ==========================================
+
+public sealed record ProcessAbandonedCartsCommand(Guid StorefrontId) : ICommand<int>;
+
+internal sealed class ProcessAbandonedCartsHandler(
+    ITenantContext tenant,
+    ICartRepository carts,
+    IAbandonedCartNotificationRepository notifications,
+    INotificationsService notifService) : ICommandHandler<ProcessAbandonedCartsCommand, int>
+{
+    public async Task<Result<int>> Handle(ProcessAbandonedCartsCommand cmd, CancellationToken cancellationToken)
+    {
+        var tenantId = tenant.RequireTenantId();
+        var now = DateTimeOffset.UtcNow;
+        var threshold1h = now.AddHours(-1);
+        var threshold24h = now.AddHours(-24);
+
+        var candidateCarts = await carts.ListAbandonedAsync(cmd.StorefrontId, threshold1h, cancellationToken);
+        var sentCount = 0;
+
+        foreach (var cart in candidateCarts)
+        {
+            if (cart.Items.Count == 0) continue;
+            var recipient = cart.CustomerEmail ?? cart.CustomerPhone;
+            if (string.IsNullOrWhiteSpace(recipient)) continue;
+            var channel = !string.IsNullOrWhiteSpace(cart.CustomerEmail) ? "email" : "whatsapp";
+
+            // Se faz mais de 24h: checar estágio "24h"
+            if (cart.UpdatedAt <= threshold24h)
+            {
+                var notified24h = await notifications.HasBeenNotifiedAsync(cmd.StorefrontId, cart.Id, "24h", cancellationToken);
+                if (!notified24h)
+                {
+                    await notifService.EnqueueAsync(new SendNotificationRequest(
+                        channel,
+                        recipient,
+                        "Você ainda pode garantir seus produtos!",
+                        $"Olá! Seus produtos ainda estão reservados. Finalize sua compra agora: https://loja.exemplo.com/carrinho?token={cart.SessionToken}",
+                        "cart_recovery_24h",
+                        cart.Id), cancellationToken);
+
+                    notifications.Add(new AbandonedCartNotification(tenantId, cmd.StorefrontId, cart.Id, channel, recipient, "24h"));
+                    sentCount++;
+                }
+            }
+            else
+            {
+                // Estágio "1h"
+                var notified1h = await notifications.HasBeenNotifiedAsync(cmd.StorefrontId, cart.Id, "1h", cancellationToken);
+                if (!notified1h)
+                {
+                    await notifService.EnqueueAsync(new SendNotificationRequest(
+                        channel,
+                        recipient,
+                        "Esqueceu algo no seu carrinho?",
+                        $"Olá! Notamos que você deixou itens no carrinho. Use o cupom VOLTEI10 para finalizar sua compra: https://loja.exemplo.com/carrinho?token={cart.SessionToken}",
+                        "cart_recovery_1h",
+                        cart.Id), cancellationToken);
+
+                    notifications.Add(new AbandonedCartNotification(tenantId, cmd.StorefrontId, cart.Id, channel, recipient, "1h"));
+                    sentCount++;
+                }
+            }
+        }
+
+        if (sentCount > 0)
+        {
+            await notifications.SaveChangesAsync(cancellationToken);
+        }
+
+        return sentCount;
+    }
+}
+
+public sealed record ListAbandonedCartsQuery(Guid StorefrontId) : IQuery<IReadOnlyList<AbandonedCartDto>>;
+
+internal sealed class ListAbandonedCartsHandler(
+    ICartRepository carts,
+    IAbandonedCartNotificationRepository notifications) : IQueryHandler<ListAbandonedCartsQuery, IReadOnlyList<AbandonedCartDto>>
+{
+    public async Task<Result<IReadOnlyList<AbandonedCartDto>>> Handle(ListAbandonedCartsQuery q, CancellationToken cancellationToken)
+    {
+        var threshold1h = DateTimeOffset.UtcNow.AddHours(-1);
+        var abandoned = await carts.ListAbandonedAsync(q.StorefrontId, threshold1h, cancellationToken);
+        var dtos = new List<AbandonedCartDto>();
+
+        foreach (var c in abandoned)
+        {
+            var notif1h = await notifications.HasBeenNotifiedAsync(q.StorefrontId, c.Id, "1h", cancellationToken);
+            var notif24h = await notifications.HasBeenNotifiedAsync(q.StorefrontId, c.Id, "24h", cancellationToken);
+            dtos.Add(EcommerceMapping.ToAbandonedCartDto(c, notif1h, notif24h));
+        }
+
+        return dtos;
+    }
+}
+
+// ==========================================
+// F4-BE-09: SITEMAP, ROBOTS E FEEDS DE CATÁLOGO
+// ==========================================
+
+public sealed record GenerateSitemapQuery(Guid StorefrontId, string Host) : IQuery<string>;
+
+internal sealed class GenerateSitemapHandler : IQueryHandler<GenerateSitemapQuery, string>
+{
+    public Task<Result<string>> Handle(GenerateSitemapQuery q, CancellationToken cancellationToken)
+    {
+        var baseUrl = $"https://{q.Host}";
+        var sb = new StringBuilder();
+        sb.AppendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
+        sb.AppendLine("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">");
+        sb.AppendLine($"  <url><loc>{baseUrl}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>");
+        sb.AppendLine($"  <url><loc>{baseUrl}/produtos</loc><changefreq>daily</changefreq><priority>0.8</priority></url>");
+        sb.AppendLine($"  <url><loc>{baseUrl}/contato</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>");
+        sb.AppendLine("</urlset>");
+
+        return Task.FromResult(Result.Success(sb.ToString()));
+    }
+}
+
+public sealed record GenerateRobotsTxtQuery(string Host) : IQuery<string>;
+
+internal sealed class GenerateRobotsTxtHandler : IQueryHandler<GenerateRobotsTxtQuery, string>
+{
+    public Task<Result<string>> Handle(GenerateRobotsTxtQuery q, CancellationToken cancellationToken)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("User-agent: *");
+        sb.AppendLine("Allow: /");
+        sb.AppendLine("Disallow: /cart");
+        sb.AppendLine("Disallow: /checkout");
+        sb.AppendLine("Disallow: /account");
+        sb.AppendLine($"Sitemap: https://{q.Host}/sitemap.xml");
+
+        return Task.FromResult(Result.Success(sb.ToString()));
+    }
+}
+
+public sealed record GenerateGoogleMerchantFeedQuery(Guid StorefrontId, string Host) : IQuery<string>;
+
+internal sealed class GenerateGoogleMerchantFeedHandler : IQueryHandler<GenerateGoogleMerchantFeedQuery, string>
+{
+    public Task<Result<string>> Handle(GenerateGoogleMerchantFeedQuery q, CancellationToken cancellationToken)
+    {
+        var baseUrl = $"https://{q.Host}";
+        var sb = new StringBuilder();
+        sb.AppendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
+        sb.AppendLine("<rss version=\"2.0\" xmlns:g=\"http://base.google.com/ns/1.0\">");
+        sb.AppendLine("  <channel>");
+        sb.AppendLine($"    <title>Catálogo Loja</title>");
+        sb.AppendLine($"    <link>{baseUrl}</link>");
+        sb.AppendLine("    <description>Feed de Produtos Google Merchant Center</description>");
+        sb.AppendLine("  </channel>");
+        sb.AppendLine("</rss>");
+
+        return Task.FromResult(Result.Success(sb.ToString()));
+    }
+}
+
+public sealed record GenerateMetaCatalogCsvQuery(Guid StorefrontId, string Host) : IQuery<string>;
+
+internal sealed class GenerateMetaCatalogCsvHandler : IQueryHandler<GenerateMetaCatalogCsvQuery, string>
+{
+    public Task<Result<string>> Handle(GenerateMetaCatalogCsvQuery q, CancellationToken cancellationToken)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("id,title,description,availability,condition,price,link,image_link,brand");
+        return Task.FromResult(Result.Success(sb.ToString()));
+    }
+}
+
+// ==========================================
+// F4-BE-10: MODO VITRINE & LEADS
+// ==========================================
+
+public sealed record SubmitShowcaseLeadCommand(
+    Guid StorefrontId,
+    Guid? ItemId,
+    string Name,
+    string? Email,
+    string? Phone,
+    string? Message) : ICommand<ShowcaseLeadDto>;
+
+internal sealed class SubmitShowcaseLeadHandler(
+    ITenantContext tenant,
+    IShowcaseLeadRepository leads) : ICommandHandler<SubmitShowcaseLeadCommand, ShowcaseLeadDto>
+{
+    public async Task<Result<ShowcaseLeadDto>> Handle(SubmitShowcaseLeadCommand cmd, CancellationToken cancellationToken)
+    {
+        var tenantId = tenant.RequireTenantId();
+        if (string.IsNullOrWhiteSpace(cmd.Name))
+        {
+            return Error.Validation("ecommerce.leads.name_required", "Informe o seu nome para contato.");
+        }
+
+        if (string.IsNullOrWhiteSpace(cmd.Email) && string.IsNullOrWhiteSpace(cmd.Phone))
+        {
+            return Error.Validation("ecommerce.leads.contact_required", "Informe seu e-mail ou WhatsApp para retorno.");
+        }
+
+        var lead = new ShowcaseLead(
+            tenantId,
+            cmd.StorefrontId,
+            cmd.ItemId,
+            cmd.Name,
+            cmd.Email,
+            cmd.Phone,
+            cmd.Message);
+
+        leads.Add(lead);
+        await leads.SaveChangesAsync(cancellationToken);
+
+        return EcommerceMapping.ToDto(lead);
+    }
+}
+
+public sealed record ListShowcaseLeadsQuery(Guid StorefrontId) : IQuery<IReadOnlyList<ShowcaseLeadDto>>;
+
+internal sealed class ListShowcaseLeadsHandler(
+    IShowcaseLeadRepository leads) : IQueryHandler<ListShowcaseLeadsQuery, IReadOnlyList<ShowcaseLeadDto>>
+{
+    public async Task<Result<IReadOnlyList<ShowcaseLeadDto>>> Handle(ListShowcaseLeadsQuery q, CancellationToken cancellationToken)
+    {
+        var list = await leads.ListAllAsync(q.StorefrontId, cancellationToken);
+        return Result.Success<IReadOnlyList<ShowcaseLeadDto>>(list.Select(EcommerceMapping.ToDto).ToList());
+    }
+}
+
+public sealed record UpdateShowcaseLeadStatusCommand(Guid Id, string Status) : ICommand<ShowcaseLeadDto>;
+
+internal sealed class UpdateShowcaseLeadStatusHandler(
+    IShowcaseLeadRepository leads) : ICommandHandler<UpdateShowcaseLeadStatusCommand, ShowcaseLeadDto>
+{
+    public async Task<Result<ShowcaseLeadDto>> Handle(UpdateShowcaseLeadStatusCommand cmd, CancellationToken cancellationToken)
+    {
+        var lead = await leads.GetByIdAsync(cmd.Id, cancellationToken);
+        if (lead is null)
+        {
+            return Error.NotFound("ecommerce.lead_not_found", "Lead não encontrado.");
+        }
+
+        lead.UpdateStatus(cmd.Status);
+        await leads.SaveChangesAsync(cancellationToken);
+
+        return EcommerceMapping.ToDto(lead);
     }
 }

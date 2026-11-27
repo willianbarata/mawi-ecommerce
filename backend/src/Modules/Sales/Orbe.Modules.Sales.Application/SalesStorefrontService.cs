@@ -98,4 +98,31 @@ internal sealed class SalesStorefrontService(
             .Select(o => new StorefrontOrderSummary(o.Id, o.Number ?? 0, o.Total, o.Status.ToString(), o.CreatedOn))
             .ToList();
     }
+
+    public async Task<Result> CancelOrderAsync(Guid orderId, string reason, CancellationToken cancellationToken)
+    {
+        var order = await repository.GetAsync(orderId, cancellationToken);
+        if (order is null) return Result.Success();
+        if (order.Status == OrderStatus.Canceled) return Result.Success();
+
+        var wasPlaced = order.Number is not null;
+        var cancelResult = order.Cancel(reason, clock.UtcNow, null, true);
+        if (cancelResult.IsFailure) return cancelResult;
+
+        await repository.SaveChangesAsync(cancellationToken);
+        if (wasPlaced)
+        {
+            await stock.ReleaseAsync(order, cancellationToken);
+        }
+
+        return Result.Success();
+    }
+
+    public async Task<bool> HasCustomerPurchasedItemAsync(Guid customerId, Guid itemId, CancellationToken cancellationToken)
+    {
+        var searchFilter = new OrderSearchFilter(null, null, null, null, customerId, null, null);
+        var page = await repository.SearchAsync(searchFilter, new PageRequest(1, 100), cancellationToken);
+
+        return page.Items.Any(o => o.Status != OrderStatus.Canceled && o.Lines.Any(l => l.ItemId == itemId));
+    }
 }
