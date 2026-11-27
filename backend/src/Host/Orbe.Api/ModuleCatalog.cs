@@ -5,6 +5,7 @@ using Orbe.Modules.Files.Infrastructure;
 using Orbe.Modules.Finance.Infrastructure;
 using Orbe.Modules.Identity.Infrastructure;
 using Orbe.Modules.Inventory.Infrastructure;
+using Orbe.Modules.Notifications.Infrastructure;
 using Orbe.Modules.Organization.Infrastructure;
 using Orbe.Modules.Payments.Infrastructure;
 using Orbe.Modules.Platform.Infrastructure;
@@ -30,6 +31,7 @@ public static class ModuleCatalog
         new SalesModule(),
         new PaymentsModule(),
         new FinanceModule(),
+        new NotificationsModule(),
         new TemplateModule(),
     ];
 }

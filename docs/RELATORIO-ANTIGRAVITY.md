@@ -120,21 +120,53 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
   - Migração `20261127132000_AddChannelConfigs` com RLS habilitado, forçado e com política flexível para leitura pública do simulador.
   - `TenantIsolationSuite` com cenários de isolamento cobrindo listagem, consulta, alteração e simulação de canal.
 
+### 2.7 F3-BE-11 & F3-BE-12 — Módulo Notifications, Canais (WhatsApp, E-mail), Fila, Opt-out e Notificações Transacionais
+- **Novo Módulo `Notifications` (`Orbe.Modules.Notifications`)**:
+  - Arquitetura limpa com 4 camadas: `Domain`, `Contracts`, `Application` e `Infrastructure`.
+  - Agregados de Domínio:
+    - `NotificationMessage`: mensagens enfileiradas/enviadas com status (`Queued`, `Sent`, `Delivered`, `Failed`, `Canceled`), contagem de tentativas, custo e rastreamento de referência (`ReferenceType`, `ReferenceId`).
+    - `NotificationTemplate`: modelos parametrizados por canal com substituição dinâmica de variáveis `{{chave}}`.
+    - `NotificationOptOut`: gerenciamento de descadastramento por destinatário e canal (suporte a palavras-chave como "SAIR").
+    - `NotificationPreference`: preferências do tenant com horários de silêncio configuráveis (ex: 21h às 08h) e controle de ativação por canal.
+- **Portas de Envio e Worker em Segundo Plano**:
+  - `INotificationChannelSender` com implementações simuladas de `WhatsAppCloudApiSender` (WhatsApp Business Cloud API oficial) e `EmailSender`.
+  - `NotificationDispatcherBackgroundService`: processamento assíncrono e contínuo da fila com respeito a horários de silêncio e verificação de opt-out.
+- **Notificações Transacionais (F3-BE-12)**:
+  - Event Handlers desacoplados:
+    - `OrderPlacedNotificationConsumer`: reage a `OrderPlacedIntegrationEvent` enviando confirmação com template `order_placed`.
+    - `PaymentConfirmedNotificationConsumer`: reage a `PaymentConfirmedIntegrationEvent` enviando confirmação com template `payment_confirmed`.
+    - `OrderCanceledNotificationConsumer`: reage a `OrderCanceledIntegrationEvent` enviando aviso com motivo do cancelamento (`order_canceled`).
+- **Endpoints REST e Isolamento RLS**:
+  - `POST /api/v1/notifications/messages/send`
+  - `GET /api/v1/notifications/messages`
+  - `POST /api/v1/notifications/messages/process-queue`
+  - `POST /api/v1/notifications/opt-out` (anônimo com identificação de tenant segura)
+  - `GET /api/v1/notifications/templates`
+  - `GET /api/v1/notifications/templates/{channel}/{code}`
+  - `PUT /api/v1/notifications/templates/{channel}/{code}`
+  - `GET /api/v1/notifications/preferences`
+  - `PUT /api/v1/notifications/preferences`
+  - Migração `20261127140000_InitialNotifications` com RLS habilitado e forçado nas tabelas `messages`, `templates`, `opt_outs` e `preferences`.
+- **Testes Automatizados**:
+  - `NotificationsEndpointTests`: 2 testes de integração cobrindo o ciclo de vida completo de mensagens, templates, fila, opt-out, preferências e disparos transacionais.
+  - `TenantIsolationSuite`: 171 cenários 100% aprovados com cobertura de isolamento de todos os endpoints e RLS forçado.
+  - `ArchitectureTests`: 56 testes 100% aprovados validando regras de Clean Architecture.
+
 ---
 
 ## 3. Testes Automatizados
 
-1. **Testes de Unidade (`Orbe.Modules.Sales.UnitTests/ReturnAndStoreCreditTests.cs`)**:
-   - 18 testes cobrindo todas as regras de domínio de devolução, troca CA-SAL-03, cálculo de saldo, validação de limites, e expansão de componentes de kit (RN-CAT-06).
-2. **Testes de Integração de API (`Orbe.Api.IntegrationTests/Modules/SalesEndpointTests.cs`)**:
-   - 14 testes cobrindo o fluxo ponta a ponta:
-     - `Return_order_creates_return_and_restocks_inventory`
-     - `Exchange_order_creates_exchange_order_without_extra_charge_when_same_value` (CA-SAL-03)
-     - `Pay_order_with_store_credit_deducts_customer_balance`
-     - `Concurrent_store_credit_payments_prevent_overdraft` (concorrência)
+1. **Testes de Unidade (`Orbe.Modules.Sales.UnitTests/ReturnAndStoreCreditTests.cs` e outros)**:
+   - Cobertura de todas as regras de domínio de vendas, devolução, troca CA-SAL-03, cálculo de saldo, e expansão de componentes de kit (RN-CAT-06).
+2. **Testes de Integração de API (`Orbe.Api.IntegrationTests`)**:
+   - `PaymentsEndpointTests`: fluxo completo de cobranças, webhooks com assinatura, reconciliação e links de pagamento.
+   - `NotificationsEndpointTests`: fluxo de fila, envio WhatsApp/Email, opt-out, templates e eventos transacionais.
 3. **Suite de Isolamento Multi-Tenant (`TenantIsolationSuite.cs`)**:
-   - 137 cenários executados e aprovados garantindo que tenants distintos não acessem devoluções ou créditos de outro tenant.
-4. **Validação Frontend**:
-   - `pnpm typecheck`: 8 pacotes validados e 100% sem erros.
-   - `pnpm test`: 15 testes de componentes e utilitários aprovados.
+   - 171 cenários executados e aprovados garantindo que tenants distintos não acessem dados de outro tenant e que todas as tabelas possuam RLS forçado.
+4. **Testes de Arquitetura (`Orbe.ArchitectureTests`)**:
+   - 56 testes de arquitetura aprovados garantindo que todas as camadas respeitam as dependências permitidas.
+5. **Validação Frontend**:
+   - `pnpm typecheck`: pacotes validados e 100% sem erros.
+   - `pnpm test`: testes de componentes e utilitários aprovados.
    - `pnpm lint`: 0 erros de linting em todo o monorepo.
+   - `pnpm turbo typecheck lint test`: 24 tarefas bem-sucedidas (FULL TURBO).

@@ -40,7 +40,7 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments, .. Coupons, .. Finance];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments, .. Coupons, .. Finance, .. Notifications];
 
     private const string Ord = "/api/v1/sales/orders";
 
@@ -117,8 +117,8 @@ public static class IsolationScenarios
         new("GET", $"{Pay}/{{id:guid}}", CreateCharge, (b, id) => b.GetAsync($"{Pay}/{id}"), Is404),
         new("POST", $"{Pay}/{{id:guid}}/simulate-paid", CreateCharge, (b, id) => b.PostAsync($"{Pay}/{id}/simulate-paid", null), Is404),
         new("POST", $"{Pay}/reconcile", CreateCharge, (b, _) => b.PostAsync($"{Pay}/reconcile", null), r => Status(r, HttpStatusCode.OK)),
-        new("POST", "/api/v1/payments/links", CreateOrder, (b, order) => b.PostAsJsonAsync("/api/v1/payments/links", new { orderId = Guid.Parse(order), title = "Link Invasor B" }), Is404),
-        new("GET", "/api/v1/payments/channels", CreateChannelConfig, (b, _) => b.GetAsync("/api/v1/payments/channels"), r => Status(r, HttpStatusCode.OK)),
+        new("POST", "/api/v1/payments/links/", CreateOrder, (b, order) => b.PostAsJsonAsync("/api/v1/payments/links", new { orderId = Guid.Parse(order), title = "Link Invasor B" }), Is404),
+        new("GET", "/api/v1/payments/channels/", CreateChannelConfig, (b, _) => b.GetAsync("/api/v1/payments/channels"), r => Status(r, HttpStatusCode.OK)),
         new("GET", "/api/v1/payments/channels/{channel}", CreateChannelConfig, (b, ch) => b.GetAsync($"/api/v1/payments/channels/{ch}"), async r => (await r.Content.ReadAsStringAsync()).ShouldNotContain("7.5")),
         new("PUT", "/api/v1/payments/channels/{channel}", CreateChannelConfig, (b, ch) => b.PutAsJsonAsync($"/api/v1/payments/channels/{ch}", new { allowPix = true, pixDiscountPercent = 2m, allowCreditCard = true, maxInstallments = 12, maxInstallmentsWithoutInterest = 1, monthlyInterestRate = 0m, minInstallmentAmount = 5m, allowBoleto = false, boletoDiscountPercent = 0m, boletoDueDays = 3, allowCash = false, allowStoreCredit = true, allowCustomerCredit = false, maxCreditInstallments = 1, isActive = true }), r => Status(r, HttpStatusCode.OK)),
         new("POST", "/api/v1/payments/channels/{channel}/simulate", CreateChannelConfig, (b, ch) => b.PostAsJsonAsync($"/api/v1/payments/channels/{ch}/simulate", new { amount = 100m }), r => Status(r, HttpStatusCode.OK)),
@@ -221,6 +221,46 @@ public static class IsolationScenarios
 
         new("GET", $"{Fin}/categories/", CreateFinancialCategory, (b, _) => b.GetAsync($"{Fin}/categories"), r => NotContains(r, "Categoria Secreta A")),
         new("POST", $"{Fin}/categories/", CreateFinancialCategory, (b, _) => b.PostAsJsonAsync($"{Fin}/categories", new { name = "Cat B", type = "Income" }), r => Status(r, HttpStatusCode.OK)),
+    ];
+
+    private const string Notif = "/api/v1/notifications";
+
+    private static async Task<string> CreateNotificationMessage(HttpClient a)
+    {
+        var r = await a.PostAsJsonAsync($"{Notif}/messages/send", new
+        {
+            channel = "Email",
+            recipient = "secreto@a.com",
+            subject = "Segredo A",
+            body = "Mensagem secreta do tenant A"
+        });
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<Guid>()).ToString();
+    }
+
+    private static async Task<string> CreateNotificationTemplate(HttpClient a)
+    {
+        var code = $"tpl_{Guid.NewGuid():N}"[..12];
+        var r = await a.PutAsJsonAsync($"{Notif}/templates/WhatsApp/{code}", new
+        {
+            subject = "Modelo Secreto A",
+            body = "Olá {{nome}}, pedido aprovado!",
+            isActive = true
+        });
+        r.EnsureSuccessStatusCode();
+        return code;
+    }
+
+    public static IReadOnlyList<IsolationScenario> Notifications { get; } =
+    [
+        new("POST", $"{Notif}/messages/send", CreateNotificationMessage, (b, _) => b.PostAsJsonAsync($"{Notif}/messages/send", new { channel = "Email", recipient = "b@b.com", subject = "B", body = "Msg B" }), r => Status(r, HttpStatusCode.OK)),
+        new("GET", $"{Notif}/messages", CreateNotificationMessage, (b, _) => b.GetAsync($"{Notif}/messages"), r => NotContains(r, "secreto@a.com")),
+        new("POST", $"{Notif}/messages/process-queue", CreateNotificationMessage, (b, _) => b.PostAsync($"{Notif}/messages/process-queue", null), r => Status(r, HttpStatusCode.OK)),
+        new("GET", $"{Notif}/templates", CreateNotificationTemplate, (b, _) => b.GetAsync($"{Notif}/templates"), r => NotContains(r, "Modelo Secreto A")),
+        new("GET", $"{Notif}/templates/{{channel}}/{{code}}", CreateNotificationTemplate, (b, code) => b.GetAsync($"{Notif}/templates/WhatsApp/{code}"), Is404),
+        new("PUT", $"{Notif}/templates/{{channel}}/{{code}}", CreateNotificationTemplate, (b, _) => b.PutAsJsonAsync($"{Notif}/templates/WhatsApp/tpl_b", new { subject = "B", body = "Body B", isActive = true }), r => Status(r, HttpStatusCode.OK)),
+        new("GET", $"{Notif}/preferences", _ => Task.FromResult(string.Empty), (b, _) => b.GetAsync($"{Notif}/preferences"), r => Status(r, HttpStatusCode.OK)),
+        new("PUT", $"{Notif}/preferences", _ => Task.FromResult(string.Empty), (b, _) => b.PutAsJsonAsync($"{Notif}/preferences", new { quietHoursStart = "22:00", quietHoursEnd = "07:00", whatsAppEnabled = true, emailEnabled = true }), r => Status(r, HttpStatusCode.OK)),
     ];
 
     private const string Inv = "/api/v1/inventory";
@@ -580,7 +620,8 @@ public static class IsolationScenarios
         "/api/v1/console/",
         "/api/v1/org/lookup/",
         "/api/v1/payments/webhooks/",
-        "/api/v1/payments/links/by-slug/"
+        "/api/v1/payments/links/by-slug/",
+        "/api/v1/notifications/opt-out"
     ];
 }
 
