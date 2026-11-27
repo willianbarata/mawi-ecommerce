@@ -67,6 +67,8 @@ public static class IsolationScenarios
         new("POST", $"{Ord}/{{id:guid}}/payments", CreateOrder, (b, id) => b.PostAsJsonAsync($"{Ord}/{id}/payments", new { method = "Cash", amount = 1m }), Is404),
         new("POST", $"{Ord}/{{id:guid}}/returns", CreateOrder, (b, id) => b.PostAsJsonAsync($"{Ord}/{id}/returns", new { reason = "invasão", refundMethod = "Cash", lines = Array.Empty<object>() }), Is404),
         new("POST", $"{Ord}/{{id:guid}}/exchanges", CreateOrder, (b, id) => b.PostAsJsonAsync($"{Ord}/{id}/exchanges", new { reason = "invasão", returnedLines = Array.Empty<object>(), newLines = Array.Empty<object>() }), Is404),
+        new("GET", $"{Ord}/{{id:guid}}/receipt", CreateOrder, (b, id) => b.GetAsync($"{Ord}/{id}/receipt"), Is404),
+        new("POST", $"{Ord}/{{id:guid}}/send-whatsapp", CreateOrder, (b, id) => b.PostAsJsonAsync($"{Ord}/{id}/send-whatsapp", new { phone = "+5511999998888" }), Is404),
         new("GET", "/api/v1/sales/returns", CreateOrder, (b, _) => b.GetAsync("/api/v1/sales/returns"), async r => (await r.Content.ReadAsStringAsync()).ShouldContain("\"totalCount\":0")),
         new("GET", "/api/v1/sales/returns/{id:guid}", CreateOrder, (b, _) => b.GetAsync($"/api/v1/sales/returns/{Guid.NewGuid()}"), Is404),
         new("GET", "/api/v1/sales/customers/{customerId:guid}/store-credit", CreateOrder, (b, _) => b.GetAsync($"/api/v1/sales/customers/{Guid.NewGuid()}/store-credit"), async r => (await r.Content.ReadAsStringAsync()).ShouldContain("\"balance\":0")),
@@ -91,6 +93,7 @@ public static class IsolationScenarios
         new("PUT", $"{Quo}/{{id:guid}}", CreateQuote, (b, id) => b.PutAsJsonAsync($"{Quo}/{id}", new { lines = Array.Empty<object>() }), Is404),
         new("POST", $"{Quo}/{{id:guid}}/convert", CreateQuote, (b, id) => b.PostAsJsonAsync($"{Quo}/{id}/convert", new { }), Is404),
         new("POST", $"{Quo}/{{id:guid}}/reject", CreateQuote, (b, id) => b.PostAsync($"{Quo}/{id}/reject", null), Is404),
+        new("POST", $"{Quo}/{{id:guid}}/send-whatsapp", CreateQuote, (b, id) => b.PostAsJsonAsync($"{Quo}/{id}/send-whatsapp", new { phone = "+5511999998888" }), Is404),
     ];
 
     private const string Pay = "/api/v1/payments/charges";

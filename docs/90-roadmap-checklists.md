@@ -197,7 +197,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F3-BE-10 `finance` básico: contas financeiras, contas a receber/pagar, lançamento automático das vendas (RN-FIN-01), crediário com parcelas (RN-FIN-02), lançamento de compras e cancelamentos sincronizados.
 - [x] F3-BE-11 `notifications`: porta de canais + WhatsApp Cloud API + e-mail; modelos com variáveis; fila com repetição; opt-out; horário de silêncio. _(módulo `Notifications` com agregados `NotificationMessage`, `NotificationTemplate`, `NotificationOptOut` e `NotificationPreference`; senders simulados para WhatsApp Cloud API e Email; renderização de templates com chaves `{{var}}`; background worker e despacho respeitando opt-out e horário de silêncio)_
 - [x] F3-BE-12 Notificações transacionais de pedido e pagamento. _(handlers de eventos de integração `OrderPlacedIntegrationEvent`, `PaymentConfirmedIntegrationEvent` e `OrderCanceledIntegrationEvent` gerando notificações transacionais com templates dedicados)_
-- [ ] F3-BE-13 Comprovante/recibo em PDF e envio por WhatsApp.
+- [x] F3-BE-13 Comprovante/recibo em PDF e envio por WhatsApp. _(gerador `OrderReceiptDocument` em formatos térmico 80mm com código de barras Code128 e A4 completo; endpoints `GET /api/v1/sales/orders/{id}/receipt?format={thermal|a4}`, `POST /api/v1/sales/orders/{id}/send-whatsapp` e `POST /api/v1/sales/quotes/{id}/send-whatsapp` integrados ao módulo `Notifications`)_
 
 ### Frontend
 - [x] F3-FE-01 Lista de pedidos de todos os canais (filtros, status, pagamento). _(`/vendas`: busca por #número, nome ou telefone; filtros por situação e "a receber")_

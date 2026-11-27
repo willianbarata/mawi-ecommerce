@@ -494,4 +494,73 @@ public sealed class SalesEndpointTests(ApiFixture fixture)
         var finalCredit = await c.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/v1/sales/customers/{customerId}/store-credit");
         finalCredit.GetProperty("balance").GetDecimal().ShouldBe(30m);
     }
+
+    [Fact]
+    public async Task F3_BE_13_recibo_em_pdf_termico_e_a4_e_envio_por_whatsapp()
+    {
+        var tenant = Guid.CreateVersion7();
+        var c = Owner(tenant);
+
+        var item = await Item(c, "Pizza Margherita", 60m, trackStock: false);
+        var orderResp = await c.PostAsJsonAsync(Orders, new
+        {
+            channel = "Phone",
+            serviceType = "Takeout",
+            customerName = "João da Silva",
+            customerPhone = "+5511988887777",
+            lines = new[] { new { itemId = item, quantity = 2 } },
+            place = true
+        });
+        orderResp.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var order = (await orderResp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>())!;
+        var orderId = order.GetProperty("id").GetGuid();
+
+        // Paga no Pix
+        (await c.PostAsJsonAsync($"{Orders}/{orderId}/payments", new { method = "Pix", amount = 120m })).EnsureSuccessStatusCode();
+
+        // 1. Gera recibo térmico em PDF
+        var thermalResp = await c.GetAsync($"{Orders}/{orderId}/receipt?format=thermal");
+        thermalResp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        thermalResp.Content.Headers.ContentType!.MediaType.ShouldBe("application/pdf");
+        var thermalBytes = await thermalResp.Content.ReadAsByteArrayAsync();
+        thermalBytes.Length.ShouldBeGreaterThan(100);
+        System.Text.Encoding.ASCII.GetString(thermalBytes[..8]).ShouldStartWith("%PDF-");
+
+        // 2. Gera recibo A4 em PDF
+        var a4Resp = await c.GetAsync($"{Orders}/{orderId}/receipt?format=a4");
+        a4Resp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        a4Resp.Content.Headers.ContentType!.MediaType.ShouldBe("application/pdf");
+        var a4Bytes = await a4Resp.Content.ReadAsByteArrayAsync();
+        a4Bytes.Length.ShouldBeGreaterThan(100);
+        System.Text.Encoding.ASCII.GetString(a4Bytes[..8]).ShouldStartWith("%PDF-");
+
+        // 3. Envio do comprovante de pedido por WhatsApp
+        var sendOrderResp = await c.PostAsJsonAsync($"{Orders}/{orderId}/send-whatsapp", new { phone = "+5511988887777" });
+        sendOrderResp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var orderWhatsAppResult = await sendOrderResp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        orderWhatsAppResult.GetProperty("status").GetString().ShouldBe("Queued");
+        orderWhatsAppResult.GetProperty("recipient").GetString().ShouldBe("+5511988887777");
+
+        // 4. Cria orçamento e envia por WhatsApp
+        var quoteResp = await c.PostAsJsonAsync("/api/v1/sales/quotes", new
+        {
+            customerName = "Maria Oliveira",
+            customerPhone = "+5511977776666",
+            lines = new[] { new { itemId = item, quantity = 1 } }
+        });
+        quoteResp.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var quoteId = (await quoteResp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetGuid();
+
+        var sendQuoteResp = await c.PostAsJsonAsync($"/api/v1/sales/quotes/{quoteId}/send-whatsapp", new { });
+        sendQuoteResp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var quoteWhatsAppResult = await sendQuoteResp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        quoteWhatsAppResult.GetProperty("status").GetString().ShouldBe("Queued");
+        quoteWhatsAppResult.GetProperty("recipient").GetString().ShouldBe("+5511977776666");
+
+        // 5. Verifica que as notificações foram enfileiradas no módulo Notifications
+        var notifMessages = await c.GetFromJsonAsync<List<System.Text.Json.JsonElement>>("/api/v1/notifications/messages");
+        notifMessages.ShouldNotBeNull();
+        notifMessages.ShouldContain(m => m.GetProperty("referenceType").GetString() == "Order" && m.GetProperty("referenceId").GetGuid() == orderId);
+        notifMessages.ShouldContain(m => m.GetProperty("referenceType").GetString() == "Quote" && m.GetProperty("referenceId").GetGuid() == quoteId);
+    }
 }

@@ -152,6 +152,19 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
   - `TenantIsolationSuite`: 171 cenários 100% aprovados com cobertura de isolamento de todos os endpoints e RLS forçado.
   - `ArchitectureTests`: 56 testes 100% aprovados validando regras de Clean Architecture.
 
+### 2.8 F3-BE-13 — Comprovante/Recibo em PDF e Envio por WhatsApp
+- **Geração de Documentos (`OrderReceiptDocument.cs`) via `SimplePdf`**:
+  - Implementação sem dependências pesadas externas, com saída PDF vetorial de alta fidelidade e conformidade.
+  - **Formato Térmico (80mm)**: ideal para impressoras de cupom não fiscal/balcão com cabeçalho da empresa/tenant, identificador do pedido, dados do cliente e entrega, tabela resumida de itens com quantidade, valor unitário e total, resumo financeiro (subtotal, frete, descontos, acréscimos, total final destacado), lista de pagamentos com troco e saldo a pagar, código de barras Code128 vetorial e rodapé institucional.
+  - **Formato A4**: layout corporativo para orçamentos e faturas de venda formal.
+- **Casos de Uso (`OrderReceiptUseCases.cs`) e Endpoints (`SalesInfrastructure.cs`)**:
+  - `GET /api/v1/sales/orders/{id}/receipt?format={thermal|a4}`: geração sob demanda de recibo do pedido em PDF binário.
+  - `POST /api/v1/sales/orders/{id}/send-whatsapp`: montagem do resumo estruturado do pedido com itens, total e formas de pagamento, e enfileiramento direto no WhatsApp do cliente via `INotificationsService`.
+  - `POST /api/v1/sales/quotes/{id}/send-whatsapp`: envio formatado da cotação/orçamento diretamente para o WhatsApp do cliente.
+- **Validação de Testes e Isolamento**:
+  - `SalesEndpointTests.F3_BE_13_recibo_em_pdf_termico_e_a4_e_envio_por_whatsapp` aprovado com emissão de PDF e despacho de notificação verificado.
+  - `TenantIsolationSuite` ampliado para 174 cenários garantindo que nenhum tenant visualize comprovantes ou dispare notificações em pedidos de outro tenant.
+
 ---
 
 ## 3. Testes Automatizados
@@ -161,8 +174,9 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
 2. **Testes de Integração de API (`Orbe.Api.IntegrationTests`)**:
    - `PaymentsEndpointTests`: fluxo completo de cobranças, webhooks com assinatura, reconciliação e links de pagamento.
    - `NotificationsEndpointTests`: fluxo de fila, envio WhatsApp/Email, opt-out, templates e eventos transacionais.
+   - `SalesEndpointTests`: ciclo de vendas, recibos térmico/A4 em PDF e notificações WhatsApp.
 3. **Suite de Isolamento Multi-Tenant (`TenantIsolationSuite.cs`)**:
-   - 171 cenários executados e aprovados garantindo que tenants distintos não acessem dados de outro tenant e que todas as tabelas possuam RLS forçado.
+   - 174 cenários executados e aprovados garantindo que tenants distintos não acessem dados de outro tenant e que todas as tabelas possuam RLS forçado.
 4. **Testes de Arquitetura (`Orbe.ArchitectureTests`)**:
    - 56 testes de arquitetura aprovados garantindo que todas as camadas respeitam as dependências permitidas.
 5. **Validação Frontend**:

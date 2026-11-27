@@ -293,6 +293,7 @@ public sealed partial class SalesModule : IModule, IModuleMigrator
         services.AddScoped<ISalesSummaryReader, SalesSummaryReader>();
         services.AddScoped<IOrderPayments, OrderPaymentsService>();
         services.AddSingleton<IQuoteDocument, QuoteDocument>();
+        services.AddSingleton<IOrderReceiptDocument, OrderReceiptDocument>();
         services.AddHandlersFromAssembly(typeof(IOrderRepository).Assembly);
 
         if (configuration.GetValue("Outbox:Enabled", true))
@@ -367,8 +368,28 @@ public sealed partial class SalesModule : IModule, IModuleMigrator
             .Produces<OrderDto>()
             .ProducesValidationProblem()
             .WithName("AddOrderPayment");
+
+        g.MapGet("/{id:guid}/receipt", async (Guid id, string? format, IDispatcher d, CancellationToken ct) =>
+            {
+                var result = await d.Send(new OrderReceiptPdfQuery(id, format ?? "thermal"), ct);
+                return result.IsSuccess ? Results.File(result.Value.Content, "application/pdf", result.Value.FileName) : result.ToHttp();
+            })
+            .RequirePermission(SalesPermissions.OrdersRead)
+            .Produces<Stream>(StatusCodes.Status200OK, "application/pdf")
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("GetOrderReceipt");
+
+        g.MapPost("/{id:guid}/send-whatsapp", async (Guid id, SendOrderWhatsAppApiRequest? body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new SendOrderReceiptWhatsAppCommand(id, body?.Phone), ct)).ToHttp())
+            .RequirePermission(SalesPermissions.OrdersWrite)
+            .Produces<SendOrderWhatsAppResult>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("SendOrderReceiptWhatsApp");
     }
 }
+
+public sealed record SendOrderWhatsAppApiRequest(string? Phone = null);
 
 public sealed record SearchOrdersRequest(
     [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "q")] string? Q,

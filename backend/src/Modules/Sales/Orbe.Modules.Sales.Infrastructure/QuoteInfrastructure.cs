@@ -281,8 +281,18 @@ public sealed partial class SalesModule
             .Produces<QuoteDto>()
             .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("RejectQuote");
+
+        g.MapPost("/{id:guid}/send-whatsapp", async (Guid id, SendQuoteWhatsAppApiRequest? body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new SendQuoteWhatsAppCommand(id, body?.Phone), ct)).ToHttp())
+            .RequirePermission(SalesPermissions.OrdersWrite)
+            .Produces<SendQuoteWhatsAppResult>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("SendQuoteWhatsApp");
     }
 }
+
+public sealed record SendQuoteWhatsAppApiRequest(string? Phone = null);
 
 public sealed record SearchQuotesRequest(
     [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "q")] string? Q,
