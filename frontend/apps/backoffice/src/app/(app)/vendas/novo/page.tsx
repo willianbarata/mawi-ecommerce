@@ -62,6 +62,7 @@ export default function NovoPedidoPage() {
   const [discount, setDiscount] = useState(0);
   const [discountReason, setDiscountReason] = useState('');
   const [notes, setNotes] = useState('');
+  const [coupon, setCoupon] = useState('');
   const [draft, setDraft] = useState<OrderDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -91,8 +92,9 @@ export default function NovoPedidoPage() {
     discountAmount: discountMode === 'amount' && discount > 0 ? discount : null,
     discountReason: discount > 0 ? discountReason || null : null,
     notes: notes || null,
+    couponCode: coupon.trim() || null,
     delivery: isDelivery && address.zipCode && address.street ? { ...address, complement: address.complement || null, reference: address.reference || null } : undefined,
-  }), [channel, serviceType, customer, customerName, customerPhone, lines, isDelivery, deliveryFee, discountMode, discount, discountReason, notes, address]);
+  }), [channel, serviceType, customer, customerName, customerPhone, lines, isDelivery, deliveryFee, discountMode, discount, discountReason, notes, address, coupon]);
 
   // Rascunho sincronizado com o servidor (debounce): preços e totais oficiais.
   useEffect(() => {
@@ -214,6 +216,7 @@ export default function NovoPedidoPage() {
           <Typography variant="caption" color="text.secondary">Acima de 10% precisa de um usuário com permissão de supervisor.</Typography>
         </Stack>
 
+        <TextField label="Cupom" value={coupon} onChange={(e) => setCoupon(e.target.value.toUpperCase())} sx={{ maxWidth: 260 }} helperText={draft?.couponCode ? `Aplicado: −${formatMoney(draft.couponDiscount)}${draft.couponFreeShipping ? ' · frete grátis' : ''}` : 'Opcional'} />
         <TextField label="Observações" value={notes} onChange={(e) => setNotes(e.target.value)} multiline minRows={2} placeholder="Ex.: sem cebola, troco para R$ 100, entregar na portaria" />
 
         {draft && (
@@ -223,6 +226,7 @@ export default function NovoPedidoPage() {
                 <Row label="Itens" value={formatMoney(draft.subtotal)} />
                 {draft.promotionDiscounts > 0 && <Row label="Promoções" value={`−${formatMoney(draft.promotionDiscounts)}`} />}
                 {draft.discountAmount > 0 && <Row label="Desconto" value={`−${formatMoney(draft.discountAmount)}`} />}
+                {draft.couponCode && draft.couponDiscount > 0 && <Row label={`Cupom ${draft.couponCode}`} value={`−${formatMoney(draft.couponDiscount)}`} />}
                 {draft.feesTotal > 0 && <Row label="Taxa de entrega" value={formatMoney(draft.feesTotal)} />}
                 <Divider sx={{ my: 1 }} />
                 <Row label="Total" value={formatMoney(draft.total)} strong />

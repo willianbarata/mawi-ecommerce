@@ -34,6 +34,8 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ISe
 
     public DbSet<Quote> Quotes => Set<Quote>();
 
+    public DbSet<Coupon> Coupons => Set<Coupon>();
+
     protected override void BeforeConfigurations(ModelBuilder modelBuilder)
     {
         modelBuilder.Ignore<OrderFee>();
@@ -57,6 +59,8 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         b.Property(x => x.CustomerPhone).HasMaxLength(30);
         b.Property(x => x.DiscountAmount).HasPrecision(18, 2);
         b.Property(x => x.DiscountReason).HasMaxLength(200);
+        b.Property(x => x.CouponCode).HasMaxLength(30);
+        b.Property(x => x.CouponDiscount).HasPrecision(18, 2);
         b.Property(x => x.Notes).HasMaxLength(1000);
         b.Property(x => x.CancelReason).HasMaxLength(300);
         b.OwnsOne(x => x.Delivery, d =>
@@ -274,6 +278,8 @@ public sealed partial class SalesModule : IModule, IModuleMigrator
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<OrderStock>();
         services.AddScoped<IQuoteRepository, QuoteRepository>();
+        services.AddScoped<ICouponRepository, CouponRepository>();
+        services.AddScoped<CouponService>();
         services.AddScoped<ISalesSummaryReader, SalesSummaryReader>();
         services.AddScoped<IOrderPayments, OrderPaymentsService>();
         services.AddSingleton<IQuoteDocument, QuoteDocument>();
@@ -291,6 +297,7 @@ public sealed partial class SalesModule : IModule, IModuleMigrator
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
         MapQuoteEndpoints(api);
+        MapCouponEndpoints(api);
         var g = api.MapGroup("/sales/orders").WithTags("Sales");
 
         g.MapGet("/", async ([AsParameters] SearchOrdersRequest q, IDispatcher d, CancellationToken ct) =>

@@ -25,3 +25,12 @@ describe('orçamentos', () => {
     expect(quoteStatus('Converted', false).label).toBe('Virou pedido');
   });
 });
+
+describe('cupons', () => {
+  it('descreve a regra do cupom', async () => {
+    const { couponRule } = await import('./labels');
+    const money = (v: number) => `R$ ${v}`;
+    expect(couponRule({ kind: 'Percent', value: 10, maxDiscount: 30, minimumOrder: 100, firstPurchaseOnly: true }, money)).toBe('10% (até R$ 30) · mínimo R$ 100 · 1ª compra');
+    expect(couponRule({ kind: 'FreeShipping', value: 0, firstPurchaseOnly: false }, money)).toBe('Frete grátis');
+  });
+});

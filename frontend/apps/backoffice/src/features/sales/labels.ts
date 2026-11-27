@@ -94,3 +94,9 @@ export function quoteWhatsappText(q: { number: number; customerName?: string | n
 
 /** "2026-12-03" → "03/12/2026" sem converter fuso (data pura, como a validade do orçamento). */
 export const dateOnly = (value: string): string => value.slice(0, 10).split('-').reverse().join('/');
+
+/** "10% (até R$ 30) · mínimo R$ 100 · 1ª compra" */
+export function couponRule(c: { kind: string; value: number; maxDiscount?: number | null; minimumOrder?: number | null; firstPurchaseOnly: boolean }, money: (v: number) => string): string {
+  const main = c.kind === 'Percent' ? `${c.value}%${c.maxDiscount ? ` (até ${money(c.maxDiscount)})` : ''}` : c.kind === 'Amount' ? `${money(c.value)} de desconto` : 'Frete grátis';
+  return [main, c.minimumOrder ? `mínimo ${money(c.minimumOrder)}` : null, c.firstPurchaseOnly ? '1ª compra' : null].filter(Boolean).join(' · ');
+}

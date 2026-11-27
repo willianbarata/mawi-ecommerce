@@ -34,4 +34,6 @@ export interface SaveOrderCommand {
   /** @nullable */
   scheduledFor?: string | null;
   place?: boolean;
+  /** @nullable */
+  couponCode?: string | null;
 }

@@ -527,6 +527,18 @@ async function lojaQuotes(api, item, customer) {
   await api.post('/sales/quotes', { customerId: customer('Bairro Jovem'), lines: [{ itemId: item('Meia'), quantity: 24 }, { itemId: item('Cinto'), quantity: 6 }], conditions: 'Pix com 5% de desconto adicional.' });
 }
 
+// ---------------------------------------------------------------- 5. Cupons
+
+async function seedCoupons(email, list) {
+  const api = await loginAs(email);
+  if (!api) return;
+  const existing = await api.call('GET', '/sales/coupons', undefined, { allow: [403, 404] });
+  if (existing.status !== 200 || existing.data.length > 0) return;
+  const until = new Date(Date.now() + 60 * 86400000).toISOString();
+  for (const c of list) await api.post('/sales/coupons', { validUntil: until, isActive: true, channels: [], ...c });
+  console.log(`  • ${email}: ${list.length} cupons criados.`);
+}
+
 // ---------------------------------------------------------------- main
 
 const health = await fetch(`${API}/health/ready`).catch(() => null);
@@ -551,4 +563,14 @@ await companyProfile('demo.modaurbana@orbe.test', {
 });
 await seedQuotes('demo.pizzaria@orbe.test', pizzariaQuotes);
 await seedQuotes('demo.modaurbana@orbe.test', lojaQuotes);
+console.log('\n🏷️  Cupons');
+await seedCoupons('demo.pizzaria@orbe.test', [
+  { code: 'PRIMEIRAPIZZA', kind: 'Percent', value: 15, maxDiscount: 20, firstPurchaseOnly: true, maxUsesPerCustomer: 1, description: '15% na primeira compra (até R$ 20)' },
+  { code: 'FRETEGRATIS', kind: 'FreeShipping', value: 0, minimumOrder: 80, description: 'Entrega grátis acima de R$ 80' },
+  { code: 'NAPOLI10', kind: 'Amount', value: 10, minimumOrder: 60, maxUses: 100, description: 'R$ 10 off acima de R$ 60' },
+]);
+await seedCoupons('demo.modaurbana@orbe.test', [
+  { code: 'BEMVINDO10', kind: 'Percent', value: 10, firstPurchaseOnly: true, maxUsesPerCustomer: 1, description: '10% na primeira compra' },
+  { code: 'BLACKFRIDAY', kind: 'Percent', value: 20, maxDiscount: 100, minimumOrder: 150, maxUses: 200, description: 'Black Friday: 20% (até R$ 100)' },
+]);
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');

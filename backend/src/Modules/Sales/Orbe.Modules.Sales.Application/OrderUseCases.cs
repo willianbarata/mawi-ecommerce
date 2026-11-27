@@ -59,6 +59,9 @@ public sealed record OrderDto(
     decimal PromotionDiscounts,
     decimal DiscountAmount,
     string? DiscountReason,
+    string? CouponCode,
+    decimal CouponDiscount,
+    bool CouponFreeShipping,
     decimal FeesTotal,
     decimal Total,
     decimal Paid,
@@ -81,7 +84,7 @@ internal static class OrderMapping
 {
     public static OrderDto ToDto(Order o) => new(
         o.Id, o.Number, o.Channel.ToString(), o.ServiceType.ToString(), o.Status.ToString(), o.PaymentStatus.ToString(), o.EstablishmentId,
-        o.CustomerId, o.CustomerName, o.CustomerPhone, o.SellerId, o.Subtotal, o.PromotionDiscounts, o.DiscountAmount, o.DiscountReason, o.FeesTotal, o.Total, o.Paid, o.Balance,
+        o.CustomerId, o.CustomerName, o.CustomerPhone, o.SellerId, o.Subtotal, o.PromotionDiscounts, o.DiscountAmount, o.DiscountReason, o.CouponCode, o.CouponDiscount, o.CouponFreeShipping, o.FeesTotal, o.Total, o.Paid, o.Balance,
         o.Notes, o.Delivery is { } d ? new DeliveryDto(d.ZipCode, d.Street, d.Number, d.Complement, d.District, d.City, d.State, d.Reference) : null,
         o.ScheduledFor, o.CancelReason, o.CreatedOn, o.PlacedAt, o.CompletedAt,
         o.Lines.Select(l => new OrderLineDto(l.Id, l.ItemId, l.VariantId, l.Name, l.Sku, l.Unit, l.Quantity, l.UnitPrice, l.Gross, l.PromotionDiscount, l.AllocatedDiscount, l.Total, l.Notes)).ToList(),
@@ -118,7 +121,8 @@ public sealed record SaveOrderCommand(
     string? Notes = null,
     DeliveryDto? Delivery = null,
     DateTimeOffset? ScheduledFor = null,
-    bool Place = false) : ICommand<OrderDto>;
+    bool Place = false,
+    string? CouponCode = null) : ICommand<OrderDto>;
 
 internal sealed class SaveOrderHandler(
     ITenantContext tenant,
@@ -128,7 +132,8 @@ internal sealed class SaveOrderHandler(
     IPricingService pricing,
     ICatalogQueries catalog,
     ICustomerQueries customers,
-    OrderStock stock) : ICommandHandler<SaveOrderCommand, OrderDto>
+    OrderStock stock,
+    CouponService coupons) : ICommandHandler<SaveOrderCommand, OrderDto>
 {
     public async Task<Result<OrderDto>> Handle(SaveOrderCommand r, CancellationToken cancellationToken)
     {
@@ -207,6 +212,25 @@ internal sealed class SaveOrderHandler(
             return failure.Error;
         }
 
+        // Cupom por último: vale sobre o valor dos itens já com promoções e desconto manual.
+        CouponApplication? coupon = null;
+        if (!string.IsNullOrWhiteSpace(r.CouponCode))
+        {
+            var evaluated = await coupons.EvaluateAsync(r.CouponCode, order.Subtotal - order.PromotionDiscounts - order.DiscountAmount, PricingChannel(channel), r.CustomerId, order.Id, cancellationToken);
+            if (evaluated.IsFailure)
+            {
+                return evaluated.Error;
+            }
+
+            coupon = evaluated.Value;
+        }
+
+        var couponApplied = order.ApplyCoupon(coupon);
+        if (couponApplied.IsFailure)
+        {
+            return couponApplied.Error;
+        }
+
         if (!r.Place)
         {
             await repository.SaveChangesAsync(cancellationToken);
@@ -215,6 +239,12 @@ internal sealed class SaveOrderHandler(
 
         var result = await repository.InTransactionAsync(async () =>
         {
+            var consumed = await coupons.ConsumeAsync(order, cancellationToken);
+            if (consumed.IsFailure)
+            {
+                return Result.Failure<OrderDto>(consumed.Error);
+            }
+
             var placed = order.Place(await repository.NextNumberAsync(order.EstablishmentId, cancellationToken), clock.UtcNow, user.UserId);
             if (placed.IsFailure)
             {
@@ -247,7 +277,7 @@ internal sealed class SaveOrderHandler(
 
 public sealed record PlaceOrderCommand(Guid Id) : ICommand<OrderDto>;
 
-internal sealed class PlaceOrderHandler(IOrderRepository repository, IClock clock, ICurrentUser user, OrderStock stock) : ICommandHandler<PlaceOrderCommand, OrderDto>
+internal sealed class PlaceOrderHandler(IOrderRepository repository, IClock clock, ICurrentUser user, OrderStock stock, CouponService coupons) : ICommandHandler<PlaceOrderCommand, OrderDto>
 {
     public async Task<Result<OrderDto>> Handle(PlaceOrderCommand request, CancellationToken cancellationToken)
     {
@@ -259,6 +289,15 @@ internal sealed class PlaceOrderHandler(IOrderRepository repository, IClock cloc
 
         var result = await repository.InTransactionAsync(async () =>
         {
+            if (order.Status == OrderStatus.Draft)
+            {
+                var consumed = await coupons.ConsumeAsync(order, cancellationToken);
+                if (consumed.IsFailure)
+                {
+                    return Result.Failure<OrderDto>(consumed.Error);
+                }
+            }
+
             var placed = order.Place(await repository.NextNumberAsync(order.EstablishmentId, cancellationToken), clock.UtcNow, user.UserId);
             if (placed.IsFailure)
             {

@@ -193,6 +193,53 @@ public sealed class SalesEndpointTests(ApiFixture fixture)
         summary.ToReceive.ShouldBe(30m);
     }
 
+    private sealed record CouponOrder(Guid Id, long? Number, string? CouponCode, decimal CouponDiscount, decimal Total);
+
+    [Fact]
+    public async Task F3_BE_03_cupom_no_pedido_conta_uso_so_ao_finalizar_e_respeita_o_limite_com_pedidos_simultaneos()
+    {
+        var c = Owner(Guid.CreateVersion7());
+        var item = await Item(c, "Camiseta", 100m, trackStock: false);
+        (await c.PostAsJsonAsync("/api/v1/sales/coupons", new { code = "black10", kind = "Percent", value = 10m, maxUses = 2 })).StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await c.PostAsJsonAsync("/api/v1/sales/coupons", new { code = "BLACK10", kind = "Amount", value = 5m })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        var validation = await c.PostAsJsonAsync("/api/v1/sales/coupons/validate", new { code = "black 10", itemsValue = 250m });
+        (await validation.Content.ReadAsStringAsync()).ShouldContain("\"discount\":25");
+
+        // Rascunho com cupom não consome uso.
+        var draft = await c.PostAsJsonAsync(Orders, new { channel = "Pos", serviceType = "Counter", lines = new[] { new { itemId = item, quantity = 1 } }, couponCode = "BLACK10" });
+        var d = (await draft.Content.ReadFromJsonAsync<CouponOrder>())!;
+        d.CouponDiscount.ShouldBe(10m);
+        d.Total.ShouldBe(90m);
+
+        // 3 rascunhos com o cupom (limite 2) finalizados ao mesmo tempo: exatamente 2 passam.
+        var ids = new List<Guid> { d.Id };
+        for (var i = 0; i < 2; i++)
+        {
+            ids.Add((await (await c.PostAsJsonAsync(Orders, new { channel = "Pos", serviceType = "Counter", lines = new[] { new { itemId = item, quantity = 1 } }, couponCode = "BLACK10" })).Content.ReadFromJsonAsync<CouponOrder>())!.Id);
+        }
+
+        var results = await Task.WhenAll(ids.Select(id => c.PostAsync($"{Orders}/{id}/place", null)));
+        results.Count(r => r.IsSuccessStatusCode).ShouldBe(2);
+        var refused = results.Single(r => !r.IsSuccessStatusCode);
+        (await refused.Content.ReadAsStringAsync()).ShouldContain("sales.coupon_exhausted");
+
+        var coupons = await c.GetFromJsonAsync<List<System.Text.Json.JsonElement>>("/api/v1/sales/coupons");
+        coupons!.Single().GetProperty("uses").GetInt32().ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Cupom_invalido_impede_salvar_o_pedido()
+    {
+        var c = Owner(Guid.CreateVersion7());
+        var item = await Item(c, "Boné", 40m, trackStock: false);
+        (await c.PostAsJsonAsync("/api/v1/sales/coupons", new { code = "ACIMA100", kind = "Amount", value = 20m, minimumOrder = 100m })).EnsureSuccessStatusCode();
+
+        var r = await c.PostAsJsonAsync(Orders, new { channel = "Pos", serviceType = "Counter", lines = new[] { new { itemId = item, quantity = 1 } }, couponCode = "ACIMA100" });
+        (await r.Content.ReadAsStringAsync()).ShouldContain("sales.coupon_minimum");
+        (await c.PostAsJsonAsync(Orders, new { channel = "Pos", serviceType = "Counter", lines = new[] { new { itemId = item, quantity = 1 } }, couponCode = "NAOEXISTE" })).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
     [Fact]
     public async Task Item_inexistente_ou_de_outro_tenant_nao_entra_no_pedido()
     {

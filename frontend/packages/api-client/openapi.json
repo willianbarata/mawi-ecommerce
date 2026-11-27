@@ -5065,6 +5065,168 @@
         }
       }
     },
+    "/api/v1/sales/coupons": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "ListCoupons",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CouponDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "CreateCoupon",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCouponCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouponDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/coupons/{id}": {
+      "put": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "UpdateCoupon",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCouponCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouponDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/coupons/validate": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "ValidateCoupon",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateCouponCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouponApplication"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/orders": {
       "get": {
         "tags": [
@@ -6795,6 +6957,116 @@
             "format": "int32"
           },
           "countedLines": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CouponApplication": {
+        "required": [
+          "code",
+          "discount",
+          "freeShipping",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "freeShipping": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "CouponDto": {
+        "required": [
+          "id",
+          "code",
+          "description",
+          "kind",
+          "value",
+          "minimumOrder",
+          "maxDiscount",
+          "maxUses",
+          "maxUsesPerCustomer",
+          "firstPurchaseOnly",
+          "validFrom",
+          "validUntil",
+          "channels",
+          "isActive",
+          "uses"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "minimumOrder": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "maxDiscount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "maxUses": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "maxUsesPerCustomer": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "firstPurchaseOnly": {
+            "type": "boolean"
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "uses": {
             "type": "integer",
             "format": "int32"
           }
@@ -8952,6 +9224,9 @@
           "promotionDiscounts",
           "discountAmount",
           "discountReason",
+          "couponCode",
+          "couponDiscount",
+          "couponFreeShipping",
           "feesTotal",
           "total",
           "paid",
@@ -9029,6 +9304,17 @@
           "discountReason": {
             "type": "string",
             "nullable": true
+          },
+          "couponCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "couponDiscount": {
+            "type": "number",
+            "format": "double"
+          },
+          "couponFreeShipping": {
+            "type": "boolean"
           },
           "feesTotal": {
             "type": "number",
@@ -10712,6 +10998,89 @@
           }
         }
       },
+      "SaveCouponCommand": {
+        "required": [
+          "id",
+          "code",
+          "kind",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "description": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "minimumOrder": {
+            "type": "number",
+            "format": "double",
+            "default": null,
+            "nullable": true
+          },
+          "maxDiscount": {
+            "type": "number",
+            "format": "double",
+            "default": null,
+            "nullable": true
+          },
+          "maxUses": {
+            "type": "integer",
+            "format": "int32",
+            "default": null,
+            "nullable": true
+          },
+          "maxUsesPerCustomer": {
+            "type": "integer",
+            "format": "int32",
+            "default": null,
+            "nullable": true
+          },
+          "firstPurchaseOnly": {
+            "type": "boolean",
+            "default": false
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date-time",
+            "default": null,
+            "nullable": true
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time",
+            "default": null,
+            "nullable": true
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": null,
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
       "SaveCustomerCommand": {
         "required": [
           "id",
@@ -11239,6 +11608,11 @@
           "place": {
             "type": "boolean",
             "default": false
+          },
+          "couponCode": {
+            "type": "string",
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -12390,6 +12764,33 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ValidateCouponCommand": {
+        "required": [
+          "code",
+          "itemsValue"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "itemsValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "channel": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "default": null,
+            "nullable": true
           }
         }
       },

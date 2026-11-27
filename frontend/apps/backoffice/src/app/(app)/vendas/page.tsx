@@ -41,6 +41,7 @@ export default function VendasPage() {
         actions={
           <>
             <Button onClick={() => router.push('/vendas/orcamentos')}>Orçamentos</Button>
+            <Button onClick={() => router.push('/vendas/cupons')}>Cupons</Button>
             <Button variant="contained" startIcon={<AddIcon />} onClick={() => router.push('/vendas/novo')} sx={{ display: { xs: 'none', md: 'inline-flex' } }}>Novo pedido</Button>
           </>
         }

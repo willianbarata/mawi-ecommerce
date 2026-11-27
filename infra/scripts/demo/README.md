@@ -44,6 +44,10 @@ Painel: http://localhost:3000/login
 - Loja: 5 pedidos. Vendas de balcão concluídas, um envio por transportadora com frete, um lojista com pagamento parcial e um cancelado.
 - O estoque das bebidas e dos acessórios já reflete as vendas concluídas.
 
+### Cupons
+- Pizzaria: `PRIMEIRAPIZZA` (15% na 1ª compra, até R$ 20), `FRETEGRATIS` (acima de R$ 80) e `NAPOLI10` (R$ 10 acima de R$ 60, 100 usos).
+- Loja: `BEMVINDO10` (10% na 1ª compra) e `BLACKFRIDAY` (20% até R$ 100, acima de R$ 150).
+
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).
 2. **Catálogo**: abrir uma pizza (fotos, complementos, dados fiscais) e uma camiseta (grade de variações).
@@ -54,5 +58,6 @@ Painel: http://localhost:3000/login
 7. **Clientes**: busca por telefone em qualquer formato e importação de planilha com pré-visualização.
 9. **Pix**: abra um pedido "A receber" → **Cobrar no Pix** → aparece o QR Code (abre de verdade no app do banco como Pix válido) e o contador → **Simular pagamento (teste)** → "Pagamento confirmado" e o pedido vira **Pago** sozinho. Nenhum dinheiro é movimentado (PSP de testes).
 10. **Orçamento**: Vendas → Orçamentos → abrir o da "Exata" → **PDF** (com CNPJ e endereço da pizzaria) → **Converter em pedido**.
+12. **Cupom**: no novo pedido, digite `FRETEGRATIS` num pedido de entrega acima de R$ 80 e veja a taxa sumir; tente com valor menor e veja a mensagem do mínimo.
 11. **Painel inicial**: "Vendas hoje", ticket médio e pedidos em aberto mudam conforme você conclui e recebe pedidos.
 8. **Pedido por telefone**: Vendas → Novo pedido → buscar a cliente "Ana", adicionar pizzas, entrega (o endereço dela vem preenchido), finalizar, receber em dinheiro com troco e avançar até "Concluído".

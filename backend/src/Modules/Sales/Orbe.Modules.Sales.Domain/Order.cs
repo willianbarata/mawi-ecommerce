@@ -192,6 +192,12 @@ public sealed class Order : AggregateRoot<Guid>
 
     public decimal DiscountAmount { get; private set; }
 
+    public string? CouponCode { get; private set; }
+
+    public decimal CouponDiscount { get; private set; }
+
+    public bool CouponFreeShipping { get; private set; }
+
     public string? DiscountReason { get; private set; }
 
     public string? Notes { get; private set; }
@@ -220,10 +226,11 @@ public sealed class Order : AggregateRoot<Guid>
 
     public decimal PromotionDiscounts => _lines.Sum(l => l.PromotionDiscount);
 
-    public decimal FeesTotal => _fees.Sum(f => f.Amount);
+    /// <summary>Taxas cobradas (frete grátis do cupom zera a de entrega).</summary>
+    public decimal FeesTotal => _fees.Where(f => !(CouponFreeShipping && f.Kind == FeeKind.Delivery)).Sum(f => f.Amount);
 
     /// <summary>CA-SAL-01: R$ 100 − 10% + R$ 8 de entrega = R$ 98,00.</summary>
-    public decimal Total => Subtotal - PromotionDiscounts - DiscountAmount + FeesTotal;
+    public decimal Total => Subtotal - PromotionDiscounts - DiscountAmount - CouponDiscount + FeesTotal;
 
     public decimal Paid => _payments.Sum(p => p.Amount);
 
@@ -334,6 +341,20 @@ public sealed class Order : AggregateRoot<Guid>
         return ReallocateDiscount();
     }
 
+    /// <summary>Cupom validado pelo caso de uso (regras do <see cref="Coupon"/>); null remove.</summary>
+    public Result ApplyCoupon(CouponApplication? coupon)
+    {
+        if (!IsEditable)
+        {
+            return SalesErrors.NotEditable;
+        }
+
+        CouponCode = coupon?.Code;
+        CouponDiscount = coupon?.Discount ?? 0m;
+        CouponFreeShipping = coupon?.FreeShipping ?? false;
+        return ReallocateDiscount();
+    }
+
     /// <summary>Rascunho vira pedido: confere itens e recebe o número sequencial.</summary>
     public Result Place(long number, DateTimeOffset now, Guid? userId)
     {
@@ -438,26 +459,27 @@ public sealed class Order : AggregateRoot<Guid>
             line.Allocate(0);
         }
 
-        if (DiscountAmount == 0 || _lines.Count == 0)
-        {
-            return Result.Success();
-        }
-
         var baseValue = Subtotal - PromotionDiscounts;
-        if (DiscountAmount > baseValue)
+        if (DiscountAmount + CouponDiscount > baseValue)
         {
-            // Itens mudaram e o desconto ficou maior que o pedido: limita ao valor.
-            DiscountAmount = baseValue;
+            // Itens mudaram e os descontos ficaram maiores que o pedido: o cupom cede primeiro.
+            CouponDiscount = Math.Max(0, Math.Min(CouponDiscount, baseValue - DiscountAmount));
+            DiscountAmount = Math.Min(DiscountAmount, baseValue);
         }
 
         if (DiscountAmount <= 0)
         {
             DiscountAmount = 0;
             DiscountReason = null;
+        }
+
+        var total = DiscountAmount + CouponDiscount;
+        if (total <= 0 || _lines.Count == 0 || baseValue <= 0)
+        {
             return Result.Success();
         }
 
-        var parts = Money.Brl(DiscountAmount).Allocate(_lines.Select(l => l.Gross - l.PromotionDiscount).ToList());
+        var parts = Money.Brl(total).Allocate(_lines.Select(l => l.Gross - l.PromotionDiscount).ToList());
         for (var i = 0; i < _lines.Count; i++)
         {
             _lines[i].Allocate(parts[i].Amount);
@@ -465,6 +487,7 @@ public sealed class Order : AggregateRoot<Guid>
 
         return Result.Success();
     }
+
 }
 
 public sealed record OrderPlaced(Guid OrderId) : DomainEvent;
@@ -507,6 +530,20 @@ public static class SalesErrors
     public static readonly Error CancelPaidNeedsSupervisor = Error.Forbidden("sales.cancel_paid_needs_supervisor", "Pedido com pagamento só pode ser cancelado por um supervisor (gera estorno ou crédito).");
     public static readonly Error InvalidChange = Error.Validation("sales.invalid_change", "Troco só no dinheiro, e o valor recebido não pode ser menor que o pagamento.");
     public static readonly Error DeliveryAddressRequired = Error.Validation("sales.delivery_address_required", "Informe o endereço de entrega.");
+    public static readonly Error CouponNotFound = Error.NotFound("sales.coupon_not_found", "Cupom não encontrado.");
+    public static readonly Error InvalidCouponCode = Error.Validation("sales.invalid_coupon_code", "O código do cupom deve ter de 3 a 30 letras ou números.");
+    public static readonly Error InvalidCoupon = Error.Validation("sales.invalid_coupon", "Regras do cupom inválidas (valor, limites ou vigência).");
+    public static readonly Error CouponDuplicated = Error.Conflict("sales.coupon_duplicated", "Já existe um cupom com este código.");
+    public static readonly Error CouponExpired = Error.Validation("sales.coupon_expired", "Cupom fora da validade ou desativado.");
+    public static readonly Error CouponExhausted = Error.Validation("sales.coupon_exhausted", "Este cupom atingiu o limite de usos.");
+    public static readonly Error CouponChannel = Error.Validation("sales.coupon_channel", "Este cupom não vale neste canal de venda.");
+    public static readonly Error CouponNeedsCustomer = Error.Validation("sales.coupon_needs_customer", "Este cupom exige um cliente identificado.");
+    public static readonly Error CouponCustomerLimit = Error.Validation("sales.coupon_customer_limit", "Este cliente já usou o cupom o máximo de vezes.");
+    public static readonly Error CouponFirstPurchase = Error.Validation("sales.coupon_first_purchase", "Cupom válido só na primeira compra.");
+
+    public static Error CouponMinimum(decimal minimum) =>
+        Error.Validation("sales.coupon_minimum", $"Cupom válido para pedidos a partir de {minimum.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}.");
+
     public static readonly Error QuoteNotFound = Error.NotFound("sales.quote_not_found", "Orçamento não encontrado.");
     public static readonly Error QuoteClosed = Error.Conflict("sales.quote_closed", "Este orçamento já foi convertido ou recusado.");
     public static readonly Error QuoteValidity = Error.Validation("sales.quote_validity", "A validade do orçamento não pode estar no passado.");

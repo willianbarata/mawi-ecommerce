@@ -28,6 +28,8 @@ import type {
   ChangeStatusRequest,
   ConvertQuoteRequest,
   ConvertQuoteResult,
+  CouponApplication,
+  CouponDto,
   HttpValidationProblemDetails,
   OrderDto,
   PagedResultOfOrderSummaryDto,
@@ -36,11 +38,13 @@ import type {
   ProblemDetails,
   QuoteDto,
   SalesSummaryDto,
+  SaveCouponCommand,
   SaveOrderCommand,
   SaveQuoteCommand,
   SearchOrdersParams,
   SearchQuotesParams,
-  Stream
+  Stream,
+  ValidateCouponCommand
 } from '../../model';
 
 import { orbeFetch } from '../../../http';
@@ -838,6 +842,370 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getRejectQuoteMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type listCouponsResponse200 = {
+  data: CouponDto[]
+  status: 200
+}
+    
+export type listCouponsResponseSuccess = (listCouponsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listCouponsResponse = (listCouponsResponseSuccess)
+
+export const getListCouponsUrl = () => {
+
+
+  
+
+  return `/api/v1/sales/coupons`
+}
+
+export const listCoupons = async ( options?: RequestInit): Promise<listCouponsResponse> => {
+  
+  return orbeFetch<listCouponsResponse>(getListCouponsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListCouponsQueryKey = () => {
+    return [
+    `/api/v1/sales/coupons`
+    ] as const;
+    }
+
+    
+export const getListCouponsQueryOptions = <TData = Awaited<ReturnType<typeof listCoupons>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCoupons>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCouponsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCoupons>>> = ({ signal }) => listCoupons({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCoupons>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCouponsQueryResult = NonNullable<Awaited<ReturnType<typeof listCoupons>>>
+export type ListCouponsQueryError = unknown
+
+
+export function useListCoupons<TData = Awaited<ReturnType<typeof listCoupons>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCoupons>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCoupons>>,
+          TError,
+          Awaited<ReturnType<typeof listCoupons>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCoupons<TData = Awaited<ReturnType<typeof listCoupons>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCoupons>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCoupons>>,
+          TError,
+          Awaited<ReturnType<typeof listCoupons>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCoupons<TData = Awaited<ReturnType<typeof listCoupons>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCoupons>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListCoupons<TData = Awaited<ReturnType<typeof listCoupons>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCoupons>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCouponsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type createCouponResponse201 = {
+  data: CouponDto
+  status: 201
+}
+
+export type createCouponResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type createCouponResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type createCouponResponseSuccess = (createCouponResponse201) & {
+  headers: Headers;
+};
+export type createCouponResponseError = (createCouponResponse400 | createCouponResponse409) & {
+  headers: Headers;
+};
+
+export type createCouponResponse = (createCouponResponseSuccess | createCouponResponseError)
+
+export const getCreateCouponUrl = () => {
+
+
+  
+
+  return `/api/v1/sales/coupons`
+}
+
+export const createCoupon = async (saveCouponCommand: SaveCouponCommand, options?: RequestInit): Promise<createCouponResponse> => {
+  
+  return orbeFetch<createCouponResponse>(getCreateCouponUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      saveCouponCommand,)
+  }
+);}
+
+
+
+
+export const getCreateCouponMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCoupon>>, TError,{data: SaveCouponCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCoupon>>, TError,{data: SaveCouponCommand}, TContext> => {
+
+const mutationKey = ['createCoupon'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCoupon>>, {data: SaveCouponCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCoupon(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCouponMutationResult = NonNullable<Awaited<ReturnType<typeof createCoupon>>>
+    export type CreateCouponMutationBody = SaveCouponCommand
+    export type CreateCouponMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useCreateCoupon = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCoupon>>, TError,{data: SaveCouponCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createCoupon>>,
+        TError,
+        {data: SaveCouponCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateCouponMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type updateCouponResponse200 = {
+  data: CouponDto
+  status: 200
+}
+
+export type updateCouponResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type updateCouponResponseSuccess = (updateCouponResponse200) & {
+  headers: Headers;
+};
+export type updateCouponResponseError = (updateCouponResponse400) & {
+  headers: Headers;
+};
+
+export type updateCouponResponse = (updateCouponResponseSuccess | updateCouponResponseError)
+
+export const getUpdateCouponUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/sales/coupons/${id}`
+}
+
+export const updateCoupon = async (id: string,
+    saveCouponCommand: SaveCouponCommand, options?: RequestInit): Promise<updateCouponResponse> => {
+  
+  return orbeFetch<updateCouponResponse>(getUpdateCouponUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      saveCouponCommand,)
+  }
+);}
+
+
+
+
+export const getUpdateCouponMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCoupon>>, TError,{id: string;data: SaveCouponCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCoupon>>, TError,{id: string;data: SaveCouponCommand}, TContext> => {
+
+const mutationKey = ['updateCoupon'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCoupon>>, {id: string;data: SaveCouponCommand}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateCoupon(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCouponMutationResult = NonNullable<Awaited<ReturnType<typeof updateCoupon>>>
+    export type UpdateCouponMutationBody = SaveCouponCommand
+    export type UpdateCouponMutationError = HttpValidationProblemDetails
+
+    export const useUpdateCoupon = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCoupon>>, TError,{id: string;data: SaveCouponCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateCoupon>>,
+        TError,
+        {id: string;data: SaveCouponCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateCouponMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type validateCouponResponse200 = {
+  data: CouponApplication
+  status: 200
+}
+
+export type validateCouponResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type validateCouponResponseSuccess = (validateCouponResponse200) & {
+  headers: Headers;
+};
+export type validateCouponResponseError = (validateCouponResponse400) & {
+  headers: Headers;
+};
+
+export type validateCouponResponse = (validateCouponResponseSuccess | validateCouponResponseError)
+
+export const getValidateCouponUrl = () => {
+
+
+  
+
+  return `/api/v1/sales/coupons/validate`
+}
+
+export const validateCoupon = async (validateCouponCommand: ValidateCouponCommand, options?: RequestInit): Promise<validateCouponResponse> => {
+  
+  return orbeFetch<validateCouponResponse>(getValidateCouponUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      validateCouponCommand,)
+  }
+);}
+
+
+
+
+export const getValidateCouponMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof validateCoupon>>, TError,{data: ValidateCouponCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof validateCoupon>>, TError,{data: ValidateCouponCommand}, TContext> => {
+
+const mutationKey = ['validateCoupon'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof validateCoupon>>, {data: ValidateCouponCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  validateCoupon(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ValidateCouponMutationResult = NonNullable<Awaited<ReturnType<typeof validateCoupon>>>
+    export type ValidateCouponMutationBody = ValidateCouponCommand
+    export type ValidateCouponMutationError = HttpValidationProblemDetails
+
+    export const useValidateCoupon = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof validateCoupon>>, TError,{data: ValidateCouponCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof validateCoupon>>,
+        TError,
+        {data: ValidateCouponCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getValidateCouponMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

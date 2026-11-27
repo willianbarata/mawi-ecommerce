@@ -30,6 +30,7 @@ Tudo commitado na branch `main` (local, sem push). A branch do Antigravity (`fea
 | F3-BE-02 Orçamentos | Preços garantidos até a validade; vencido, a conversão recalcula e avisa (CA-SAL-02). PDF A4 com os dados da loja. Envio do texto pelo WhatsApp |
 | F3-FE-01/02/03 Telas | Vendas: lista, detalhe (linha do tempo, receber com troco, avançar status, cancelar), novo pedido com totais calculados pelo servidor, orçamentos |
 | F3-BE-06 + F3-FE-04 Pix | Módulo `payments` com PSP **simulado**: QR Code e copia e cola no padrão do Banco Central, contador e confirmação automática; o pedido fica pago sozinho. Confirmação repetida não duplica (CA-PAY-02). Trocar pelo PSP real é só um adaptador |
+| F3-BE-03 Cupons (parcial) | Percentual com teto, valor, frete grátis, mínimo, limites total/por cliente, 1ª compra, validade, canais. O uso conta ao finalizar, com trava (testado: limite 2 com 3 pedidos simultâneos → 2 passam). Falta vale-troca |
 | Painel inicial | Os cartões "Vendas hoje", "Ticket médio" e "Pedidos em aberto" agora mostram números reais |
 
 ### Empresas de demonstração

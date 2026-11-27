@@ -40,7 +40,7 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments, .. Coupons];
 
     private const string Ord = "/api/v1/sales/orders";
 
@@ -103,6 +103,23 @@ public static class IsolationScenarios
         new("POST", $"{Pay}/pix", CreateOrder, (b, order) => b.PostAsJsonAsync($"{Pay}/pix", new { orderId = Guid.Parse(order) }), Is404),
         new("GET", $"{Pay}/{{id:guid}}", CreateCharge, (b, id) => b.GetAsync($"{Pay}/{id}"), Is404),
         new("POST", $"{Pay}/{{id:guid}}/simulate-paid", CreateCharge, (b, id) => b.PostAsync($"{Pay}/{id}/simulate-paid", null), Is404),
+    ];
+
+    private const string Cup = "/api/v1/sales/coupons";
+
+    private static async Task<string> CreateCoupon(HttpClient a)
+    {
+        var r = await a.PostAsJsonAsync(Cup, new { code = "SEGREDOA", kind = "Percent", value = 50m, description = "Cupom Secreto A" });
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+    }
+
+    public static IReadOnlyList<IsolationScenario> Coupons { get; } =
+    [
+        new("GET", $"{Cup}/", CreateCoupon, (b, _) => b.GetAsync(Cup), r => NotContains(r, "Cupom Secreto A")),
+        new("POST", $"{Cup}/", CreateCoupon, (b, _) => b.PostAsJsonAsync(Cup, new { code = "SEGREDOA", kind = "Percent", value = 5m }), r => Status(r, HttpStatusCode.Created)),
+        new("PUT", $"{Cup}/{{id:guid}}", CreateCoupon, (b, id) => b.PutAsJsonAsync($"{Cup}/{id}", new { code = "X", kind = "Percent", value = 99m }), Is404),
+        new("POST", $"{Cup}/validate", CreateCoupon, (b, _) => b.PostAsJsonAsync($"{Cup}/validate", new { code = "SEGREDOA", itemsValue = 100m }), Is404),
     ];
 
     private const string Inv = "/api/v1/inventory";

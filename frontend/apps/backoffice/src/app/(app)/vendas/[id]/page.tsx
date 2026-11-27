@@ -198,6 +198,7 @@ function Totals({ order }: { order: OrderDto }) {
     <Stack spacing={0.5}>
       {row('Itens', formatMoney(order.subtotal))}
       {order.promotionDiscounts > 0 && row('Promoções', `−${formatMoney(order.promotionDiscounts)}`)}
+      {order.couponCode && order.couponDiscount > 0 && row(`Cupom ${order.couponCode}`, `−${formatMoney(order.couponDiscount)}`)}
       {order.discountAmount > 0 && row(`Desconto${order.discountReason ? ` (${order.discountReason})` : ''}`, `−${formatMoney(order.discountAmount)}`)}
       {order.fees.map((f, i) => <Box key={i}>{row(f.description ?? FEE_LABELS[f.kind] ?? 'Taxa', formatMoney(f.amount))}</Box>)}
       {row('Total', formatMoney(order.total), true)}

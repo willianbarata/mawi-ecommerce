@@ -33,6 +33,10 @@ export interface OrderDto {
   discountAmount: number;
   /** @nullable */
   discountReason: string | null;
+  /** @nullable */
+  couponCode: string | null;
+  couponDiscount: number;
+  couponFreeShipping: boolean;
   feesTotal: number;
   total: number;
   paid: number;
