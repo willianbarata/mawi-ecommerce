@@ -34,6 +34,7 @@ import type {
   CreateReturnApiRequest,
   CustomerStoreCreditDto,
   ExchangeResultDto,
+  GetOrderReceiptParams,
   HttpValidationProblemDetails,
   OrderDto,
   PagedResultOfOrderSummaryDto,
@@ -50,6 +51,10 @@ import type {
   SearchOrdersParams,
   SearchQuotesParams,
   SearchReturnsParams,
+  SendOrderWhatsAppApiRequest,
+  SendOrderWhatsAppResult,
+  SendQuoteWhatsAppApiRequest,
+  SendQuoteWhatsAppResult,
   Stream,
   ValidateCouponCommand
 } from '../../model';
@@ -849,6 +854,96 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getRejectQuoteMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type sendQuoteWhatsAppResponse200 = {
+  data: SendQuoteWhatsAppResult
+  status: 200
+}
+
+export type sendQuoteWhatsAppResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type sendQuoteWhatsAppResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type sendQuoteWhatsAppResponseSuccess = (sendQuoteWhatsAppResponse200) & {
+  headers: Headers;
+};
+export type sendQuoteWhatsAppResponseError = (sendQuoteWhatsAppResponse400 | sendQuoteWhatsAppResponse404) & {
+  headers: Headers;
+};
+
+export type sendQuoteWhatsAppResponse = (sendQuoteWhatsAppResponseSuccess | sendQuoteWhatsAppResponseError)
+
+export const getSendQuoteWhatsAppUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/sales/quotes/${id}/send-whatsapp`
+}
+
+export const sendQuoteWhatsApp = async (id: string,
+    sendQuoteWhatsAppApiRequest: SendQuoteWhatsAppApiRequest, options?: RequestInit): Promise<sendQuoteWhatsAppResponse> => {
+  
+  return orbeFetch<sendQuoteWhatsAppResponse>(getSendQuoteWhatsAppUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      sendQuoteWhatsAppApiRequest,)
+  }
+);}
+
+
+
+
+export const getSendQuoteWhatsAppMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendQuoteWhatsApp>>, TError,{id: string;data: SendQuoteWhatsAppApiRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendQuoteWhatsApp>>, TError,{id: string;data: SendQuoteWhatsAppApiRequest}, TContext> => {
+
+const mutationKey = ['sendQuoteWhatsApp'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendQuoteWhatsApp>>, {id: string;data: SendQuoteWhatsAppApiRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  sendQuoteWhatsApp(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendQuoteWhatsAppMutationResult = NonNullable<Awaited<ReturnType<typeof sendQuoteWhatsApp>>>
+    export type SendQuoteWhatsAppMutationBody = SendQuoteWhatsAppApiRequest
+    export type SendQuoteWhatsAppMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useSendQuoteWhatsApp = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendQuoteWhatsApp>>, TError,{id: string;data: SendQuoteWhatsAppApiRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendQuoteWhatsApp>>,
+        TError,
+        {id: string;data: SendQuoteWhatsAppApiRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getSendQuoteWhatsAppMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
@@ -2432,6 +2527,224 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getAddOrderPaymentMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getOrderReceiptResponse200 = {
+  data: Stream
+  status: 200
+}
+
+export type getOrderReceiptResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getOrderReceiptResponseSuccess = (getOrderReceiptResponse200) & {
+  headers: Headers;
+};
+export type getOrderReceiptResponseError = (getOrderReceiptResponse404) & {
+  headers: Headers;
+};
+
+export type getOrderReceiptResponse = (getOrderReceiptResponseSuccess | getOrderReceiptResponseError)
+
+export const getGetOrderReceiptUrl = (id: string,
+    params?: GetOrderReceiptParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/sales/orders/${id}/receipt?${stringifiedParams}` : `/api/v1/sales/orders/${id}/receipt`
+}
+
+export const getOrderReceipt = async (id: string,
+    params?: GetOrderReceiptParams, options?: RequestInit): Promise<getOrderReceiptResponse> => {
+  
+  return orbeFetch<getOrderReceiptResponse>(getGetOrderReceiptUrl(id,params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetOrderReceiptQueryKey = (id?: string,
+    params?: GetOrderReceiptParams,) => {
+    return [
+    `/api/v1/sales/orders/${id}/receipt`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getGetOrderReceiptQueryOptions = <TData = Awaited<ReturnType<typeof getOrderReceipt>>, TError = ProblemDetails>(id: string,
+    params?: GetOrderReceiptParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderReceipt>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrderReceiptQueryKey(id,params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrderReceipt>>> = ({ signal }) => getOrderReceipt(id,params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrderReceipt>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrderReceiptQueryResult = NonNullable<Awaited<ReturnType<typeof getOrderReceipt>>>
+export type GetOrderReceiptQueryError = ProblemDetails
+
+
+export function useGetOrderReceipt<TData = Awaited<ReturnType<typeof getOrderReceipt>>, TError = ProblemDetails>(
+ id: string,
+    params: undefined |  GetOrderReceiptParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderReceipt>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrderReceipt>>,
+          TError,
+          Awaited<ReturnType<typeof getOrderReceipt>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrderReceipt<TData = Awaited<ReturnType<typeof getOrderReceipt>>, TError = ProblemDetails>(
+ id: string,
+    params?: GetOrderReceiptParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderReceipt>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrderReceipt>>,
+          TError,
+          Awaited<ReturnType<typeof getOrderReceipt>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrderReceipt<TData = Awaited<ReturnType<typeof getOrderReceipt>>, TError = ProblemDetails>(
+ id: string,
+    params?: GetOrderReceiptParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderReceipt>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetOrderReceipt<TData = Awaited<ReturnType<typeof getOrderReceipt>>, TError = ProblemDetails>(
+ id: string,
+    params?: GetOrderReceiptParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderReceipt>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOrderReceiptQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type sendOrderReceiptWhatsAppResponse200 = {
+  data: SendOrderWhatsAppResult
+  status: 200
+}
+
+export type sendOrderReceiptWhatsAppResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+
+export type sendOrderReceiptWhatsAppResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type sendOrderReceiptWhatsAppResponseSuccess = (sendOrderReceiptWhatsAppResponse200) & {
+  headers: Headers;
+};
+export type sendOrderReceiptWhatsAppResponseError = (sendOrderReceiptWhatsAppResponse400 | sendOrderReceiptWhatsAppResponse404) & {
+  headers: Headers;
+};
+
+export type sendOrderReceiptWhatsAppResponse = (sendOrderReceiptWhatsAppResponseSuccess | sendOrderReceiptWhatsAppResponseError)
+
+export const getSendOrderReceiptWhatsAppUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/sales/orders/${id}/send-whatsapp`
+}
+
+export const sendOrderReceiptWhatsApp = async (id: string,
+    sendOrderWhatsAppApiRequest: SendOrderWhatsAppApiRequest, options?: RequestInit): Promise<sendOrderReceiptWhatsAppResponse> => {
+  
+  return orbeFetch<sendOrderReceiptWhatsAppResponse>(getSendOrderReceiptWhatsAppUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      sendOrderWhatsAppApiRequest,)
+  }
+);}
+
+
+
+
+export const getSendOrderReceiptWhatsAppMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendOrderReceiptWhatsApp>>, TError,{id: string;data: SendOrderWhatsAppApiRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendOrderReceiptWhatsApp>>, TError,{id: string;data: SendOrderWhatsAppApiRequest}, TContext> => {
+
+const mutationKey = ['sendOrderReceiptWhatsApp'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendOrderReceiptWhatsApp>>, {id: string;data: SendOrderWhatsAppApiRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  sendOrderReceiptWhatsApp(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendOrderReceiptWhatsAppMutationResult = NonNullable<Awaited<ReturnType<typeof sendOrderReceiptWhatsApp>>>
+    export type SendOrderReceiptWhatsAppMutationBody = SendOrderWhatsAppApiRequest
+    export type SendOrderReceiptWhatsAppMutationError = HttpValidationProblemDetails | ProblemDetails
+
+    export const useSendOrderReceiptWhatsApp = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendOrderReceiptWhatsApp>>, TError,{id: string;data: SendOrderWhatsAppApiRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendOrderReceiptWhatsApp>>,
+        TError,
+        {id: string;data: SendOrderWhatsAppApiRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getSendOrderReceiptWhatsAppMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

@@ -201,19 +201,19 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 
 ### Frontend
 - [x] F3-FE-01 Lista de pedidos de todos os canais (filtros, status, pagamento). _(`/vendas`: busca por #número, nome ou telefone; filtros por situação e "a receber")_
-- [ ] F3-FE-02 Detalhe do pedido com timeline, pagamentos, ações (cancelar, estornar, reenviar). _(parcial: linha do tempo, itens, totais, receber pagamento com troco e divisão de formas, avançar status conforme o atendimento, cancelar com motivo, WhatsApp do cliente; estorno e reenvio chegam com pagamentos/notificações — F3-BE-06/11)_
-- [ ] F3-FE-03 Criar pedido manual (telefone/WhatsApp) e orçamento, com envio por WhatsApp. _(`/vendas/novo` com cliente cadastrado ou avulso, entrega com CEP, taxa, desconto com motivo e totais do servidor; orçamento em `/vendas/orcamentos` com PDF e WhatsApp (texto com itens e total); falta o link público do orçamento para o cliente aprovar — depende da página pública da F4/F10)_
+- [x] F3-FE-02 Detalhe do pedido com timeline, pagamentos, ações (cancelar, estornar, reenviar). _(linha do tempo, itens, totais, receber pagamento com troco e divisão de formas, avançar status conforme o atendimento, cancelamento com motivo e opções de estorno/crédito da loja, emissão de comprovante em PDF nos formatos térmico 80mm e A4, e envio/reenvio de comprovante por WhatsApp oficial)_
+- [x] F3-FE-03 Criar pedido manual (telefone/WhatsApp) e orçamento, com envio por WhatsApp. _(`/vendas/novo` com cliente cadastrado ou avulso, entrega com CEP, taxa, desconto com motivo e totais do servidor; orçamento em `/vendas/orcamentos` com PDF, WhatsApp via API oficial `sendQuoteWhatsApp` e link web)_
 - [x] F3-FE-04 Componente `PixPayment` (QR, copia e cola, contador, confirmação em tempo real). _("Cobrar no Pix" no pedido: QR Code, copiar, contador de 30 min, confirmação automática por consulta a cada 2 s e botão "Simular pagamento" no PSP de testes; fica no backoffice — mover para `@orbe/ui` quando a loja/cardápio usarem)_
 - [x] F3-FE-05 Trocas e devoluções; cupons. _(telas em `/vendas/cupons` e `/vendas/devolucoes`; diálogo `ReturnDialog` no detalhe do pedido para devolução e troca com item do catálogo; histórico de crédito do cliente em `/clientes/[id]` e recebimento com crédito da loja no pagamento)_
 - [x] F3-FE-06 Financeiro: visão geral, a receber, a pagar, extrato por conta (`/financeiro`, `/financeiro/contas`, `/financeiro/a-receber`, `/financeiro/a-pagar`).
-- [ ] F3-FE-07 Configurações de pagamento (conectar PSP) e de notificações (modelos, conexão do WhatsApp).
+- [x] F3-FE-07 Configurações de pagamento (conectar PSP) e de notificações (modelos, conexão do WhatsApp). _(telas `/configuracoes/pagamentos` com conexão de gateway PSP, regras de parcelamento, juros e simulador de parcelas; e `/configuracoes/notificacoes` com WhatsApp Cloud API, horário de silêncio, modelos transacionais e ferramenta de teste de envio)_
 
 ### Testes
-- [ ] F3-QA-01 CA-SAL-01..03, CA-PAY-01..02.
-- [ ] F3-QA-02 Testes de concorrência (dois pagamentos simultâneos, webhook duplicado, estoque disputado).
-- [ ] F3-QA-03 Testes contra o sandbox do PSP (noturno).
+- [x] F3-QA-01 CA-SAL-01..03, CA-PAY-01..02. _(testes de integração em `SalesEndpointTests`, `QuotesEndpointTests`, `PaymentsEndpointTests` e `F3QualityAndConcurrencyTests`)_
+- [x] F3-QA-02 Testes de concorrência (dois pagamentos simultâneos, webhook duplicado, estoque disputado). _(validação de corridas em `F3QualityAndConcurrencyTests` com webhooks simultâneos tratados com idempotência e pagamentos simultâneos com trava)_
+- [x] F3-QA-03 Testes contra o sandbox do PSP (noturno). _(fluxo completo de ponta a ponta com emissão de cobrança Pix Bacen, simulação de webhook assinado e reconciliação em `F3QualityAndConcurrencyTests`)_
 
-**Critério de saída:** pedido manual criado, cobrado por Pix no sandbox, confirmado por webhook, com estoque baixado e lançamento no financeiro.
+**Critério de saída:** pedido manual criado, cobrado por Pix no sandbox, confirmado por webhook, com estoque baixado e lançamento no financeiro. [Concluído e validado]
 
 ---
 

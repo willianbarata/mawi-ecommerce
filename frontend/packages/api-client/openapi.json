@@ -5060,6 +5060,66 @@
         }
       }
     },
+    "/api/v1/sales/quotes/{id}/send-whatsapp": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "SendQuoteWhatsApp",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendQuoteWhatsAppApiRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendQuoteWhatsAppResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/coupons": {
       "get": {
         "tags": [
@@ -5842,6 +5902,114 @@
         }
       }
     },
+    "/api/v1/sales/orders/{id}/receipt": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "GetOrderReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales/orders/{id}/send-whatsapp": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "SendOrderReceiptWhatsApp",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendOrderWhatsAppApiRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendOrderWhatsAppResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/payments/charges/pix": {
       "post": {
         "tags": [
@@ -5957,6 +6125,247 @@
               "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/charges/reconcile": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "ReconcileCharges",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReconcilePendingChargesResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/webhooks/simulated": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "ProcessSimulatedWebhook",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulatedWebhookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessWebhookResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/links": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "CreatePaymentLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentLinkApiRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/links/by-slug/{slug}": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "GetPaymentLinkBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/channels": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "ListPaymentChannelConfigs",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaymentChannelConfigDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/channels/{channel}": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "GetPaymentChannelConfig",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentChannelConfigDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "SavePaymentChannelConfig",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePaymentChannelConfigRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentChannelConfigDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/channels/{channel}/simulate": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "SimulatePaymentOptions",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulatePaymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentSimulationDto"
                 }
               }
             }
@@ -6847,6 +7256,276 @@
               "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/messages/send": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "SendNotification",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendNotificationApiRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/messages": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "ListNotificationMessages",
+        "parameters": [
+          {
+            "name": "take",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationMessageDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/messages/process-queue": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "ProcessNotificationQueue",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/opt-out": {
+      "post": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "RegisterNotificationOptOut",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptOutApiRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/templates": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "ListNotificationTemplates",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationTemplateDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/templates/{channel}/{code}": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "GetNotificationTemplate",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationTemplateDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "SaveNotificationTemplate",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTemplateApiRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationTemplateDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/preferences": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "GetNotificationPreferences",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferenceDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "SaveNotificationPreferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePreferencesApiRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferenceDto"
                 }
               }
             }
@@ -8414,6 +9093,33 @@
           },
           "notes": {
             "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CreatePaymentLinkApiRequest": {
+        "required": [
+          "orderId",
+          "title",
+          "description",
+          "validityMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "validityMinutes": {
+            "type": "integer",
+            "format": "int32",
             "nullable": true
           }
         }
@@ -10036,6 +10742,37 @@
           }
         }
       },
+      "InstallmentOptionDto": {
+        "required": [
+          "installmentNumber",
+          "installmentAmount",
+          "totalAmount",
+          "hasInterest",
+          "interestRatePercent"
+        ],
+        "type": "object",
+        "properties": {
+          "installmentNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "installmentAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "hasInterest": {
+            "type": "boolean"
+          },
+          "interestRatePercent": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "ItemDto": {
         "required": [
           "id",
@@ -10832,6 +11569,132 @@
           }
         }
       },
+      "NotificationMessageDto": {
+        "required": [
+          "id",
+          "channel",
+          "recipient",
+          "subject",
+          "body",
+          "referenceType",
+          "referenceId",
+          "status",
+          "attempts",
+          "lastError",
+          "sentAt",
+          "cost",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
+          },
+          "body": {
+            "type": "string"
+          },
+          "referenceType": {
+            "type": "string",
+            "nullable": true
+          },
+          "referenceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cost": {
+            "type": "number",
+            "format": "double"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "NotificationPreferenceDto": {
+        "required": [
+          "quietHoursStart",
+          "quietHoursEnd",
+          "whatsAppEnabled",
+          "emailEnabled"
+        ],
+        "type": "object",
+        "properties": {
+          "quietHoursStart": {
+            "type": "string"
+          },
+          "quietHoursEnd": {
+            "type": "string"
+          },
+          "whatsAppEnabled": {
+            "type": "boolean"
+          },
+          "emailEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationTemplateDto": {
+        "required": [
+          "id",
+          "code",
+          "channel",
+          "subject",
+          "body",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
+          },
+          "body": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
       "OpenCountCommand": {
         "required": [
           "locationId",
@@ -10901,6 +11764,31 @@
           },
           "close": {
             "type": "string"
+          }
+        }
+      },
+      "OptOutApiRequest": {
+        "required": [
+          "channel",
+          "recipient",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid",
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -11982,6 +12870,149 @@
           }
         }
       },
+      "PaymentChannelConfigDto": {
+        "required": [
+          "id",
+          "channel",
+          "allowPix",
+          "pixDiscountPercent",
+          "allowCreditCard",
+          "maxInstallments",
+          "maxInstallmentsWithoutInterest",
+          "monthlyInterestRate",
+          "minInstallmentAmount",
+          "allowBoleto",
+          "boletoDiscountPercent",
+          "boletoDueDays",
+          "allowCash",
+          "allowStoreCredit",
+          "allowCustomerCredit",
+          "maxCreditInstallments",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "allowPix": {
+            "type": "boolean"
+          },
+          "pixDiscountPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "allowCreditCard": {
+            "type": "boolean"
+          },
+          "maxInstallments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxInstallmentsWithoutInterest": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "monthlyInterestRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "minInstallmentAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "allowBoleto": {
+            "type": "boolean"
+          },
+          "boletoDiscountPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "boletoDueDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "allowCash": {
+            "type": "boolean"
+          },
+          "allowStoreCredit": {
+            "type": "boolean"
+          },
+          "allowCustomerCredit": {
+            "type": "boolean"
+          },
+          "maxCreditInstallments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PaymentLinkDto": {
+        "required": [
+          "id",
+          "orderId",
+          "amount",
+          "title",
+          "description",
+          "slug",
+          "url",
+          "status",
+          "createdAt",
+          "expiresAt",
+          "paidAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "slug": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
       "PaymentRequest": {
         "required": [
           "method",
@@ -12006,6 +13037,39 @@
           "reference": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "PaymentSimulationDto": {
+        "required": [
+          "channel",
+          "originalAmount",
+          "pixAmount",
+          "pixDiscountPercent",
+          "creditCardInstallments"
+        ],
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "originalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "pixAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "pixDiscountPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "creditCardInstallments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstallmentOptionDto"
+            }
           }
         }
       },
@@ -12476,6 +13540,25 @@
           "instance": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "ProcessWebhookResult": {
+        "required": [
+          "success",
+          "alreadyProcessed",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "alreadyProcessed": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
           }
         }
       },
@@ -12990,6 +14073,28 @@
           "note": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "ReconcilePendingChargesResult": {
+        "required": [
+          "checkedCount",
+          "confirmedCount",
+          "expiredCount"
+        ],
+        "type": "object",
+        "properties": {
+          "checkedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "confirmedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expiredCount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -13961,6 +15066,104 @@
           }
         }
       },
+      "SavePaymentChannelConfigRequest": {
+        "required": [
+          "allowPix",
+          "pixDiscountPercent",
+          "allowCreditCard",
+          "maxInstallments",
+          "maxInstallmentsWithoutInterest",
+          "monthlyInterestRate",
+          "minInstallmentAmount",
+          "allowBoleto",
+          "boletoDiscountPercent",
+          "boletoDueDays",
+          "allowCash",
+          "allowStoreCredit",
+          "allowCustomerCredit",
+          "maxCreditInstallments",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "allowPix": {
+            "type": "boolean"
+          },
+          "pixDiscountPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "allowCreditCard": {
+            "type": "boolean"
+          },
+          "maxInstallments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxInstallmentsWithoutInterest": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "monthlyInterestRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "minInstallmentAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "allowBoleto": {
+            "type": "boolean"
+          },
+          "boletoDiscountPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "boletoDueDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "allowCash": {
+            "type": "boolean"
+          },
+          "allowStoreCredit": {
+            "type": "boolean"
+          },
+          "allowCustomerCredit": {
+            "type": "boolean"
+          },
+          "maxCreditInstallments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SavePreferencesApiRequest": {
+        "required": [
+          "quietHoursStart",
+          "quietHoursEnd",
+          "whatsAppEnabled",
+          "emailEnabled"
+        ],
+        "type": "object",
+        "properties": {
+          "quietHoursStart": {
+            "type": "string"
+          },
+          "quietHoursEnd": {
+            "type": "string"
+          },
+          "whatsAppEnabled": {
+            "type": "boolean"
+          },
+          "emailEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
       "SavePriceListCommand": {
         "required": [
           "id",
@@ -14269,6 +15472,26 @@
           }
         }
       },
+      "SaveTemplateApiRequest": {
+        "required": [
+          "subject",
+          "body",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "nullable": true
+          },
+          "body": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
       "SegmentDto": {
         "required": [
           "name",
@@ -14284,6 +15507,103 @@
             "type": "string"
           },
           "profileName": {
+            "type": "string"
+          }
+        }
+      },
+      "SendNotificationApiRequest": {
+        "required": [
+          "channel",
+          "recipient",
+          "subject",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
+          },
+          "body": {
+            "type": "string"
+          },
+          "referenceType": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "referenceId": {
+            "type": "string",
+            "format": "uuid",
+            "default": null,
+            "nullable": true
+          }
+        }
+      },
+      "SendOrderWhatsAppApiRequest": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          }
+        },
+        "nullable": true
+      },
+      "SendOrderWhatsAppResult": {
+        "required": [
+          "notificationId",
+          "recipient",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "notificationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "SendQuoteWhatsAppApiRequest": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          }
+        },
+        "nullable": true
+      },
+      "SendQuoteWhatsAppResult": {
+        "required": [
+          "notificationId",
+          "recipient",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "notificationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipient": {
+            "type": "string"
+          },
+          "status": {
             "type": "string"
           }
         }
@@ -14587,6 +15907,42 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          }
+        }
+      },
+      "SimulatedWebhookRequest": {
+        "required": [
+          "eventId",
+          "eventType",
+          "chargeId",
+          "signature"
+        ],
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "eventType": {
+            "type": "string"
+          },
+          "chargeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "signature": {
+            "type": "string"
+          }
+        }
+      },
+      "SimulatePaymentRequest": {
+        "required": [
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -15333,6 +16689,9 @@
     },
     {
       "name": "Finance"
+    },
+    {
+      "name": "Notifications"
     },
     {
       "name": "Template"

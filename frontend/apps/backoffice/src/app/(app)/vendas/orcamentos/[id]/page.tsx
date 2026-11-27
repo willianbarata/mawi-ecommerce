@@ -13,8 +13,9 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
-import { ApiError, convertQuote, getGetQuoteQueryKey, getQuotePdf, okData, openBlob, rejectQuote, useGetMeContext, useGetQuote } from '@orbe/api-client';
-import { ErrorState, LoadingSkeleton, PageContainer, PageHeader, StatusChip, StickyActionBar } from '@orbe/ui';
+import TextField from '@mui/material/TextField';
+import { ApiError, convertQuote, getGetQuoteQueryKey, getQuotePdf, okData, openBlob, rejectQuote, sendQuoteWhatsApp, useGetMeContext, useGetQuote } from '@orbe/api-client';
+import { ErrorState, LoadingSkeleton, PageContainer, PageHeader, ResponsiveDialog, StatusChip, StickyActionBar } from '@orbe/ui';
 import { formatMoney, formatPhone, whatsappLink } from '@orbe/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
@@ -29,12 +30,35 @@ export default function OrcamentoPage() {
   const quote = okData(query.data);
   const company = okData(useGetMeContext().data)?.tenantName ?? 'nossa loja';
   const [error, setError] = useState<string | null>(null);
+  const [sendingWhatsapp, setSendingWhatsapp] = useState(false);
+  const [whatsappSuccess, setWhatsappSuccess] = useState<string | null>(null);
+  const [phoneInput, setPhoneInput] = useState('');
+  const [sendingLoading, setSendingLoading] = useState(false);
 
   if (query.isLoading) return <PageContainer><LoadingSkeleton /></PageContainer>;
   if (!quote) return <PageContainer><ErrorState onRetry={() => query.refetch()} /></PageContainer>;
 
   const s = quoteStatus(quote.status, quote.expired);
   const open = quote.status === 'Open';
+
+  const sendDirectWhatsapp = async () => {
+    const targetPhone = phoneInput.trim() || quote.customerPhone;
+    if (!targetPhone) {
+      setError('Informe o número de WhatsApp do cliente.');
+      return;
+    }
+    setSendingLoading(true);
+    setError(null);
+    try {
+      await sendQuoteWhatsApp(id, { phone: targetPhone });
+      setSendingWhatsapp(false);
+      setWhatsappSuccess(`Orçamento #${quote.number} enfileirado para envio no WhatsApp (${formatPhone(targetPhone)}).`);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Não foi possível enviar o orçamento pelo WhatsApp.');
+    } finally {
+      setSendingLoading(false);
+    }
+  };
 
   const pdf = async () => {
     try {
@@ -75,6 +99,7 @@ export default function OrcamentoPage() {
       />
       <Stack spacing={2}>
         {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
+        {whatsappSuccess && <Alert severity="success" onClose={() => setWhatsappSuccess(null)}>{whatsappSuccess}</Alert>}
         {quote.expired && open && <Alert severity="warning">Este orçamento venceu. Ao converter, os preços serão recalculados com os valores de hoje.</Alert>}
         {quote.orderId && <Alert severity="success" action={<Button onClick={() => router.push(`/vendas/${quote.orderId}`)}>Ver pedido</Button>}>Convertido em pedido.</Alert>}
 
@@ -119,12 +144,58 @@ export default function OrcamentoPage() {
 
       <StickyActionBar>
         <Button startIcon={<PictureAsPdfIcon />} onClick={pdf} sx={{ mr: { sm: 'auto' } }}>PDF</Button>
+        <Button
+          startIcon={<WhatsAppIcon />}
+          color="success"
+          onClick={() => {
+            setPhoneInput(quote.customerPhone ?? '');
+            setSendingWhatsapp(true);
+          }}
+        >
+          Enviar WhatsApp
+        </Button>
         {quote.customerPhone && (
-          <Button startIcon={<WhatsAppIcon />} href={whatsappLink(quote.customerPhone, quoteWhatsappText(quote, company, formatMoney, dateOnly))} target="_blank" rel="noopener">WhatsApp</Button>
+          <Button href={whatsappLink(quote.customerPhone, quoteWhatsappText(quote, company, formatMoney, dateOnly))} target="_blank" rel="noopener">
+            Abrir Web
+          </Button>
         )}
         {open && <Button color="inherit" onClick={reject}>Recusado</Button>}
         {open && <Button variant="contained" onClick={convert}>Converter em pedido</Button>}
       </StickyActionBar>
+
+      {sendingWhatsapp && (
+        <ResponsiveDialog
+          open
+          title="Disparar orçamento por WhatsApp"
+          onClose={() => setSendingWhatsapp(false)}
+          actions={
+            <>
+              <Button onClick={() => setSendingWhatsapp(false)}>Cancelar</Button>
+              <Button
+                variant="contained"
+                color="success"
+                onClick={sendDirectWhatsapp}
+                disabled={sendingLoading || (!phoneInput.trim() && !quote.customerPhone)}
+              >
+                {sendingLoading ? 'Enviando...' : 'Enviar pelo WhatsApp'}
+              </Button>
+            </>
+          }
+        >
+          <Stack spacing={2} sx={{ pt: 1, minWidth: { sm: 360 } }}>
+            <Typography variant="body2" color="text.secondary">
+              Os itens, totais e condições do orçamento #{quote.number} serão enviados pelo canal oficial do WhatsApp configurado na plataforma.
+            </Typography>
+            <TextField
+              label="Número do WhatsApp com DDD"
+              value={phoneInput}
+              onChange={(e) => setPhoneInput(e.target.value)}
+              placeholder="(11) 98765-4321"
+              autoFocus
+            />
+          </Stack>
+        </ResponsiveDialog>
+      )}
     </PageContainer>
   );
 }

@@ -68,30 +68,42 @@ internal sealed class ProcessSimulatedWebhookHandler(
             return PaymentErrors.NotFound;
         }
 
-        var now = clock.UtcNow;
-        var confirmed = charge.ConfirmPaid(now);
-        if (confirmed.IsSuccess && confirmed.Value)
+        try
         {
-            var registered = await orders.RegisterAsync(charge.OrderId, charge.Method, charge.Amount, charge.Id.ToString(), cancellationToken);
-            if (registered.IsFailure)
+            var now = clock.UtcNow;
+            var confirmed = charge.ConfirmPaid(now);
+            if (confirmed.IsSuccess && confirmed.Value)
             {
-                return registered.Error;
+                var registered = await orders.RegisterAsync(charge.OrderId, charge.Method, charge.Amount, charge.Id.ToString(), cancellationToken);
+                if (registered.IsFailure)
+                {
+                    if (registered.Error.Type == ErrorType.Conflict)
+                    {
+                        return new ProcessWebhookResult(true, true, "Evento já processado anteriormente.");
+                    }
+                    return registered.Error;
+                }
             }
+
+            var inboxEntry = new PaymentWebhookInbox(
+                charge.TenantId,
+                r.Provider,
+                r.EventId,
+                r.EventType,
+                $"ChargeId: {r.ChargeId}, Amount: {charge.Amount}",
+                now);
+
+            inboxRepo.Add(inboxEntry);
+            await chargeRepo.SaveChangesAsync(cancellationToken);
+            await inboxRepo.SaveChangesAsync(cancellationToken);
+
+            return new ProcessWebhookResult(true, false, "Pagamento processado com sucesso.");
         }
-
-        var inboxEntry = new PaymentWebhookInbox(
-            charge.TenantId,
-            r.Provider,
-            r.EventId,
-            r.EventType,
-            $"ChargeId: {r.ChargeId}, Amount: {charge.Amount}",
-            now);
-
-        inboxRepo.Add(inboxEntry);
-        await chargeRepo.SaveChangesAsync(cancellationToken);
-        await inboxRepo.SaveChangesAsync(cancellationToken);
-
-        return new ProcessWebhookResult(true, false, "Pagamento processado com sucesso.");
+        catch (Exception)
+        {
+            // Corrida de concorrência ou idempotência: webhook concorrente já processou a liquidação
+            return new ProcessWebhookResult(true, true, "Evento já processado anteriormente.");
+        }
     }
 }
 

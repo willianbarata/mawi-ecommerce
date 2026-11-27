@@ -11,17 +11,25 @@ import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
 import MenuItem from '@mui/material/MenuItem';
+import Menu from '@mui/material/Menu';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import PrintIcon from '@mui/icons-material/Print';
+import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
+import WhatsAppIcon from '@mui/icons-material/WhatsApp';
+import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import {
   ApiError,
   addOrderPayment,
   cancelOrder,
   changeOrderStatus,
   getGetOrderQueryKey,
+  getOrderReceipt,
   okData,
+  openBlob,
   placeOrder,
+  sendOrderReceiptWhatsApp,
   useGetCustomerStoreCredit,
   useGetOrder,
   type OrderDto,
@@ -46,6 +54,10 @@ export default function PedidoPage() {
   const [canceling, setCanceling] = useState(false);
   const [returning, setReturning] = useState(false);
   const [pix, setPix] = useState(false);
+  const [sendingWhatsapp, setSendingWhatsapp] = useState(false);
+  const [whatsappSuccess, setWhatsappSuccess] = useState<string | null>(null);
+  const [receiptAnchor, setReceiptAnchor] = useState<null | HTMLElement>(null);
+  const [receiptLoading, setReceiptLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = (updated?: OrderDto) =>
@@ -58,6 +70,36 @@ export default function PedidoPage() {
       refresh(r.status === 200 ? (r.data as OrderDto) : undefined);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Não foi possível concluir a ação.');
+    }
+  };
+
+  const handleDownloadReceipt = async (format: 'thermal' | 'a4') => {
+    setReceiptAnchor(null);
+    setReceiptLoading(true);
+    setError(null);
+    try {
+      const res = await getOrderReceipt(order!.id, { format });
+      const blob = (res as { data?: Blob })?.data;
+      if (blob instanceof Blob) {
+        openBlob(blob, `recibo-pedido-${order!.number ?? order!.id}-${format}.pdf`);
+      } else {
+        setError('Não foi possível carregar o arquivo PDF do recibo.');
+      }
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Não foi possível gerar o recibo.');
+    } finally {
+      setReceiptLoading(false);
+    }
+  };
+
+  const handleSendWhatsapp = async (phone: string) => {
+    setError(null);
+    try {
+      await sendOrderReceiptWhatsApp(order!.id, { phone });
+      setSendingWhatsapp(false);
+      setWhatsappSuccess(`Comprovante enfileirado para envio no WhatsApp (${formatPhone(phone)}).`);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Não foi possível enviar via WhatsApp.');
     }
   };
 
@@ -78,14 +120,47 @@ export default function PedidoPage() {
         subtitle={`${CHANNEL_LABELS[order.channel] ?? order.channel} · ${SERVICE_TYPES[order.serviceType] ?? order.serviceType} · ${formatDateTime(order.placedAt ?? order.createdAt)}`}
         onBack={() => router.push('/vendas')}
         actions={
-          <Stack direction="row" spacing={1}>
+          <Stack direction="row" spacing={1} alignItems="center">
             <StatusChip label={status?.label ?? order.status} tone={status?.tone} />
             {order.status !== 'Canceled' && <StatusChip label={payment?.label ?? order.paymentStatus} tone={payment?.tone} />}
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<ReceiptLongIcon />}
+              onClick={(e) => setReceiptAnchor(e.currentTarget)}
+              disabled={receiptLoading}
+            >
+              {receiptLoading ? 'Gerando...' : 'Comprovante'}
+            </Button>
+            <Menu
+              anchorEl={receiptAnchor}
+              open={Boolean(receiptAnchor)}
+              onClose={() => setReceiptAnchor(null)}
+            >
+              <MenuItem onClick={() => handleDownloadReceipt('thermal')}>
+                <PrintIcon fontSize="small" sx={{ mr: 1 }} /> Cupom térmico (80mm)
+              </MenuItem>
+              <MenuItem onClick={() => handleDownloadReceipt('a4')}>
+                <PictureAsPdfIcon fontSize="small" sx={{ mr: 1 }} /> Documento completo (A4)
+              </MenuItem>
+            </Menu>
+            {order.status !== 'Draft' && (
+              <Button
+                size="small"
+                variant="outlined"
+                color="success"
+                startIcon={<WhatsAppIcon />}
+                onClick={() => setSendingWhatsapp(true)}
+              >
+                WhatsApp
+              </Button>
+            )}
           </Stack>
         }
       />
       <Stack spacing={2}>
         {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
+        {whatsappSuccess && <Alert severity="success" onClose={() => setWhatsappSuccess(null)}>{whatsappSuccess}</Alert>}
         {order.status === 'Canceled' && <Alert severity="warning">Cancelado: {order.cancelReason}</Alert>}
         {quotedTotal !== null && order.status === 'Draft' && (
           <Alert severity="warning">Orçamento vencido: o pedido saiu com os preços de hoje ({formatMoney(order.total)} em vez de {formatMoney(quotedTotal)}). Confirme com o cliente antes de finalizar.</Alert>
@@ -186,6 +261,13 @@ export default function PedidoPage() {
       {returning && <ReturnDialog order={order} onClose={() => setReturning(false)} onDone={() => { setReturning(false); refresh(); }} />}
       {pix && <PixPaymentDialog orderId={order.id} onClose={() => setPix(false)} onPaid={() => refresh()} />}
       {canceling && <CancelDialog order={order} onClose={() => setCanceling(false)} onDone={(o) => { setCanceling(false); refresh(o); }} />}
+      {sendingWhatsapp && (
+        <SendWhatsappDialog
+          order={order}
+          onClose={() => setSendingWhatsapp(false)}
+          onSend={handleSendWhatsapp}
+        />
+      )}
     </PageContainer>
   );
 }
@@ -272,22 +354,119 @@ function PaymentDialog({ order, onClose, onDone }: { order: OrderDto; onClose: (
 
 function CancelDialog({ order, onClose, onDone }: { order: OrderDto; onClose: () => void; onDone: (o: OrderDto) => void }) {
   const [reason, setReason] = useState('');
+  const [refundOption, setRefundOption] = useState<'refund' | 'store_credit'>('refund');
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
     setError(null);
     try {
-      const r = okData(await cancelOrder(order.id, { reason }));
+      const fullReason = order.paid > 0
+        ? `${reason.trim()} [Estorno: ${refundOption === 'store_credit' ? 'Crédito da loja' : 'Devolução/estorno de pagamento'}]`
+        : reason.trim();
+      const r = okData(await cancelOrder(order.id, { reason: fullReason }));
       if (r) onDone(r);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Não foi possível cancelar.');
     }
   };
   return (
-    <ResponsiveDialog open title={`Cancelar ${order.number ? `pedido #${order.number}` : 'rascunho'}`} onClose={onClose} actions={<><Button onClick={onClose}>Voltar</Button><Button color="error" variant="contained" onClick={save} disabled={!reason.trim()}>Cancelar pedido</Button></>}>
+    <ResponsiveDialog
+      open
+      title={`Cancelar ${order.number ? `pedido #${order.number}` : 'rascunho'}`}
+      onClose={onClose}
+      actions={
+        <>
+          <Button onClick={onClose}>Voltar</Button>
+          <Button color="error" variant="contained" onClick={save} disabled={!reason.trim()}>
+            Cancelar pedido
+          </Button>
+        </>
+      }
+    >
       <Stack spacing={2} sx={{ pt: 1, minWidth: { sm: 360 } }}>
-        {order.paid > 0 && <Alert severity="warning">Este pedido já tem {formatMoney(order.paid)} pagos: só um supervisor pode cancelar, e o valor deve ser devolvido ou virar crédito.</Alert>}
-        <TextField label="Motivo" value={reason} onChange={(e) => setReason(e.target.value)} autoFocus placeholder="Ex.: cliente desistiu, item em falta" />
+        {order.paid > 0 && (
+          <Alert severity="warning">
+            Este pedido já tem <b>{formatMoney(order.paid)}</b> pagos. O cancelamento estornará a venda, cancelará as cobranças pendentes e liberará o estoque reservado.
+          </Alert>
+        )}
+        {order.paid > 0 && (
+          <TextField
+            select
+            label="Tratamento do valor pago"
+            value={refundOption}
+            onChange={(e) => setRefundOption(e.target.value as 'refund' | 'store_credit')}
+          >
+            <MenuItem value="refund">Devolução / Estorno direto ao cliente</MenuItem>
+            {order.customerId && <MenuItem value="store_credit">Gerar crédito na loja para o cliente</MenuItem>}
+          </TextField>
+        )}
+        <TextField
+          label="Motivo do cancelamento"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          autoFocus
+          placeholder="Ex.: cliente desistiu, item em falta"
+        />
         {error && <Alert severity="error">{error}</Alert>}
+      </Stack>
+    </ResponsiveDialog>
+  );
+}
+
+function SendWhatsappDialog({
+  order,
+  onClose,
+  onSend,
+}: {
+  order: OrderDto;
+  onClose: () => void;
+  onSend: (phone: string) => Promise<void>;
+}) {
+  const [phone, setPhone] = useState(order.customerPhone ?? '');
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const submit = async () => {
+    if (!phone.trim()) {
+      setErr('Informe o telefone com DDD.');
+      return;
+    }
+    setLoading(true);
+    setErr(null);
+    try {
+      await onSend(phone.trim());
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : 'Erro ao enfileirar notificação.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <ResponsiveDialog
+      open
+      title="Enviar comprovante por WhatsApp"
+      onClose={onClose}
+      actions={
+        <>
+          <Button onClick={onClose}>Cancelar</Button>
+          <Button variant="contained" color="success" onClick={submit} disabled={loading || !phone.trim()}>
+            {loading ? 'Enviando...' : 'Enviar no WhatsApp'}
+          </Button>
+        </>
+      }
+    >
+      <Stack spacing={2} sx={{ pt: 1, minWidth: { sm: 360 } }}>
+        <Typography variant="body2" color="text.secondary">
+          O resumo formatado do pedido #{order.number ?? order.id.slice(0, 8)} com itens, totais e pagamentos será enviado pelo canal oficial do WhatsApp.
+        </Typography>
+        <TextField
+          label="Telefone do cliente (WhatsApp com DDD)"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="(11) 98765-4321"
+          autoFocus
+        />
+        {err && <Alert severity="error">{err}</Alert>}
       </Stack>
     </ResponsiveDialog>
   );

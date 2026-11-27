@@ -14,6 +14,8 @@ import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import TranslateOutlinedIcon from '@mui/icons-material/TranslateOutlined';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
+import PaymentOutlinedIcon from '@mui/icons-material/PaymentOutlined';
+import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined';
 import { okData, useGetCurrentTenant } from '@orbe/api-client';
 import { PageContainer, PageHeader, StatusChip } from '@orbe/ui';
 import NextLink from 'next/link';
@@ -22,6 +24,8 @@ import type { ReactNode } from 'react';
 const SECTIONS: { href: string; title: string; description: string; icon: ReactNode }[] = [
   { href: '/configuracoes/unidades', title: 'Empresa e unidades', description: 'Dados fiscais, endereço e horário de funcionamento.', icon: <StorefrontOutlinedIcon /> },
   { href: '/configuracoes/aparencia', title: 'Aparência', description: 'Logo, cores e fonte usadas no painel, loja e cardápio.', icon: <PaletteOutlinedIcon /> },
+  { href: '/configuracoes/pagamentos', title: 'Pagamentos e PSP', description: 'Formas de pagamento por canal, parcelamento, desconto no Pix e gateway.', icon: <PaymentOutlinedIcon /> },
+  { href: '/configuracoes/notificacoes', title: 'Notificações e WhatsApp', description: 'Modelos de mensagens, conexão do WhatsApp Cloud API e horário de silêncio.', icon: <NotificationsOutlinedIcon /> },
   { href: '/configuracoes/terminologia', title: 'Terminologia', description: 'Adapte os termos (Cliente, Paciente, Tutor, Pet, Veículo) ao seu negócio.', icon: <TranslateOutlinedIcon /> },
   { href: '/configuracoes/campos-personalizados', title: 'Campos personalizados', description: 'Crie campos extras em clientes, produtos, ativos, agendamentos e OS.', icon: <TuneOutlinedIcon /> },
   { href: '/configuracoes/tipos-ativo', title: 'Tipos de ativo', description: 'Configure veículos, aparelhos, pets, imóveis ou equipamentos dos clientes.', icon: <CategoryOutlinedIcon /> },

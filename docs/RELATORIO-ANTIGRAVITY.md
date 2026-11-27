@@ -165,6 +165,36 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
   - `SalesEndpointTests.F3_BE_13_recibo_em_pdf_termico_e_a4_e_envio_por_whatsapp` aprovado com emissão de PDF e despacho de notificação verificado.
   - `TenantIsolationSuite` ampliado para 174 cenários garantindo que nenhum tenant visualize comprovantes ou dispare notificações em pedidos de outro tenant.
 
+### 2.9 F3-FE-02, F3-FE-03 & F3-FE-07 — Frontend Backoffice: Ações de Pedido, Orçamentos e Configurações
+- **Detalhes de Pedidos (`/vendas/[id]` - F3-FE-02)**:
+  - Menu e geração de comprovante em PDF nos formatos Cupom Térmico (80mm) e Documento A4 completo via `getOrderReceipt` e `openBlob`.
+  - Diálogo e envio direto de comprovante e resumo estruturado do pedido via canal oficial do WhatsApp (`sendOrderReceiptWhatsApp`).
+  - Diálogo aprimorado de cancelamento com opções de devolução/estorno direto ou conversão do valor pago em Crédito da Loja para clientes cadastrados.
+- **Orçamentos (`/vendas/orcamentos/[id]` - F3-FE-03)**:
+  - Diálogo e disparo de orçamento oficial por WhatsApp Cloud API (`sendQuoteWhatsApp`) com confirmação de número e feedback visual.
+- **Configurações de Pagamentos e PSP (`/configuracoes/pagamentos` - F3-FE-07)**:
+  - Painel de status do Gateway PSP ativo (Sandbox / Simulado) e rota do webhook.
+  - Configuração por canal (Loja Virtual, PDV, WhatsApp): ativação de Pix, Cartão de Crédito, Boleto, Dinheiro, Crédito de Loja e Crediário próprio.
+  - Regras de parcelamento (máximo de parcelas, parcelas sem juros, juros mensais compostos, valor mínimo por parcela, desconto à vista no Pix e vencimento de boleto).
+  - Simulador interativo em tempo real demonstrando a visão final do cliente no checkout.
+- **Configurações de Notificações e WhatsApp (`/configuracoes/notificacoes` - F3-FE-07)**:
+  - Status e ativação de canais Meta WhatsApp Business Cloud API e E-mail.
+  - Configuração de Horário de Silêncio e Fuso Horário (RN-NOT-02).
+  - Gestão e edição de Modelos Transacionais (templates) com tags dinâmicas (`{{order_number}}`, `{{customer_name}}`, `{{total}}`, etc.).
+  - Ferramenta de teste de conectividade para disparo imediato de mensagem.
+
+### 2.10 F3-QA-01, F3-QA-02 & F3-QA-03 — Testes de Qualidade, Concorrência e Sandbox do PSP
+- **Casos de Aceite Consolidados (F3-QA-01)**:
+  - `CA-SAL-01`: Pedido de R$ 100 com desconto de 10% e entrega R$ 8 totalizando R$ 98,00 (`F3QualityAndConcurrencyTests.F3_QA_01_CA_SAL_01_pedido_desconto_e_entrega`).
+  - `CA-SAL-02`: Orçamento na validade mantém preços; fora dela recalcula (`QuotesEndpointTests`).
+  - `CA-SAL-03`: Troca com compensação de saldo sem nova cobrança (`SalesEndpointTests`).
+  - `CA-PAY-01/02`: Cobrança Pix e confirmação idempotente sem duplicação (`PaymentsEndpointTests`).
+- **Testes de Concorrência e Idempotência (F3-QA-02)**:
+  - `F3_QA_02_concorrencia_webhooks_duplicados_simultaneos_nao_duplicam_pagamento`: 5 webhooks exatamente simultâneos com o mesmo eventId processados com proteção contra corrida de inserção no inbox; exatamente uma liquidação efetuada e zero saldo residual inconsistente.
+  - `F3_QA_02_concorrencia_dois_pagamentos_simultaneos_pelo_saldo_total`: dois caixas tentando liquidar o saldo simultaneamente tratados de forma atômica.
+- **Fluxo Completo de Sandbox do PSP (F3-QA-03)**:
+  - `F3_QA_03_fluxo_sandbox_psp_cobranca_webhook_e_reconciliacao`: ciclo de ponta a ponta com pedido manual, emissão de cobrança Pix no padrão Bacen (BR Code `000201`), recebimento de webhook assinado e reconciliação em lote.
+
 ---
 
 ## 3. Testes Automatizados
@@ -174,13 +204,14 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
 2. **Testes de Integração de API (`Orbe.Api.IntegrationTests`)**:
    - `PaymentsEndpointTests`: fluxo completo de cobranças, webhooks com assinatura, reconciliação e links de pagamento.
    - `NotificationsEndpointTests`: fluxo de fila, envio WhatsApp/Email, opt-out, templates e eventos transacionais.
-   - `SalesEndpointTests`: ciclo de vendas, recibos térmico/A4 em PDF e notificações WhatsApp.
+   - `SalesEndpointTests` e `QuotesEndpointTests`: ciclo de vendas, orçamentos, recibos térmico/A4 em PDF e notificações WhatsApp.
+   - `F3QualityAndConcurrencyTests`: testes dedicados de concorrência e sandbox de pagamentos.
 3. **Suite de Isolamento Multi-Tenant (`TenantIsolationSuite.cs`)**:
-   - 174 cenários executados e aprovados garantindo que tenants distintos não acessem dados de outro tenant e que todas as tabelas possuam RLS forçado.
+   - 174 cenários executados e 100% aprovados garantindo que tenants distintos não acessem dados de outro tenant e que todas as tabelas possuam RLS forçado.
 4. **Testes de Arquitetura (`Orbe.ArchitectureTests`)**:
    - 56 testes de arquitetura aprovados garantindo que todas as camadas respeitam as dependências permitidas.
 5. **Validação Frontend**:
-   - `pnpm typecheck`: pacotes validados e 100% sem erros.
+   - `pnpm typecheck`: todos os 8 pacotes validados e 100% sem erros.
    - `pnpm test`: testes de componentes e utilitários aprovados.
    - `pnpm lint`: 0 erros de linting em todo o monorepo.
-   - `pnpm turbo typecheck lint test`: 24 tarefas bem-sucedidas (FULL TURBO).
+   - `pnpm turbo typecheck lint test`: todas as tarefas bem-sucedidas (FULL TURBO).

@@ -25,8 +25,17 @@ import type {
 
 import type {
   ChargeDto,
+  CreatePaymentLinkApiRequest,
   CreatePixRequest,
-  ProblemDetails
+  PaymentChannelConfigDto,
+  PaymentLinkDto,
+  PaymentSimulationDto,
+  ProblemDetails,
+  ProcessWebhookResult,
+  ReconcilePendingChargesResult,
+  SavePaymentChannelConfigRequest,
+  SimulatePaymentRequest,
+  SimulatedWebhookRequest
 } from '../../model';
 
 import { orbeFetch } from '../../../http';
@@ -317,6 +326,710 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getSimulateChargePaidMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type reconcileChargesResponse200 = {
+  data: ReconcilePendingChargesResult
+  status: 200
+}
+    
+export type reconcileChargesResponseSuccess = (reconcileChargesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type reconcileChargesResponse = (reconcileChargesResponseSuccess)
+
+export const getReconcileChargesUrl = () => {
+
+
+  
+
+  return `/api/v1/payments/charges/reconcile`
+}
+
+export const reconcileCharges = async ( options?: RequestInit): Promise<reconcileChargesResponse> => {
+  
+  return orbeFetch<reconcileChargesResponse>(getReconcileChargesUrl(),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getReconcileChargesMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reconcileCharges>>, TError,void, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reconcileCharges>>, TError,void, TContext> => {
+
+const mutationKey = ['reconcileCharges'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reconcileCharges>>, void> = () => {
+          
+
+          return  reconcileCharges(requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReconcileChargesMutationResult = NonNullable<Awaited<ReturnType<typeof reconcileCharges>>>
+    
+    export type ReconcileChargesMutationError = unknown
+
+    export const useReconcileCharges = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reconcileCharges>>, TError,void, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reconcileCharges>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getReconcileChargesMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type processSimulatedWebhookResponse200 = {
+  data: ProcessWebhookResult
+  status: 200
+}
+    
+export type processSimulatedWebhookResponseSuccess = (processSimulatedWebhookResponse200) & {
+  headers: Headers;
+};
+;
+
+export type processSimulatedWebhookResponse = (processSimulatedWebhookResponseSuccess)
+
+export const getProcessSimulatedWebhookUrl = () => {
+
+
+  
+
+  return `/api/v1/payments/webhooks/simulated`
+}
+
+export const processSimulatedWebhook = async (simulatedWebhookRequest: SimulatedWebhookRequest, options?: RequestInit): Promise<processSimulatedWebhookResponse> => {
+  
+  return orbeFetch<processSimulatedWebhookResponse>(getProcessSimulatedWebhookUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      simulatedWebhookRequest,)
+  }
+);}
+
+
+
+
+export const getProcessSimulatedWebhookMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof processSimulatedWebhook>>, TError,{data: SimulatedWebhookRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof processSimulatedWebhook>>, TError,{data: SimulatedWebhookRequest}, TContext> => {
+
+const mutationKey = ['processSimulatedWebhook'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof processSimulatedWebhook>>, {data: SimulatedWebhookRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  processSimulatedWebhook(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ProcessSimulatedWebhookMutationResult = NonNullable<Awaited<ReturnType<typeof processSimulatedWebhook>>>
+    export type ProcessSimulatedWebhookMutationBody = SimulatedWebhookRequest
+    export type ProcessSimulatedWebhookMutationError = unknown
+
+    export const useProcessSimulatedWebhook = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof processSimulatedWebhook>>, TError,{data: SimulatedWebhookRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof processSimulatedWebhook>>,
+        TError,
+        {data: SimulatedWebhookRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getProcessSimulatedWebhookMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type createPaymentLinkResponse200 = {
+  data: PaymentLinkDto
+  status: 200
+}
+    
+export type createPaymentLinkResponseSuccess = (createPaymentLinkResponse200) & {
+  headers: Headers;
+};
+;
+
+export type createPaymentLinkResponse = (createPaymentLinkResponseSuccess)
+
+export const getCreatePaymentLinkUrl = () => {
+
+
+  
+
+  return `/api/v1/payments/links`
+}
+
+export const createPaymentLink = async (createPaymentLinkApiRequest: CreatePaymentLinkApiRequest, options?: RequestInit): Promise<createPaymentLinkResponse> => {
+  
+  return orbeFetch<createPaymentLinkResponse>(getCreatePaymentLinkUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createPaymentLinkApiRequest,)
+  }
+);}
+
+
+
+
+export const getCreatePaymentLinkMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaymentLink>>, TError,{data: CreatePaymentLinkApiRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPaymentLink>>, TError,{data: CreatePaymentLinkApiRequest}, TContext> => {
+
+const mutationKey = ['createPaymentLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPaymentLink>>, {data: CreatePaymentLinkApiRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPaymentLink(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePaymentLinkMutationResult = NonNullable<Awaited<ReturnType<typeof createPaymentLink>>>
+    export type CreatePaymentLinkMutationBody = CreatePaymentLinkApiRequest
+    export type CreatePaymentLinkMutationError = unknown
+
+    export const useCreatePaymentLink = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaymentLink>>, TError,{data: CreatePaymentLinkApiRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPaymentLink>>,
+        TError,
+        {data: CreatePaymentLinkApiRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCreatePaymentLinkMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getPaymentLinkBySlugResponse200 = {
+  data: PaymentLinkDto
+  status: 200
+}
+    
+export type getPaymentLinkBySlugResponseSuccess = (getPaymentLinkBySlugResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getPaymentLinkBySlugResponse = (getPaymentLinkBySlugResponseSuccess)
+
+export const getGetPaymentLinkBySlugUrl = (slug: string,) => {
+
+
+  
+
+  return `/api/v1/payments/links/by-slug/${slug}`
+}
+
+export const getPaymentLinkBySlug = async (slug: string, options?: RequestInit): Promise<getPaymentLinkBySlugResponse> => {
+  
+  return orbeFetch<getPaymentLinkBySlugResponse>(getGetPaymentLinkBySlugUrl(slug),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetPaymentLinkBySlugQueryKey = (slug?: string,) => {
+    return [
+    `/api/v1/payments/links/by-slug/${slug}`
+    ] as const;
+    }
+
+    
+export const getGetPaymentLinkBySlugQueryOptions = <TData = Awaited<ReturnType<typeof getPaymentLinkBySlug>>, TError = unknown>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentLinkBySlug>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPaymentLinkBySlugQueryKey(slug);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPaymentLinkBySlug>>> = ({ signal }) => getPaymentLinkBySlug(slug, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(slug), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPaymentLinkBySlug>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPaymentLinkBySlugQueryResult = NonNullable<Awaited<ReturnType<typeof getPaymentLinkBySlug>>>
+export type GetPaymentLinkBySlugQueryError = unknown
+
+
+export function useGetPaymentLinkBySlug<TData = Awaited<ReturnType<typeof getPaymentLinkBySlug>>, TError = unknown>(
+ slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentLinkBySlug>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPaymentLinkBySlug>>,
+          TError,
+          Awaited<ReturnType<typeof getPaymentLinkBySlug>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPaymentLinkBySlug<TData = Awaited<ReturnType<typeof getPaymentLinkBySlug>>, TError = unknown>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentLinkBySlug>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPaymentLinkBySlug>>,
+          TError,
+          Awaited<ReturnType<typeof getPaymentLinkBySlug>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPaymentLinkBySlug<TData = Awaited<ReturnType<typeof getPaymentLinkBySlug>>, TError = unknown>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentLinkBySlug>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPaymentLinkBySlug<TData = Awaited<ReturnType<typeof getPaymentLinkBySlug>>, TError = unknown>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentLinkBySlug>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPaymentLinkBySlugQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type listPaymentChannelConfigsResponse200 = {
+  data: PaymentChannelConfigDto[]
+  status: 200
+}
+    
+export type listPaymentChannelConfigsResponseSuccess = (listPaymentChannelConfigsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listPaymentChannelConfigsResponse = (listPaymentChannelConfigsResponseSuccess)
+
+export const getListPaymentChannelConfigsUrl = () => {
+
+
+  
+
+  return `/api/v1/payments/channels`
+}
+
+export const listPaymentChannelConfigs = async ( options?: RequestInit): Promise<listPaymentChannelConfigsResponse> => {
+  
+  return orbeFetch<listPaymentChannelConfigsResponse>(getListPaymentChannelConfigsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListPaymentChannelConfigsQueryKey = () => {
+    return [
+    `/api/v1/payments/channels`
+    ] as const;
+    }
+
+    
+export const getListPaymentChannelConfigsQueryOptions = <TData = Awaited<ReturnType<typeof listPaymentChannelConfigs>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPaymentChannelConfigs>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPaymentChannelConfigsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPaymentChannelConfigs>>> = ({ signal }) => listPaymentChannelConfigs({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPaymentChannelConfigs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPaymentChannelConfigsQueryResult = NonNullable<Awaited<ReturnType<typeof listPaymentChannelConfigs>>>
+export type ListPaymentChannelConfigsQueryError = unknown
+
+
+export function useListPaymentChannelConfigs<TData = Awaited<ReturnType<typeof listPaymentChannelConfigs>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPaymentChannelConfigs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPaymentChannelConfigs>>,
+          TError,
+          Awaited<ReturnType<typeof listPaymentChannelConfigs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPaymentChannelConfigs<TData = Awaited<ReturnType<typeof listPaymentChannelConfigs>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPaymentChannelConfigs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPaymentChannelConfigs>>,
+          TError,
+          Awaited<ReturnType<typeof listPaymentChannelConfigs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPaymentChannelConfigs<TData = Awaited<ReturnType<typeof listPaymentChannelConfigs>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPaymentChannelConfigs>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListPaymentChannelConfigs<TData = Awaited<ReturnType<typeof listPaymentChannelConfigs>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPaymentChannelConfigs>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPaymentChannelConfigsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type getPaymentChannelConfigResponse200 = {
+  data: PaymentChannelConfigDto
+  status: 200
+}
+    
+export type getPaymentChannelConfigResponseSuccess = (getPaymentChannelConfigResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getPaymentChannelConfigResponse = (getPaymentChannelConfigResponseSuccess)
+
+export const getGetPaymentChannelConfigUrl = (channel: string,) => {
+
+
+  
+
+  return `/api/v1/payments/channels/${channel}`
+}
+
+export const getPaymentChannelConfig = async (channel: string, options?: RequestInit): Promise<getPaymentChannelConfigResponse> => {
+  
+  return orbeFetch<getPaymentChannelConfigResponse>(getGetPaymentChannelConfigUrl(channel),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetPaymentChannelConfigQueryKey = (channel?: string,) => {
+    return [
+    `/api/v1/payments/channels/${channel}`
+    ] as const;
+    }
+
+    
+export const getGetPaymentChannelConfigQueryOptions = <TData = Awaited<ReturnType<typeof getPaymentChannelConfig>>, TError = unknown>(channel: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentChannelConfig>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPaymentChannelConfigQueryKey(channel);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPaymentChannelConfig>>> = ({ signal }) => getPaymentChannelConfig(channel, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(channel), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPaymentChannelConfig>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPaymentChannelConfigQueryResult = NonNullable<Awaited<ReturnType<typeof getPaymentChannelConfig>>>
+export type GetPaymentChannelConfigQueryError = unknown
+
+
+export function useGetPaymentChannelConfig<TData = Awaited<ReturnType<typeof getPaymentChannelConfig>>, TError = unknown>(
+ channel: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentChannelConfig>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPaymentChannelConfig>>,
+          TError,
+          Awaited<ReturnType<typeof getPaymentChannelConfig>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPaymentChannelConfig<TData = Awaited<ReturnType<typeof getPaymentChannelConfig>>, TError = unknown>(
+ channel: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentChannelConfig>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPaymentChannelConfig>>,
+          TError,
+          Awaited<ReturnType<typeof getPaymentChannelConfig>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPaymentChannelConfig<TData = Awaited<ReturnType<typeof getPaymentChannelConfig>>, TError = unknown>(
+ channel: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentChannelConfig>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPaymentChannelConfig<TData = Awaited<ReturnType<typeof getPaymentChannelConfig>>, TError = unknown>(
+ channel: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentChannelConfig>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPaymentChannelConfigQueryOptions(channel,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type savePaymentChannelConfigResponse200 = {
+  data: PaymentChannelConfigDto
+  status: 200
+}
+    
+export type savePaymentChannelConfigResponseSuccess = (savePaymentChannelConfigResponse200) & {
+  headers: Headers;
+};
+;
+
+export type savePaymentChannelConfigResponse = (savePaymentChannelConfigResponseSuccess)
+
+export const getSavePaymentChannelConfigUrl = (channel: string,) => {
+
+
+  
+
+  return `/api/v1/payments/channels/${channel}`
+}
+
+export const savePaymentChannelConfig = async (channel: string,
+    savePaymentChannelConfigRequest: SavePaymentChannelConfigRequest, options?: RequestInit): Promise<savePaymentChannelConfigResponse> => {
+  
+  return orbeFetch<savePaymentChannelConfigResponse>(getSavePaymentChannelConfigUrl(channel),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      savePaymentChannelConfigRequest,)
+  }
+);}
+
+
+
+
+export const getSavePaymentChannelConfigMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePaymentChannelConfig>>, TError,{channel: string;data: SavePaymentChannelConfigRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof savePaymentChannelConfig>>, TError,{channel: string;data: SavePaymentChannelConfigRequest}, TContext> => {
+
+const mutationKey = ['savePaymentChannelConfig'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof savePaymentChannelConfig>>, {channel: string;data: SavePaymentChannelConfigRequest}> = (props) => {
+          const {channel,data} = props ?? {};
+
+          return  savePaymentChannelConfig(channel,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SavePaymentChannelConfigMutationResult = NonNullable<Awaited<ReturnType<typeof savePaymentChannelConfig>>>
+    export type SavePaymentChannelConfigMutationBody = SavePaymentChannelConfigRequest
+    export type SavePaymentChannelConfigMutationError = unknown
+
+    export const useSavePaymentChannelConfig = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof savePaymentChannelConfig>>, TError,{channel: string;data: SavePaymentChannelConfigRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof savePaymentChannelConfig>>,
+        TError,
+        {channel: string;data: SavePaymentChannelConfigRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getSavePaymentChannelConfigMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type simulatePaymentOptionsResponse200 = {
+  data: PaymentSimulationDto
+  status: 200
+}
+    
+export type simulatePaymentOptionsResponseSuccess = (simulatePaymentOptionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type simulatePaymentOptionsResponse = (simulatePaymentOptionsResponseSuccess)
+
+export const getSimulatePaymentOptionsUrl = (channel: string,) => {
+
+
+  
+
+  return `/api/v1/payments/channels/${channel}/simulate`
+}
+
+export const simulatePaymentOptions = async (channel: string,
+    simulatePaymentRequest: SimulatePaymentRequest, options?: RequestInit): Promise<simulatePaymentOptionsResponse> => {
+  
+  return orbeFetch<simulatePaymentOptionsResponse>(getSimulatePaymentOptionsUrl(channel),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      simulatePaymentRequest,)
+  }
+);}
+
+
+
+
+export const getSimulatePaymentOptionsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof simulatePaymentOptions>>, TError,{channel: string;data: SimulatePaymentRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof simulatePaymentOptions>>, TError,{channel: string;data: SimulatePaymentRequest}, TContext> => {
+
+const mutationKey = ['simulatePaymentOptions'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof simulatePaymentOptions>>, {channel: string;data: SimulatePaymentRequest}> = (props) => {
+          const {channel,data} = props ?? {};
+
+          return  simulatePaymentOptions(channel,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SimulatePaymentOptionsMutationResult = NonNullable<Awaited<ReturnType<typeof simulatePaymentOptions>>>
+    export type SimulatePaymentOptionsMutationBody = SimulatePaymentRequest
+    export type SimulatePaymentOptionsMutationError = unknown
+
+    export const useSimulatePaymentOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof simulatePaymentOptions>>, TError,{channel: string;data: SimulatePaymentRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof simulatePaymentOptions>>,
+        TError,
+        {channel: string;data: SimulatePaymentRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getSimulatePaymentOptionsMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
