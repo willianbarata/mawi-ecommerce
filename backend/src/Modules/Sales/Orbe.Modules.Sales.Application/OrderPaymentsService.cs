@@ -6,7 +6,7 @@ using Orbe.SharedKernel.Time;
 
 namespace Orbe.Modules.Sales.Application;
 
-internal sealed class OrderPaymentsService(IOrderRepository orders, IClock clock, ICurrentUser user) : IOrderPayments
+internal sealed class OrderPaymentsService(IOrderRepository orders, IStoreCreditRepository storeCredits, IClock clock, ICurrentUser user) : IOrderPayments
 {
     public async Task<OrderBalance?> GetBalanceAsync(Guid orderId, CancellationToken cancellationToken) =>
         await orders.GetAsync(orderId, cancellationToken) is { } o ? new OrderBalance(o.Id, o.Number, o.Status.ToString(), o.Total, o.Balance, o.CustomerName) : null;
@@ -24,7 +24,30 @@ internal sealed class OrderPaymentsService(IOrderRepository orders, IClock clock
             return Result.Success();
         }
 
-        var result = order.AddPayment(Enum.TryParse<PaymentMethod>(method, true, out var m) ? m : PaymentMethod.Other, amount, null, reference, clock.UtcNow, user.UserId);
+        var payMethod = Enum.TryParse<PaymentMethod>(method, true, out var m) ? m : PaymentMethod.Other;
+        if (payMethod == PaymentMethod.StoreCredit)
+        {
+            if (order.CustomerId is null)
+            {
+                return SalesErrors.StoreCreditNeedsCustomer;
+            }
+
+            var credit = await storeCredits.GetByCustomerIdForUpdateAsync(order.CustomerId.Value, cancellationToken);
+            if (credit is null || credit.Balance < amount)
+            {
+                return SalesErrors.InsufficientStoreCredit(credit?.Balance ?? 0m);
+            }
+
+            var debit = credit.Debit(amount, order.Id, $"Pagamento do pedido #{order.Number}", clock.UtcNow);
+            if (debit.IsFailure)
+            {
+                return debit.Error;
+            }
+
+            await storeCredits.SaveChangesAsync(cancellationToken);
+        }
+
+        var result = order.AddPayment(payMethod, amount, null, reference, clock.UtcNow, user.UserId);
         if (result.IsFailure)
         {
             return result.Error;

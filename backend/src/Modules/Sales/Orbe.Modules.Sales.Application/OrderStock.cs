@@ -43,11 +43,29 @@ internal sealed class OrderStock(IInventoryService inventory)
         return issued;
     }
 
-    private static List<StockRequestLine> Lines(Order order) =>
-        order.Lines.Where(l => l.TrackStock)
-            .GroupBy(l => (l.ItemId, l.VariantId))
+    private static List<StockRequestLine> Lines(Order order)
+    {
+        var list = new List<StockRequestLine>();
+        foreach (var l in order.Lines)
+        {
+            if (l.KitComponents is { Count: > 0 } components)
+            {
+                // RN-CAT-06: Kit baixa estoque dos componentes, não do kit.
+                foreach (var comp in components)
+                {
+                    list.Add(new StockRequestLine(comp.ItemId, null, comp.Quantity * l.Quantity));
+                }
+            }
+            else if (l.TrackStock)
+            {
+                list.Add(new StockRequestLine(l.ItemId, l.VariantId, l.Quantity));
+            }
+        }
+
+        return list.GroupBy(l => (l.ItemId, l.VariantId))
             .Select(g => new StockRequestLine(g.Key.ItemId, g.Key.VariantId, g.Sum(l => l.Quantity)))
             .ToList();
+    }
 }
 
 // ---------- Eventos de integração (gravados no outbox na mesma transação) ----------

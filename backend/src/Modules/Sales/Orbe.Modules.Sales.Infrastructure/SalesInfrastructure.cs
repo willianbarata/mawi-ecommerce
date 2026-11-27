@@ -36,12 +36,18 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ISe
 
     public DbSet<Coupon> Coupons => Set<Coupon>();
 
+    public DbSet<Return> Returns => Set<Return>();
+
+    public DbSet<CustomerStoreCredit> StoreCredits => Set<CustomerStoreCredit>();
+
     protected override void BeforeConfigurations(ModelBuilder modelBuilder)
     {
         modelBuilder.Ignore<OrderFee>();
         modelBuilder.Ignore<OrderPayment>();
         modelBuilder.Ignore<StatusChange>();
         modelBuilder.Ignore<QuoteLine>();
+        modelBuilder.Ignore<OrderKitComponent>();
+        modelBuilder.Ignore<StoreCreditTransaction>();
     }
 }
 
@@ -113,6 +119,8 @@ internal sealed class OrderLineConfiguration : IEntityTypeConfiguration<OrderLin
         b.Property(x => x.UnitPrice).HasPrecision(18, 4);
         b.Property(x => x.PromotionDiscount).HasPrecision(18, 2);
         b.Property(x => x.AllocatedDiscount).HasPrecision(18, 2);
+        b.Property<List<OrderKitComponent>>("_kitComponents").HasColumnName("kit_components").HasJsonConversion();
+        b.Ignore(x => x.KitComponents);
         b.Ignore(x => x.Gross);
         b.Ignore(x => x.Total);
         b.HasIndex(x => x.ItemId);
@@ -280,6 +288,8 @@ public sealed partial class SalesModule : IModule, IModuleMigrator
         services.AddScoped<IQuoteRepository, QuoteRepository>();
         services.AddScoped<ICouponRepository, CouponRepository>();
         services.AddScoped<CouponService>();
+        services.AddScoped<IReturnRepository, ReturnRepository>();
+        services.AddScoped<IStoreCreditRepository, StoreCreditRepository>();
         services.AddScoped<ISalesSummaryReader, SalesSummaryReader>();
         services.AddScoped<IOrderPayments, OrderPaymentsService>();
         services.AddSingleton<IQuoteDocument, QuoteDocument>();
@@ -298,6 +308,7 @@ public sealed partial class SalesModule : IModule, IModuleMigrator
     {
         MapQuoteEndpoints(api);
         MapCouponEndpoints(api);
+        MapReturnEndpoints(api);
         var g = api.MapGroup("/sales/orders").WithTags("Sales");
 
         g.MapGet("/", async ([AsParameters] SearchOrdersRequest q, IDispatcher d, CancellationToken ct) =>

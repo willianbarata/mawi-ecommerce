@@ -71,14 +71,40 @@ public enum FeeKind
     Other,
 }
 
+/// <summary>Componente de kit/combo congelado na linha do pedido (RN-CAT-06).</summary>
+public sealed record OrderKitComponent(Guid ItemId, decimal Quantity);
+
+public sealed record OrderLineDraft(
+    Guid ItemId,
+    Guid? VariantId,
+    string Name,
+    string? Sku,
+    string Unit,
+    string? Ncm,
+    bool TrackStock,
+    decimal Quantity,
+    decimal UnitPrice,
+    decimal PromotionDiscount,
+    string? Notes,
+    IEnumerable<OrderKitComponent>? KitComponents = null)
+{
+    public static implicit operator OrderLineDraft((Guid ItemId, Guid? VariantId, string Name, string? Sku, string Unit, string? Ncm, bool TrackStock, decimal Quantity, decimal UnitPrice, decimal PromotionDiscount, string? Notes) t) =>
+        new(t.ItemId, t.VariantId, t.Name, t.Sku, t.Unit, t.Ncm, t.TrackStock, t.Quantity, t.UnitPrice, t.PromotionDiscount, t.Notes);
+
+    public static implicit operator OrderLineDraft((Guid ItemId, Guid? VariantId, string Name, string? Sku, string Unit, string? Ncm, bool TrackStock, decimal Quantity, decimal UnitPrice, decimal PromotionDiscount, string? Notes, IEnumerable<OrderKitComponent>? KitComponents) t) =>
+        new(t.ItemId, t.VariantId, t.Name, t.Sku, t.Unit, t.Ncm, t.TrackStock, t.Quantity, t.UnitPrice, t.PromotionDiscount, t.Notes, t.KitComponents);
+}
+
 /// <summary>Item do pedido com nome, SKU, unidade, NCM e preço congelados (RN-SAL-01).</summary>
 public sealed class OrderLine : Entity<Guid>
 {
+    private List<OrderKitComponent> _kitComponents = [];
+
     private OrderLine()
     {
     }
 
-    internal OrderLine(Guid itemId, Guid? variantId, string name, string? sku, string unit, string? ncm, bool trackStock, decimal quantity, decimal unitPrice, decimal promotionDiscount, string? notes)
+    internal OrderLine(Guid itemId, Guid? variantId, string name, string? sku, string unit, string? ncm, bool trackStock, decimal quantity, decimal unitPrice, decimal promotionDiscount, string? notes, IEnumerable<OrderKitComponent>? kitComponents = null)
         : base(Ids.New())
     {
         ItemId = itemId;
@@ -92,6 +118,10 @@ public sealed class OrderLine : Entity<Guid>
         UnitPrice = unitPrice;
         PromotionDiscount = promotionDiscount;
         Notes = notes;
+        if (kitComponents is not null)
+        {
+            _kitComponents = kitComponents.ToList();
+        }
     }
 
     public Guid ItemId { get; private set; }
@@ -118,6 +148,8 @@ public sealed class OrderLine : Entity<Guid>
 
     /// <summary>Parte do desconto do pedido rateada nesta linha (RN-SAL-04).</summary>
     public decimal AllocatedDiscount { get; private set; }
+
+    public IReadOnlyList<OrderKitComponent> KitComponents => _kitComponents;
 
     public string? Notes { get; private set; }
 
@@ -274,7 +306,7 @@ public sealed class Order : AggregateRoot<Guid>
     }
 
     /// <summary>Troca todos os itens (rascunho). Preços vêm do motor de preço, nunca do cliente.</summary>
-    public Result ReplaceLines(IEnumerable<(Guid ItemId, Guid? VariantId, string Name, string? Sku, string Unit, string? Ncm, bool TrackStock, decimal Quantity, decimal UnitPrice, decimal PromotionDiscount, string? Notes)> lines)
+    public Result ReplaceLines(IEnumerable<OrderLineDraft> lines)
     {
         if (!IsEditable)
         {
@@ -287,7 +319,7 @@ public sealed class Order : AggregateRoot<Guid>
             return SalesErrors.InvalidQuantity;
         }
 
-        _lines = list.Select(l => new OrderLine(l.ItemId, l.VariantId, l.Name, l.Sku, l.Unit, l.Ncm, l.TrackStock, l.Quantity, l.UnitPrice, l.PromotionDiscount, l.Notes)).ToList();
+        _lines = list.Select(l => new OrderLine(l.ItemId, l.VariantId, l.Name, l.Sku, l.Unit, l.Ncm, l.TrackStock, l.Quantity, l.UnitPrice, l.PromotionDiscount, l.Notes, l.KitComponents)).ToList();
         return ReallocateDiscount();
     }
 
@@ -548,6 +580,15 @@ public static class SalesErrors
     public static readonly Error QuoteClosed = Error.Conflict("sales.quote_closed", "Este orçamento já foi convertido ou recusado.");
     public static readonly Error QuoteValidity = Error.Validation("sales.quote_validity", "A validade do orçamento não pode estar no passado.");
     public static readonly Error ItemUnavailable = Error.Validation("sales.item_unavailable", "Um ou mais itens não existem ou estão inativos.");
+    public static readonly Error ReturnNotFound = Error.NotFound("sales.return_not_found", "Devolução não encontrada.");
+    public static readonly Error ReturnReasonRequired = Error.Validation("sales.return_reason_required", "Informe o motivo da devolução.");
+    public static readonly Error ReturnEmpty = Error.Validation("sales.return_empty", "Adicione pelo menos um item a ser devolvido.");
+    public static readonly Error ReturnQuantityExceeded = Error.Validation("sales.return_quantity_exceeded", "Quantidade a devolver é maior que a quantidade vendida.");
+    public static readonly Error OrderNotEligibleForReturn = Error.Validation("sales.order_not_eligible_for_return", "Só é possível devolver itens de pedidos pagos, entregues ou concluídos.");
+    public static readonly Error StoreCreditNeedsCustomer = Error.Validation("sales.store_credit_needs_customer", "Vale-troca exige um cliente identificado.");
+
+    public static Error InsufficientStoreCredit(decimal balance) =>
+        Error.Validation("sales.insufficient_store_credit", $"Saldo de vale-troca insuficiente (saldo atual: {balance.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}).");
 
     public static Error InvalidTransition(OrderStatus from, OrderStatus to) =>
         Error.Conflict("sales.invalid_transition", $"Não é possível passar o pedido de {StatusLabel(from)} para {StatusLabel(to)}.");

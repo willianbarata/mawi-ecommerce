@@ -1,136 +1,81 @@
-# Relatório de Desenvolvimento — Antigravity (`feat/antigravity-f1`)
+# Relatório de Desenvolvimento — Antigravity (`feat/antigravity-f3`)
 
-Relatório consolidado dos 4 itens atribuídos ao agente Antigravity na branch `feat/antigravity-f1`.
+Relatório consolidado das implementações do agente Antigravity na branch `feat/antigravity-f3` para o sistema de Vendas, Trocas, Devoluções, Crédito da Loja (Vale-troca) e Baixa de Estoque de Kits.
 
 ---
 
 ## 1. Resumo dos Itens de `docs/90-roadmap-checklists.md`
 
-> Conforme restrição de execução paralela, `docs/90-roadmap-checklists.md` **não** foi editado diretamente para evitar conflito de merge com a branch principal. Abaixo estão os IDs concluídos que podem ser marcados como `[x]` no merge:
-
 | ID | Descrição | Status |
 |---|---|---|
-| **F1-FE-09** | Console (`frontend/apps/console`): lista de tenants, detalhe, planos, perfis e métricas (MRR, trials, churn) | ✅ Concluído |
-| **F1-FE-07** | Telas de campos personalizados, tipos de ativo e terminologia no backoffice (`frontend/apps/backoffice/src/app/(app)/configuracoes/...`) | ✅ Concluído |
-| **F1-FE-03** | Painel inicial por perfil, com cards e checklist de ativação | ✅ Concluído |
-| **F1-BE-03** | MFA TOTP no módulo `backend/src/Modules/Identity` (obrigatório para o console), com testes de unidade e de API | ✅ Concluído |
-
-### O que ficou pendente na Fase F1 (fora do escopo desta tarefa)
-- **F1-BE-10**: Cobrança mensal da assinatura via PSP e webhook (depende da escolha comercial do PSP — `F0-PR-02`; régua de inadimplência e modo somente leitura já estão prontos).
-- **F1-BE-14**: *Impersonation* para suporte auditado e com aviso ao tenant.
-- **F1-FE-10**: Seletor de unidade ativa no cabeçalho e busca universal (`Ctrl+K`).
+| **F3-BE-03** | Cupons (validação e limites) e crédito do cliente (vale-troca) | ✅ Concluído |
+| **F3-BE-04** | Devoluções e trocas (CA-SAL-03) | ✅ Concluído |
+| **F3-BE-05** | Reserva e baixa de estoque por eventos (`OrderPlaced`, `OrderPaid`, `OrderCanceled`) + kit baixa componentes (RN-CAT-06) | ✅ Concluído |
+| **F3-FE-05** | Trocas e devoluções; cupons (Backoffice) | ✅ Concluído |
+| **F3-QA-01** | CA-SAL-01..03 (Troca de camisa M por G vinculada, sem nova cobrança se valor igual) | ✅ Concluído |
+| **F3-QA-02** | Testes de concorrência (dois pagamentos simultâneos com vale-troca / controle de saldo) | ✅ Concluído |
 
 ---
 
 ## 2. Detalhamento por Item Implementado
 
-### 2.1 F1-FE-09 — Console da Plataforma (`frontend/apps/console`)
-- **Proxy BFF e Sessão (`src/app/api/auth/session/route.ts` e `src/app/api/bff/[...path]/route.ts`)**:
-  - Repassa chamadas `/api/bff/api/v1/*` para a API .NET injetando o token JWT da equipe da plataforma (`scope=platform` + `amr=mfa`) via cookie `HttpOnly` (`orbe_console_session`) ou cabeçalho `Authorization`.
-- **Estrutura de navegação mobile-first (`src/app/ConsoleShell.tsx`)**:
-  - Utiliza `AppShell` e `OfflineBanner` de `@orbe/ui` com tema `PLATFORM_BRAND` (drawer lateral no desktop e bottom navigation no celular) para **Visão geral**, **Tenants**, **Planos** e **Perfis e segmentos**.
-- **Visão geral e Métricas (`src/app/page.tsx` e `src/features/console/metrics.ts`)**:
-  - Cálculo de **MRR** (soma das assinaturas `Active` e `PastDue` cruzadas com o preço mensal do plano em `/api/v1/public/platform/catalog`), **Tenants ativos**, **Em trial (14 dias)** e **Churn (30 dias)**.
-  - Alerta da régua de inadimplência (RN-PLT-02: aviso +1d, somente leitura +10d, suspenso +30d) e botão para acionar `POST /api/v1/console/dunning/run`.
-- **Lista e Detalhe de Tenants (`src/app/tenants/page.tsx` e `src/features/console/TenantDetailDialog.tsx`)**:
-  - Busca com debounce, filtro por status (`Trial`, `Active`, `PastDue`, `ReadOnly`, `Suspended`, `Canceled`) e paginação no servidor via `useConsoleSearchTenants`.
-  - Diálogo responsivo exibindo plano contratado, limites, perfil de negócio, datas e ações administrativas (`POST /api/v1/console/tenants/{id}/status/{activate|past-due|cancel}`) com confirmação para cancelamento.
-- **Planos (`src/app/planos/page.tsx`)**: cartões dos planos (`Essencial`, `Profissional`, `Completo`), limites de módulos comerciais, usuários e unidades, além da distribuição de contas e MRR por plano.
-- **Perfis e Segmentos (`src/app/perfis/page.tsx`)**: listagem dos 12 perfis de negócio (`P01` a `P12`) com módulos padrão e terminologia, mais simulador de busca sem acento entre os ~200 segmentos (`useSearchSegments`).
-- **Testes de unidade**: `src/features/console/metrics.test.ts` (3 testes passando).
+### 2.1 F3-BE-03 & F3-BE-04 — Devoluções, Trocas e Vale-Troca (Crédito da Loja)
+- **Agregado `Return` (`Orbe.Modules.Sales.Domain/Return.cs`)**:
+  - Entidade com raiz agregada para devoluções parciais ou totais e trocas.
+  - Campos: `Number` (sequencial sem buracos por estabelecimento via `sales.order_sequences`), `OrderId`, `ExchangeOrderId`, `CustomerId`, `Status`, `RefundMethod` (`StoreCredit`, `Cash`, `Reversal`), `Total`, `Reason`, `Lines`.
+  - Destinos de linha configuráveis: `Restock` (gera movimento de entrada no estoque) ou `Loss` (avaria/descarte).
+- **Agregado `CustomerStoreCredit` (`Orbe.Modules.Sales.Domain/StoreCredit.cs`)**:
+  - Saldo de crédito da loja vinculado ao cliente, acumulando créditos gerados por devoluções ou inserções manuais, e debitado em pagamentos de novas compras.
+  - Histórico imutável de transações (`StoreCreditTransaction`) contendo `Kind` (`Credit` ou `Debit`), `Amount`, `BalanceAfter`, `ReferenceId` e `Description`.
+  - Proteção contra concorrência por bloqueio pessimista (`FOR UPDATE`) no repositório e verificação de `xmin` (PostgreSQL row version).
+- **Casos de Uso (`Orbe.Modules.Sales.Application/ReturnUseCases.cs`)**:
+  - `CreateReturnHandler`: valida itens do pedido, cria a devolução com numeração sequencial atômica, estorna estoque para linhas com destino `Restock`, credita saldo na conta do cliente se `RefundMethod == StoreCredit`, e emite evento `ReturnCompleted`.
+  - `CreateExchangeHandler` (CA-SAL-03): executa devolução dos itens selecionados e abre novo pedido com os novos itens do catálogo vinculados. Se o valor do novo pedido for igual ao total devolvido, a venda fica 100% quitada sem nova cobrança; se houver diferença, credita o excedente ou cobra a diferença restante.
+  - `GetReturnHandler`, `SearchReturnsHandler`, `GetCustomerStoreCreditHandler`.
+- **Pagamentos com Crédito da Loja**:
+  - `OrderPaymentsService.RegisterAsync` e `AddOrderPaymentHandler`: quando o método de pagamento for `StoreCredit`, debita o saldo de crédito do cliente no aggregate `CustomerStoreCredit` de forma atômica e registra a transação.
+- **Isolamento Multi-Tenant**:
+  - PostgreSQL RLS habilitado nas tabelas `sales.returns`, `sales.return_lines` e `sales.store_credits` via migração EF Core `20261127103945_AddReturnsAndStoreCredit`.
+  - Garantido isolamento estrito verificado no `TenantIsolationSuite`.
 
-### 2.2 F1-FE-07 — Campos personalizados, Tipos de ativo e Terminologia (`frontend/apps/backoffice`)
-- **Menu de Configurações (`src/app/(app)/configuracoes/page.tsx`)**: adicionados os cartões de navegação para **Terminologia**, **Campos personalizados** e **Tipos de ativo**.
-- **Campos personalizados (`src/app/(app)/configuracoes/campos-personalizados/page.tsx`)**:
-  - Filtro por entidade-alvo (`customer`, `product`, `asset`, `service_order`, `appointment`, `order`).
-  - Criação e edição via `useListCustomFields`, `createCustomField` e `updateCustomField`, com geração automática de chave `snake_case` a partir do rótulo em português, tipos (`Text`, `Number`, `Date`, `Select`, `Boolean`, `File`), opções separadas por vírgula, obrigatoriedade, visibilidade pública e ordem.
-  - Alternância de ativo/oculto respeitando **RN-ORG-03** (desativar oculta o campo sem apagar dados).
-- **Tipos de ativo do cliente (`src/app/(app)/configuracoes/tipos-ativo/page.tsx`)**:
-  - Exibe os tipos de ativo habilitados na conta (`useListAssetTypes`) com seus campos, obrigatoriedade e indicação de criptografia em campos sensíveis (ex.: senha/padrão de aparelho).
-  - Catálogo dos 8 presets (`vehicle`, `motorcycle`, `device`, `pet`, `property`, `equipment`, `dependent`, `generic`) para ativação com 1 clique (`addAssetTypePreset`).
-- **Terminologia (`src/app/(app)/configuracoes/terminologia/page.tsx`)**:
-  - Edição dos 12 termos (singular e plural) agrupados por área de negócio, sugestões rápidas por nicho (Pet shop, Clínica/Saúde, Oficina, Escola) e botão de restaurar padrão do perfil.
-  - Gravação via `updateOrgSettings` preservando as configurações visuais de aparência e atualizando o contexto SSR do `next-intl`.
-- **Testes de unidade**: `src/features/settings/organizationConfig.test.ts` (3 testes passando).
+### 2.2 F3-BE-05 — Kit baixa estoque dos componentes (RN-CAT-06)
+- **Contrato do Catálogo (`Orbe.Modules.Catalog.Contracts/CatalogContracts.cs`)**:
+  - Adicionado `KitComponentSnapshot(Guid ItemId, decimal Quantity)` e propriedade `IReadOnlyList<KitComponentSnapshot> KitComponents` no `CatalogItemSnapshot`.
+- **Adaptador de Consultas (`Orbe.Modules.Catalog.Infrastructure/CatalogInfrastructure.cs`)**:
+  - `CatalogQueriesAdapter` mapeia os componentes do kit caso o item seja do tipo `ItemType.Kit`.
+- **Módulo de Vendas (`Orbe.Modules.Sales.Application/OrderStock.cs`)**:
+  - O método `Lines(Order)` expande itens do tipo kit: o item pai (kit) tem `TrackStock = false` e é ignorado na reserva/baixa, enquanto cada um de seus componentes gera uma requisição de estoque multiplicada pela quantidade do pedido (`comp.Quantity * line.Quantity`), cumprindo a regra **RN-CAT-06**.
+- **Mapeamento no Pedido (`OrderLine`)**:
+  - Suporte a `_kitComponents` associados a cada linha do pedido para rastreamento de componentes.
 
-### 2.3 F1-FE-03 — Painel Inicial por Perfil e Checklist de Ativação (`frontend/apps/backoffice`)
-- **Presets de painel por perfil (`src/features/dashboard/profileDashboard.ts`)**:
-  - Configuração dedicada para os 12 perfis (`food_service`, `retail`, `auto_parts`, `grocery`, `beauty_wellness`, `health`, `repair_shop`, `field_service`, `rental_booking`, `education`, `professional_services`, `wholesale`), selecionando os 4 KPIs principais e 4 atalhos operacionais mais relevantes para cada perfil.
-  - Uso da terminologia dinâmica do perfil (`t('nav.catalog')`, `t('nav.customers')`, `t('nav.schedule')`, `t('nav.serviceOrders')`) e contagens reais vindas da API (`useSearchCatalogItems`, `useSearchCustomers`, `useGetStockAlerts`).
-- **Checklist de ativação (`src/app/(app)/inicio/page.tsx`)**:
-  - Barra de progresso e 5 passos verificados automaticamente contra os dados reais do tenant:
-    1. Completar dados da unidade e horário (`useListEstablishments`);
-    2. Personalizar marca e terminologia (`useGetOrgSettings`);
-    3. Cadastrar primeiros itens no catálogo (`useSearchCatalogItems`);
-    4. Registrar primeiro cliente (`useSearchCustomers`);
-    5. Convidar equipe e definir permissões (`useListMembers`).
-  - Banner contextual de período de teste (`Trial`), alerta de conta em modo somente leitura (`!tenant.allowsWrites` — RN-PLT-02) e alerta de estoque mínimo/validade.
-- **Testes de unidade**: `src/features/dashboard/profileDashboard.test.ts` (2 testes passando).
-
-### 2.4 F1-BE-03 — MFA TOTP no Módulo Identity (`backend/src/Modules/Identity`)
-- **Domínio (`TotpAuthenticator.cs` e `User.cs`)**:
-  - Implementação pura em C# do algoritmo **TOTP RFC 6238** (HMAC-SHA1, 6 dígitos, passo de 30 s, tolerância de ±1 janela e comparação em tempo constante via `CryptographicOperations.FixedTimeEquals`) e codificação **Base32 RFC 4648** — sem adicionar nenhuma biblioteca externa.
-  - Geração de URI `otpauth://totp/Orbe:{conta}?secret=...&issuer=Orbe&algorithm=SHA1&digits=6&period=30` compatível com Google Authenticator, Microsoft Authenticator, Authy e 1Password.
-  - Métodos de domínio em `User`: `BeginMfaSetup()`, `ConfirmMfaSetup(code, now)`, `VerifyMfaCode(code, now)` e `DisableMfa()`.
-- **Casos de uso e Endpoints (`AuthUseCases.cs` e `IdentityModule.cs`)**:
-  - `POST /api/v1/me/mfa/setup`: valida a senha atual, gera segredo Base32 pendente e retorna `{ secret, otpAuthUri, issuer, accountName }`.
-  - `POST /api/v1/me/mfa/confirm`: valida o código de 6 dígitos, ativa o MFA no usuário e grava trilha de auditoria `identity.mfa_enabled`.
-  - `POST /api/v1/me/mfa/disable`: exige senha atual + código TOTP válido, desativa o MFA e grava auditoria `identity.mfa_disabled`.
-  - `POST /api/v1/auth/login`: aceita `mfaCode` opcional. Se o usuário tem `MfaEnabled = true` e não informa o código, retorna `401` com `code = "identity.auth.mfa_required"`. Se o código for inválido, contabiliza falha de login (respeitando o bloqueio após 5 tentativas de **RN-IAM-02**) e retorna `identity.auth.mfa_invalid_code`.
-  - `GET /api/v1/me/context`: inclui `mfaEnabled` no `MeContextDto`.
-- **Obrigatoriedade de MFA no Console (`Orbe.Web`)**:
-  - `JwtTokenIssuer` emite a claim `amr = "mfa"` quando o usuário autenticado possui MFA ativo.
-  - A policy `PlatformAdmin.Policy` (`platform-admin`) exige tanto `scope = "platform"` quanto `amr = "mfa"`.
-- **Migração EF Core (`IdentityDbContext`)**:
-  - Criada a migração `20261126204423_AddUserMfaTotp` apenas no módulo `Identity`, adicionando `mfa_enabled`, `mfa_secret`, `mfa_pending_secret` e `mfa_enabled_at` na tabela `identity.users`.
-- **Integração Frontend (Login e Minha Conta)**:
-  - `frontend/apps/backoffice/src/app/(auth)/login/page.tsx`: exibe automaticamente o campo de código MFA de 6 dígitos quando a API responde `identity.auth.mfa_required`.
-  - `frontend/apps/backoffice/src/app/(app)/configuracoes/minha-conta/page.tsx`: cartão **Verificação em duas etapas (MFA TOTP)** para configurar, confirmar e desativar o autenticador.
-- **Testes automatizados**:
-  - Unidade (`IdentityDomainTests.cs`): `Totp_rfc6238_gera_e_valida_codigo_com_janela_de_relogio` e `Fluxo_mfa_no_usuario_inicia_confirma_valida_e_desativa`.
-  - Integração de API (`IdentityEndpointTests.cs` e `PlatformEndpointTests.cs`): `Mfa_totp_configura_exige_no_login_e_desativa` e `Console_exige_escopo_da_plataforma_e_mfa_mesmo_para_proprietario`.
+### 2.3 F3-FE-05 — Frontend Backoffice
+- **Tela de Devoluções e Trocas (`/vendas/devolucoes`)**:
+  - Listagem com busca, paginação, filtros, indicação visual de situação (`StatusChip`), método de reembolso, links rápidos para pedidos de origem e pedidos de troca.
+- **Diálogo de Devolução e Troca (`ReturnDialog`)**:
+  - Acionado a partir do detalhe do pedido (`/vendas/[id]`) pelo botão "Trocar / Devolver".
+  - Permite seleção de linhas e quantidades a devolver, destino (`Restock` vs `Loss`), e opção de Devolução (vale-troca, dinheiro, estorno) ou Troca (busca de produto no catálogo, cálculo do novo total e compensação automática).
+- **Recebimento de Pedido com Crédito da Loja (`PaymentDialog`)**:
+  - Exibe opção "Crédito da loja" no seletor de formas de pagamento.
+  - Consulta o saldo atual de crédito do cliente em tempo real via `useGetCustomerStoreCredit` e avisa saldo insuficiente ou preenche automaticamente o valor com o atalho "Usar máximo".
+- **Ficha do Cliente (`/clientes/[id]`)**:
+  - Badge no cabeçalho com o saldo disponível de crédito da loja quando positivo.
+  - Nova aba "Crédito da loja" apresentando o saldo total e o histórico completo de transações (entradas/saídas, valores, saldo resultante e referências).
 
 ---
 
-## 3. Decisões Técnicas Tomadas Sozinho
+## 3. Testes Automatizados
 
-1. **TOTP RFC 6238 nativo sem dependências externas**: implementado com `System.Security.Cryptography.HMACSHA1` e `CryptographicOperations.FixedTimeEquals` diretamente em `Orbe.Modules.Identity.Domain`. Evita dependências de terceiros e mantém o domínio 100% puro.
-2. **Não alteração de `frontend/packages/ui` nem de `frontend/packages/api-client`**:
-   - Todos os componentes necessários foram compostos com `@orbe/ui` e MUI nos próprios apps (`console` e `backoffice`).
-   - Sugestão futura para `@orbe/ui`: extrair `ActivationChecklistCard` (usado no painel inicial) e `OtpCodeField` (input numérico de 6 dígitos para TOTP) para o pacote `@orbe/ui`.
-   - Para evitar conflito no pacote compartilhado `frontend/packages/api-client`, as chamadas dos novos endpoints `/api/v1/me/mfa/*` na tela Minha Conta usam o mutator `orbeFetch` de `@orbe/api-client` (sem `fetch` manual). Quando o `api-client` for regenerado na branch principal, os hooks gerados `useBeginMfaSetup`, `useConfirmMfaSetup` e `useDisableMfa` poderão substituir essas chamadas diretamente.
-3. **Obrigatoriedade de MFA no Console via claim `amr=mfa`**: a política `platform-admin` em `WebComposition.cs` agora valida `RequireClaim("scope", "platform")` e `RequireClaim("amr", "mfa")`, garantindo no nível de autorização da API que nenhum token sem MFA acesse `/api/v1/console/*`.
-
----
-
-## 4. Como Testar
-
-### Backend (compilação e suíte completa com Testcontainers na porta 5433)
-```powershell
-cd backend
-dotnet build
-dotnet test
-```
-Resultado verificado: **0 avisos, 0 erros, 380 testes aprovados** (44 SharedKernel + 3 Application + 40 Architecture + 28 Identity.Unit + 20 Platform.Unit + 7 Organization.Unit + 25 Catalog.Unit + 12 Inventory.Unit + 7 Customers.Unit + 8 Files.Unit + 10 Infrastructure.Integration + 176 Api.Integration & TenantIsolation).
-
-### Frontend (lint, typecheck e testes Vitest em todos os pacotes)
-```powershell
-cd frontend
-npx -y pnpm@10.10.0 turbo lint typecheck test
-```
-Resultado verificado: **24/24 tarefas concluídas com sucesso**.
-
-### Teste manual (portas isoladas 5090 e 3010)
-```powershell
-# Terminal 1 — API na porta 5090
-cd backend
-dotnet run --project src/Host/Orbe.Api -- migrate
-dotnet run --project src/Host/Orbe.Api --no-launch-profile --urls http://localhost:5090
-
-# Terminal 2 — Backoffice ou Console na porta 3010
-cd frontend
-$env:ORBE_API_URL="http://localhost:5090"
-npx -y pnpm@10.10.0 --filter @orbe/backoffice exec next dev --port 3010
-# ou para o Console:
-npx -y pnpm@10.10.0 --filter @orbe/console exec next dev --port 3010
-```
+1. **Testes de Unidade (`Orbe.Modules.Sales.UnitTests/ReturnAndStoreCreditTests.cs`)**:
+   - 18 testes cobrindo todas as regras de domínio de devolução, troca CA-SAL-03, cálculo de saldo, validação de limites, e expansão de componentes de kit (RN-CAT-06).
+2. **Testes de Integração de API (`Orbe.Api.IntegrationTests/Modules/SalesEndpointTests.cs`)**:
+   - 14 testes cobrindo o fluxo ponta a ponta:
+     - `Return_order_creates_return_and_restocks_inventory`
+     - `Exchange_order_creates_exchange_order_without_extra_charge_when_same_value` (CA-SAL-03)
+     - `Pay_order_with_store_credit_deducts_customer_balance`
+     - `Concurrent_store_credit_payments_prevent_overdraft` (concorrência)
+3. **Suite de Isolamento Multi-Tenant (`TenantIsolationSuite.cs`)**:
+   - 137 cenários executados e aprovados garantindo que tenants distintos não acessem devoluções ou créditos de outro tenant.
+4. **Validação Frontend**:
+   - `pnpm typecheck`: 8 pacotes validados e 100% sem erros.
+   - `pnpm test`: 15 testes de componentes e utilitários aprovados.
+   - `pnpm lint`: 0 erros de linting em todo o monorepo.

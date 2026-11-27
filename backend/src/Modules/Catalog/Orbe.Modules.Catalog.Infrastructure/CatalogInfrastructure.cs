@@ -471,7 +471,10 @@ internal sealed class CatalogQueriesAdapter(ICatalogRepository repository) : ICa
         {
             var item = found[r.ItemId];
             var variant = r.VariantId is { } v ? item.Variants.FirstOrDefault(x => x.Id == v) : null;
-            return new CatalogItemSnapshot(item.Id, variant?.Id, variant is null ? item.Name : $"{item.Name} ({variant.Label})", variant?.Sku ?? item.Sku, item.Type.ToString(), item.Unit, item.Fractional, item.PriceOf(variant?.Id), item.Fiscal.Ncm, item.TrackStock);
+            var components = item.Type == ItemType.Kit
+                ? item.KitComponents.Select(k => new KitComponentSnapshot(k.ItemId, k.Quantity)).ToList()
+                : null;
+            return new CatalogItemSnapshot(item.Id, variant?.Id, variant is null ? item.Name : $"{item.Name} ({variant.Label})", variant?.Sku ?? item.Sku, item.Type.ToString(), item.Unit, item.Fractional, item.PriceOf(variant?.Id), item.Fiscal.Ncm, item.TrackStock, components);
         }).ToList();
     }
 }

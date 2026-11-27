@@ -10,7 +10,7 @@ public sealed class OrderTests
     private static Order Draft(params (string Name, decimal Qty, decimal Price)[] lines)
     {
         var order = Order.Create(Tenant, SalesChannel.Phone, ServiceType.Takeout, null, null, Now);
-        order.ReplaceLines(lines.Select(l => (Guid.CreateVersion7(), (Guid?)null, l.Name, (string?)null, "UN", (string?)null, true, l.Qty, l.Price, 0m, (string?)null))).IsSuccess.ShouldBeTrue();
+        order.ReplaceLines(lines.Select(l => new OrderLineDraft(Guid.CreateVersion7(), (Guid?)null, l.Name, (string?)null, "UN", (string?)null, true, l.Qty, l.Price, 0m, (string?)null))).IsSuccess.ShouldBeTrue();
         return order;
     }
 
@@ -59,7 +59,7 @@ public sealed class OrderTests
     {
         var order = Draft(("A", 1, 100m));
         order.ApplyDiscount(50m, null, "Promoção", canExceedLimit: true);
-        order.ReplaceLines([(Guid.CreateVersion7(), null, "B", null, "UN", null, true, 1m, 20m, 0m, null)]);
+        order.ReplaceLines([new OrderLineDraft(Guid.CreateVersion7(), null, "B", null, "UN", null, true, 1m, 20m, 0m, null)]);
 
         order.DiscountAmount.ShouldBe(20m);
         order.Total.ShouldBe(0m);

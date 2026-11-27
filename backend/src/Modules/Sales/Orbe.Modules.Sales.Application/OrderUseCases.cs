@@ -200,7 +200,8 @@ internal sealed class SaveOrderHandler(
         {
             var snap = snapshots[(l.ItemId, l.VariantId)];
             var q = i < quote.Lines.Count && quote.Lines[i].ItemId == l.ItemId && quote.Lines[i].VariantId == l.VariantId ? quote.Lines[i] : null;
-            return (l.ItemId, l.VariantId, q?.Name ?? snap.Name, snap.Sku, snap.Unit, snap.Ncm, snap.TrackStock, l.Quantity, q?.UnitPrice ?? snap.Price, q?.Discount ?? 0m, l.Notes);
+            var kitComponents = snap.KitComponents?.Select(k => new OrderKitComponent(k.ItemId, k.Quantity));
+            return new OrderLineDraft(l.ItemId, l.VariantId, q?.Name ?? snap.Name, snap.Sku, snap.Unit, snap.Ncm, snap.TrackStock, l.Quantity, q?.UnitPrice ?? snap.Price, q?.Discount ?? 0m, l.Notes, kitComponents);
         });
 
         steps.Add(order.ReplaceLines(priced));
@@ -385,7 +386,7 @@ internal sealed class CancelOrderHandler(IOrderRepository repository, IClock clo
 
 public sealed record AddOrderPaymentCommand(Guid Id, string Method, decimal Amount, decimal? Received = null, string? Reference = null) : ICommand<OrderDto>;
 
-internal sealed class AddOrderPaymentHandler(IOrderRepository repository, IClock clock, ICurrentUser user) : ICommandHandler<AddOrderPaymentCommand, OrderDto>
+internal sealed class AddOrderPaymentHandler(IOrderRepository repository, IStoreCreditRepository storeCredits, IClock clock, ICurrentUser user) : ICommandHandler<AddOrderPaymentCommand, OrderDto>
 {
     public async Task<Result<OrderDto>> Handle(AddOrderPaymentCommand r, CancellationToken cancellationToken)
     {
@@ -400,12 +401,33 @@ internal sealed class AddOrderPaymentHandler(IOrderRepository repository, IClock
             return SalesErrors.NotFound;
         }
 
+        if (method == PaymentMethod.StoreCredit)
+        {
+            if (order.CustomerId is null)
+            {
+                return SalesErrors.StoreCreditNeedsCustomer;
+            }
+
+            var credit = await storeCredits.GetByCustomerIdForUpdateAsync(order.CustomerId.Value, cancellationToken);
+            if (credit is null || credit.Balance < r.Amount)
+            {
+                return SalesErrors.InsufficientStoreCredit(credit?.Balance ?? 0m);
+            }
+
+            var debit = credit.Debit(r.Amount, order.Id, $"Pagamento do pedido #{order.Number}", clock.UtcNow);
+            if (debit.IsFailure)
+            {
+                return debit.Error;
+            }
+        }
+
         var result = order.AddPayment(method, r.Amount, r.Received, r.Reference, clock.UtcNow, user.UserId);
         if (result.IsFailure)
         {
             return result.Error;
         }
 
+        await storeCredits.SaveChangesAsync(cancellationToken);
         await repository.SaveChangesAsync(cancellationToken);
         return OrderMapping.ToDto(order);
     }

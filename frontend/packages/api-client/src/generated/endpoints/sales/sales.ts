@@ -30,19 +30,26 @@ import type {
   ConvertQuoteResult,
   CouponApplication,
   CouponDto,
+  CreateExchangeApiRequest,
+  CreateReturnApiRequest,
+  CustomerStoreCreditDto,
+  ExchangeResultDto,
   HttpValidationProblemDetails,
   OrderDto,
   PagedResultOfOrderSummaryDto,
   PagedResultOfQuoteSummaryDto,
+  PagedResultOfReturnSummaryDto,
   PaymentRequest,
   ProblemDetails,
   QuoteDto,
+  ReturnDto,
   SalesSummaryDto,
   SaveCouponCommand,
   SaveOrderCommand,
   SaveQuoteCommand,
   SearchOrdersParams,
   SearchQuotesParams,
+  SearchReturnsParams,
   Stream,
   ValidateCouponCommand
 } from '../../model';
@@ -1209,7 +1216,488 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type searchOrdersResponse200 = {
+    export type createOrderReturnResponse200 = {
+  data: ReturnDto
+  status: 200
+}
+    
+export type createOrderReturnResponseSuccess = (createOrderReturnResponse200) & {
+  headers: Headers;
+};
+;
+
+export type createOrderReturnResponse = (createOrderReturnResponseSuccess)
+
+export const getCreateOrderReturnUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/sales/orders/${id}/returns`
+}
+
+export const createOrderReturn = async (id: string,
+    createReturnApiRequest: CreateReturnApiRequest, options?: RequestInit): Promise<createOrderReturnResponse> => {
+  
+  return orbeFetch<createOrderReturnResponse>(getCreateOrderReturnUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createReturnApiRequest,)
+  }
+);}
+
+
+
+
+export const getCreateOrderReturnMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrderReturn>>, TError,{id: string;data: CreateReturnApiRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createOrderReturn>>, TError,{id: string;data: CreateReturnApiRequest}, TContext> => {
+
+const mutationKey = ['createOrderReturn'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOrderReturn>>, {id: string;data: CreateReturnApiRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createOrderReturn(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOrderReturnMutationResult = NonNullable<Awaited<ReturnType<typeof createOrderReturn>>>
+    export type CreateOrderReturnMutationBody = CreateReturnApiRequest
+    export type CreateOrderReturnMutationError = unknown
+
+    export const useCreateOrderReturn = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrderReturn>>, TError,{id: string;data: CreateReturnApiRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createOrderReturn>>,
+        TError,
+        {id: string;data: CreateReturnApiRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateOrderReturnMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type createOrderExchangeResponse200 = {
+  data: ExchangeResultDto
+  status: 200
+}
+    
+export type createOrderExchangeResponseSuccess = (createOrderExchangeResponse200) & {
+  headers: Headers;
+};
+;
+
+export type createOrderExchangeResponse = (createOrderExchangeResponseSuccess)
+
+export const getCreateOrderExchangeUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/sales/orders/${id}/exchanges`
+}
+
+export const createOrderExchange = async (id: string,
+    createExchangeApiRequest: CreateExchangeApiRequest, options?: RequestInit): Promise<createOrderExchangeResponse> => {
+  
+  return orbeFetch<createOrderExchangeResponse>(getCreateOrderExchangeUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createExchangeApiRequest,)
+  }
+);}
+
+
+
+
+export const getCreateOrderExchangeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrderExchange>>, TError,{id: string;data: CreateExchangeApiRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createOrderExchange>>, TError,{id: string;data: CreateExchangeApiRequest}, TContext> => {
+
+const mutationKey = ['createOrderExchange'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOrderExchange>>, {id: string;data: CreateExchangeApiRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createOrderExchange(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOrderExchangeMutationResult = NonNullable<Awaited<ReturnType<typeof createOrderExchange>>>
+    export type CreateOrderExchangeMutationBody = CreateExchangeApiRequest
+    export type CreateOrderExchangeMutationError = unknown
+
+    export const useCreateOrderExchange = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrderExchange>>, TError,{id: string;data: CreateExchangeApiRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createOrderExchange>>,
+        TError,
+        {id: string;data: CreateExchangeApiRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateOrderExchangeMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type searchReturnsResponse200 = {
+  data: PagedResultOfReturnSummaryDto
+  status: 200
+}
+    
+export type searchReturnsResponseSuccess = (searchReturnsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type searchReturnsResponse = (searchReturnsResponseSuccess)
+
+export const getSearchReturnsUrl = (params?: SearchReturnsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/sales/returns?${stringifiedParams}` : `/api/v1/sales/returns`
+}
+
+export const searchReturns = async (params?: SearchReturnsParams, options?: RequestInit): Promise<searchReturnsResponse> => {
+  
+  return orbeFetch<searchReturnsResponse>(getSearchReturnsUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getSearchReturnsQueryKey = (params?: SearchReturnsParams,) => {
+    return [
+    `/api/v1/sales/returns`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getSearchReturnsQueryOptions = <TData = Awaited<ReturnType<typeof searchReturns>>, TError = unknown>(params?: SearchReturnsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchReturns>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchReturnsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchReturns>>> = ({ signal }) => searchReturns(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchReturns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SearchReturnsQueryResult = NonNullable<Awaited<ReturnType<typeof searchReturns>>>
+export type SearchReturnsQueryError = unknown
+
+
+export function useSearchReturns<TData = Awaited<ReturnType<typeof searchReturns>>, TError = unknown>(
+ params: undefined |  SearchReturnsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchReturns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchReturns>>,
+          TError,
+          Awaited<ReturnType<typeof searchReturns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSearchReturns<TData = Awaited<ReturnType<typeof searchReturns>>, TError = unknown>(
+ params?: SearchReturnsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchReturns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchReturns>>,
+          TError,
+          Awaited<ReturnType<typeof searchReturns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useSearchReturns<TData = Awaited<ReturnType<typeof searchReturns>>, TError = unknown>(
+ params?: SearchReturnsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchReturns>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useSearchReturns<TData = Awaited<ReturnType<typeof searchReturns>>, TError = unknown>(
+ params?: SearchReturnsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchReturns>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSearchReturnsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type getReturnResponse200 = {
+  data: ReturnDto
+  status: 200
+}
+    
+export type getReturnResponseSuccess = (getReturnResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getReturnResponse = (getReturnResponseSuccess)
+
+export const getGetReturnUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/sales/returns/${id}`
+}
+
+export const getReturn = async (id: string, options?: RequestInit): Promise<getReturnResponse> => {
+  
+  return orbeFetch<getReturnResponse>(getGetReturnUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetReturnQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/sales/returns/${id}`
+    ] as const;
+    }
+
+    
+export const getGetReturnQueryOptions = <TData = Awaited<ReturnType<typeof getReturn>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturn>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetReturnQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReturn>>> = ({ signal }) => getReturn(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReturn>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetReturnQueryResult = NonNullable<Awaited<ReturnType<typeof getReturn>>>
+export type GetReturnQueryError = unknown
+
+
+export function useGetReturn<TData = Awaited<ReturnType<typeof getReturn>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturn>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReturn>>,
+          TError,
+          Awaited<ReturnType<typeof getReturn>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetReturn<TData = Awaited<ReturnType<typeof getReturn>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturn>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReturn>>,
+          TError,
+          Awaited<ReturnType<typeof getReturn>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetReturn<TData = Awaited<ReturnType<typeof getReturn>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturn>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetReturn<TData = Awaited<ReturnType<typeof getReturn>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturn>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetReturnQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type getCustomerStoreCreditResponse200 = {
+  data: CustomerStoreCreditDto
+  status: 200
+}
+    
+export type getCustomerStoreCreditResponseSuccess = (getCustomerStoreCreditResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getCustomerStoreCreditResponse = (getCustomerStoreCreditResponseSuccess)
+
+export const getGetCustomerStoreCreditUrl = (customerId: string,) => {
+
+
+  
+
+  return `/api/v1/sales/customers/${customerId}/store-credit`
+}
+
+export const getCustomerStoreCredit = async (customerId: string, options?: RequestInit): Promise<getCustomerStoreCreditResponse> => {
+  
+  return orbeFetch<getCustomerStoreCreditResponse>(getGetCustomerStoreCreditUrl(customerId),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetCustomerStoreCreditQueryKey = (customerId?: string,) => {
+    return [
+    `/api/v1/sales/customers/${customerId}/store-credit`
+    ] as const;
+    }
+
+    
+export const getGetCustomerStoreCreditQueryOptions = <TData = Awaited<ReturnType<typeof getCustomerStoreCredit>>, TError = unknown>(customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerStoreCredit>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCustomerStoreCreditQueryKey(customerId);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustomerStoreCredit>>> = ({ signal }) => getCustomerStoreCredit(customerId, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(customerId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCustomerStoreCredit>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCustomerStoreCreditQueryResult = NonNullable<Awaited<ReturnType<typeof getCustomerStoreCredit>>>
+export type GetCustomerStoreCreditQueryError = unknown
+
+
+export function useGetCustomerStoreCredit<TData = Awaited<ReturnType<typeof getCustomerStoreCredit>>, TError = unknown>(
+ customerId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerStoreCredit>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerStoreCredit>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerStoreCredit>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerStoreCredit<TData = Awaited<ReturnType<typeof getCustomerStoreCredit>>, TError = unknown>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerStoreCredit>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerStoreCredit>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerStoreCredit>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerStoreCredit<TData = Awaited<ReturnType<typeof getCustomerStoreCredit>>, TError = unknown>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerStoreCredit>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetCustomerStoreCredit<TData = Awaited<ReturnType<typeof getCustomerStoreCredit>>, TError = unknown>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerStoreCredit>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCustomerStoreCreditQueryOptions(customerId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type searchOrdersResponse200 = {
   data: PagedResultOfOrderSummaryDto
   status: 200
 }

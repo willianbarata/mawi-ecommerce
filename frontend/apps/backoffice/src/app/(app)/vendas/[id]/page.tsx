@@ -22,6 +22,7 @@ import {
   getGetOrderQueryKey,
   okData,
   placeOrder,
+  useGetCustomerStoreCredit,
   useGetOrder,
   type OrderDto,
 } from '@orbe/api-client';
@@ -31,6 +32,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { PixPaymentDialog } from '@/features/payments/PixPaymentDialog';
+import { ReturnDialog } from '@/features/sales/ReturnDialog';
 import { CHANNEL_LABELS, ORDER_STATUS, PAYMENT_METHODS, PAYMENT_STATUS, SERVICE_TYPES, changeFor, nextSteps } from '@/features/sales/labels';
 
 /** Detalhe do pedido (F3-FE-02): itens, pagamentos, linha do tempo e ações. */
@@ -42,6 +44,7 @@ export default function PedidoPage() {
   const order = okData(query.data);
   const [paying, setPaying] = useState(false);
   const [canceling, setCanceling] = useState(false);
+  const [returning, setReturning] = useState(false);
   const [pix, setPix] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -164,8 +167,13 @@ export default function PedidoPage() {
         </Grid>
       </Stack>
 
-      {(open || order.status === 'Draft' || (order.balance > 0 && order.status !== 'Canceled') || steps.length > 0) && <StickyActionBar>
+      {(open || order.status === 'Draft' || (order.balance > 0 && order.status !== 'Canceled') || steps.length > 0 || (order.status !== 'Draft' && order.status !== 'Canceled')) && <StickyActionBar>
         {open && <Button color="error" onClick={() => setCanceling(true)} sx={{ mr: 'auto' }}>Cancelar pedido</Button>}
+        {order.status !== 'Draft' && order.status !== 'Canceled' && (
+          <Button variant="outlined" onClick={() => setReturning(true)} sx={!open ? { mr: 'auto' } : undefined}>
+            Trocar / Devolver
+          </Button>
+        )}
         {order.status === 'Draft' && <Button variant="contained" onClick={() => run(() => placeOrder(id))}>Finalizar pedido</Button>}
         {order.balance > 0 && order.status !== 'Canceled' && order.status !== 'Draft' && <Button variant="outlined" onClick={() => setPix(true)}>Cobrar no Pix</Button>}
         {order.balance > 0 && order.status !== 'Canceled' && order.status !== 'Draft' && <Button variant={steps.length ? 'outlined' : 'contained'} onClick={() => setPaying(true)}>Receber pagamento</Button>}
@@ -175,6 +183,7 @@ export default function PedidoPage() {
       </StickyActionBar>}
 
       {paying && <PaymentDialog order={order} onClose={() => setPaying(false)} onDone={(o) => { setPaying(false); refresh(o); }} />}
+      {returning && <ReturnDialog order={order} onClose={() => setReturning(false)} onDone={() => { setReturning(false); refresh(); }} />}
       {pix && <PixPaymentDialog orderId={order.id} onClose={() => setPix(false)} onPaid={() => refresh()} />}
       {canceling && <CancelDialog order={order} onClose={() => setCanceling(false)} onDone={(o) => { setCanceling(false); refresh(o); }} />}
     </PageContainer>
@@ -214,8 +223,18 @@ function PaymentDialog({ order, onClose, onDone }: { order: OrderDto; onClose: (
   const [error, setError] = useState<string | null>(null);
   const change = method === 'Cash' ? changeFor(amount, received || null) : 0;
 
+  const storeCreditQuery = useGetCustomerStoreCredit(order.customerId ?? '', {
+    query: { enabled: !!order.customerId },
+  });
+  const storeCredit = okData(storeCreditQuery.data);
+  const storeCreditBalance = storeCredit?.balance ?? 0;
+
   const save = async () => {
     setError(null);
+    if (method === 'StoreCredit' && (!order.customerId || amount > storeCreditBalance)) {
+      setError('Saldo insuficiente em crédito da loja.');
+      return;
+    }
     try {
       const r = okData(await addOrderPayment(order.id, { method, amount, received: method === 'Cash' && received ? received : null, reference: reference || null }));
       if (r) onDone(r);
@@ -224,13 +243,24 @@ function PaymentDialog({ order, onClose, onDone }: { order: OrderDto; onClose: (
     }
   };
 
+  const isStoreCreditInvalid = method === 'StoreCredit' && (!order.customerId || amount > storeCreditBalance);
+
   return (
-    <ResponsiveDialog open title="Receber pagamento" onClose={onClose} actions={<><Button onClick={onClose}>Voltar</Button><Button variant="contained" onClick={save} disabled={amount <= 0}>Registrar {formatMoney(amount)}</Button></>}>
+    <ResponsiveDialog open title="Receber pagamento" onClose={onClose} actions={<><Button onClick={onClose}>Voltar</Button><Button variant="contained" onClick={save} disabled={amount <= 0 || isStoreCreditInvalid}>Registrar {formatMoney(amount)}</Button></>}>
       <Stack spacing={2} sx={{ pt: 1, minWidth: { sm: 360 } }}>
         <Typography>Falta receber <b>{formatMoney(order.balance)}</b></Typography>
         <TextField select label="Forma de pagamento" value={method} onChange={(e) => setMethod(e.target.value)}>
-          {['Pix', 'Cash', 'CreditCard', 'DebitCard', 'OnAccount', 'Voucher', 'Other'].map((m) => <MenuItem key={m} value={m}>{PAYMENT_METHODS[m]}</MenuItem>)}
+          {['Pix', 'Cash', 'CreditCard', 'DebitCard', 'StoreCredit', 'OnAccount', 'Voucher', 'Other'].map((m) => <MenuItem key={m} value={m}>{PAYMENT_METHODS[m]}</MenuItem>)}
         </TextField>
+        {method === 'StoreCredit' && (
+          !order.customerId ? (
+            <Alert severity="warning">Este pedido não está vinculado a um cliente. O crédito da loja só pode ser usado por clientes cadastrados.</Alert>
+          ) : (
+            <Alert severity="info" action={storeCreditBalance > 0 && <Button size="small" onClick={() => setAmount(Math.min(order.balance, storeCreditBalance))}>Usar máximo</Button>}>
+              Saldo disponível: <b>{formatMoney(storeCreditBalance)}</b>
+            </Alert>
+          )
+        )}
         <MoneyField label="Valor deste pagamento" value={amount} onChange={setAmount} helperText="Para dividir em mais de uma forma, registre um valor menor e depois o restante." />
         {method === 'Cash' && <MoneyField label="Valor recebido (para troco)" value={received} onChange={setReceived} helperText={change > 0 ? `Troco: ${formatMoney(change)}` : ' '} />}
         {(method === 'CreditCard' || method === 'DebitCard' || method === 'Pix') && <TextField label="Comprovante / NSU (opcional)" value={reference} onChange={(e) => setReference(e.target.value)} />}

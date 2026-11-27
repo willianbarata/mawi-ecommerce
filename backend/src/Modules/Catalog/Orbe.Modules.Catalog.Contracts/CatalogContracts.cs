@@ -27,6 +27,8 @@ public static class SalesChannels
     public static readonly string[] All = [Pos, Ecommerce, Menu, Scheduling, ServiceOrders];
 }
 
+public sealed record KitComponentSnapshot(Guid ItemId, decimal Quantity);
+
 /// <summary>Visão do item para outros módulos (vendas, estoque, PDV) — preço e dados congelados no pedido.</summary>
 public sealed record CatalogItemSnapshot(
     Guid ItemId,
@@ -38,7 +40,8 @@ public sealed record CatalogItemSnapshot(
     bool Fractional,
     decimal Price,
     string? Ncm,
-    bool TrackStock);
+    bool TrackStock,
+    IReadOnlyList<KitComponentSnapshot>? KitComponents = null);
 
 /// <summary>API síncrona do catálogo para outros módulos.</summary>
 public interface ICatalogQueries

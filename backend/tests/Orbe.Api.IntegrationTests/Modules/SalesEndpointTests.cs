@@ -247,4 +247,251 @@ public sealed class SalesEndpointTests(ApiFixture fixture)
         var r = await Owner(Guid.CreateVersion7()).PostAsJsonAsync(Orders, new { channel = "Pos", serviceType = "Counter", lines = new[] { new { itemId = other, quantity = 1 } } });
         (await r.Content.ReadAsStringAsync()).ShouldContain("sales.item_unavailable");
     }
+
+    [Fact]
+    public async Task Devolucao_com_vale_troca_credita_cliente_e_reestorna_estoque()
+    {
+        var c = Owner(Guid.CreateVersion7());
+        var customerRes = await c.PostAsJsonAsync("/api/v1/customers", new { type = "Individual", name = "Carlos Silva", phone = "11988887777" });
+        customerRes.EnsureSuccessStatusCode();
+        var customerId = await customerRes.Content.ReadFromJsonAsync<Guid>();
+
+        var item = await Item(c, "Tênis Esportivo", 200m, trackStock: true);
+
+        // Entrada de estoque inicial (10 un)
+        var entryRes = await c.PostAsJsonAsync("/api/v1/inventory/purchase-entries", new
+        {
+            invoiceNumber = "100",
+            lines = new[] { new { itemId = item, quantity = 10m, unitCost = 100m } }
+        });
+        entryRes.EnsureSuccessStatusCode();
+        var entryId = await entryRes.Content.ReadFromJsonAsync<Guid>();
+        (await c.PostAsync($"/api/v1/inventory/purchase-entries/{entryId}/post", null)).EnsureSuccessStatusCode();
+
+        var initialStock = await StockOf(c, item);
+        initialStock.OnHand.ShouldBe(10m);
+
+        // Venda de 2 unidades e conclui
+        var order = await Send(await c.PostAsJsonAsync(Orders, new
+        {
+            channel = "Pos",
+            serviceType = "Counter",
+            customerId,
+            lines = new[] { new { itemId = item, quantity = 2 } },
+            place = true
+        }), HttpStatusCode.Created);
+
+        (await c.PostAsJsonAsync($"{Orders}/{order.Id}/payments", new { method = "Cash", amount = 400m, received = 400m })).EnsureSuccessStatusCode();
+        (await c.PostAsJsonAsync($"{Orders}/{order.Id}/status", new { status = "Completed" })).EnsureSuccessStatusCode();
+
+        var stockAfterSale = await StockOf(c, item);
+        stockAfterSale.OnHand.ShouldBe(8m);
+
+        // Devolução de 1 unidade com Vale-Troca e Restock
+        var orderDetail = (await c.GetFromJsonAsync<Order>($"{Orders}/{order.Id}"))!;
+        var retRes = await c.PostAsJsonAsync($"{Orders}/{order.Id}/returns", new
+        {
+            reason = "Número ficou apertado",
+            refundMethod = "StoreCredit",
+            lines = new[]
+            {
+                new { orderLineId = orderDetail.Lines[0].ItemId == item ? (Guid?)null : null, itemId = item, quantity = 1m, destination = "Restock" }
+            }
+        });
+        retRes.StatusCode.ShouldBe(HttpStatusCode.OK, await retRes.Content.ReadAsStringAsync());
+
+        var ret = await retRes.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        ret.GetProperty("status").GetString().ShouldBe("Completed");
+        ret.GetProperty("total").GetDecimal().ShouldBe(200m);
+
+        // Saldo do vale-troca do cliente deve ser R$ 200,00
+        var creditRes = await c.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/v1/sales/customers/{customerId}/store-credit");
+        creditRes.GetProperty("balance").GetDecimal().ShouldBe(200m);
+
+        // Estoque reestornado: OnHand volta para 9
+        var stockAfterReturn = await StockOf(c, item);
+        stockAfterReturn.OnHand.ShouldBe(9m);
+    }
+
+    [Fact]
+    public async Task CA_SAL_03_troca_de_camisa_M_por_G_gera_devolucao_e_nova_venda_sem_nova_cobranca()
+    {
+        var c = Owner(Guid.CreateVersion7());
+        var customerRes = await c.PostAsJsonAsync("/api/v1/customers", new { type = "Individual", name = "Ana Paula", phone = "11977778888" });
+        customerRes.EnsureSuccessStatusCode();
+        var customerId = await customerRes.Content.ReadFromJsonAsync<Guid>();
+
+        var camisaM = await Item(c, "Camisa M", 80m, trackStock: false);
+        var camisaG = await Item(c, "Camisa G", 80m, trackStock: false);
+
+        // Pedido original pago
+        var order = await Send(await c.PostAsJsonAsync(Orders, new
+        {
+            channel = "Pos",
+            serviceType = "Counter",
+            customerId,
+            lines = new[] { new { itemId = camisaM, quantity = 1 } },
+            place = true
+        }), HttpStatusCode.Created);
+
+        (await c.PostAsJsonAsync($"{Orders}/{order.Id}/payments", new { method = "Pix", amount = 80m })).EnsureSuccessStatusCode();
+
+        // Troca: devolve Camisa M e leva Camisa G de mesmo valor
+        var exchangeRes = await c.PostAsJsonAsync($"{Orders}/{order.Id}/exchanges", new
+        {
+            reason = "Troca por tamanho maior",
+            returnedLines = new[]
+            {
+                new { itemId = camisaM, quantity = 1m, destination = "Restock" }
+            },
+            newLines = new[]
+            {
+                new { itemId = camisaG, quantity = 1m }
+            }
+        });
+
+        exchangeRes.StatusCode.ShouldBe(HttpStatusCode.OK, await exchangeRes.Content.ReadAsStringAsync());
+        var exchange = await exchangeRes.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+
+        var ret = exchange.GetProperty("return");
+        var newOrder = exchange.GetProperty("newOrder");
+
+        // Vinculadas
+        ret.GetProperty("orderId").GetString().ShouldBe(order.Id.ToString());
+        ret.GetProperty("exchangeOrderId").GetString().ShouldBe(newOrder.GetProperty("id").GetString());
+
+        // Sem nova cobrança (valor igual: Total R$ 80, Pago R$ 80, Saldo R$ 0)
+        newOrder.GetProperty("total").GetDecimal().ShouldBe(80m);
+        newOrder.GetProperty("paid").GetDecimal().ShouldBe(80m);
+        newOrder.GetProperty("balance").GetDecimal().ShouldBe(0m);
+        newOrder.GetProperty("paymentStatus").GetString().ShouldBe("Paid");
+    }
+
+    [Fact]
+    public async Task Pagamento_de_pedido_com_vale_troca_debita_saldo_do_cliente()
+    {
+        var c = Owner(Guid.CreateVersion7());
+        var customerRes = await c.PostAsJsonAsync("/api/v1/customers", new { type = "Individual", name = "Bruno Lima", phone = "11966665555" });
+        customerRes.EnsureSuccessStatusCode();
+        var customerId = await customerRes.Content.ReadFromJsonAsync<Guid>();
+
+        var itemOriginal = await Item(c, "Casaco", 150m, trackStock: false);
+        var itemNovo = await Item(c, "Calça", 100m, trackStock: false);
+
+        // Pedido 1 pago e devolvido para gerar crédito de R$ 150
+        var order1 = await Send(await c.PostAsJsonAsync(Orders, new
+        {
+            channel = "Pos",
+            serviceType = "Counter",
+            customerId,
+            lines = new[] { new { itemId = itemOriginal, quantity = 1 } },
+            place = true
+        }), HttpStatusCode.Created);
+
+        (await c.PostAsJsonAsync($"{Orders}/{order1.Id}/payments", new { method = "Cash", amount = 150m, received = 150m })).EnsureSuccessStatusCode();
+        (await c.PostAsJsonAsync($"{Orders}/{order1.Id}/returns", new
+        {
+            reason = "Devolução total",
+            refundMethod = "StoreCredit",
+            lines = new[] { new { itemId = itemOriginal, quantity = 1m, destination = "Restock" } }
+        })).EnsureSuccessStatusCode();
+
+        // Saldo do cliente é R$ 150,00
+        var credit = await c.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/v1/sales/customers/{customerId}/store-credit");
+        credit.GetProperty("balance").GetDecimal().ShouldBe(150m);
+
+        // Novo pedido de R$ 100
+        var order2 = await Send(await c.PostAsJsonAsync(Orders, new
+        {
+            channel = "Pos",
+            serviceType = "Counter",
+            customerId,
+            lines = new[] { new { itemId = itemNovo, quantity = 1 } },
+            place = true
+        }), HttpStatusCode.Created);
+
+        // Paga usando StoreCredit
+        var payRes = await c.PostAsJsonAsync($"{Orders}/{order2.Id}/payments", new { method = "StoreCredit", amount = 100m });
+        payRes.EnsureSuccessStatusCode();
+
+        // Pedido 2 fica pago
+        var order2Updated = (await c.GetFromJsonAsync<Order>($"{Orders}/{order2.Id}"))!;
+        order2Updated.Paid.ShouldBe(100m);
+        order2Updated.Balance.ShouldBe(0m);
+        order2Updated.PaymentStatus.ShouldBe("Paid");
+
+        // Saldo restante do cliente: R$ 50,00
+        var creditAfter = await c.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/v1/sales/customers/{customerId}/store-credit");
+        creditAfter.GetProperty("balance").GetDecimal().ShouldBe(50m);
+    }
+
+    [Fact]
+    public async Task StoreCredit_respeita_concorrencia_em_pagamentos_simultaneos()
+    {
+        var c = Owner(Guid.CreateVersion7());
+        var customerRes = await c.PostAsJsonAsync("/api/v1/customers", new { type = "Individual", name = "Marcos Concorrente", phone = "11955554444" });
+        customerRes.EnsureSuccessStatusCode();
+        var customerId = await customerRes.Content.ReadFromJsonAsync<Guid>();
+
+        var itemBase = await Item(c, "Item Credito", 100m, trackStock: false);
+
+        // Gera saldo inicial de R$ 100 via devolução
+        var baseOrder = await Send(await c.PostAsJsonAsync(Orders, new
+        {
+            channel = "Pos",
+            serviceType = "Counter",
+            customerId,
+            lines = new[] { new { itemId = itemBase, quantity = 1 } },
+            place = true
+        }), HttpStatusCode.Created);
+
+        (await c.PostAsJsonAsync($"{Orders}/{baseOrder.Id}/payments", new { method = "Cash", amount = 100m, received = 100m })).EnsureSuccessStatusCode();
+        (await c.PostAsJsonAsync($"{Orders}/{baseOrder.Id}/returns", new
+        {
+            reason = "Crédito inicial",
+            refundMethod = "StoreCredit",
+            lines = new[] { new { itemId = itemBase, quantity = 1m, destination = "Loss" } }
+        })).EnsureSuccessStatusCode();
+
+        // Saldo confirmado: R$ 100,00
+        var credit = await c.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/v1/sales/customers/{customerId}/store-credit");
+        credit.GetProperty("balance").GetDecimal().ShouldBe(100m);
+
+        // Cria dois pedidos de R$ 70 cada
+        var item70 = await Item(c, "Item 70", 70m, trackStock: false);
+        var orderA = await Send(await c.PostAsJsonAsync(Orders, new
+        {
+            channel = "Pos",
+            serviceType = "Counter",
+            customerId,
+            lines = new[] { new { itemId = item70, quantity = 1 } },
+            place = true
+        }), HttpStatusCode.Created);
+
+        var orderB = await Send(await c.PostAsJsonAsync(Orders, new
+        {
+            channel = "Pos",
+            serviceType = "Counter",
+            customerId,
+            lines = new[] { new { itemId = item70, quantity = 1 } },
+            place = true
+        }), HttpStatusCode.Created);
+
+        // Dispara pagamento de R$ 70 em ambos simultaneamente (total R$ 140 > saldo R$ 100)
+        var payA = c.PostAsJsonAsync($"{Orders}/{orderA.Id}/payments", new { method = "StoreCredit", amount = 70m });
+        var payB = c.PostAsJsonAsync($"{Orders}/{orderB.Id}/payments", new { method = "StoreCredit", amount = 70m });
+
+        var responses = await Task.WhenAll(payA, payB);
+
+        // Exatamente um deve ter sucesso (200) e o outro deve falhar (400 ou 409 por conflito de concorrência)
+        responses.Count(r => r.IsSuccessStatusCode).ShouldBe(1);
+        responses.Count(r => !r.IsSuccessStatusCode).ShouldBe(1);
+
+        var failed = responses.Single(r => !r.IsSuccessStatusCode);
+        failed.StatusCode.ShouldBeOneOf(HttpStatusCode.BadRequest, HttpStatusCode.Conflict);
+
+        // Saldo restante no final deve ser exatamente R$ 30,00 (100 - 70)
+        var finalCredit = await c.GetFromJsonAsync<System.Text.Json.JsonElement>($"/api/v1/sales/customers/{customerId}/store-credit");
+        finalCredit.GetProperty("balance").GetDecimal().ShouldBe(30m);
+    }
 }

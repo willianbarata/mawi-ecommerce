@@ -217,7 +217,7 @@ internal sealed class ConvertQuoteHandler(IQuoteRepository quotes, IClock clock,
         {
             order.SetCustomer(quote.CustomerId, quote.CustomerName, quote.CustomerPhone),
             order.SetDetails(order.ServiceType, $"Orçamento #{quote.Number}" + (quote.Notes is null ? string.Empty : $" — {quote.Notes}"), null, null),
-            order.ReplaceLines(quote.Lines.Select(l => (l.ItemId, l.VariantId, l.Name, l.Sku, l.Unit, snapshots.GetValueOrDefault((l.ItemId, l.VariantId))?.Ncm, snapshots.GetValueOrDefault((l.ItemId, l.VariantId))?.TrackStock ?? false, l.Quantity, l.UnitPrice, l.PromotionDiscount, l.Notes))),
+            order.ReplaceLines(quote.Lines.Select(l => new OrderLineDraft(l.ItemId, l.VariantId, l.Name, l.Sku, l.Unit, snapshots.GetValueOrDefault((l.ItemId, l.VariantId))?.Ncm, snapshots.GetValueOrDefault((l.ItemId, l.VariantId))?.TrackStock ?? false, l.Quantity, l.UnitPrice, l.PromotionDiscount, l.Notes, snapshots.GetValueOrDefault((l.ItemId, l.VariantId))?.KitComponents?.Select(k => new OrderKitComponent(k.ItemId, k.Quantity))))),
             order.SetFees(quote.DeliveryFee > 0 ? [new OrderFee(FeeKind.Delivery, quote.DeliveryFee, "Entrega (orçamento)")] : []),
             order.ApplyDiscount(quote.DiscountAmount, null, $"Orçamento #{quote.Number}", canExceedLimit: true),
         };

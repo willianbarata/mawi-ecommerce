@@ -1,6 +1,7 @@
 'use client';
 
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -24,6 +25,7 @@ import {
   addCustomerAsset,
   anonymizeCustomer,
   getGetCustomerQueryKey,
+  getGetCustomerStoreCreditQueryKey,
   lookupCep,
   mergeCustomers,
   okData,
@@ -32,11 +34,12 @@ import {
   updateCustomer,
   useFindCustomerDuplicates,
   useGetCustomer,
+  useGetCustomerStoreCredit,
   useListAssetTypes,
   type CustomerDto,
 } from '@orbe/api-client';
 import { AddressForm, ConfirmLikeButton, CpfCnpjField, LoadingSkeleton, PageContainer, PageHeader, PhoneField, StatusChip, StickyActionBar, emptyAddress, type AddressValue } from '@/features/customers/ui';
-import { formatCep, formatCpfCnpj, formatDateTime, formatPhone, whatsappLink } from '@orbe/utils';
+import { formatCep, formatCpfCnpj, formatDateTime, formatMoney, formatPhone, whatsappLink } from '@orbe/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useParams, useRouter } from 'next/navigation';
@@ -60,9 +63,14 @@ export default function ClientePage() {
   const queryClient = useQueryClient();
   const query = useGetCustomer(id);
   const customer = okData(query.data);
+  const creditQuery = useGetCustomerStoreCredit(id);
+  const credit = okData(creditQuery.data);
   const [tab, setTab] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: getGetCustomerQueryKey(id) });
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: getGetCustomerQueryKey(id) });
+    queryClient.invalidateQueries({ queryKey: getGetCustomerStoreCreditQueryKey(id) });
+  };
 
   if (query.isLoading || !customer) return <PageContainer><LoadingSkeleton /></PageContainer>;
 
@@ -74,11 +82,18 @@ export default function ClientePage() {
         title={customer.name}
         subtitle={[customer.phone && formatPhone(customer.phone), customer.document && formatCpfCnpj(customer.document)].filter(Boolean).join(' · ') || undefined}
         onBack={() => router.push('/clientes')}
-        actions={customer.phone && (
-          <IconButton aria-label="Conversar no WhatsApp" href={whatsappLink(customer.phone.slice(2))} target="_blank" rel="noopener" color="success">
-            <WhatsAppIcon />
-          </IconButton>
-        )}
+        actions={
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            {credit && credit.balance > 0 && (
+              <Chip color="success" size="small" label={`Crédito: ${formatMoney(credit.balance)}`} />
+            )}
+            {customer.phone && (
+              <IconButton aria-label="Conversar no WhatsApp" href={whatsappLink(customer.phone.slice(2))} target="_blank" rel="noopener" color="success">
+                <WhatsAppIcon />
+              </IconButton>
+            )}
+          </Stack>
+        }
       />
       {customer.status === 'Merged' && <Alert severity="info" sx={{ mb: 2 }} action={<Button onClick={() => router.push(`/clientes/${customer.mergedIntoId}`)}>Abrir</Button>}>Este cadastro foi mesclado em outro.</Alert>}
       {customer.status === 'Anonymized' && <Alert severity="warning" sx={{ mb: 2 }}>Dados anonimizados a pedido do titular (LGPD).</Alert>}
@@ -87,11 +102,13 @@ export default function ClientePage() {
         <Tab label="Endereços" />
         <Tab label={t('nav.customers') === 'Pacientes' ? 'Dependentes' : 'Itens do cliente'} />
         <Tab label="Privacidade" />
+        <Tab label="Crédito da loja" />
       </Tabs>
       {tab === 0 && <ProfileTab customer={customer} readOnly={readOnly} onSaved={async () => { await refresh(); setToast('Dados salvos.'); }} />}
       {tab === 1 && <AddressesTab customer={customer} readOnly={readOnly} onChanged={refresh} />}
       {tab === 2 && <AssetsTab customer={customer} readOnly={readOnly} onChanged={refresh} />}
       {tab === 3 && <PrivacyTab customer={customer} readOnly={readOnly} onChanged={refresh} onMerged={() => setToast('Cadastros mesclados.')} />}
+      {tab === 4 && <StoreCreditTab customerId={customer.id} />}
       <Snackbar open={!!toast} autoHideDuration={3000} onClose={() => setToast(null)} message={toast} />
     </PageContainer>
   );
@@ -318,6 +335,70 @@ function PrivacyTab({ customer, readOnly, onChanged, onMerged }: { customer: Cus
         </CardContent>
       </Card>
       {readOnly && <StatusChip label={customer.status === 'Merged' ? 'Mesclado' : 'Anonimizado'} tone="neutral" />}
+    </Stack>
+  );
+}
+
+function StoreCreditTab({ customerId }: { customerId: string }) {
+  const query = useGetCustomerStoreCredit(customerId);
+  const data = okData(query.data);
+
+  if (query.isLoading) return <LoadingSkeleton />;
+
+  const balance = data?.balance ?? 0;
+  const transactions = data?.transactions ?? [];
+
+  return (
+    <Stack spacing={2}>
+      <Card variant="outlined">
+        <CardContent>
+          <Typography variant="overline" color="text.secondary">Saldo em crédito da loja (vale-troca)</Typography>
+          <Typography variant="h4" sx={{ fontWeight: 700, color: balance > 0 ? 'success.main' : 'text.primary', mt: 0.5 }}>
+            {formatMoney(balance)}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            O saldo de crédito é atualizado automaticamente ao realizar trocas ou devoluções e pode ser utilizado como forma de pagamento em novas vendas.
+          </Typography>
+        </CardContent>
+      </Card>
+
+      <Card variant="outlined">
+        <CardContent>
+          <Typography variant="subtitle2" gutterBottom>Histórico de movimentações</Typography>
+          {transactions.length === 0 ? (
+            <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>
+              Nenhuma movimentação de crédito registrada para este cliente.
+            </Typography>
+          ) : (
+            <Stack spacing={1.5} sx={{ mt: 1 }}>
+              {transactions.map((tx) => {
+                const isCredit = tx.kind === 'Credit';
+                return (
+                  <Box key={tx.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.5, borderBottom: 1, borderColor: 'divider' }}>
+                    <Box>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                        <Chip size="small" label={isCredit ? 'Entrada' : 'Saída'} color={isCredit ? 'success' : 'default'} variant="outlined" />
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{tx.description ?? (isCredit ? 'Crédito gerado' : 'Uso em pedido')}</Typography>
+                      </Stack>
+                      <Typography variant="caption" color="text.secondary">
+                        {formatDateTime(tx.createdAt)}{tx.referenceId ? ` · Ref: ${tx.referenceId}` : ''}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ textAlign: 'right' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 700, color: isCredit ? 'success.main' : 'text.primary' }}>
+                        {isCredit ? `+${formatMoney(tx.amount)}` : `-${formatMoney(tx.amount)}`}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        Saldo: {formatMoney(tx.balanceAfter)}
+                      </Typography>
+                    </Box>
+                  </Box>
+                );
+              })}
+            </Stack>
+          )}
+        </CardContent>
+      </Card>
     </Stack>
   );
 }
