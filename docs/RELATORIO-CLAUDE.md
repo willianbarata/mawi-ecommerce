@@ -1,0 +1,51 @@
+# Relatório do desenvolvimento — Claude Code (26/11/2026, tarde e noite)
+
+Tudo commitado na branch `main` (local, sem push). A branch do Antigravity (`feat/antigravity-f1`) já está incorporada.
+
+## Como ver funcionando (para os vídeos)
+1. Suba a infraestrutura: `docker compose -f infra/docker-compose.yml -p orbe up -d`
+2. Migrações: `dotnet run --project backend/src/Host/Orbe.Api -- migrate`
+3. API: `dotnet run --project backend/src/Host/Orbe.Api --no-launch-profile --urls http://localhost:5080`
+4. Painel (outro terminal): `cd frontend` e `npx -y pnpm@10.10.0 --filter @orbe/backoffice dev`
+5. Empresas de demonstração: `node infra/scripts/demo/seed-demo.mjs`. Os acessos e o roteiro de vídeos estão em **`infra/scripts/demo/README.md`**. Ao terminar esta sessão, a API e o painel ficaram rodando.
+
+## O que foi feito
+
+### F2 — concluída
+| Item | Resultado |
+|---|---|
+| F2-BE-21 Eventos do catálogo | O catálogo não publicava nenhum evento (o checklist dizia que sim). Agora publica criado, alterado (um por gravação) e mudança de preço |
+| F2-FE-04 Complementos e kits | Tela Catálogo → Complementos; aba no item para vincular grupos e montar kits |
+| F2-BE-12 Etiquetas em PDF | Térmica 40×25, gôndola 60×40 (com "de/por") e folha A4. EAN-13/Code 128. Gerador de PDF próprio, sem dependência (o QuestPDF tem licença comercial) |
+| F2-FE-11 Importação de clientes | Pré-visualização antes de gravar, relatório por linha, regra de duplicados |
+| F2-QA-01 | CA-CAT-04 agora com as 1.000 linhas da spec |
+| F2-QA-02 Performance da busca | Corrigida uma busca que varria a tabela inteira: p95 de 248 ms → 182–208 ms com 100 mil itens. **Ficou no limite da meta (200 ms)**; a causa restante está no [ADR-009](adr/ADR-009-busca-com-rls.md) |
+| F2-QA-03 E2E no celular | Passou e revelou um bug real: a variação "P / Azul" voltava do banco como "Azul / P". Corrigido |
+
+### F3 — vendas (em andamento)
+| Item | Resultado |
+|---|---|
+| F3-BE-01 Pedidos | Módulo `sales`: um pedido para todos os canais. Preço do motor de preço congelado; desconto rateado (RN-SAL-04); acima de 10% exige supervisor; pagamentos com troco; numeração sem buracos por unidade (testada com pedidos simultâneos) |
+| F3-BE-05 Estoque (parcial) | Recebido reserva, concluído baixa, cancelado libera. Falta o kit baixar os componentes |
+| F3-BE-02 Orçamentos | Preços garantidos até a validade; vencido, a conversão recalcula e avisa (CA-SAL-02). PDF A4 com os dados da loja. Envio do texto pelo WhatsApp |
+| F3-FE-01/02/03 Telas | Vendas: lista, detalhe (linha do tempo, receber com troco, avançar status, cancelar), novo pedido com totais calculados pelo servidor, orçamentos |
+| Painel inicial | Os cartões "Vendas hoje", "Ticket médio" e "Pedidos em aberto" agora mostram números reais |
+
+### Empresas de demonstração
+- **Pizzaria Bella Napoli** e **Moda Urbana Store**, com fotos geradas, grade, complementos, estoque, clientes, promoções, tabela de revenda, pedidos em vários estados e orçamentos.
+- Dados da loja (CNPJ, endereço) preenchidos, para aparecerem no PDF.
+
+## Números
+- Backend: **441 testes** passando (1 de performance roda só com `ORBE_PERF_TESTS=1`).
+- Frontend: lint, typecheck e testes 24/24. E2E novos: complementos, etiquetas, importação de clientes, grade + foto no celular.
+
+## Pontos de atenção
+- **Busca com 100 mil itens no limite** (ver ADR-009). Para fechar com folga, há três opções no ADR; recomendo decidir junto com a hospedagem (ADR-003).
+- **Unidade "Matriz"**: quando a empresa é criada e usada na hora, a unidade nasce com o nome "Matriz" antes de o evento trazer o nome do negócio. O script de demonstração corrige isso; o ajuste definitivo fica no módulo de Organização.
+- **E2E em paralelo** falham nesta máquina por carga (Postgres no Docker do Windows): rode com `--workers=1`.
+- Decisões de negócio ainda pendentes travam a F3: **PSP** (Asaas/Mercado Pago/Efí) para Pix e cartão de verdade, e **WhatsApp Business** para notificações.
+
+## Próximos passos sugeridos
+1. F3-BE-06 Pagamentos: porta `IPaymentGateway` com **adaptador simulado** e o componente de Pix (QR + confirmação em tempo real). Dá para gravar o vídeo antes de escolher o PSP.
+2. F3-BE-03/04: cupons, crédito do cliente e trocas/devoluções.
+3. F3-BE-10: financeiro básico (contas a receber a partir dos pedidos fiados).
