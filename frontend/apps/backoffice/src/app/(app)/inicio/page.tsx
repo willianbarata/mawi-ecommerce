@@ -35,6 +35,7 @@ import {
   useGetMeContext,
   useGetOrgSettings,
   useGetPlatformCatalog,
+  useGetSalesSummary,
   useGetStockAlerts,
   useListEstablishments,
   useListMembers,
@@ -72,11 +73,13 @@ export default function InicioPage() {
   const canReadCustomers = can(permissions, 'customers.customers.read');
   const canReadInventory = can(permissions, 'inventory.stock.read');
   const canReadUsers = can(permissions, 'identity.users.read');
+  const canReadSales = can(permissions, 'sales.orders.read');
 
   const catalogItems = okData(useSearchCatalogItems({ page: 1, pageSize: 1 }, { query: { enabled: canReadCatalog } }).data);
   const customers = okData(useSearchCustomers({ page: 1, pageSize: 1 }, { query: { enabled: canReadCustomers } }).data);
   const stockAlerts = okData(useGetStockAlerts(undefined, { query: { enabled: canReadInventory } }).data) ?? [];
   const members = okData(useListMembers({ query: { enabled: canReadUsers } }).data) ?? [];
+  const sales = okData(useGetSalesSummary({ query: { enabled: canReadSales, refetchInterval: 30_000 } }).data);
 
   const [checklistDismissed, setChecklistDismissed] = useState(false);
 
@@ -107,23 +110,23 @@ export default function InicioPage() {
       case 'sales_today':
         return {
           label: 'Vendas hoje',
-          value: formatMoney(0),
-          hint: 'vs. ontem (módulo Vendas na F3)',
+          value: formatMoney(sales?.salesToday ?? 0),
+          hint: `${sales?.ordersToday ?? 0} ${sales?.ordersToday === 1 ? 'pedido' : 'pedidos'} · ontem ${formatMoney(sales?.salesYesterday ?? 0)}`,
           icon: <PaymentsOutlinedIcon fontSize="small" />,
-          delta: 0,
+          delta: sales && sales.salesYesterday > 0 ? Math.round(((sales.salesToday - sales.salesYesterday) / sales.salesYesterday) * 100) : undefined,
         };
       case 'avg_ticket':
         return {
           label: 'Ticket médio',
-          value: formatMoney(0),
+          value: formatMoney(sales?.averageTicket ?? 0),
           hint: 'Média por venda concluída',
           icon: <ReceiptLongOutlinedIcon fontSize="small" />,
         };
       case 'open_orders':
         return {
           label: 'Pedidos em aberto',
-          value: '0',
-          hint: 'Fila de preparo e entrega',
+          value: String(sales?.openOrders ?? 0),
+          hint: sales && sales.toReceive > 0 ? `${formatMoney(sales.toReceive)} a receber` : 'Fila de preparo e entrega',
           icon: <ShoppingBagOutlinedIcon fontSize="small" />,
         };
       case 'schedule_today':

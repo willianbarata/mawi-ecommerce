@@ -170,6 +170,29 @@ public sealed class SalesEndpointTests(ApiFixture fixture)
         (await c.GetFromJsonAsync<Paged>(Orders))!.TotalCount.ShouldBe(2);
     }
 
+    private sealed record SalesSummary(decimal SalesToday, int OrdersToday, decimal AverageTicket, decimal SalesYesterday, int OpenOrders, decimal ToReceive);
+
+    [Fact]
+    public async Task Resumo_do_painel_soma_vendas_do_dia_ignora_rascunho_e_cancelado()
+    {
+        var c = Owner(Guid.CreateVersion7());
+        var item = await Item(c, "Hambúrguer", 30m, trackStock: false);
+        var paid = await Send(await c.PostAsJsonAsync(Orders, new { channel = "Pos", serviceType = "Counter", lines = new[] { new { itemId = item, quantity = 2 } }, place = true }), HttpStatusCode.Created);
+        await Send(await c.PostAsJsonAsync($"{Orders}/{paid.Id}/payments", new { method = "Pix", amount = 60m }));
+        await Send(await c.PostAsJsonAsync($"{Orders}/{paid.Id}/status", new { status = "Completed" }));
+        await Send(await c.PostAsJsonAsync(Orders, new { channel = "Phone", serviceType = "Takeout", lines = new[] { new { itemId = item, quantity = 1 } }, place = true }), HttpStatusCode.Created);
+        await Send(await c.PostAsJsonAsync(Orders, new { channel = "Pos", serviceType = "Counter", lines = new[] { new { itemId = item, quantity = 5 } } }), HttpStatusCode.Created); // rascunho
+        var canceled = await Send(await c.PostAsJsonAsync(Orders, new { channel = "Pos", serviceType = "Counter", lines = new[] { new { itemId = item, quantity = 3 } }, place = true }), HttpStatusCode.Created);
+        await Send(await c.PostAsJsonAsync($"{Orders}/{canceled.Id}/cancel", new { reason = "Teste" }));
+
+        var summary = (await c.GetFromJsonAsync<SalesSummary>("/api/v1/sales/summary"))!;
+        summary.SalesToday.ShouldBe(90m);
+        summary.OrdersToday.ShouldBe(2);
+        summary.AverageTicket.ShouldBe(45m);
+        summary.OpenOrders.ShouldBe(1);
+        summary.ToReceive.ShouldBe(30m);
+    }
+
     [Fact]
     public async Task Item_inexistente_ou_de_outro_tenant_nao_entra_no_pedido()
     {

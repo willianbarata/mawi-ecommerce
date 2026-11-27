@@ -35,6 +35,7 @@ import type {
   PaymentRequest,
   ProblemDetails,
   QuoteDto,
+  SalesSummaryDto,
   SaveOrderCommand,
   SaveQuoteCommand,
   SearchOrdersParams,
@@ -50,6 +51,112 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+
+
+export type getSalesSummaryResponse200 = {
+  data: SalesSummaryDto
+  status: 200
+}
+    
+export type getSalesSummaryResponseSuccess = (getSalesSummaryResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getSalesSummaryResponse = (getSalesSummaryResponseSuccess)
+
+export const getGetSalesSummaryUrl = () => {
+
+
+  
+
+  return `/api/v1/sales/summary`
+}
+
+export const getSalesSummary = async ( options?: RequestInit): Promise<getSalesSummaryResponse> => {
+  
+  return orbeFetch<getSalesSummaryResponse>(getGetSalesSummaryUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetSalesSummaryQueryKey = () => {
+    return [
+    `/api/v1/sales/summary`
+    ] as const;
+    }
+
+    
+export const getGetSalesSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getSalesSummary>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesSummary>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSalesSummaryQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSalesSummary>>> = ({ signal }) => getSalesSummary({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSalesSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSalesSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getSalesSummary>>>
+export type GetSalesSummaryQueryError = unknown
+
+
+export function useGetSalesSummary<TData = Awaited<ReturnType<typeof getSalesSummary>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSalesSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getSalesSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSalesSummary<TData = Awaited<ReturnType<typeof getSalesSummary>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSalesSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getSalesSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSalesSummary<TData = Awaited<ReturnType<typeof getSalesSummary>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesSummary>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetSalesSummary<TData = Awaited<ReturnType<typeof getSalesSummary>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesSummary>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSalesSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
 
 
 

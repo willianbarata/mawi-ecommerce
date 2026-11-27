@@ -57,6 +57,7 @@ public static class IsolationScenarios
     public static IReadOnlyList<IsolationScenario> Sales { get; } =
     [
         new("GET", $"{Ord}/", CreateOrder, (b, _) => b.GetAsync($"{Ord}?q=secreto"), r => NotContains(r, "Cliente Secreto A")),
+        new("GET", "/api/v1/sales/summary", CreateOrder, (b, _) => b.GetAsync("/api/v1/sales/summary"), async r => (await r.Content.ReadAsStringAsync()).ShouldContain("\"ordersToday\":0")),
         new("GET", $"{Ord}/{{id:guid}}", CreateOrder, (b, id) => b.GetAsync($"{Ord}/{id}"), Is404),
         new("POST", $"{Ord}/", CreateCatalogItem, (b, item) => b.PostAsJsonAsync(Ord, new { channel = "Pos", serviceType = "Counter", lines = new[] { new { itemId = Guid.Parse(item), quantity = 1 } } }), async r => (await r.Content.ReadAsStringAsync()).ShouldContain("sales.item_unavailable")),
         new("PUT", $"{Ord}/{{id:guid}}", CreateOrder, (b, id) => b.PutAsJsonAsync($"{Ord}/{id}", new { channel = "Pos", serviceType = "Counter", lines = Array.Empty<object>() }), Is404),

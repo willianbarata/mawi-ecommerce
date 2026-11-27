@@ -1672,6 +1672,26 @@
         }
       }
     },
+    "/api/v1/sales/summary": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "operationId": "GetSalesSummary",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/files/uploads": {
       "post": {
         "tags": [
@@ -10403,6 +10423,43 @@
           }
         }
       },
+      "SalesSummaryDto": {
+        "required": [
+          "salesToday",
+          "ordersToday",
+          "averageTicket",
+          "salesYesterday",
+          "openOrders",
+          "toReceive"
+        ],
+        "type": "object",
+        "properties": {
+          "salesToday": {
+            "type": "number",
+            "format": "double"
+          },
+          "ordersToday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averageTicket": {
+            "type": "number",
+            "format": "double"
+          },
+          "salesYesterday": {
+            "type": "number",
+            "format": "double"
+          },
+          "openOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "toReceive": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "SaveAssetRequest": {
         "required": [
           "assetType",
@@ -12251,6 +12308,9 @@
       "name": "Audit"
     },
     {
+      "name": "Sales"
+    },
+    {
       "name": "Files"
     },
     {
@@ -12261,9 +12321,6 @@
     },
     {
       "name": "Inventory"
-    },
-    {
-      "name": "Sales"
     },
     {
       "name": "Template"

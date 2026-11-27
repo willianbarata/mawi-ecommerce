@@ -401,3 +401,34 @@ internal sealed class SearchOrdersHandler(IOrderRepository repository) : IQueryH
         return new PagedResult<OrderSummaryDto>(page.Items.Select(OrderMapping.ToSummary).ToList(), page.Page, page.PageSize, page.TotalCount);
     }
 }
+
+// ---------- Resumo para o painel ----------
+
+/// <summary>Vendas do dia (fuso de Brasília), comparação com ontem, ticket médio e fila em aberto.</summary>
+public sealed record SalesSummaryDto(decimal SalesToday, int OrdersToday, decimal AverageTicket, decimal SalesYesterday, int OpenOrders, decimal ToReceive);
+
+public sealed record GetSalesSummaryQuery : IQuery<SalesSummaryDto>;
+
+public interface ISalesSummaryReader
+{
+    /// <summary>Total e quantidade de pedidos não cancelados (fora rascunho) recebidos no intervalo.</summary>
+    Task<(decimal Total, int Count)> SalesBetweenAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
+    Task<(int OpenOrders, decimal ToReceive)> OpenAsync(CancellationToken cancellationToken);
+}
+
+internal sealed class GetSalesSummaryHandler(ISalesSummaryReader reader, IClock clock) : IQueryHandler<GetSalesSummaryQuery, SalesSummaryDto>
+{
+    private static readonly TimeZoneInfo Brasilia = TimeZoneInfo.FindSystemTimeZoneById(OperatingSystem.IsWindows() ? "E. South America Standard Time" : "America/Sao_Paulo");
+
+    public async Task<Result<SalesSummaryDto>> Handle(GetSalesSummaryQuery request, CancellationToken cancellationToken)
+    {
+        var local = TimeZoneInfo.ConvertTime(clock.UtcNow, Brasilia);
+        var startOfToday = new DateTimeOffset(local.Date, Brasilia.GetUtcOffset(local.Date)).ToUniversalTime();
+        var today = await reader.SalesBetweenAsync(startOfToday, startOfToday.AddDays(1), cancellationToken);
+        var yesterday = await reader.SalesBetweenAsync(startOfToday.AddDays(-1), startOfToday, cancellationToken);
+        var open = await reader.OpenAsync(cancellationToken);
+        var average = today.Count == 0 ? 0 : decimal.Round(today.Total / today.Count, 2, MidpointRounding.AwayFromZero);
+        return new SalesSummaryDto(today.Total, today.Count, average, yesterday.Total, open.OpenOrders, open.ToReceive);
+    }
+}

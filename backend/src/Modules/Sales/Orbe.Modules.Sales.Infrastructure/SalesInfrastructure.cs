@@ -242,6 +242,26 @@ internal sealed class OrderRepository(SalesDbContext db, Orbe.Application.Abstra
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }
 
+/// <summary>Somas para o painel. Totais calculados no banco a partir das linhas, taxas e descontos (sem carregar pedidos).</summary>
+internal sealed class SalesSummaryReader(SalesDbContext db) : ISalesSummaryReader
+{
+    public async Task<(decimal Total, int Count)> SalesBetweenAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        var orders = await db.Orders.AsNoTracking()
+            .Where(o => o.Status != OrderStatus.Draft && o.Status != OrderStatus.Canceled && o.PlacedAt >= from && o.PlacedAt < to)
+            .ToListAsync(cancellationToken);
+        return (orders.Sum(o => o.Total), orders.Count);
+    }
+
+    public async Task<(int OpenOrders, decimal ToReceive)> OpenAsync(CancellationToken cancellationToken)
+    {
+        var open = await db.Orders.AsNoTracking()
+            .Where(o => o.Status != OrderStatus.Draft && o.Status != OrderStatus.Canceled && (o.Status != OrderStatus.Completed || o.PaymentStatus != PaymentStatus.Paid))
+            .ToListAsync(cancellationToken);
+        return (open.Count(o => o.Status != OrderStatus.Completed && o.Status != OrderStatus.Delivered), open.Sum(o => o.Balance));
+    }
+}
+
 public sealed partial class SalesModule : IModule, IModuleMigrator
 {
     public string Code => SalesModuleInfo.Code;
@@ -254,6 +274,7 @@ public sealed partial class SalesModule : IModule, IModuleMigrator
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<OrderStock>();
         services.AddScoped<IQuoteRepository, QuoteRepository>();
+        services.AddScoped<ISalesSummaryReader, SalesSummaryReader>();
         services.AddSingleton<IQuoteDocument, QuoteDocument>();
         services.AddHandlersFromAssembly(typeof(IOrderRepository).Assembly);
 
@@ -276,6 +297,12 @@ public sealed partial class SalesModule : IModule, IModuleMigrator
             .RequirePermission(SalesPermissions.OrdersRead)
             .Produces<PagedResult<OrderSummaryDto>>()
             .WithName("SearchOrders");
+
+        api.MapGet("/sales/summary", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GetSalesSummaryQuery(), ct)).ToHttp())
+            .WithTags("Sales")
+            .RequirePermission(SalesPermissions.OrdersRead)
+            .Produces<SalesSummaryDto>()
+            .WithName("GetSalesSummary");
 
         g.MapGet("/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new GetOrderQuery(id), ct)).ToHttp())
             .RequirePermission(SalesPermissions.OrdersRead)

@@ -139,6 +139,7 @@ export * from './quoteSummaryDto';
 export * from './recordCountRequest';
 export * from './refreshRequest';
 export * from './roleDto';
+export * from './salesSummaryDto';
 export * from './saveAssetRequest';
 export * from './saveAssetRequestFields';
 export * from './saveCategoryCommand';
