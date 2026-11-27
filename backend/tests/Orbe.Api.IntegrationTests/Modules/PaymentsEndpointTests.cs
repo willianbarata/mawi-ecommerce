@@ -151,4 +151,76 @@ public sealed class PaymentsEndpointTests(ApiFixture fixture)
         var res = await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
         res.TryGetProperty("checkedCount", out _).ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task F3_BE_09_configuracao_de_pagamento_por_canal_e_simulacao_de_parcelas()
+    {
+        var c = Owner(Guid.CreateVersion7());
+
+        // 1. Salvar configuração do canal Storefront
+        var putResp = await c.PutAsJsonAsync("/api/v1/payments/channels/Storefront", new
+        {
+            allowPix = true,
+            pixDiscountPercent = 10m,
+            allowCreditCard = true,
+            maxInstallments = 12,
+            maxInstallmentsWithoutInterest = 3,
+            monthlyInterestRate = 2.0m,
+            minInstallmentAmount = 15m,
+            allowBoleto = true,
+            boletoDiscountPercent = 5m,
+            boletoDueDays = 3,
+            allowCash = false,
+            allowStoreCredit = true,
+            allowCustomerCredit = false,
+            maxCreditInstallments = 1,
+            isActive = true
+        });
+        putResp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var saved = await putResp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        saved.GetProperty("channel").GetString().ShouldBe("Storefront");
+        saved.GetProperty("pixDiscountPercent").GetDecimal().ShouldBe(10m);
+        saved.GetProperty("maxInstallmentsWithoutInterest").GetInt32().ShouldBe(3);
+
+        // 2. Consultar canal
+        var getResp = await c.GetAsync("/api/v1/payments/channels/Storefront");
+        getResp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var retrieved = await getResp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        retrieved.GetProperty("maxInstallments").GetInt32().ShouldBe(12);
+
+        // 3. Simular parcelas e desconto do Pix (público / anônimo)
+        var anon = fixture.Factory.CreateClient();
+        var simResp = await anon.PostAsJsonAsync("/api/v1/payments/channels/Storefront/simulate", new { amount = 100m });
+        simResp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var sim = await simResp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        sim.GetProperty("originalAmount").GetDecimal().ShouldBe(100m);
+        sim.GetProperty("pixAmount").GetDecimal().ShouldBe(90m); // 10% desconto
+        sim.GetProperty("pixDiscountPercent").GetDecimal().ShouldBe(10m);
+
+        var installments = sim.GetProperty("creditCardInstallments").EnumerateArray().ToList();
+        installments.Count.ShouldBeGreaterThanOrEqualTo(3);
+
+        // 1x, 2x, 3x sem juros
+        var opt1 = installments.First(i => i.GetProperty("installmentNumber").GetInt32() == 1);
+        opt1.GetProperty("hasInterest").GetBoolean().ShouldBeFalse();
+        opt1.GetProperty("totalAmount").GetDecimal().ShouldBe(100m);
+
+        var opt3 = installments.First(i => i.GetProperty("installmentNumber").GetInt32() == 3);
+        opt3.GetProperty("hasInterest").GetBoolean().ShouldBeFalse();
+        opt3.GetProperty("totalAmount").GetDecimal().ShouldBe(100m);
+
+        // 4x com juros
+        var opt4 = installments.FirstOrDefault(i => i.GetProperty("installmentNumber").GetInt32() == 4);
+        if (opt4.ValueKind != System.Text.Json.JsonValueKind.Undefined)
+        {
+            opt4.GetProperty("hasInterest").GetBoolean().ShouldBeTrue();
+            opt4.GetProperty("totalAmount").GetDecimal().ShouldBeGreaterThan(100m);
+        }
+
+        // 4. Listar configurações de canais
+        var listResp = await c.GetAsync("/api/v1/payments/channels");
+        listResp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var list = await listResp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        list.GetArrayLength().ShouldBeGreaterThanOrEqualTo(1);
+    }
 }

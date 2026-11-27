@@ -15,6 +15,8 @@ public static class PaymentsPermissions
     public const string ChargesRead = "sales.orders.read";
     public const string LinksWrite = "sales.orders.write";
     public const string LinksRead = "sales.orders.read";
+    public const string ConfigsWrite = "sales.orders.write";
+    public const string ConfigsRead = "sales.orders.read";
 }
 
 /// <summary>Pagamento confirmado pelo PSP (financeiro lança a entrada; notificações avisam o cliente).</summary>

@@ -13,6 +13,7 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
 | **F3-BE-05** | Reserva e baixa de estoque por eventos (`OrderPlaced`, `OrderPaid`, `OrderCanceled`) + kit baixa componentes (RN-CAT-06) | ✅ Concluído |
 | **F3-BE-07** | Webhooks verificados e idempotentes + reconciliação a cada 10 min (RN-PAY-01..03) | ✅ Concluído |
 | **F3-BE-08** | Link de pagamento com consulta pública por slug seguro | ✅ Concluído |
+| **F3-BE-09** | Configuração de formas de pagamento por canal (parcelas, juros, desconto no Pix) e simulador | ✅ Concluído |
 | **F3-BE-10** | `finance` básico: contas financeiras, contas a receber/pagar, lançamento automático das vendas (RN-FIN-01), crediário com parcelas (RN-FIN-02), compras e cancelamentos | ✅ Concluído |
 | **F3-FE-05** | Trocas e devoluções; cupons (Backoffice) | ✅ Concluído |
 | **F3-FE-06** | Financeiro: visão geral, a receber, a pagar, extrato por conta (Backoffice) | ✅ Concluído |
@@ -99,6 +100,25 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
   - Migrações: `20261127124552_AddWebhookInboxAndPaymentLinks` e `20261127131000_UpdatePublicPaymentLinkPolicy`.
   - Política de RLS dedicada para `payments.payment_links` mantendo isolamento entre tenants autenticados e permitindo consulta pública estritamente filtrada por slug quando anônimo.
   - `TenantIsolationSuite` cobrindo 100% dos novos endpoints e garantindo RLS forçado.
+
+### 2.6 F3-BE-09 — Configuração de Formas de Pagamento por Canal e Simulador
+- **Agregado `PaymentChannelConfig` (`Orbe.Modules.Payments.Domain/PaymentEntities.cs`)**:
+  - Configurações por canal (`Channel`: Storefront, Pos, WhatsApp, etc.).
+  - Controle de métodos habilitados: `AllowPix`, `AllowCreditCard`, `AllowBoleto`, `AllowCash`, `AllowStoreCredit`, `AllowCustomerCredit`.
+  - Regras de parcelamento e precificação: `MaxInstallments`, `MaxInstallmentsWithoutInterest`, `MonthlyInterestRate`, `MinInstallmentAmount`, `PixDiscountPercent`, `BoletoDiscountPercent`, `BoletoDueDays`.
+  - Métodos de domínio `SimulateCreditCardInstallments(amount)` e `CalculatePixAmount(amount)`.
+- **Casos de Uso (`Orbe.Modules.Payments.Application/PaymentChannelUseCases.cs`)**:
+  - `GetPaymentChannelConfigQuery`: Consulta configuração do canal ou retorna padrão para o canal.
+  - `ListPaymentChannelConfigsQuery`: Lista canais configurados no tenant.
+  - `SavePaymentChannelConfigCommand`: Cria ou atualiza as regras do canal.
+  - `SimulatePaymentOptionsQuery`: Simula o valor à vista no Pix com desconto e a grade de parcelas no cartão com indicação de juros.
+- **Endpoints e RLS (`PaymentsInfrastructure.cs`)**:
+  - `GET /api/v1/payments/channels` (permissão `sales.orders.read`)
+  - `GET /api/v1/payments/channels/{channel}` (permissão `sales.orders.read`)
+  - `PUT /api/v1/payments/channels/{channel}` (permissão `sales.orders.write`)
+  - `POST /api/v1/payments/channels/{channel}/simulate` (anônimo / público para checkout e e-commerce)
+  - Migração `20261127132000_AddChannelConfigs` com RLS habilitado, forçado e com política flexível para leitura pública do simulador.
+  - `TenantIsolationSuite` com cenários de isolamento cobrindo listagem, consulta, alteração e simulação de canal.
 
 ---
 

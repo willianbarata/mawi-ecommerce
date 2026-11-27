@@ -6074,6 +6074,137 @@
         }
       }
     },
+    "/api/v1/payments/channels": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "ListPaymentChannelConfigs",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaymentChannelConfigDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/channels/{channel}": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "GetPaymentChannelConfig",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentChannelConfigDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "SavePaymentChannelConfig",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePaymentChannelConfigRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentChannelConfigDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/channels/{channel}/simulate": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "SimulatePaymentOptions",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulatePaymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentSimulationDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/finance/overview": {
       "get": {
         "tags": [
@@ -10173,6 +10304,37 @@
           }
         }
       },
+      "InstallmentOptionDto": {
+        "required": [
+          "installmentNumber",
+          "installmentAmount",
+          "totalAmount",
+          "hasInterest",
+          "interestRatePercent"
+        ],
+        "type": "object",
+        "properties": {
+          "installmentNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "installmentAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "hasInterest": {
+            "type": "boolean"
+          },
+          "interestRatePercent": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "ItemDto": {
         "required": [
           "id",
@@ -12119,6 +12281,90 @@
           }
         }
       },
+      "PaymentChannelConfigDto": {
+        "required": [
+          "id",
+          "channel",
+          "allowPix",
+          "pixDiscountPercent",
+          "allowCreditCard",
+          "maxInstallments",
+          "maxInstallmentsWithoutInterest",
+          "monthlyInterestRate",
+          "minInstallmentAmount",
+          "allowBoleto",
+          "boletoDiscountPercent",
+          "boletoDueDays",
+          "allowCash",
+          "allowStoreCredit",
+          "allowCustomerCredit",
+          "maxCreditInstallments",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "allowPix": {
+            "type": "boolean"
+          },
+          "pixDiscountPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "allowCreditCard": {
+            "type": "boolean"
+          },
+          "maxInstallments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxInstallmentsWithoutInterest": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "monthlyInterestRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "minInstallmentAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "allowBoleto": {
+            "type": "boolean"
+          },
+          "boletoDiscountPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "boletoDueDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "allowCash": {
+            "type": "boolean"
+          },
+          "allowStoreCredit": {
+            "type": "boolean"
+          },
+          "allowCustomerCredit": {
+            "type": "boolean"
+          },
+          "maxCreditInstallments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
       "PaymentLinkDto": {
         "required": [
           "id",
@@ -12202,6 +12448,39 @@
           "reference": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "PaymentSimulationDto": {
+        "required": [
+          "channel",
+          "originalAmount",
+          "pixAmount",
+          "pixDiscountPercent",
+          "creditCardInstallments"
+        ],
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "originalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "pixAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "pixDiscountPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "creditCardInstallments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstallmentOptionDto"
+            }
           }
         }
       },
@@ -14198,6 +14477,81 @@
           }
         }
       },
+      "SavePaymentChannelConfigRequest": {
+        "required": [
+          "allowPix",
+          "pixDiscountPercent",
+          "allowCreditCard",
+          "maxInstallments",
+          "maxInstallmentsWithoutInterest",
+          "monthlyInterestRate",
+          "minInstallmentAmount",
+          "allowBoleto",
+          "boletoDiscountPercent",
+          "boletoDueDays",
+          "allowCash",
+          "allowStoreCredit",
+          "allowCustomerCredit",
+          "maxCreditInstallments",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "allowPix": {
+            "type": "boolean"
+          },
+          "pixDiscountPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "allowCreditCard": {
+            "type": "boolean"
+          },
+          "maxInstallments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxInstallmentsWithoutInterest": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "monthlyInterestRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "minInstallmentAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "allowBoleto": {
+            "type": "boolean"
+          },
+          "boletoDiscountPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "boletoDueDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "allowCash": {
+            "type": "boolean"
+          },
+          "allowStoreCredit": {
+            "type": "boolean"
+          },
+          "allowCustomerCredit": {
+            "type": "boolean"
+          },
+          "maxCreditInstallments": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
       "SavePriceListCommand": {
         "required": [
           "id",
@@ -14848,6 +15202,18 @@
           },
           "signature": {
             "type": "string"
+          }
+        }
+      },
+      "SimulatePaymentRequest": {
+        "required": [
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "format": "double"
           }
         }
       },

@@ -32,6 +32,8 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
     public DbSet<PaymentWebhookInbox> WebhookInboxes => Set<PaymentWebhookInbox>();
 
     public DbSet<PaymentLink> PaymentLinks => Set<PaymentLink>();
+
+    public DbSet<PaymentChannelConfig> ChannelConfigs => Set<PaymentChannelConfig>();
 }
 
 internal sealed class ChargeConfiguration : IEntityTypeConfiguration<Charge>
@@ -79,6 +81,21 @@ internal sealed class PaymentLinkConfiguration : IEntityTypeConfiguration<Paymen
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
         b.HasIndex(x => x.Slug).IsUnique();
         b.HasIndex(x => new { x.TenantId, x.OrderId });
+    }
+}
+
+internal sealed class PaymentChannelConfigConfiguration : IEntityTypeConfiguration<PaymentChannelConfig>
+{
+    public void Configure(EntityTypeBuilder<PaymentChannelConfig> b)
+    {
+        b.ToTable("channel_configs");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Channel).HasMaxLength(40).IsRequired();
+        b.Property(x => x.PixDiscountPercent).HasPrecision(5, 2);
+        b.Property(x => x.MonthlyInterestRate).HasPrecision(5, 2);
+        b.Property(x => x.MinInstallmentAmount).HasPrecision(18, 2);
+        b.Property(x => x.BoletoDiscountPercent).HasPrecision(5, 2);
+        b.HasIndex(x => new { x.TenantId, x.Channel }).IsUnique();
     }
 }
 
@@ -134,6 +151,19 @@ internal sealed class PaymentLinkRepository(PaymentsDbContext db) : IPaymentLink
         await db.PaymentLinks.Where(x => x.OrderId == orderId).OrderByDescending(x => x.CreatedAt).ToListAsync(cancellationToken);
 
     public void Add(PaymentLink link) => db.PaymentLinks.Add(link);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
+
+internal sealed class PaymentChannelConfigRepository(PaymentsDbContext db) : IPaymentChannelConfigRepository
+{
+    public Task<PaymentChannelConfig?> GetByChannelAsync(string channel, CancellationToken cancellationToken) =>
+        db.ChannelConfigs.SingleOrDefaultAsync(x => x.Channel == channel, cancellationToken);
+
+    public async Task<IReadOnlyList<PaymentChannelConfig>> ListAsync(CancellationToken cancellationToken) =>
+        await db.ChannelConfigs.OrderBy(x => x.Channel).ToListAsync(cancellationToken);
+
+    public void Add(PaymentChannelConfig config) => db.ChannelConfigs.Add(config);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }
@@ -217,6 +247,7 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
         services.AddScoped<IChargeRepository, ChargeRepository>();
         services.AddScoped<IPaymentWebhookInboxRepository, PaymentWebhookInboxRepository>();
         services.AddScoped<IPaymentLinkRepository, PaymentLinkRepository>();
+        services.AddScoped<IPaymentChannelConfigRepository, PaymentChannelConfigRepository>();
         services.Configure<SimulatedGatewayOptions>(configuration.GetSection("Payments:Simulated"));
         services.AddSingleton<IPaymentGateway, SimulatedPaymentGateway>();
         services.AddHandlersFromAssembly(typeof(IChargeRepository).Assembly);
@@ -281,6 +312,48 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
             .AllowAnonymous()
             .Produces<PaymentLinkDto>()
             .WithName("GetPaymentLinkBySlug");
+
+        // Configuração de formas de pagamento por canal (F3-BE-09)
+        var c = api.MapGroup("/payments/channels").WithTags("Payments");
+        c.MapGet("", async (IDispatcher d, CancellationToken ct) =>
+            (await d.Send(new ListPaymentChannelConfigsQuery(), ct)).ToHttp())
+            .RequirePermission(PaymentsPermissions.ConfigsRead)
+            .Produces<IReadOnlyList<PaymentChannelConfigDto>>()
+            .WithName("ListPaymentChannelConfigs");
+
+        c.MapGet("/{channel}", async (string channel, IDispatcher d, CancellationToken ct) =>
+            (await d.Send(new GetPaymentChannelConfigQuery(channel), ct)).ToHttp())
+            .RequirePermission(PaymentsPermissions.ConfigsRead)
+            .Produces<PaymentChannelConfigDto>()
+            .WithName("GetPaymentChannelConfig");
+
+        c.MapPut("/{channel}", async (string channel, SavePaymentChannelConfigRequest body, IDispatcher d, CancellationToken ct) =>
+            (await d.Send(new SavePaymentChannelConfigCommand(
+                channel,
+                body.AllowPix,
+                body.PixDiscountPercent,
+                body.AllowCreditCard,
+                body.MaxInstallments,
+                body.MaxInstallmentsWithoutInterest,
+                body.MonthlyInterestRate,
+                body.MinInstallmentAmount,
+                body.AllowBoleto,
+                body.BoletoDiscountPercent,
+                body.BoletoDueDays,
+                body.AllowCash,
+                body.AllowStoreCredit,
+                body.AllowCustomerCredit,
+                body.MaxCreditInstallments,
+                body.IsActive), ct)).ToHttp())
+            .RequirePermission(PaymentsPermissions.ConfigsWrite)
+            .Produces<PaymentChannelConfigDto>()
+            .WithName("SavePaymentChannelConfig");
+
+        c.MapPost("/{channel}/simulate", async (string channel, SimulatePaymentRequest body, IDispatcher d, CancellationToken ct) =>
+            (await d.Send(new SimulatePaymentOptionsQuery(channel, body.Amount), ct)).ToHttp())
+            .AllowAnonymous()
+            .Produces<PaymentSimulationDto>()
+            .WithName("SimulatePaymentOptions");
     }
 }
 
@@ -289,3 +362,22 @@ public sealed record CreatePixRequest(Guid OrderId);
 public sealed record SimulatedWebhookRequest(string EventId, string EventType, Guid ChargeId, string Signature);
 
 public sealed record CreatePaymentLinkApiRequest(Guid OrderId, string Title, string? Description, int? ValidityMinutes);
+
+public sealed record SavePaymentChannelConfigRequest(
+    bool AllowPix,
+    decimal PixDiscountPercent,
+    bool AllowCreditCard,
+    int MaxInstallments,
+    int MaxInstallmentsWithoutInterest,
+    decimal MonthlyInterestRate,
+    decimal MinInstallmentAmount,
+    bool AllowBoleto,
+    decimal BoletoDiscountPercent,
+    int BoletoDueDays,
+    bool AllowCash,
+    bool AllowStoreCredit,
+    bool AllowCustomerCredit,
+    int MaxCreditInstallments,
+    bool IsActive);
+
+public sealed record SimulatePaymentRequest(decimal Amount);

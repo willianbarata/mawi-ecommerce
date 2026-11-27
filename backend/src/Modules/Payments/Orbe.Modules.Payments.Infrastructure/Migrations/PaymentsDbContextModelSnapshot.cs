@@ -196,6 +196,121 @@ namespace Orbe.Modules.Payments.Infrastructure.Migrations
                     b.ToTable("charges", "payments");
                 });
 
+            modelBuilder.Entity("Orbe.Modules.Payments.Domain.PaymentChannelConfig", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AllowBoleto")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allow_boleto");
+
+                    b.Property<bool>("AllowCash")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allow_cash");
+
+                    b.Property<bool>("AllowCreditCard")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allow_credit_card");
+
+                    b.Property<bool>("AllowCustomerCredit")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allow_customer_credit");
+
+                    b.Property<bool>("AllowPix")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allow_pix");
+
+                    b.Property<bool>("AllowStoreCredit")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allow_store_credit");
+
+                    b.Property<decimal>("BoletoDiscountPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("boleto_discount_percent");
+
+                    b.Property<int>("BoletoDueDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("boleto_due_days");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("channel");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<int>("MaxCreditInstallments")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_credit_installments");
+
+                    b.Property<int>("MaxInstallments")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_installments");
+
+                    b.Property<int>("MaxInstallmentsWithoutInterest")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_installments_without_interest");
+
+                    b.Property<decimal>("MinInstallmentAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("min_installment_amount");
+
+                    b.Property<decimal>("MonthlyInterestRate")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("monthly_interest_rate");
+
+                    b.Property<decimal>("PixDiscountPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("pix_discount_percent");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_channel_configs");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_channel_configs_tenant_id");
+
+                    b.HasIndex("TenantId", "Channel")
+                        .IsUnique()
+                        .HasDatabaseName("ix_channel_configs_tenant_id_channel");
+
+                    b.ToTable("channel_configs", "payments");
+                });
+
             modelBuilder.Entity("Orbe.Modules.Payments.Domain.PaymentLink", b =>
                 {
                     b.Property<Guid>("Id")

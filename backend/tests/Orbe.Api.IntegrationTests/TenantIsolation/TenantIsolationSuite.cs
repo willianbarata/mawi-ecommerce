@@ -118,7 +118,36 @@ public static class IsolationScenarios
         new("POST", $"{Pay}/{{id:guid}}/simulate-paid", CreateCharge, (b, id) => b.PostAsync($"{Pay}/{id}/simulate-paid", null), Is404),
         new("POST", $"{Pay}/reconcile", CreateCharge, (b, _) => b.PostAsync($"{Pay}/reconcile", null), r => Status(r, HttpStatusCode.OK)),
         new("POST", "/api/v1/payments/links", CreateOrder, (b, order) => b.PostAsJsonAsync("/api/v1/payments/links", new { orderId = Guid.Parse(order), title = "Link Invasor B" }), Is404),
+        new("GET", "/api/v1/payments/channels", CreateChannelConfig, (b, _) => b.GetAsync("/api/v1/payments/channels"), r => Status(r, HttpStatusCode.OK)),
+        new("GET", "/api/v1/payments/channels/{channel}", CreateChannelConfig, (b, ch) => b.GetAsync($"/api/v1/payments/channels/{ch}"), async r => (await r.Content.ReadAsStringAsync()).ShouldNotContain("7.5")),
+        new("PUT", "/api/v1/payments/channels/{channel}", CreateChannelConfig, (b, ch) => b.PutAsJsonAsync($"/api/v1/payments/channels/{ch}", new { allowPix = true, pixDiscountPercent = 2m, allowCreditCard = true, maxInstallments = 12, maxInstallmentsWithoutInterest = 1, monthlyInterestRate = 0m, minInstallmentAmount = 5m, allowBoleto = false, boletoDiscountPercent = 0m, boletoDueDays = 3, allowCash = false, allowStoreCredit = true, allowCustomerCredit = false, maxCreditInstallments = 1, isActive = true }), r => Status(r, HttpStatusCode.OK)),
+        new("POST", "/api/v1/payments/channels/{channel}/simulate", CreateChannelConfig, (b, ch) => b.PostAsJsonAsync($"/api/v1/payments/channels/{ch}/simulate", new { amount = 100m }), r => Status(r, HttpStatusCode.OK)),
     ];
+
+    private static async Task<string> CreateChannelConfig(HttpClient a)
+    {
+        var ch = $"Ch_{Guid.NewGuid():N}"[..12];
+        var r = await a.PutAsJsonAsync($"/api/v1/payments/channels/{ch}", new
+        {
+            allowPix = true,
+            pixDiscountPercent = 7.5m,
+            allowCreditCard = true,
+            maxInstallments = 10,
+            maxInstallmentsWithoutInterest = 3,
+            monthlyInterestRate = 1.5m,
+            minInstallmentAmount = 20m,
+            allowBoleto = false,
+            boletoDiscountPercent = 0m,
+            boletoDueDays = 3,
+            allowCash = false,
+            allowStoreCredit = true,
+            allowCustomerCredit = false,
+            maxCreditInstallments = 1,
+            isActive = true
+        });
+        r.EnsureSuccessStatusCode();
+        return ch;
+    }
 
     private const string Cup = "/api/v1/sales/coupons";
 
