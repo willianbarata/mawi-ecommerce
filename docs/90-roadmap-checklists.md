@@ -190,7 +190,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F3-BE-03 Cupons (validação e limites) e crédito do cliente (vale-troca).
 - [ ] F3-BE-04 Devoluções e trocas (CA-SAL-03).
 - [ ] F3-BE-05 Reserva e baixa de estoque por eventos (`OrderPlaced`, `OrderPaid`, `OrderCanceled`). _(parcial: recebido reserva, concluído baixa (respeitando saldo negativo do local), cancelado libera; falta o kit baixar os componentes — RN-CAT-06)_
-- [ ] F3-BE-06 `payments`: porta `IPaymentGateway` + adaptador do PSP escolhido (Pix, cartão tokenizado, boleto, estorno).
+- [ ] F3-BE-06 `payments`: porta `IPaymentGateway` + adaptador do PSP escolhido (Pix, cartão tokenizado, boleto, estorno). _(parcial: módulo `payments`, porta `IPaymentGateway` e **PSP simulado** com Pix (BR Code válido no padrão do Bacen, CRC conferido com o exemplo do manual), cobrança pelo saldo do pedido, confirmação idempotente (CA-PAY-02) que marca o pedido como pago; cartão, boleto, estorno e o adaptador real aguardam a escolha do PSP — F0-PR-02)_
 - [ ] F3-BE-07 Webhooks verificados e idempotentes + reconciliação a cada 10 min (RN-PAY-01..03).
 - [ ] F3-BE-08 Link de pagamento.
 - [ ] F3-BE-09 Configuração de formas de pagamento por canal (parcelas, juros, desconto no Pix).
@@ -203,7 +203,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F3-FE-01 Lista de pedidos de todos os canais (filtros, status, pagamento). _(`/vendas`: busca por #número, nome ou telefone; filtros por situação e "a receber")_
 - [ ] F3-FE-02 Detalhe do pedido com timeline, pagamentos, ações (cancelar, estornar, reenviar). _(parcial: linha do tempo, itens, totais, receber pagamento com troco e divisão de formas, avançar status conforme o atendimento, cancelar com motivo, WhatsApp do cliente; estorno e reenvio chegam com pagamentos/notificações — F3-BE-06/11)_
 - [ ] F3-FE-03 Criar pedido manual (telefone/WhatsApp) e orçamento, com envio por WhatsApp. _(`/vendas/novo` com cliente cadastrado ou avulso, entrega com CEP, taxa, desconto com motivo e totais do servidor; orçamento em `/vendas/orcamentos` com PDF e WhatsApp (texto com itens e total); falta o link público do orçamento para o cliente aprovar — depende da página pública da F4/F10)_
-- [ ] F3-FE-04 Componente `PixPayment` (QR, copia e cola, contador, confirmação em tempo real).
+- [x] F3-FE-04 Componente `PixPayment` (QR, copia e cola, contador, confirmação em tempo real). _("Cobrar no Pix" no pedido: QR Code, copiar, contador de 30 min, confirmação automática por consulta a cada 2 s e botão "Simular pagamento" no PSP de testes; fica no backoffice — mover para `@orbe/ui` quando a loja/cardápio usarem)_
 - [ ] F3-FE-05 Trocas e devoluções; cupons.
 - [ ] F3-FE-06 Financeiro: visão geral, a receber, a pagar, extrato por conta.
 - [ ] F3-FE-07 Configurações de pagamento (conectar PSP) e de notificações (modelos, conexão do WhatsApp).

@@ -52,4 +52,7 @@ Painel: http://localhost:3000/login
 5. **Inventário pelo celular** com a câmera lendo o código de barras dos acessórios.
 6. **Promoções**: o simulador mostra "leve 3 pague 2" e a tabela de revenda no preço final.
 7. **Clientes**: busca por telefone em qualquer formato e importação de planilha com pré-visualização.
+9. **Pix**: abra um pedido "A receber" → **Cobrar no Pix** → aparece o QR Code (abre de verdade no app do banco como Pix válido) e o contador → **Simular pagamento (teste)** → "Pagamento confirmado" e o pedido vira **Pago** sozinho. Nenhum dinheiro é movimentado (PSP de testes).
+10. **Orçamento**: Vendas → Orçamentos → abrir o da "Exata" → **PDF** (com CNPJ e endereço da pizzaria) → **Converter em pedido**.
+11. **Painel inicial**: "Vendas hoje", ticket médio e pedidos em aberto mudam conforme você conclui e recebe pedidos.
 8. **Pedido por telefone**: Vendas → Novo pedido → buscar a cliente "Ana", adicionar pizzas, entrega (o endereço dela vem preenchido), finalizar, receber em dinheiro com troco e avançar até "Concluído".

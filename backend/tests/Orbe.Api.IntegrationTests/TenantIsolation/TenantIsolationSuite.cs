@@ -40,7 +40,7 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments];
 
     private const string Ord = "/api/v1/sales/orders";
 
@@ -86,6 +86,23 @@ public static class IsolationScenarios
         new("PUT", $"{Quo}/{{id:guid}}", CreateQuote, (b, id) => b.PutAsJsonAsync($"{Quo}/{id}", new { lines = Array.Empty<object>() }), Is404),
         new("POST", $"{Quo}/{{id:guid}}/convert", CreateQuote, (b, id) => b.PostAsJsonAsync($"{Quo}/{id}/convert", new { }), Is404),
         new("POST", $"{Quo}/{{id:guid}}/reject", CreateQuote, (b, id) => b.PostAsync($"{Quo}/{id}/reject", null), Is404),
+    ];
+
+    private const string Pay = "/api/v1/payments/charges";
+
+    private static async Task<string> CreateCharge(HttpClient a)
+    {
+        var order = await CreateOrder(a);
+        var r = await a.PostAsJsonAsync($"{Pay}/pix", new { orderId = Guid.Parse(order) });
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+    }
+
+    public static IReadOnlyList<IsolationScenario> Payments { get; } =
+    [
+        new("POST", $"{Pay}/pix", CreateOrder, (b, order) => b.PostAsJsonAsync($"{Pay}/pix", new { orderId = Guid.Parse(order) }), Is404),
+        new("GET", $"{Pay}/{{id:guid}}", CreateCharge, (b, id) => b.GetAsync($"{Pay}/{id}"), Is404),
+        new("POST", $"{Pay}/{{id:guid}}/simulate-paid", CreateCharge, (b, id) => b.PostAsync($"{Pay}/{id}/simulate-paid", null), Is404),
     ];
 
     private const string Inv = "/api/v1/inventory";

@@ -29,6 +29,7 @@ Tudo commitado na branch `main` (local, sem push). A branch do Antigravity (`fea
 | F3-BE-05 Estoque (parcial) | Recebido reserva, concluído baixa, cancelado libera. Falta o kit baixar os componentes |
 | F3-BE-02 Orçamentos | Preços garantidos até a validade; vencido, a conversão recalcula e avisa (CA-SAL-02). PDF A4 com os dados da loja. Envio do texto pelo WhatsApp |
 | F3-FE-01/02/03 Telas | Vendas: lista, detalhe (linha do tempo, receber com troco, avançar status, cancelar), novo pedido com totais calculados pelo servidor, orçamentos |
+| F3-BE-06 + F3-FE-04 Pix | Módulo `payments` com PSP **simulado**: QR Code e copia e cola no padrão do Banco Central, contador e confirmação automática; o pedido fica pago sozinho. Confirmação repetida não duplica (CA-PAY-02). Trocar pelo PSP real é só um adaptador |
 | Painel inicial | Os cartões "Vendas hoje", "Ticket médio" e "Pedidos em aberto" agora mostram números reais |
 
 ### Empresas de demonstração
@@ -36,7 +37,7 @@ Tudo commitado na branch `main` (local, sem push). A branch do Antigravity (`fea
 - Dados da loja (CNPJ, endereço) preenchidos, para aparecerem no PDF.
 
 ## Números
-- Backend: **441 testes** passando (1 de performance roda só com `ORBE_PERF_TESTS=1`).
+- Backend: **457 testes** passando (1 de performance roda só com `ORBE_PERF_TESTS=1`).
 - Frontend: lint, typecheck e testes 24/24. E2E novos: complementos, etiquetas, importação de clientes, grade + foto no celular.
 
 ## Pontos de atenção
@@ -46,6 +47,6 @@ Tudo commitado na branch `main` (local, sem push). A branch do Antigravity (`fea
 - Decisões de negócio ainda pendentes travam a F3: **PSP** (Asaas/Mercado Pago/Efí) para Pix e cartão de verdade, e **WhatsApp Business** para notificações.
 
 ## Próximos passos sugeridos
-1. F3-BE-06 Pagamentos: porta `IPaymentGateway` com **adaptador simulado** e o componente de Pix (QR + confirmação em tempo real). Dá para gravar o vídeo antes de escolher o PSP.
+1. Escolher o PSP (Asaas, Mercado Pago ou Efí) e escrever o adaptador real + webhook verificado (RN-PAY-01) e a reconciliação (RN-PAY-03).
 2. F3-BE-03/04: cupons, crédito do cliente e trocas/devoluções.
 3. F3-BE-10: financeiro básico (contas a receber a partir dos pedidos fiados).

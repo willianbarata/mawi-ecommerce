@@ -28,3 +28,14 @@ public sealed record OrderPaidIntegrationEvent(Guid TenantId, Guid OrderId, long
 public sealed record OrderCompletedIntegrationEvent(Guid TenantId, Guid OrderId, long Number, Guid? CustomerId, decimal Total) : IntegrationEvent(TenantId);
 
 public sealed record OrderCanceledIntegrationEvent(Guid TenantId, Guid OrderId, long? Number, string Reason, bool WasPaid) : IntegrationEvent(TenantId);
+
+public sealed record OrderBalance(Guid OrderId, long? Number, string Status, decimal Total, decimal Balance, string? CustomerName);
+
+/// <summary>Usado pelo módulo de pagamentos: saldo a cobrar e registro do pagamento confirmado pelo PSP.</summary>
+public interface IOrderPayments
+{
+    Task<OrderBalance?> GetBalanceAsync(Guid orderId, CancellationToken cancellationToken);
+
+    /// <summary>Idempotente pela referência (id da cobrança): repetir não duplica o pagamento (RN-PAY-02).</summary>
+    Task<SharedKernel.Results.Result> RegisterAsync(Guid orderId, string method, decimal amount, string reference, CancellationToken cancellationToken);
+}

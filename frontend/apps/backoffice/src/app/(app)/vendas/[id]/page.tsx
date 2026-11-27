@@ -30,6 +30,7 @@ import { formatDateTime, formatMoney, formatPhone, whatsappLink } from '@orbe/ut
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { PixPaymentDialog } from '@/features/payments/PixPaymentDialog';
 import { CHANNEL_LABELS, ORDER_STATUS, PAYMENT_METHODS, PAYMENT_STATUS, SERVICE_TYPES, changeFor, nextSteps } from '@/features/sales/labels';
 
 /** Detalhe do pedido (F3-FE-02): itens, pagamentos, linha do tempo e ações. */
@@ -41,6 +42,7 @@ export default function PedidoPage() {
   const order = okData(query.data);
   const [paying, setPaying] = useState(false);
   const [canceling, setCanceling] = useState(false);
+  const [pix, setPix] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = (updated?: OrderDto) =>
@@ -133,7 +135,7 @@ export default function PedidoPage() {
                   {order.payments.length === 0 && <Typography variant="body2" color="text.secondary">Nenhum pagamento registrado.</Typography>}
                   {order.payments.map((p) => (
                     <Box key={p.id} sx={{ display: 'flex', justifyContent: 'space-between', py: 0.5 }}>
-                      <Typography variant="body2">{PAYMENT_METHODS[p.method] ?? p.method}{p.change > 0 ? ` (troco ${formatMoney(p.change)})` : ''}{p.reference ? ` · ${p.reference}` : ''}</Typography>
+                      <Typography variant="body2">{PAYMENT_METHODS[p.method] ?? p.method}{p.change > 0 ? ` (troco ${formatMoney(p.change)})` : ''}{paymentReference(p.reference)}</Typography>
                       <Typography variant="body2">{formatMoney(p.amount)}</Typography>
                     </Box>
                   ))}
@@ -165,6 +167,7 @@ export default function PedidoPage() {
       {(open || order.status === 'Draft' || (order.balance > 0 && order.status !== 'Canceled') || steps.length > 0) && <StickyActionBar>
         {open && <Button color="error" onClick={() => setCanceling(true)} sx={{ mr: 'auto' }}>Cancelar pedido</Button>}
         {order.status === 'Draft' && <Button variant="contained" onClick={() => run(() => placeOrder(id))}>Finalizar pedido</Button>}
+        {order.balance > 0 && order.status !== 'Canceled' && order.status !== 'Draft' && <Button variant="outlined" onClick={() => setPix(true)}>Cobrar no Pix</Button>}
         {order.balance > 0 && order.status !== 'Canceled' && order.status !== 'Draft' && <Button variant={steps.length ? 'outlined' : 'contained'} onClick={() => setPaying(true)}>Receber pagamento</Button>}
         {steps.map((s, i) => (
           <Button key={s.status} variant={i === 0 ? 'contained' : 'outlined'} onClick={() => run(() => changeOrderStatus(id, { status: s.status, note: null }))}>{s.label}</Button>
@@ -172,10 +175,15 @@ export default function PedidoPage() {
       </StickyActionBar>}
 
       {paying && <PaymentDialog order={order} onClose={() => setPaying(false)} onDone={(o) => { setPaying(false); refresh(o); }} />}
+      {pix && <PixPaymentDialog orderId={order.id} onClose={() => setPix(false)} onPaid={() => refresh()} />}
       {canceling && <CancelDialog order={order} onClose={() => setCanceling(false)} onDone={(o) => { setCanceling(false); refresh(o); }} />}
     </PageContainer>
   );
 }
+
+/** Referência legível: NSU/comprovante digitado; o id de uma cobrança do PSP vira "via cobrança Pix". */
+const paymentReference = (reference?: string | null) =>
+  !reference ? '' : /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(reference) ? ' · via cobrança Pix' : ` · ${reference}`;
 
 const FEE_LABELS: Record<string, string> = { Delivery: 'Taxa de entrega', Service: 'Taxa de serviço', Packaging: 'Embalagem', Other: 'Taxa' };
 
