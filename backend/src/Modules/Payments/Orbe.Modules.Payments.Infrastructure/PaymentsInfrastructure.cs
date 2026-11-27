@@ -248,6 +248,7 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
         services.AddScoped<IPaymentWebhookInboxRepository, PaymentWebhookInboxRepository>();
         services.AddScoped<IPaymentLinkRepository, PaymentLinkRepository>();
         services.AddScoped<IPaymentChannelConfigRepository, PaymentChannelConfigRepository>();
+        services.AddScoped<IPaymentsStorefrontService, PaymentsStorefrontService>();
         services.Configure<SimulatedGatewayOptions>(configuration.GetSection("Payments:Simulated"));
         services.AddSingleton<IPaymentGateway, SimulatedPaymentGateway>();
         services.AddHandlersFromAssembly(typeof(IChargeRepository).Assembly);

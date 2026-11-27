@@ -39,3 +39,38 @@ public interface IOrderPayments
     /// <summary>Idempotente pela referência (id da cobrança): repetir não duplica o pagamento (RN-PAY-02).</summary>
     Task<SharedKernel.Results.Result> RegisterAsync(Guid orderId, string method, decimal amount, string reference, CancellationToken cancellationToken);
 }
+
+public sealed record StorefrontOrderLineDraft(Guid ItemId, Guid? VariantId, string Name, string? Sku, string Unit, decimal Quantity, decimal UnitPrice, decimal Total);
+
+public sealed record CreateOrderFromStorefrontRequest(
+    string Channel,
+    Guid? CustomerId,
+    string? CustomerName,
+    string? CustomerPhone,
+    string? CustomerEmail,
+    IReadOnlyList<StorefrontOrderLineDraft> Lines,
+    decimal ShippingAmount,
+    string? ShippingMethod,
+    string? DeliveryAddressZipCode,
+    string? DeliveryAddressStreet,
+    string? DeliveryAddressNumber,
+    string? DeliveryAddressComplement,
+    string? DeliveryAddressDistrict,
+    string? DeliveryAddressCity,
+    string? DeliveryAddressState,
+    string? CouponCode,
+    decimal CouponDiscount,
+    string? Notes);
+
+public sealed record StorefrontOrderSummary(
+    Guid OrderId,
+    long Number,
+    decimal Total,
+    string Status,
+    DateTimeOffset CreatedAt);
+
+public interface ISalesStorefrontService
+{
+    Task<SharedKernel.Results.Result<StorefrontOrderSummary>> CreateOrderAsync(CreateOrderFromStorefrontRequest request, CancellationToken cancellationToken);
+    Task<IReadOnlyList<StorefrontOrderSummary>> GetOrdersByCustomerAsync(Guid customerId, CancellationToken cancellationToken);
+}

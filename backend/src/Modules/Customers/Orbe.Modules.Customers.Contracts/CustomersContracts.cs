@@ -35,6 +35,10 @@ public interface ICustomerQueries
     Task<CustomerSummary?> GetAsync(Guid customerId, CancellationToken cancellationToken);
 
     Task<bool> HasConsentAsync(Guid customerId, string purpose, CancellationToken cancellationToken);
+
+    Task<CustomerSummary?> FindByContactAsync(string? email, string? phone, string? document, CancellationToken cancellationToken);
+
+    Task<Guid> GetOrCreateCustomerAsync(string name, string? email, string? phone, string? document, CancellationToken cancellationToken);
 }
 
 public sealed record CustomerCreatedIntegrationEvent(Guid TenantId, Guid CustomerId, string Name) : IntegrationEvent(TenantId);

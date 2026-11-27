@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Orbe.Application;
+using Orbe.Application.Abstractions;
 using Orbe.Application.Messaging;
 using Orbe.Application.Pagination;
 using Orbe.Infrastructure;
@@ -221,7 +222,7 @@ public sealed class CustomersModule : IModule, IModuleMigrator
     {
         services.AddModuleDbContext<CustomersDbContext>(CustomersModuleInfo.Schema, sp => sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString);
         services.AddScoped<ICustomerRepository, CustomerRepository>();
-        services.AddScoped<ICustomerQueries>(sp => new CustomerQueriesAdapter(sp.GetRequiredService<ICustomerRepository>()));
+        services.AddScoped<ICustomerQueries>(sp => new CustomerQueriesAdapter(sp.GetRequiredService<ICustomerRepository>(), sp.GetRequiredService<ITenantContext>()));
         services.AddHandlersFromAssembly(typeof(ICustomerRepository).Assembly);
 
         if (configuration.GetValue("Outbox:Enabled", true))
@@ -328,13 +329,50 @@ public sealed class CustomersModule : IModule, IModuleMigrator
         await services.GetRequiredService<CustomersDbContext>().Database.MigrateAsync(cancellationToken);
 }
 
-internal sealed class CustomerQueriesAdapter(ICustomerRepository repository) : ICustomerQueries
+internal sealed class CustomerQueriesAdapter(ICustomerRepository repository, ITenantContext tenant) : ICustomerQueries
 {
     public async Task<CustomerSummary?> GetAsync(Guid customerId, CancellationToken cancellationToken) =>
         await repository.GetAsync(customerId, cancellationToken) is { } c ? new CustomerSummary(c.Id, c.Name, c.Document, c.Phone, c.Email) : null;
 
     public async Task<bool> HasConsentAsync(Guid customerId, string purpose, CancellationToken cancellationToken) =>
         await repository.GetAsync(customerId, cancellationToken) is { } c && c.HasConsent(purpose);
+
+    public async Task<CustomerSummary?> FindByContactAsync(string? email, string? phone, string? document, CancellationToken cancellationToken)
+    {
+        var duplicates = await repository.FindDuplicatesAsync(document, phone, email, null, cancellationToken);
+        var match = duplicates.FirstOrDefault();
+        return match is not null ? new CustomerSummary(match.Id, match.Name, match.Document, match.Phone, match.Email) : null;
+    }
+
+    public async Task<Guid> GetOrCreateCustomerAsync(string name, string? email, string? phone, string? document, CancellationToken cancellationToken)
+    {
+        var existing = await FindByContactAsync(email, phone, document, cancellationToken);
+        if (existing is not null)
+            return existing.Id;
+
+        var tenantId = tenant.RequireTenantId();
+        var customerResult = Customer.Create(tenantId, PersonType.Individual, name);
+        if (customerResult.IsFailure)
+            throw new InvalidOperationException($"Não foi possível criar cliente: {customerResult.Error.Code}");
+
+        var customer = customerResult.Value;
+        customer.UpdateProfile(
+            PersonType.Individual,
+            name,
+            nickname: null,
+            document: document,
+            stateRegistration: null,
+            birthDate: null,
+            phone: phone,
+            secondaryPhone: null,
+            email: email,
+            notes: null,
+            origin: "storefront");
+
+        repository.Add(customer);
+        await repository.SaveChangesAsync(cancellationToken);
+        return customer.Id;
+    }
 }
 
 public sealed record AddAddressRequest(string Label, AddressDto Address, bool IsDefault);

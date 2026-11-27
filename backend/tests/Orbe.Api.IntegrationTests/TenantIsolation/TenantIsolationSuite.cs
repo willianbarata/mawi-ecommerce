@@ -267,6 +267,25 @@ public static class IsolationScenarios
     ];
 
     private const string Stf = "/api/v1/storefront";
+    private const string Eco = "/api/v1/ecommerce";
+
+    private static async Task<string> CreateShippingRule(HttpClient a)
+    {
+        var sfId = await CreateStorefront(a);
+        var r = await a.PostAsJsonAsync($"{Eco}/shipping/rules", new
+        {
+            storefrontId = Guid.Parse(sfId),
+            name = "Sedex Expresso",
+            type = "PostalCodeRange",
+            price = 25.50m,
+            estimatedDays = 3,
+            startPostalCode = "01000-000",
+            endPostalCode = "09999-999"
+        });
+        r.EnsureSuccessStatusCode();
+        var body = await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        return body.GetProperty("id").GetString()!;
+    }
 
     private static async Task<string> CreateStorefront(HttpClient a)
     {
@@ -361,6 +380,35 @@ public static class IsolationScenarios
         new("GET", $"{Stf}/policies", CreateStorefrontPolicy, (b, _) => b.GetAsync($"{Stf}/policies"), r => Status(r, HttpStatusCode.OK)),
         new("PUT", $"{Stf}/policies", CreateStorefront, (b, _) => b.PutAsJsonAsync($"{Stf}/policies", new { type = "Privacy", title = "Privacidade B", content = "Conteudo B", isActive = true }), Is404),
         new("POST", $"{Stf}/policies/generate-defaults", CreateStorefront, (b, _) => b.PostAsJsonAsync($"{Stf}/policies/generate-defaults", new { companyName = "Empresa B" }), Is404),
+
+        // Ecommerce (shipping rules)
+        new("GET", $"{Eco}/shipping/rules/", CreateShippingRule, (b, _) => b.GetAsync($"{Eco}/shipping/rules/?storefrontId={Guid.NewGuid()}"), r => Status(r, HttpStatusCode.OK)),
+        new("POST", $"{Eco}/shipping/rules/", CreateShippingRule, async (b, _) =>
+        {
+            var sfId = await CreateStorefront(b);
+            return await b.PostAsJsonAsync($"{Eco}/shipping/rules/", new
+            {
+                storefrontId = Guid.Parse(sfId),
+                name = "Entrega Expressa B",
+                type = "PostalCodeRange",
+                price = 15m,
+                estimatedDays = 2,
+                startPostalCode = "01000-000",
+                endPostalCode = "09999-999"
+            });
+        }, r => Status(r, HttpStatusCode.OK)),
+        new("GET", $"{Eco}/shipping/rules/{{id:guid}}", CreateShippingRule, (b, id) => b.GetAsync($"{Eco}/shipping/rules/{id}"), Is404),
+        new("PUT", $"{Eco}/shipping/rules/{{id:guid}}", CreateShippingRule, (b, id) => b.PutAsJsonAsync($"{Eco}/shipping/rules/{id}", new
+        {
+            name = "Entrega Modificada B",
+            type = "PostalCodeRange",
+            price = 30m,
+            estimatedDays = 4,
+            startPostalCode = "01000-000",
+            endPostalCode = "09999-999",
+            isActive = true
+        }), Is404),
+        new("DELETE", $"{Eco}/shipping/rules/{{id:guid}}", CreateShippingRule, (b, id) => b.DeleteAsync($"{Eco}/shipping/rules/{id}"), Is404),
     ];
 
     private const string Inv = "/api/v1/inventory";

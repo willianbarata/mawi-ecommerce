@@ -469,6 +469,7 @@ public sealed class StorefrontModule : IModule, IModuleMigrator
 
         services.AddSingleton<IStorefrontCacheService, StorefrontDistributedCacheService>();
         services.AddScoped<IStorefrontHostResolver, StorefrontHostResolver>();
+        services.AddScoped<ITenantHostResolver, StorefrontTenantHostResolver>();
 
         // Use Cases - Public
         services.AddScoped<GetPublicStoreQueryHandler>();
@@ -728,5 +729,27 @@ public sealed class StorefrontModule : IModule, IModuleMigrator
             var result = await handler.GenerateDefaultsAsync(req.CompanyName, req.Cnpj, req.Email, ct);
             return result.ToHttp();
         });
+    }
+}
+
+internal sealed class StorefrontTenantHostResolver(
+    IStorefrontHostResolver resolver,
+    IServiceProvider serviceProvider) : ITenantHostResolver
+{
+    public async Task<Guid?> ResolveAsync(string host, CancellationToken cancellationToken = default)
+    {
+        var res = await resolver.ResolveByHostAsync(host, cancellationToken);
+        if (res is not null)
+            return res.TenantId;
+
+        var otherResolvers = serviceProvider.GetServices<ITenantHostResolver>();
+        foreach (var other in otherResolvers)
+        {
+            if (other is StorefrontTenantHostResolver) continue;
+            var t = await other.ResolveAsync(host, cancellationToken);
+            if (t.HasValue) return t;
+        }
+
+        return null;
     }
 }

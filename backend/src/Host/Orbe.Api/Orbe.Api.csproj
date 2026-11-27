@@ -24,6 +24,7 @@
     <ProjectReference Include="..\..\Modules\Template\Orbe.Modules.Template.Infrastructure\Orbe.Modules.Template.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\Orbe.Modules.Notifications.Infrastructure\Orbe.Modules.Notifications.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Storefront\Orbe.Modules.Storefront.Infrastructure\Orbe.Modules.Storefront.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Ecommerce\Orbe.Modules.Ecommerce.Infrastructure\Orbe.Modules.Ecommerce.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Orbe.Api.IntegrationTests" />

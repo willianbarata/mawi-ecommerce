@@ -1,0 +1,487 @@
+using Orbe.SharedKernel.Domain;
+using Orbe.SharedKernel.ValueObjects;
+
+namespace Orbe.Modules.Ecommerce.Domain;
+
+public enum CheckoutSessionStatus
+{
+    Initiated,
+    Reviewing,
+    Processing,
+    Completed,
+    Expired,
+    Canceled
+}
+
+public enum LoginCodeChannel
+{
+    WhatsApp,
+    Email
+}
+
+public enum ShippingRuleType
+{
+    PostalCodeRange,
+    Neighborhood,
+    FixedRadius,
+    FreeAboveAmount,
+    StorePickup
+}
+
+public enum ReviewStatus
+{
+    Pending,
+    Approved,
+    Rejected
+}
+
+/// <summary>
+/// Carrinho de compras persistente da loja (docs/30 §4.2).
+/// Suporta comprador anônimo por SessionToken e vinculação com CustomerId ao identificar/logar.
+/// </summary>
+public sealed class Cart : AggregateRoot<Guid>
+{
+    private readonly List<CartItem> _items = [];
+
+    private Cart()
+    {
+    }
+
+    public Cart(
+        Guid tenantId,
+        Guid storefrontId,
+        string sessionToken,
+        Guid? customerId = null,
+        DateTimeOffset? expiresAt = null)
+        : base(Ids.New(), tenantId)
+    {
+        StorefrontId = storefrontId;
+        SessionToken = sessionToken.Trim();
+        CustomerId = customerId;
+        CreatedAt = DateTimeOffset.UtcNow;
+        UpdatedAt = DateTimeOffset.UtcNow;
+        ExpiresAt = expiresAt ?? DateTimeOffset.UtcNow.AddDays(30);
+    }
+
+    public Guid StorefrontId { get; private set; }
+    public string SessionToken { get; private set; } = string.Empty;
+    public Guid? CustomerId { get; private set; }
+    public string? CustomerName { get; private set; }
+    public string? CustomerEmail { get; private set; }
+    public string? CustomerPhone { get; private set; }
+    public string? CustomerDocument { get; private set; }
+
+    public string? CouponCode { get; private set; }
+    public decimal CouponDiscount { get; private set; }
+
+    public string? ShippingPostalCode { get; private set; }
+    public string? ShippingMethodName { get; private set; }
+    public decimal ShippingAmount { get; private set; }
+    public int? ShippingEstimatedDays { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset UpdatedAt { get; private set; }
+    public DateTimeOffset ExpiresAt { get; private set; }
+
+    public IReadOnlyList<CartItem> Items => _items.AsReadOnly();
+
+    public decimal Subtotal => _items.Sum(i => i.Total);
+    public decimal Total => Math.Max(0m, Subtotal - CouponDiscount + ShippingAmount);
+
+    public void AddOrUpdateItem(
+        Guid itemId,
+        Guid? variantId,
+        string sku,
+        string name,
+        string? variantName,
+        decimal unitPrice,
+        decimal quantity,
+        string? imageUrl = null)
+    {
+        var existing = _items.FirstOrDefault(i => i.ItemId == itemId && i.VariantId == variantId);
+        if (existing is not null)
+        {
+            existing.UpdateQuantity(existing.Quantity + quantity);
+            existing.UpdatePrice(unitPrice);
+        }
+        else
+        {
+            _items.Add(new CartItem(Id, itemId, variantId, sku, name, variantName, unitPrice, quantity, imageUrl));
+        }
+
+        UpdatedAt = DateTimeOffset.UtcNow;
+        ExpiresAt = DateTimeOffset.UtcNow.AddDays(30);
+    }
+
+    public void SetItemQuantity(Guid itemId, Guid? variantId, decimal quantity)
+    {
+        var existing = _items.FirstOrDefault(i => i.ItemId == itemId && i.VariantId == variantId);
+        if (existing is not null)
+        {
+            if (quantity <= 0)
+            {
+                _items.Remove(existing);
+            }
+            else
+            {
+                existing.UpdateQuantity(quantity);
+            }
+        }
+
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void RemoveItem(Guid itemId, Guid? variantId)
+    {
+        _items.RemoveAll(i => i.ItemId == itemId && i.VariantId == variantId);
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void Clear()
+    {
+        _items.Clear();
+        CouponCode = null;
+        CouponDiscount = 0m;
+        ShippingPostalCode = null;
+        ShippingMethodName = null;
+        ShippingAmount = 0m;
+        ShippingEstimatedDays = null;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void AttachCustomer(Guid customerId, string? name, string? email, string? phone, string? document)
+    {
+        CustomerId = customerId;
+        if (!string.IsNullOrWhiteSpace(name)) CustomerName = name.Trim();
+        if (!string.IsNullOrWhiteSpace(email)) CustomerEmail = email.Trim().ToLowerInvariant();
+        if (!string.IsNullOrWhiteSpace(phone)) CustomerPhone = phone.Trim();
+        if (!string.IsNullOrWhiteSpace(document)) CustomerDocument = document.Trim();
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void ApplyCoupon(string code, decimal discountAmount)
+    {
+        CouponCode = code.Trim().ToUpperInvariant();
+        CouponDiscount = Math.Max(0m, discountAmount);
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void RemoveCoupon()
+    {
+        CouponCode = null;
+        CouponDiscount = 0m;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void SetShipping(string postalCode, string methodName, decimal amount, int? estimatedDays)
+    {
+        ShippingPostalCode = postalCode.Trim();
+        ShippingMethodName = methodName.Trim();
+        ShippingAmount = Math.Max(0m, amount);
+        ShippingEstimatedDays = estimatedDays;
+        UpdatedAt = DateTimeOffset.UtcNow;
+    }
+}
+
+/// <summary>
+/// Item do carrinho.
+/// </summary>
+public sealed class CartItem : Entity<Guid>
+{
+    private CartItem()
+    {
+    }
+
+    public CartItem(
+        Guid cartId,
+        Guid itemId,
+        Guid? variantId,
+        string sku,
+        string name,
+        string? variantName,
+        decimal unitPrice,
+        decimal quantity,
+        string? imageUrl = null)
+        : base(Ids.New())
+    {
+        CartId = cartId;
+        ItemId = itemId;
+        VariantId = variantId;
+        Sku = sku.Trim();
+        Name = name.Trim();
+        VariantName = variantName?.Trim();
+        UnitPrice = Math.Max(0m, unitPrice);
+        Quantity = Math.Max(1m, quantity);
+        ImageUrl = imageUrl?.Trim();
+    }
+
+    public Guid CartId { get; private set; }
+    public Guid ItemId { get; private set; }
+    public Guid? VariantId { get; private set; }
+    public string Sku { get; private set; } = string.Empty;
+    public string Name { get; private set; } = string.Empty;
+    public string? VariantName { get; private set; }
+    public decimal UnitPrice { get; private set; }
+    public decimal Quantity { get; private set; }
+    public string? ImageUrl { get; private set; }
+
+    public decimal Total => UnitPrice * Quantity;
+
+    public void UpdateQuantity(decimal quantity) => Quantity = Math.Max(1m, quantity);
+    public void UpdatePrice(decimal unitPrice) => UnitPrice = Math.Max(0m, unitPrice);
+}
+
+/// <summary>
+/// Sessão de checkout de uma página (docs/30 §4.1 e RN-ECO-01).
+/// </summary>
+public sealed class CheckoutSession : AggregateRoot<Guid>
+{
+    private CheckoutSession()
+    {
+    }
+
+    public CheckoutSession(
+        Guid tenantId,
+        Guid storefrontId,
+        Guid cartId,
+        string sessionToken,
+        Guid? customerId,
+        string customerSnapshotJson,
+        string shippingAddressJson,
+        string shippingMethodName,
+        decimal shippingAmount,
+        decimal subtotalAmount,
+        decimal discountAmount,
+        decimal totalAmount,
+        string paymentMethod,
+        string idempotencyKey)
+        : base(Ids.New(), tenantId)
+    {
+        StorefrontId = storefrontId;
+        CartId = cartId;
+        SessionToken = sessionToken;
+        CustomerId = customerId;
+        CustomerSnapshotJson = customerSnapshotJson;
+        ShippingAddressJson = shippingAddressJson;
+        ShippingMethodName = shippingMethodName;
+        ShippingAmount = shippingAmount;
+        SubtotalAmount = subtotalAmount;
+        DiscountAmount = discountAmount;
+        TotalAmount = totalAmount;
+        PaymentMethod = paymentMethod;
+        IdempotencyKey = idempotencyKey;
+        Status = CheckoutSessionStatus.Initiated;
+        CreatedAt = DateTimeOffset.UtcNow;
+        ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(30); // 30 min para Pix / Reserva (RN-ECO-02)
+    }
+
+    public Guid StorefrontId { get; private set; }
+    public Guid CartId { get; private set; }
+    public string SessionToken { get; private set; } = string.Empty;
+    public Guid? CustomerId { get; private set; }
+    public CheckoutSessionStatus Status { get; private set; } = CheckoutSessionStatus.Initiated;
+
+    public string CustomerSnapshotJson { get; private set; } = "{}";
+    public string ShippingAddressJson { get; private set; } = "{}";
+    public string ShippingMethodName { get; private set; } = string.Empty;
+    public decimal ShippingAmount { get; private set; }
+    public decimal SubtotalAmount { get; private set; }
+    public decimal DiscountAmount { get; private set; }
+    public decimal TotalAmount { get; private set; }
+    public string PaymentMethod { get; private set; } = string.Empty;
+    public string IdempotencyKey { get; private set; } = string.Empty;
+
+    public Guid? OrderId { get; private set; }
+    public Guid? ChargeId { get; private set; }
+    public string? PixQrCode { get; private set; }
+    public string? PixCopyPaste { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset ExpiresAt { get; private set; }
+
+    public void LinkOrderAndPayment(Guid orderId, Guid? chargeId, string? pixQrCode = null, string? pixCopyPaste = null)
+    {
+        OrderId = orderId;
+        ChargeId = chargeId;
+        PixQrCode = pixQrCode;
+        PixCopyPaste = pixCopyPaste;
+        Status = CheckoutSessionStatus.Processing;
+    }
+
+    public void Complete()
+    {
+        Status = CheckoutSessionStatus.Completed;
+    }
+
+    public void Cancel()
+    {
+        Status = CheckoutSessionStatus.Canceled;
+    }
+}
+
+/// <summary>
+/// Código de autenticação de 6 dígitos sem senha (docs/30 §4.1).
+/// </summary>
+public sealed class CustomerLoginCode : AggregateRoot<Guid>
+{
+    private CustomerLoginCode()
+    {
+    }
+
+    public CustomerLoginCode(
+        Guid tenantId,
+        Guid storefrontId,
+        string code,
+        LoginCodeChannel channel,
+        string recipient,
+        Guid? customerId = null)
+        : base(Ids.New(), tenantId)
+    {
+        StorefrontId = storefrontId;
+        Code = code.Trim();
+        Channel = channel;
+        Recipient = recipient.Trim().ToLowerInvariant();
+        CustomerId = customerId;
+        IsUsed = false;
+        Attempts = 0;
+        CreatedAt = DateTimeOffset.UtcNow;
+        ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(10);
+    }
+
+    public Guid StorefrontId { get; private set; }
+    public string Code { get; private set; } = string.Empty;
+    public LoginCodeChannel Channel { get; private set; }
+    public string Recipient { get; private set; } = string.Empty;
+    public Guid? CustomerId { get; private set; }
+    public bool IsUsed { get; private set; }
+    public int Attempts { get; private set; }
+    public DateTimeOffset CreatedAt { get; private set; }
+    public DateTimeOffset ExpiresAt { get; private set; }
+
+    public bool Verify(string inputCode)
+    {
+        if (IsUsed || DateTimeOffset.UtcNow > ExpiresAt)
+            return false;
+
+        Attempts++;
+        if (Attempts > 5)
+            return false;
+
+        if (string.Equals(Code, inputCode.Trim(), StringComparison.Ordinal))
+        {
+            IsUsed = true;
+            return true;
+        }
+
+        return false;
+    }
+}
+
+/// <summary>
+/// Regra de cálculo e cotação de frete (docs/30 §4.1).
+/// </summary>
+public sealed class ShippingRule : AggregateRoot<Guid>
+{
+    private ShippingRule()
+    {
+    }
+
+    public ShippingRule(
+        Guid tenantId,
+        Guid storefrontId,
+        string name,
+        ShippingRuleType type,
+        decimal price,
+        int estimatedDays,
+        string? startPostalCode = null,
+        string? endPostalCode = null,
+        string? neighborhood = null,
+        decimal? maxRadiusKm = null,
+        decimal? minOrderAmount = null,
+        decimal? additionalPerKm = null,
+        bool isActive = true)
+        : base(Ids.New(), tenantId)
+    {
+        StorefrontId = storefrontId;
+        Name = name.Trim();
+        Type = type;
+        Price = Math.Max(0m, price);
+        EstimatedDays = Math.Max(0, estimatedDays);
+        StartPostalCode = string.IsNullOrWhiteSpace(startPostalCode) ? null : NormalizeCep(startPostalCode);
+        EndPostalCode = string.IsNullOrWhiteSpace(endPostalCode) ? null : NormalizeCep(endPostalCode);
+        Neighborhood = neighborhood?.Trim();
+        MaxRadiusKm = maxRadiusKm;
+        MinOrderAmount = minOrderAmount;
+        AdditionalPerKm = additionalPerKm;
+        IsActive = isActive;
+    }
+
+    public Guid StorefrontId { get; private set; }
+    public string Name { get; private set; } = string.Empty;
+    public ShippingRuleType Type { get; private set; }
+    public decimal Price { get; private set; }
+    public int EstimatedDays { get; private set; }
+    public string? StartPostalCode { get; private set; }
+    public string? EndPostalCode { get; private set; }
+    public string? Neighborhood { get; private set; }
+    public decimal? MaxRadiusKm { get; private set; }
+    public decimal? MinOrderAmount { get; private set; }
+    public decimal? AdditionalPerKm { get; private set; }
+    public bool IsActive { get; private set; } = true;
+
+    public void Update(
+        string name,
+        ShippingRuleType type,
+        decimal price,
+        int estimatedDays,
+        string? startPostalCode,
+        string? endPostalCode,
+        string? neighborhood,
+        decimal? maxRadiusKm,
+        decimal? minOrderAmount,
+        decimal? additionalPerKm,
+        bool isActive)
+    {
+        Name = name.Trim();
+        Type = type;
+        Price = Math.Max(0m, price);
+        EstimatedDays = Math.Max(0, estimatedDays);
+        StartPostalCode = string.IsNullOrWhiteSpace(startPostalCode) ? null : NormalizeCep(startPostalCode);
+        EndPostalCode = string.IsNullOrWhiteSpace(endPostalCode) ? null : NormalizeCep(endPostalCode);
+        Neighborhood = neighborhood?.Trim();
+        MaxRadiusKm = maxRadiusKm;
+        MinOrderAmount = minOrderAmount;
+        AdditionalPerKm = additionalPerKm;
+        IsActive = isActive;
+    }
+
+    public bool AppliesTo(string postalCode, decimal cartSubtotal)
+    {
+        if (!IsActive)
+            return false;
+
+        var clean = NormalizeCep(postalCode);
+
+        switch (Type)
+        {
+            case ShippingRuleType.StorePickup:
+                return true;
+
+            case ShippingRuleType.FreeAboveAmount:
+                return MinOrderAmount.HasValue && cartSubtotal >= MinOrderAmount.Value;
+
+            case ShippingRuleType.PostalCodeRange:
+                if (string.IsNullOrEmpty(StartPostalCode) || string.IsNullOrEmpty(EndPostalCode))
+                    return false;
+                return string.CompareOrdinal(clean, StartPostalCode) >= 0 && string.CompareOrdinal(clean, EndPostalCode) <= 0;
+
+            default:
+                return true;
+        }
+    }
+
+    public static string NormalizeCep(string cep)
+    {
+        return new string(cep.Where(char.IsDigit).ToArray());
+    }
+}

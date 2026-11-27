@@ -21,3 +21,21 @@ public static class PaymentsPermissions
 
 /// <summary>Pagamento confirmado pelo PSP (financeiro lança a entrada; notificações avisam o cliente).</summary>
 public sealed record PaymentConfirmedIntegrationEvent(Guid TenantId, Guid ChargeId, Guid OrderId, string Method, decimal Amount) : IntegrationEvent(TenantId);
+
+public sealed record CreateStorefrontPixChargeRequest(
+    Guid OrderId,
+    decimal Amount,
+    string PayerName,
+    string? PayerDocument);
+
+public sealed record StorefrontPixChargeResult(
+    Guid ChargeId,
+    string PixCode,
+    string? QrCodeUrl,
+    decimal Amount,
+    DateTimeOffset ExpiresAt);
+
+public interface IPaymentsStorefrontService
+{
+    Task<SharedKernel.Results.Result<StorefrontPixChargeResult>> CreatePixChargeAsync(CreateStorefrontPixChargeRequest request, CancellationToken cancellationToken);
+}
