@@ -11,6 +11,8 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
 | **F3-BE-03** | Cupons (validação e limites) e crédito do cliente (vale-troca) | ✅ Concluído |
 | **F3-BE-04** | Devoluções e trocas (CA-SAL-03) | ✅ Concluído |
 | **F3-BE-05** | Reserva e baixa de estoque por eventos (`OrderPlaced`, `OrderPaid`, `OrderCanceled`) + kit baixa componentes (RN-CAT-06) | ✅ Concluído |
+| **F3-BE-07** | Webhooks verificados e idempotentes + reconciliação a cada 10 min (RN-PAY-01..03) | ✅ Concluído |
+| **F3-BE-08** | Link de pagamento com consulta pública por slug seguro | ✅ Concluído |
 | **F3-BE-10** | `finance` básico: contas financeiras, contas a receber/pagar, lançamento automático das vendas (RN-FIN-01), crediário com parcelas (RN-FIN-02), compras e cancelamentos | ✅ Concluído |
 | **F3-FE-05** | Trocas e devoluções; cupons (Backoffice) | ✅ Concluído |
 | **F3-FE-06** | Financeiro: visão geral, a receber, a pagar, extrato por conta (Backoffice) | ✅ Concluído |
@@ -78,6 +80,25 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
   - Contas a Receber (`/financeiro/a-receber`): lista filtrável por status, novo título a receber, baixa/liquidação para conta financeira e cancelamento.
   - Contas a Pagar (`/financeiro/a-pagar`): lista filtrável por status, novo título a pagar, baixa/liquidação a partir de conta de débito e cancelamento.
   - Shell atualizado com o menu "Financeiro" sob permissão `finance.accounts.read`.
+
+### 2.5 F3-BE-07 & F3-BE-08 — Webhooks Verificados, Idempotência, Reconciliação e Links de Pagamento
+- **Entidades de Pagamento (`Orbe.Modules.Payments.Domain/PaymentEntities.cs`)**:
+  - `PaymentWebhookInbox`: Armazena eventos de webhooks recebidos (`Provider`, `ProviderEventId`, `EventType`, `Payload`, `ReceivedAt`, `ProcessedAt`) com chave única `(provider, provider_event_id)` garantindo idempotência total (RN-PAY-02).
+  - `PaymentLink`: Representa cobranças via link compartilhável (`OrderId`, `Amount`, `Title`, `Description`, `Slug`, `Status`, `ExpiresAt`, `PaidAt`) com slug único não previsível e controle de ciclo de vida.
+- **Casos de Uso (`Orbe.Modules.Payments.Application/PaymentWebhookAndLinkUseCases.cs`)**:
+  - `ProcessSimulatedWebhookCommand`: Valida assinatura/secret do webhook (RN-PAY-01), verifica existência prévia no inbox para idempotência (RN-PAY-02), confirma pagamento da cobrança, registra quitação no pedido (`orders.RegisterAsync`), e armazena o evento no inbox.
+  - `ReconcilePendingChargesCommand` (RN-PAY-03): Reconcilia cobranças pendentes mais antigas que determinado intervalo, consultando o gateway e expirando cobranças vencidas ou confirmando pagamentos não notificados.
+  - `PaymentReconciliationBackgroundService`: Serviço em background hospedado executando o ciclo de reconciliação a cada 10 minutos para cobranças pendentes há mais de 5 minutos.
+  - `CreatePaymentLinkCommand` e `GetPaymentLinkBySlugQuery`: Criação de links associados a pedidos com validade em minutos e consulta pública anônima por slug seguro.
+- **Infraestrutura e Políticas de RLS (`PaymentsInfrastructure.cs`)**:
+  - Endpoints:
+    - `POST /api/v1/payments/webhooks/simulated` (público / anônimo, tag Payments)
+    - `POST /api/v1/payments/charges/reconcile` (permissão `payments.charges.write`)
+    - `POST /api/v1/payments/links` (permissão `payments.links.write`)
+    - `GET /api/v1/payments/links/by-slug/{slug}` (público / anônimo, tag Payments)
+  - Migrações: `20261127124552_AddWebhookInboxAndPaymentLinks` e `20261127131000_UpdatePublicPaymentLinkPolicy`.
+  - Política de RLS dedicada para `payments.payment_links` mantendo isolamento entre tenants autenticados e permitindo consulta pública estritamente filtrada por slug quando anônimo.
+  - `TenantIsolationSuite` cobrindo 100% dos novos endpoints e garantindo RLS forçado.
 
 ---
 

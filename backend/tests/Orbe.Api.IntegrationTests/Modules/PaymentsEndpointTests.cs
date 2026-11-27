@@ -71,4 +71,84 @@ public sealed class PaymentsEndpointTests(ApiFixture fixture)
         charge.Amount.ShouldBe(50m);
         charge.PixCode!.ShouldContain("540550.00");
     }
+
+    [Fact]
+    public async Task RN_PAY_01_02_webhook_verificado_e_idempotente_via_inbox()
+    {
+        var c = Owner(Guid.CreateVersion7());
+        var order = await PlacedOrder(c, 75m, 1);
+        var charge = await Ok<Charge>(await c.PostAsJsonAsync("/api/v1/payments/charges/pix", new { orderId = order.Id }));
+
+        var eventId = $"evt_{Guid.NewGuid():N}";
+        var payload = new
+        {
+            eventId,
+            eventType = "charge.paid",
+            chargeId = charge.Id,
+            signature = "sim_sig"
+        };
+
+        // 1º envio do webhook
+        var resp1 = await c.PostAsJsonAsync("/api/v1/payments/webhooks/simulated", payload);
+        resp1.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var res1 = await resp1.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        res1.GetProperty("alreadyProcessed").GetBoolean().ShouldBeFalse();
+
+        // Pedido deve estar pago
+        var paidOrder = (await c.GetFromJsonAsync<Order>($"/api/v1/sales/orders/{order.Id}"))!;
+        paidOrder.PaymentStatus.ShouldBe("Paid");
+
+        // 2º e 3º envios do mesmo webhook (repetido) devem ser identificados como já processados (RN-PAY-02)
+        var resp2 = await c.PostAsJsonAsync("/api/v1/payments/webhooks/simulated", payload);
+        resp2.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var res2 = await resp2.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        res2.GetProperty("alreadyProcessed").GetBoolean().ShouldBeTrue();
+
+        var resp3 = await c.PostAsJsonAsync("/api/v1/payments/webhooks/simulated", payload);
+        resp3.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var res3 = await resp3.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        res3.GetProperty("alreadyProcessed").GetBoolean().ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task F3_BE_08_link_de_pagamento_criacao_e_consulta_publica_por_slug()
+    {
+        var c = Owner(Guid.CreateVersion7());
+        var order = await PlacedOrder(c, 120m, 1);
+
+        // Criação do link
+        var linkResp = await c.PostAsJsonAsync("/api/v1/payments/links", new
+        {
+            orderId = order.Id,
+            title = "Cobrança WhatsApp",
+            description = "Pague seu pedido com comodidade",
+            validityMinutes = 60
+        });
+        linkResp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var link = await linkResp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        var slug = link.GetProperty("slug").GetString()!;
+        link.GetProperty("amount").GetDecimal().ShouldBe(120m);
+        link.GetProperty("status").GetString().ShouldBe("Active");
+
+        // Consulta pública anônima pelo slug
+        var anon = fixture.Factory.CreateClient();
+        var publicResp = await anon.GetAsync($"/api/v1/payments/links/by-slug/{slug}");
+        publicResp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var publicLink = await publicResp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        publicLink.GetProperty("slug").GetString().ShouldBe(slug);
+        publicLink.GetProperty("title").GetString().ShouldBe("Cobrança WhatsApp");
+    }
+
+    [Fact]
+    public async Task RN_PAY_03_reconciliacao_de_cobrancas()
+    {
+        var c = Owner(Guid.CreateVersion7());
+        var order = await PlacedOrder(c, 40m, 1);
+        await c.PostAsJsonAsync("/api/v1/payments/charges/pix", new { orderId = order.Id });
+
+        var r = await c.PostAsync("/api/v1/payments/charges/reconcile", null);
+        r.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var res = await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        res.TryGetProperty("checkedCount", out _).ShouldBeTrue();
+    }
 }

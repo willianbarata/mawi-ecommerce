@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Orbe.Application;
 using Orbe.Application.Messaging;
@@ -27,6 +28,10 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
     public override string Schema => PaymentsModuleInfo.Schema;
 
     public DbSet<Charge> Charges => Set<Charge>();
+
+    public DbSet<PaymentWebhookInbox> WebhookInboxes => Set<PaymentWebhookInbox>();
+
+    public DbSet<PaymentLink> PaymentLinks => Set<PaymentLink>();
 }
 
 internal sealed class ChargeConfiguration : IEntityTypeConfiguration<Charge>
@@ -44,6 +49,36 @@ internal sealed class ChargeConfiguration : IEntityTypeConfiguration<Charge>
         b.Property(x => x.PixCode).HasMaxLength(512);
         b.HasIndex(x => new { x.TenantId, x.OrderId });
         b.HasIndex(x => new { x.Provider, x.ProviderChargeId });
+    }
+}
+
+internal sealed class PaymentWebhookInboxConfiguration : IEntityTypeConfiguration<PaymentWebhookInbox>
+{
+    public void Configure(EntityTypeBuilder<PaymentWebhookInbox> b)
+    {
+        b.ToTable("webhook_inbox");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Provider).HasMaxLength(30);
+        b.Property(x => x.ProviderEventId).HasMaxLength(100);
+        b.Property(x => x.EventType).HasMaxLength(80);
+        b.Property(x => x.Payload).HasColumnType("text");
+        b.HasIndex(x => new { x.Provider, x.ProviderEventId }).IsUnique();
+    }
+}
+
+internal sealed class PaymentLinkConfiguration : IEntityTypeConfiguration<PaymentLink>
+{
+    public void Configure(EntityTypeBuilder<PaymentLink> b)
+    {
+        b.ToTable("payment_links");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Amount).HasPrecision(18, 2);
+        b.Property(x => x.Title).HasMaxLength(150);
+        b.Property(x => x.Description).HasMaxLength(500);
+        b.Property(x => x.Slug).HasMaxLength(50);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.HasIndex(x => x.Slug).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.OrderId });
     }
 }
 
@@ -67,14 +102,44 @@ internal sealed class ChargeRepository(PaymentsDbContext db) : IChargeRepository
         db.Charges.Where(c => c.OrderId == orderId && c.Amount == amount && c.Status == ChargeStatus.Pending && c.ExpiresAt > now.AddMinutes(2))
             .OrderByDescending(c => c.CreatedOn).FirstOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Charge>> FindPendingOlderThanAsync(DateTimeOffset threshold, CancellationToken cancellationToken) =>
+        await db.Charges.Where(c => c.Status == ChargeStatus.Pending && c.CreatedOn <= threshold)
+            .Take(50)
+            .ToListAsync(cancellationToken);
+
     public void Add(Charge charge) => db.Charges.Add(charge);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
+
+internal sealed class PaymentWebhookInboxRepository(PaymentsDbContext db) : IPaymentWebhookInboxRepository
+{
+    public Task<bool> ExistsAsync(string provider, string providerEventId, CancellationToken cancellationToken) =>
+        db.WebhookInboxes.AnyAsync(x => x.Provider == provider && x.ProviderEventId == providerEventId, cancellationToken);
+
+    public void Add(PaymentWebhookInbox inbox) => db.WebhookInboxes.Add(inbox);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
+
+internal sealed class PaymentLinkRepository(PaymentsDbContext db) : IPaymentLinkRepository
+{
+    public Task<PaymentLink?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        db.PaymentLinks.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+    public Task<PaymentLink?> GetBySlugAsync(string slug, CancellationToken cancellationToken) =>
+        db.PaymentLinks.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken);
+
+    public async Task<IReadOnlyList<PaymentLink>> ListByOrderAsync(Guid orderId, CancellationToken cancellationToken) =>
+        await db.PaymentLinks.Where(x => x.OrderId == orderId).OrderByDescending(x => x.CreatedAt).ToListAsync(cancellationToken);
+
+    public void Add(PaymentLink link) => db.PaymentLinks.Add(link);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }
 
 public sealed class SimulatedGatewayOptions
 {
-    /// <summary>Chave Pix exibida no BR Code de teste (não recebe dinheiro).</summary>
     public string PixKey { get; set; } = "pagamentos@orbe.test";
 
     public string MerchantName { get; set; } = "ORBE TESTE";
@@ -82,10 +147,6 @@ public sealed class SimulatedGatewayOptions
     public string MerchantCity { get; set; } = "SAO PAULO";
 }
 
-/// <summary>
-/// PSP de testes (F0-PR-02 ainda sem escolha): gera um BR Code válido em formato, não move dinheiro,
-/// e deixa confirmar pelo botão "simular pagamento". Troque pelo adaptador do PSP escolhido.
-/// </summary>
 internal sealed class SimulatedPaymentGateway(IOptions<SimulatedGatewayOptions> options) : IPaymentGateway
 {
     public string Name => "simulated";
@@ -97,6 +158,50 @@ internal sealed class SimulatedPaymentGateway(IOptions<SimulatedGatewayOptions> 
         var o = options.Value;
         var code = PixBrCode.Build(o.PixKey, o.MerchantName, o.MerchantCity, charge.Amount, charge.TxId);
         return Task.FromResult(new GatewayPix($"sim_{charge.TxId}", code));
+    }
+
+    public Task<ChargeStatus> QueryChargeStatusAsync(Charge charge, CancellationToken cancellationToken)
+    {
+        // No provedor simulado, se não foi confirmada por simulação, segue pendente ou expirada
+        return Task.FromResult(charge.Status);
+    }
+}
+
+/// <summary>
+/// Worker de reconciliação periódica a cada 10 min para cobranças pendentes há mais de 5 min (RN-PAY-03).
+/// </summary>
+public sealed class PaymentReconciliationBackgroundService(
+    IServiceScopeFactory scopeFactory,
+    ILogger<PaymentReconciliationBackgroundService> logger) : BackgroundService
+{
+    private static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan OlderThan = TimeSpan.FromMinutes(5);
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(Interval, stoppingToken);
+                await using var scope = scopeFactory.CreateAsyncScope();
+                var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
+                var result = await dispatcher.Send(new ReconcilePendingChargesCommand(OlderThan), stoppingToken);
+                if (result.IsSuccess && result.Value.CheckedCount > 0)
+                {
+                    logger.LogInformation("Reconciliação de pagamentos executada: {Checked} verificadas, {Confirmed} confirmadas, {Expired} expiradas.",
+                        result.Value.CheckedCount, result.Value.ConfirmedCount, result.Value.ExpiredCount);
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Erro ao executar ciclo de reconciliação de pagamentos.");
+            }
+        }
     }
 }
 
@@ -110,6 +215,8 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
     {
         services.AddModuleDbContext<PaymentsDbContext>(PaymentsModuleInfo.Schema, sp => sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString);
         services.AddScoped<IChargeRepository, ChargeRepository>();
+        services.AddScoped<IPaymentWebhookInboxRepository, PaymentWebhookInboxRepository>();
+        services.AddScoped<IPaymentLinkRepository, PaymentLinkRepository>();
         services.Configure<SimulatedGatewayOptions>(configuration.GetSection("Payments:Simulated"));
         services.AddSingleton<IPaymentGateway, SimulatedPaymentGateway>();
         services.AddHandlersFromAssembly(typeof(IChargeRepository).Assembly);
@@ -117,6 +224,7 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
         if (configuration.GetValue("Outbox:Enabled", true))
         {
             services.AddSingleton<IHostedService, OutboxProcessor<PaymentsDbContext>>();
+            services.AddHostedService<PaymentReconciliationBackgroundService>();
         }
     }
 
@@ -144,7 +252,40 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
             .Produces<ChargeDto>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .WithName("SimulateChargePaid");
+
+        // Webhook verificado e idempotente (RN-PAY-01, RN-PAY-02)
+        var w = api.MapGroup("/payments/webhooks").WithTags("Payments");
+        w.MapPost("/simulated", async (SimulatedWebhookRequest body, IDispatcher d, CancellationToken ct) =>
+            (await d.Send(new ProcessSimulatedWebhookCommand("simulated", body.EventId, body.EventType, body.ChargeId, body.Signature), ct)).ToHttp())
+            .AllowAnonymous()
+            .Produces<ProcessWebhookResult>()
+            .WithName("ProcessSimulatedWebhook");
+
+        // Reconciliação sob demanda
+        g.MapPost("/reconcile", async (IDispatcher d, CancellationToken ct) =>
+            (await d.Send(new ReconcilePendingChargesCommand(TimeSpan.FromMinutes(5)), ct)).ToHttp())
+            .RequirePermission(PaymentsPermissions.ChargesWrite)
+            .Produces<ReconcilePendingChargesResult>()
+            .WithName("ReconcileCharges");
+
+        // Links de Pagamento (F3-BE-08)
+        var l = api.MapGroup("/payments/links").WithTags("Payments");
+        l.MapPost("", async (CreatePaymentLinkApiRequest body, IDispatcher d, CancellationToken ct) =>
+            (await d.Send(new CreatePaymentLinkCommand(body.OrderId, body.Title, body.Description, body.ValidityMinutes), ct)).ToHttp())
+            .RequirePermission(PaymentsPermissions.LinksWrite)
+            .Produces<PaymentLinkDto>()
+            .WithName("CreatePaymentLink");
+
+        l.MapGet("/by-slug/{slug}", async (string slug, IDispatcher d, CancellationToken ct) =>
+            (await d.Send(new GetPaymentLinkBySlugQuery(slug), ct)).ToHttp())
+            .AllowAnonymous()
+            .Produces<PaymentLinkDto>()
+            .WithName("GetPaymentLinkBySlug");
     }
 }
 
 public sealed record CreatePixRequest(Guid OrderId);
+
+public sealed record SimulatedWebhookRequest(string EventId, string EventType, Guid ChargeId, string Signature);
+
+public sealed record CreatePaymentLinkApiRequest(Guid OrderId, string Title, string? Description, int? ValidityMinutes);

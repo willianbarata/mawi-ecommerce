@@ -103,11 +103,21 @@ public static class IsolationScenarios
         return (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
     }
 
+    private static async Task<string> CreatePaymentLink(HttpClient a)
+    {
+        var order = await CreateOrder(a);
+        var r = await a.PostAsJsonAsync("/api/v1/payments/links", new { orderId = Guid.Parse(order), title = "Link A" });
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+    }
+
     public static IReadOnlyList<IsolationScenario> Payments { get; } =
     [
         new("POST", $"{Pay}/pix", CreateOrder, (b, order) => b.PostAsJsonAsync($"{Pay}/pix", new { orderId = Guid.Parse(order) }), Is404),
         new("GET", $"{Pay}/{{id:guid}}", CreateCharge, (b, id) => b.GetAsync($"{Pay}/{id}"), Is404),
         new("POST", $"{Pay}/{{id:guid}}/simulate-paid", CreateCharge, (b, id) => b.PostAsync($"{Pay}/{id}/simulate-paid", null), Is404),
+        new("POST", $"{Pay}/reconcile", CreateCharge, (b, _) => b.PostAsync($"{Pay}/reconcile", null), r => Status(r, HttpStatusCode.OK)),
+        new("POST", "/api/v1/payments/links", CreateOrder, (b, order) => b.PostAsJsonAsync("/api/v1/payments/links", new { orderId = Guid.Parse(order), title = "Link Invasor B" }), Is404),
     ];
 
     private const string Cup = "/api/v1/sales/coupons";
@@ -534,7 +544,15 @@ public static class IsolationScenarios
     /// autenticação (anônima, antes de existir tenant), "me" (sempre o próprio usuário no tenant do token)
     /// e o catálogo global de permissões.
     /// </summary>
-    public static readonly string[] TenantAgnosticPrefixes = ["/api/v1/auth/", "/api/v1/me/", "/api/v1/identity/permissions", "/api/v1/console/", "/api/v1/org/lookup/"];
+    public static readonly string[] TenantAgnosticPrefixes = [
+        "/api/v1/auth/",
+        "/api/v1/me/",
+        "/api/v1/identity/permissions",
+        "/api/v1/console/",
+        "/api/v1/org/lookup/",
+        "/api/v1/payments/webhooks/",
+        "/api/v1/payments/links/by-slug/"
+    ];
 }
 
 [Collection(ApiCollection.Name)]

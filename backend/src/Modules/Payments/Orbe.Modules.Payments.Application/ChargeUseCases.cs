@@ -22,6 +22,8 @@ public interface IPaymentGateway
     bool SupportsSimulation { get; }
 
     Task<GatewayPix> CreatePixAsync(Charge charge, string? payerName, CancellationToken cancellationToken);
+
+    Task<ChargeStatus> QueryChargeStatusAsync(Charge charge, CancellationToken cancellationToken);
 }
 
 public interface IChargeRepository
@@ -29,6 +31,8 @@ public interface IChargeRepository
     Task<Charge?> GetAsync(Guid id, CancellationToken cancellationToken);
 
     Task<Charge?> FindPendingAsync(Guid orderId, decimal amount, DateTimeOffset now, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Charge>> FindPendingOlderThanAsync(DateTimeOffset threshold, CancellationToken cancellationToken);
 
     void Add(Charge charge);
 
