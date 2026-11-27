@@ -193,7 +193,12 @@ internal sealed class SimulatePaymentOptionsHandler(
         var config = await repository.GetByChannelAsync(r.Channel, cancellationToken);
         if (config is null)
         {
-            var tenantId = tenantContext.TenantId ?? Guid.Empty;
+            var tenantId = tenantContext.TenantId.GetValueOrDefault();
+            if (tenantId == Guid.Empty)
+            {
+                tenantId = Guid.NewGuid();
+            }
+
             config = PaymentChannelConfig.DefaultFor(tenantId, r.Channel);
         }
 

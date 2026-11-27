@@ -40,7 +40,7 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments, .. Coupons, .. Finance, .. Notifications];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments, .. Coupons, .. Finance, .. Notifications, .. Storefront];
 
     private const string Ord = "/api/v1/sales/orders";
 
@@ -264,6 +264,103 @@ public static class IsolationScenarios
         new("PUT", $"{Notif}/templates/{{channel}}/{{code}}", CreateNotificationTemplate, (b, _) => b.PutAsJsonAsync($"{Notif}/templates/WhatsApp/tpl_b", new { subject = "B", body = "Body B", isActive = true }), r => Status(r, HttpStatusCode.OK)),
         new("GET", $"{Notif}/preferences", _ => Task.FromResult(string.Empty), (b, _) => b.GetAsync($"{Notif}/preferences"), r => Status(r, HttpStatusCode.OK)),
         new("PUT", $"{Notif}/preferences", _ => Task.FromResult(string.Empty), (b, _) => b.PutAsJsonAsync($"{Notif}/preferences", new { quietHoursStart = "22:00", quietHoursEnd = "07:00", whatsAppEnabled = true, emailEnabled = true }), r => Status(r, HttpStatusCode.OK)),
+    ];
+
+    private const string Stf = "/api/v1/storefront";
+
+    private static async Task<string> CreateStorefront(HttpClient a)
+    {
+        var domain = $"loja-{Guid.NewGuid():N}.orbe.test";
+        var r = await a.PutAsJsonAsync(Stf, new { name = "Loja Secreta A", type = "Ecommerce", primaryDomain = domain });
+        r.EnsureSuccessStatusCode();
+        var id = (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+        return id;
+    }
+
+    private static async Task<string> CreateStorefrontPage(HttpClient a)
+    {
+        await CreateStorefront(a);
+        var r = await a.PostAsJsonAsync($"{Stf}/pages", new { slug = $"sobre-{Guid.NewGuid():N}", title = "Sobre Secreto A", isPublished = true, blocks = Array.Empty<object>() });
+        r.EnsureSuccessStatusCode();
+        var id = (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+        return id;
+    }
+
+    private static async Task<string> CreateStorefrontMenu(HttpClient a)
+    {
+        await CreateStorefront(a);
+        var r = await a.PutAsJsonAsync($"{Stf}/menus", new { location = "Header", name = "Menu Secreto A", itemsJson = "[]" });
+        r.EnsureSuccessStatusCode();
+        var id = (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+        return id;
+    }
+
+    private static async Task<string> CreateStorefrontBanner(HttpClient a)
+    {
+        await CreateStorefront(a);
+        var r = await a.PostAsJsonAsync($"{Stf}/banners", new { title = "Banner Secreto A", imageUrl = "https://img.test/a.jpg", position = "Hero", sortOrder = 1, isActive = true });
+        r.EnsureSuccessStatusCode();
+        var id = (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+        return id;
+    }
+
+    private static async Task<string> CreateStorefrontRedirect(HttpClient a)
+    {
+        await CreateStorefront(a);
+        var r = await a.PostAsJsonAsync($"{Stf}/redirects", new { sourcePath = $"/origem-{Guid.NewGuid():N}", targetPath = "/destino", isPermanent = true, isActive = true });
+        r.EnsureSuccessStatusCode();
+        var id = (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+        return id;
+    }
+
+    private static async Task<string> CreateStorefrontPolicy(HttpClient a)
+    {
+        await CreateStorefront(a);
+        var r = await a.PutAsJsonAsync($"{Stf}/policies", new { type = "Privacy", title = "Privacidade Secreta A", content = "Conteudo A", isActive = true });
+        r.EnsureSuccessStatusCode();
+        var id = (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
+        return id;
+    }
+
+    public static IReadOnlyList<IsolationScenario> Storefront { get; } =
+    [
+        new("GET", $"{Stf}/", _ => Task.FromResult(string.Empty), (b, _) => b.GetAsync($"{Stf}/"), Is404),
+        new("PUT", $"{Stf}/", CreateStorefront, (b, _) => b.PutAsJsonAsync($"{Stf}/", new { name = "Loja B", type = "Ecommerce", primaryDomain = $"loja-{Guid.NewGuid():N}.orbe.test" }), r => Status(r, HttpStatusCode.OK)),
+        new("POST", $"{Stf}/publish", CreateStorefront, (b, _) => b.PostAsync($"{Stf}/publish", null), Is404),
+        new("POST", $"{Stf}/unpublish", CreateStorefront, (b, _) => b.PostAsync($"{Stf}/unpublish", null), Is404),
+        new("POST", $"{Stf}/maintenance", CreateStorefront, (b, _) => b.PostAsJsonAsync($"{Stf}/maintenance", new { message = "Manutencao B" }), Is404),
+        new("GET", $"{Stf}/theme", _ => Task.FromResult(string.Empty), (b, _) => b.GetAsync($"{Stf}/theme"), Is404),
+        new("PUT", $"{Stf}/theme", CreateStorefront, (b, _) => b.PutAsJsonAsync($"{Stf}/theme", new { preset = "Modern", primaryColor = "#000", secondaryColor = "#111", accentColor = "#222", backgroundColor = "#fff", textColor = "#333", fontFamily = "Inter", borderRadius = "8px", cardStyle = "flat" }), Is404),
+        new("GET", $"{Stf}/pages", CreateStorefrontPage, (b, _) => b.GetAsync($"{Stf}/pages"), r => Status(r, HttpStatusCode.OK)),
+        new("GET", $"{Stf}/pages/{{id:guid}}", CreateStorefrontPage, (b, id) => b.GetAsync($"{Stf}/pages/{id}"), Is404),
+        new("POST", $"{Stf}/pages", CreateStorefront, async (b, _) =>
+        {
+            await CreateStorefront(b);
+            return await b.PostAsJsonAsync($"{Stf}/pages", new { slug = $"sobre-b-{Guid.NewGuid():N}", title = "Sobre B", isPublished = true, blocks = Array.Empty<object>() });
+        }, r => Status(r, HttpStatusCode.OK)),
+        new("PUT", $"{Stf}/pages/{{id:guid}}", CreateStorefrontPage, (b, id) => b.PutAsJsonAsync($"{Stf}/pages/{id}", new { slug = "sobre-b", title = "Sobre B", isPublished = true, blocks = Array.Empty<object>() }), Is404),
+        new("DELETE", $"{Stf}/pages/{{id:guid}}", CreateStorefrontPage, (b, id) => b.DeleteAsync($"{Stf}/pages/{id}"), Is404),
+        new("GET", $"{Stf}/menus", CreateStorefrontMenu, (b, _) => b.GetAsync($"{Stf}/menus"), r => Status(r, HttpStatusCode.OK)),
+        new("PUT", $"{Stf}/menus", CreateStorefront, (b, _) => b.PutAsJsonAsync($"{Stf}/menus", new { location = "Header", name = "Menu B", itemsJson = "[]" }), Is404),
+        new("DELETE", $"{Stf}/menus/{{id:guid}}", CreateStorefrontMenu, (b, id) => b.DeleteAsync($"{Stf}/menus/{id}"), Is404),
+        new("GET", $"{Stf}/banners", CreateStorefrontBanner, (b, _) => b.GetAsync($"{Stf}/banners"), r => Status(r, HttpStatusCode.OK)),
+        new("POST", $"{Stf}/banners", CreateStorefront, async (b, _) =>
+        {
+            await CreateStorefront(b);
+            return await b.PostAsJsonAsync($"{Stf}/banners", new { title = "Banner B", imageUrl = "https://img.test/b.jpg", position = "Hero", sortOrder = 1, isActive = true });
+        }, r => Status(r, HttpStatusCode.OK)),
+        new("PUT", $"{Stf}/banners/{{id:guid}}", CreateStorefrontBanner, (b, id) => b.PutAsJsonAsync($"{Stf}/banners/{id}", new { title = "Banner B", imageUrl = "https://img.test/b.jpg", position = "Hero", sortOrder = 1, isActive = true }), Is404),
+        new("DELETE", $"{Stf}/banners/{{id:guid}}", CreateStorefrontBanner, (b, id) => b.DeleteAsync($"{Stf}/banners/{id}"), Is404),
+        new("GET", $"{Stf}/redirects", CreateStorefrontRedirect, (b, _) => b.GetAsync($"{Stf}/redirects"), r => Status(r, HttpStatusCode.OK)),
+        new("POST", $"{Stf}/redirects", CreateStorefront, async (b, _) =>
+        {
+            await CreateStorefront(b);
+            return await b.PostAsJsonAsync($"{Stf}/redirects", new { sourcePath = $"/origem-b-{Guid.NewGuid():N}", targetPath = "/destino", isPermanent = true, isActive = true });
+        }, r => Status(r, HttpStatusCode.OK)),
+        new("DELETE", $"{Stf}/redirects/{{id:guid}}", CreateStorefrontRedirect, (b, id) => b.DeleteAsync($"{Stf}/redirects/{id}"), Is404),
+        new("GET", $"{Stf}/policies", CreateStorefrontPolicy, (b, _) => b.GetAsync($"{Stf}/policies"), r => Status(r, HttpStatusCode.OK)),
+        new("PUT", $"{Stf}/policies", CreateStorefront, (b, _) => b.PutAsJsonAsync($"{Stf}/policies", new { type = "Privacy", title = "Privacidade B", content = "Conteudo B", isActive = true }), Is404),
+        new("POST", $"{Stf}/policies/generate-defaults", CreateStorefront, (b, _) => b.PostAsJsonAsync($"{Stf}/policies/generate-defaults", new { companyName = "Empresa B" }), Is404),
     ];
 
     private const string Inv = "/api/v1/inventory";

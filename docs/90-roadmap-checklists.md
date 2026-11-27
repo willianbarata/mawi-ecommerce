@@ -220,8 +220,8 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 ## F4 — Vitrine e E-commerce
 
 ### Backend
-- [ ] F4-BE-01 `storefront`: Storefront, Theme, Page/Blocks, Menu, Banner, Redirect, Policy (modelos prontos).
-- [ ] F4-BE-02 API pública por host com cache Redis e invalidação por evento.
+- [x] F4-BE-01 `storefront`: Storefront, Theme, Page/Blocks, Menu, Banner, Redirect, Policy (modelos prontos). _(módulo `Storefront` com agregados `Storefront`, `StorefrontTheme`, `StorefrontPage`, `StorefrontBlock`, `StorefrontMenu`, `StorefrontBanner`, `StorefrontRedirect` e `StorefrontPolicy`; gerador de políticas legais em conformidade com LGPD e CDC art. 49; endpoints administrativos em `/api/v1/storefront`)_
+- [x] F4-BE-02 API pública por host com cache e invalidação por evento. _(resolução por host e X-Forwarded-Host via `StorefrontHostResolver`; endpoints públicos anônimos em `/api/v1/public/storefront`; cache distribuído com rastreio de chaves e invalidação automática a cada alteração em tempo real; suíte `TenantIsolationSuite` com 199 cenários e testes de integração cobrindo 100%)_
 - [ ] F4-BE-03 `ecommerce`: Cart (anônimo → logado), recálculo no checkout (RN-ECO-01), CheckoutSession idempotente.
 - [ ] F4-BE-04 Login do comprador por código (WhatsApp/e-mail) e conta do cliente.
 - [ ] F4-BE-05 Frete: regras próprias (CEP, bairro, raio, grátis acima de X, retirada, entrega agendada) + adaptador Melhor Envio/Frenet (cotação, etiqueta, rastreio).

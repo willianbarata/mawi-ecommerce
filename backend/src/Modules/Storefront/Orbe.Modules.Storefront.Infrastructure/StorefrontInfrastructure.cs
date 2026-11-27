@@ -1,0 +1,732 @@
+using System.Collections.Concurrent;
+using System.Security.Claims;
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Orbe.Application;
+using Orbe.Application.Abstractions;
+using Orbe.Infrastructure;
+using Orbe.Infrastructure.Persistence;
+using Orbe.Modules.Storefront.Application;
+using Orbe.Modules.Storefront.Contracts;
+using Orbe.Modules.Storefront.Domain;
+using Orbe.Web.Auth;
+using Orbe.Web.Http;
+using Orbe.Web.Modules;
+
+namespace Orbe.Modules.Storefront.Infrastructure;
+
+public static class StorefrontModuleInfo
+{
+    public const string Code = "storefront";
+    public const string Schema = "storefront";
+    public const string Name = "Vitrine e Loja Online";
+}
+
+public sealed class StorefrontDbContext(DbContextOptions<StorefrontDbContext> options, IServiceProvider services)
+    : ModuleDbContext(options, services)
+{
+    public override string Schema => StorefrontModuleInfo.Schema;
+
+    public DbSet<Domain.Storefront> Storefronts => Set<Domain.Storefront>();
+    public DbSet<StorefrontTheme> Themes => Set<StorefrontTheme>();
+    public DbSet<StorefrontPage> Pages => Set<StorefrontPage>();
+    public DbSet<StorefrontBlock> Blocks => Set<StorefrontBlock>();
+    public DbSet<StorefrontMenu> Menus => Set<StorefrontMenu>();
+    public DbSet<StorefrontBanner> Banners => Set<StorefrontBanner>();
+    public DbSet<StorefrontRedirect> Redirects => Set<StorefrontRedirect>();
+    public DbSet<StorefrontPolicy> Policies => Set<StorefrontPolicy>();
+}
+
+internal sealed class StorefrontConfiguration : IEntityTypeConfiguration<Domain.Storefront>
+{
+    public void Configure(EntityTypeBuilder<Domain.Storefront> b)
+    {
+        b.ToTable("storefronts");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Name).HasMaxLength(150).IsRequired();
+        b.Property(x => x.Description).HasMaxLength(500);
+        b.Property(x => x.Type).HasConversion<string>().HasMaxLength(30).IsRequired();
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(30).IsRequired();
+        b.Property(x => x.PrimaryDomain).HasMaxLength(150).IsRequired();
+        b.Property(x => x.CustomDomain).HasMaxLength(150);
+        b.Property(x => x.DefaultLanguage).HasMaxLength(10).HasDefaultValue("pt-BR");
+        b.Property(x => x.Currency).HasMaxLength(10).HasDefaultValue("BRL");
+        b.Property(x => x.DefaultSeoTitle).HasMaxLength(200);
+        b.Property(x => x.DefaultSeoDescription).HasMaxLength(500);
+        b.Property(x => x.MetaPixelId).HasMaxLength(50);
+        b.Property(x => x.GoogleAnalyticsId).HasMaxLength(50);
+        b.Property(x => x.GoogleAdsId).HasMaxLength(50);
+        b.Property(x => x.TikTokPixelId).HasMaxLength(50);
+        b.Property(x => x.WhatsAppNumber).HasMaxLength(30);
+        b.Property(x => x.MaintenanceMessage).HasMaxLength(500);
+
+        b.HasIndex(x => x.TenantId).IsUnique();
+        b.HasIndex(x => x.PrimaryDomain).IsUnique();
+        b.HasIndex(x => x.CustomDomain).HasFilter("custom_domain IS NOT NULL");
+    }
+}
+
+internal sealed class StorefrontThemeConfiguration : IEntityTypeConfiguration<StorefrontTheme>
+{
+    public void Configure(EntityTypeBuilder<StorefrontTheme> b)
+    {
+        b.ToTable("themes");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Preset).HasMaxLength(50).IsRequired();
+        b.Property(x => x.PrimaryColor).HasMaxLength(20).IsRequired();
+        b.Property(x => x.SecondaryColor).HasMaxLength(20).IsRequired();
+        b.Property(x => x.AccentColor).HasMaxLength(20).IsRequired();
+        b.Property(x => x.BackgroundColor).HasMaxLength(20).IsRequired();
+        b.Property(x => x.TextColor).HasMaxLength(20).IsRequired();
+        b.Property(x => x.FontFamily).HasMaxLength(50).IsRequired();
+        b.Property(x => x.BorderRadius).HasMaxLength(20).IsRequired();
+        b.Property(x => x.CardStyle).HasMaxLength(30).IsRequired();
+        b.Property(x => x.LogoUrl).HasMaxLength(500);
+        b.Property(x => x.FaviconUrl).HasMaxLength(500);
+        b.Property(x => x.CustomCss).HasColumnType("text");
+
+        b.HasIndex(x => new { x.TenantId, x.StorefrontId }).IsUnique();
+    }
+}
+
+internal sealed class StorefrontPageConfiguration : IEntityTypeConfiguration<StorefrontPage>
+{
+    public void Configure(EntityTypeBuilder<StorefrontPage> b)
+    {
+        b.ToTable("pages");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Slug).HasMaxLength(100).IsRequired();
+        b.Property(x => x.Title).HasMaxLength(150).IsRequired();
+        b.Property(x => x.SeoTitle).HasMaxLength(200);
+        b.Property(x => x.SeoDescription).HasMaxLength(500);
+
+        b.HasMany(x => x.Blocks)
+            .WithOne()
+            .HasForeignKey(x => x.PageId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        b.HasIndex(x => new { x.TenantId, x.StorefrontId, x.Slug }).IsUnique();
+    }
+}
+
+internal sealed class StorefrontBlockConfiguration : IEntityTypeConfiguration<StorefrontBlock>
+{
+    public void Configure(EntityTypeBuilder<StorefrontBlock> b)
+    {
+        b.ToTable("blocks");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Type).HasConversion<string>().HasMaxLength(50).IsRequired();
+        b.Property(x => x.Title).HasMaxLength(150);
+        b.Property(x => x.Subtitle).HasMaxLength(250);
+        b.Property(x => x.SettingsJson).HasColumnType("text").IsRequired();
+
+        b.HasIndex(x => new { x.PageId, x.SortOrder });
+    }
+}
+
+internal sealed class StorefrontMenuConfiguration : IEntityTypeConfiguration<StorefrontMenu>
+{
+    public void Configure(EntityTypeBuilder<StorefrontMenu> b)
+    {
+        b.ToTable("menus");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Location).HasConversion<string>().HasMaxLength(30).IsRequired();
+        b.Property(x => x.Name).HasMaxLength(100).IsRequired();
+        b.Property(x => x.ItemsJson).HasColumnType("text").IsRequired();
+
+        b.HasIndex(x => new { x.TenantId, x.StorefrontId, x.Location }).IsUnique();
+    }
+}
+
+internal sealed class StorefrontBannerConfiguration : IEntityTypeConfiguration<StorefrontBanner>
+{
+    public void Configure(EntityTypeBuilder<StorefrontBanner> b)
+    {
+        b.ToTable("banners");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Title).HasMaxLength(150).IsRequired();
+        b.Property(x => x.Subtitle).HasMaxLength(250);
+        b.Property(x => x.ImageUrl).HasMaxLength(500).IsRequired();
+        b.Property(x => x.MobileImageUrl).HasMaxLength(500);
+        b.Property(x => x.LinkUrl).HasMaxLength(500);
+        b.Property(x => x.ButtonText).HasMaxLength(50);
+        b.Property(x => x.Position).HasConversion<string>().HasMaxLength(30).IsRequired();
+
+        b.HasIndex(x => new { x.TenantId, x.StorefrontId, x.SortOrder });
+    }
+}
+
+internal sealed class StorefrontRedirectConfiguration : IEntityTypeConfiguration<StorefrontRedirect>
+{
+    public void Configure(EntityTypeBuilder<StorefrontRedirect> b)
+    {
+        b.ToTable("redirects");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.SourcePath).HasMaxLength(300).IsRequired();
+        b.Property(x => x.TargetPath).HasMaxLength(300).IsRequired();
+
+        b.HasIndex(x => new { x.TenantId, x.StorefrontId, x.SourcePath }).IsUnique();
+    }
+}
+
+internal sealed class StorefrontPolicyConfiguration : IEntityTypeConfiguration<StorefrontPolicy>
+{
+    public void Configure(EntityTypeBuilder<StorefrontPolicy> b)
+    {
+        b.ToTable("policies");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Type).HasConversion<string>().HasMaxLength(50).IsRequired();
+        b.Property(x => x.Title).HasMaxLength(150).IsRequired();
+        b.Property(x => x.Content).HasColumnType("text").IsRequired();
+
+        b.HasIndex(x => new { x.TenantId, x.StorefrontId, x.Type }).IsUnique();
+    }
+}
+
+internal sealed class StorefrontDbContextDesignFactory : IDesignTimeDbContextFactory<StorefrontDbContext>
+{
+    public StorefrontDbContext CreateDbContext(string[] args)
+    {
+        var options = new DbContextOptionsBuilder<StorefrontDbContext>()
+            .UseNpgsql("Host=localhost;Database=orbe", o => o.MigrationsHistoryTable("__ef_migrations_history", StorefrontModuleInfo.Schema))
+            .UseSnakeCaseNamingConvention()
+            .Options;
+        return new StorefrontDbContext(options, new ServiceCollection().AddOrbeInfrastructure().BuildServiceProvider());
+    }
+}
+
+// ---------- Repository Implementations ----------
+
+internal sealed class StorefrontRepository(StorefrontDbContext db) : IStorefrontRepository
+{
+    public Task<Domain.Storefront?> GetCurrentAsync(CancellationToken ct = default) =>
+        db.Storefronts.SingleOrDefaultAsync(ct);
+
+    public Task<Domain.Storefront?> GetByDomainAsync(string domain, CancellationToken ct = default)
+    {
+        var clean = Domain.Storefront.NormalizeDomain(domain);
+        return db.Storefronts
+            .IgnoreQueryFilters()
+            .SingleOrDefaultAsync(x => x.PrimaryDomain == clean || (x.CustomDomain != null && x.CustomDomain == clean), ct);
+    }
+
+    public void Add(Domain.Storefront storefront) => db.Storefronts.Add(storefront);
+
+    public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
+}
+
+internal sealed class StorefrontThemeRepository(StorefrontDbContext db) : IStorefrontThemeRepository
+{
+    public Task<StorefrontTheme?> GetByStorefrontIdAsync(Guid storefrontId, CancellationToken ct = default) =>
+        db.Themes
+            .IgnoreQueryFilters()
+            .SingleOrDefaultAsync(x => x.StorefrontId == storefrontId, ct);
+
+    public void Add(StorefrontTheme theme) => db.Themes.Add(theme);
+
+    public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
+}
+
+internal sealed class StorefrontPageRepository(StorefrontDbContext db) : IStorefrontPageRepository
+{
+    public async Task<IReadOnlyList<StorefrontPage>> ListByStorefrontIdAsync(Guid storefrontId, CancellationToken ct = default) =>
+        await db.Pages
+            .Where(x => x.StorefrontId == storefrontId)
+            .OrderBy(x => x.Slug)
+            .ToListAsync(ct);
+
+    public Task<StorefrontPage?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        db.Pages
+            .Include(x => x.Blocks)
+            .SingleOrDefaultAsync(x => x.Id == id, ct);
+
+    public Task<StorefrontPage?> GetBySlugAsync(Guid storefrontId, string slug, CancellationToken ct = default)
+    {
+        var cleanSlug = StorefrontPage.NormalizeSlug(slug);
+        return db.Pages
+            .IgnoreQueryFilters()
+            .Include(x => x.Blocks)
+            .SingleOrDefaultAsync(x => x.StorefrontId == storefrontId && x.Slug == cleanSlug, ct);
+    }
+
+    public void Add(StorefrontPage page) => db.Pages.Add(page);
+
+    public void Delete(StorefrontPage page) => db.Pages.Remove(page);
+
+    public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
+}
+
+internal sealed class StorefrontMenuRepository(StorefrontDbContext db) : IStorefrontMenuRepository
+{
+    public async Task<IReadOnlyList<StorefrontMenu>> ListByStorefrontIdAsync(Guid storefrontId, CancellationToken ct = default) =>
+        await db.Menus
+            .IgnoreQueryFilters()
+            .Where(x => x.StorefrontId == storefrontId)
+            .ToListAsync(ct);
+
+    public Task<StorefrontMenu?> GetByLocationAsync(Guid storefrontId, MenuLocation location, CancellationToken ct = default) =>
+        db.Menus
+            .IgnoreQueryFilters()
+            .SingleOrDefaultAsync(x => x.StorefrontId == storefrontId && x.Location == location, ct);
+
+    public Task<StorefrontMenu?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        db.Menus.SingleOrDefaultAsync(x => x.Id == id, ct);
+
+    public void Add(StorefrontMenu menu) => db.Menus.Add(menu);
+
+    public void Delete(StorefrontMenu menu) => db.Menus.Remove(menu);
+
+    public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
+}
+
+internal sealed class StorefrontBannerRepository(StorefrontDbContext db) : IStorefrontBannerRepository
+{
+    public async Task<IReadOnlyList<StorefrontBanner>> ListByStorefrontIdAsync(Guid storefrontId, bool activeOnly, CancellationToken ct = default)
+    {
+        var query = db.Banners
+            .IgnoreQueryFilters()
+            .Where(x => x.StorefrontId == storefrontId);
+
+        if (activeOnly)
+        {
+            var now = DateTimeOffset.UtcNow;
+            query = query.Where(x => x.IsActive && (!x.StartsAt.HasValue || x.StartsAt <= now) && (!x.EndsAt.HasValue || x.EndsAt >= now));
+        }
+
+        return await query.OrderBy(x => x.SortOrder).ToListAsync(ct);
+    }
+
+    public Task<StorefrontBanner?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        db.Banners.SingleOrDefaultAsync(x => x.Id == id, ct);
+
+    public void Add(StorefrontBanner banner) => db.Banners.Add(banner);
+
+    public void Delete(StorefrontBanner banner) => db.Banners.Remove(banner);
+
+    public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
+}
+
+internal sealed class StorefrontRedirectRepository(StorefrontDbContext db) : IStorefrontRedirectRepository
+{
+    public async Task<IReadOnlyList<StorefrontRedirect>> ListByStorefrontIdAsync(Guid storefrontId, CancellationToken ct = default) =>
+        await db.Redirects
+            .Where(x => x.StorefrontId == storefrontId)
+            .OrderBy(x => x.SourcePath)
+            .ToListAsync(ct);
+
+    public Task<StorefrontRedirect?> GetBySourcePathAsync(Guid storefrontId, string sourcePath, CancellationToken ct = default)
+    {
+        var cleanPath = sourcePath.Trim().ToLowerInvariant();
+        if (!cleanPath.StartsWith('/'))
+            cleanPath = "/" + cleanPath;
+
+        return db.Redirects
+            .IgnoreQueryFilters()
+            .SingleOrDefaultAsync(x => x.StorefrontId == storefrontId && x.SourcePath == cleanPath, ct);
+    }
+
+    public Task<StorefrontRedirect?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        db.Redirects.SingleOrDefaultAsync(x => x.Id == id, ct);
+
+    public void Add(StorefrontRedirect redirect) => db.Redirects.Add(redirect);
+
+    public void Delete(StorefrontRedirect redirect) => db.Redirects.Remove(redirect);
+
+    public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
+}
+
+internal sealed class StorefrontPolicyRepository(StorefrontDbContext db) : IStorefrontPolicyRepository
+{
+    public async Task<IReadOnlyList<StorefrontPolicy>> ListByStorefrontIdAsync(Guid storefrontId, CancellationToken ct = default) =>
+        await db.Policies
+            .IgnoreQueryFilters()
+            .Where(x => x.StorefrontId == storefrontId)
+            .OrderBy(x => x.Type)
+            .ToListAsync(ct);
+
+    public Task<StorefrontPolicy?> GetByTypeAsync(Guid storefrontId, PolicyType type, CancellationToken ct = default) =>
+        db.Policies
+            .IgnoreQueryFilters()
+            .SingleOrDefaultAsync(x => x.StorefrontId == storefrontId && x.Type == type, ct);
+
+    public Task<StorefrontPolicy?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        db.Policies.SingleOrDefaultAsync(x => x.Id == id, ct);
+
+    public void Add(StorefrontPolicy policy) => db.Policies.Add(policy);
+
+    public Task SaveChangesAsync(CancellationToken ct = default) => db.SaveChangesAsync(ct);
+}
+
+// ---------- Cache Service Implementation (F4-BE-02) ----------
+
+public sealed class StorefrontDistributedCacheService(
+    IDistributedCache distributedCache,
+    ILogger<StorefrontDistributedCacheService> logger) : IStorefrontCacheService
+{
+    private static readonly ConcurrentDictionary<string, byte> TrackedKeys = new();
+
+    public async Task<T?> GetAsync<T>(string key, CancellationToken ct = default)
+    {
+        try
+        {
+            var bytes = await distributedCache.GetAsync(key, ct);
+            if (bytes is null || bytes.Length == 0)
+                return default;
+
+            return JsonSerializer.Deserialize<T>(bytes);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Falha ao obter chave de cache '{Key}'", key);
+            return default;
+        }
+    }
+
+    public async Task SetAsync<T>(string key, T value, TimeSpan? ttl = null, CancellationToken ct = default)
+    {
+        try
+        {
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(value);
+            var options = new DistributedCacheEntryOptions
+            {
+                AbsoluteExpirationRelativeToNow = ttl ?? TimeSpan.FromMinutes(10)
+            };
+            await distributedCache.SetAsync(key, bytes, options, ct);
+            TrackedKeys.TryAdd(key, 0);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Falha ao gravar chave de cache '{Key}'", key);
+        }
+    }
+
+    public async Task InvalidateAsync(string key, CancellationToken ct = default)
+    {
+        try
+        {
+            await distributedCache.RemoveAsync(key, ct);
+            TrackedKeys.TryRemove(key, out _);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Falha ao invalidar chave de cache '{Key}'", key);
+        }
+    }
+
+    public async Task InvalidateStorefrontAsync(Guid storefrontId, string primaryDomain, string? customDomain = null, CancellationToken ct = default)
+    {
+        try
+        {
+            var keysToRemove = TrackedKeys.Keys
+                .Where(k => k.Contains(storefrontId.ToString(), StringComparison.OrdinalIgnoreCase) ||
+                            (!string.IsNullOrEmpty(primaryDomain) && k.Contains(primaryDomain, StringComparison.OrdinalIgnoreCase)) ||
+                            (!string.IsNullOrEmpty(customDomain) && k.Contains(customDomain, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+
+            foreach (var k in keysToRemove)
+            {
+                await InvalidateAsync(k, ct);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Falha ao invalidar cache da vitrine {StorefrontId}", storefrontId);
+        }
+    }
+}
+
+// ---------- Module Definition & Endpoints ----------
+
+public sealed class StorefrontModule : IModule, IModuleMigrator
+{
+    public string Code => StorefrontModuleInfo.Code;
+    public string Name => StorefrontModuleInfo.Name;
+    public bool IsCore => true;
+
+    public void Register(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleDbContext<StorefrontDbContext>(StorefrontModuleInfo.Schema, sp => sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString);
+
+        services.AddDistributedMemoryCache();
+
+        services.AddScoped<IStorefrontRepository, StorefrontRepository>();
+        services.AddScoped<IStorefrontThemeRepository, StorefrontThemeRepository>();
+        services.AddScoped<IStorefrontPageRepository, StorefrontPageRepository>();
+        services.AddScoped<IStorefrontMenuRepository, StorefrontMenuRepository>();
+        services.AddScoped<IStorefrontBannerRepository, StorefrontBannerRepository>();
+        services.AddScoped<IStorefrontRedirectRepository, StorefrontRedirectRepository>();
+        services.AddScoped<IStorefrontPolicyRepository, StorefrontPolicyRepository>();
+
+        services.AddSingleton<IStorefrontCacheService, StorefrontDistributedCacheService>();
+        services.AddScoped<IStorefrontHostResolver, StorefrontHostResolver>();
+
+        // Use Cases - Public
+        services.AddScoped<GetPublicStoreQueryHandler>();
+        services.AddScoped<GetPublicPageQueryHandler>();
+        services.AddScoped<GetPublicPolicyQueryHandler>();
+        services.AddScoped<GetPublicRedirectQueryHandler>();
+
+        // Use Cases - Backoffice
+        services.AddScoped<SaveStorefrontConfigCommandHandler>();
+        services.AddScoped<PublishStorefrontCommandHandler>();
+        services.AddScoped<SaveStorefrontThemeCommandHandler>();
+        services.AddScoped<SaveStorefrontPageCommandHandler>();
+        services.AddScoped<SaveStorefrontMenuCommandHandler>();
+        services.AddScoped<SaveStorefrontBannerCommandHandler>();
+        services.AddScoped<SaveStorefrontRedirectCommandHandler>();
+        services.AddScoped<SaveStorefrontPolicyCommandHandler>();
+    }
+
+    public async Task MigrateAsync(IServiceProvider services, CancellationToken cancellationToken) =>
+        await services.GetRequiredService<StorefrontDbContext>().Database.MigrateAsync(cancellationToken);
+
+    public void MapEndpoints(IEndpointRouteBuilder endpoints)
+    {
+        // ==========================================
+        // 1. API PÚBLICA (F4-BE-02)
+        // ==========================================
+        var pub = endpoints.MapGroup("/public/storefront")
+            .WithTags("Storefront - Public");
+
+        // Helper para resolver host
+        static string ResolveHost(HttpContext ctx)
+        {
+            if (ctx.Request.Headers.TryGetValue("X-Forwarded-Host", out var xfHost) && !string.IsNullOrWhiteSpace(xfHost))
+                return xfHost.ToString();
+            return ctx.Request.Host.Host;
+        }
+
+        pub.MapGet("", async (HttpContext ctx, GetPublicStoreQueryHandler handler, CancellationToken ct) =>
+        {
+            var host = ResolveHost(ctx);
+            var result = await handler.HandleAsync(host, ct);
+            return result.ToHttp();
+        });
+
+        pub.MapGet("/pages/{slug}", async (string slug, HttpContext ctx, GetPublicPageQueryHandler handler, CancellationToken ct) =>
+        {
+            var host = ResolveHost(ctx);
+            var result = await handler.HandleAsync(host, slug, ct);
+            return result.ToHttp();
+        });
+
+        pub.MapGet("/policies", async (HttpContext ctx, GetPublicPolicyQueryHandler handler, CancellationToken ct) =>
+        {
+            var host = ResolveHost(ctx);
+            var result = await handler.ListAsync(host, ct);
+            return result.ToHttp();
+        });
+
+        pub.MapGet("/policies/{type}", async (string type, HttpContext ctx, GetPublicPolicyQueryHandler handler, CancellationToken ct) =>
+        {
+            var host = ResolveHost(ctx);
+            var result = await handler.HandleAsync(host, type, ct);
+            return result.ToHttp();
+        });
+
+        pub.MapGet("/redirects", async (string path, HttpContext ctx, GetPublicRedirectQueryHandler handler, CancellationToken ct) =>
+        {
+            var host = ResolveHost(ctx);
+            var result = await handler.HandleAsync(host, path, ct);
+            return result.ToHttp();
+        });
+
+        // ==========================================
+        // 2. BACKOFFICE ADMIN (F4-BE-01)
+        // ==========================================
+        var admin = endpoints.MapGroup("/storefront")
+            .WithTags("Storefront - Admin")
+            .RequireAuthorization();
+
+        // Configuração geral
+        admin.MapGet("", async (IStorefrontRepository repo, CancellationToken ct) =>
+        {
+            var sf = await repo.GetCurrentAsync(ct);
+            return sf is null ? Results.NotFound() : Results.Ok(sf);
+        });
+
+        admin.MapPut("", async (SaveStorefrontConfigRequest req, SaveStorefrontConfigCommandHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(req, ct);
+            return result.ToHttp();
+        });
+
+        admin.MapPost("/publish", async (PublishStorefrontCommandHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.PublishAsync(ct);
+            return result.ToHttp();
+        });
+
+        admin.MapPost("/unpublish", async (PublishStorefrontCommandHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.UnpublishAsync(ct);
+            return result.ToHttp();
+        });
+
+        admin.MapPost("/maintenance", async (SetStorefrontMaintenanceRequest req, PublishStorefrontCommandHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.SetMaintenanceAsync(req.Message, ct);
+            return result.ToHttp();
+        });
+
+        // Tema
+        admin.MapGet("/theme", async (IStorefrontRepository sfRepo, IStorefrontThemeRepository themeRepo, CancellationToken ct) =>
+        {
+            var sf = await sfRepo.GetCurrentAsync(ct);
+            if (sf is null) return Results.NotFound();
+            var theme = await themeRepo.GetByStorefrontIdAsync(sf.Id, ct);
+            return theme is null ? Results.NotFound() : Results.Ok(theme);
+        });
+
+        admin.MapPut("/theme", async (SaveStorefrontThemeRequest req, SaveStorefrontThemeCommandHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(req, ct);
+            return result.ToHttp();
+        });
+
+        // Páginas e Blocos
+        admin.MapGet("/pages", async (IStorefrontRepository sfRepo, IStorefrontPageRepository pageRepo, CancellationToken ct) =>
+        {
+            var sf = await sfRepo.GetCurrentAsync(ct);
+            if (sf is null) return Results.Ok(Array.Empty<StorefrontPage>());
+            var pages = await pageRepo.ListByStorefrontIdAsync(sf.Id, ct);
+            return Results.Ok(pages);
+        });
+
+        admin.MapGet("/pages/{id:guid}", async (Guid id, IStorefrontPageRepository pageRepo, CancellationToken ct) =>
+        {
+            var page = await pageRepo.GetByIdAsync(id, ct);
+            return page is null ? Results.NotFound() : Results.Ok(page);
+        });
+
+        admin.MapPost("/pages", async (SaveStorefrontPageRequest req, SaveStorefrontPageCommandHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(null, req, ct);
+            return result.ToHttp();
+        });
+
+        admin.MapPut("/pages/{id:guid}", async (Guid id, SaveStorefrontPageRequest req, SaveStorefrontPageCommandHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(id, req, ct);
+            return result.ToHttp();
+        });
+
+        admin.MapDelete("/pages/{id:guid}", async (Guid id, IStorefrontPageRepository pageRepo, IStorefrontCacheService cache, CancellationToken ct) =>
+        {
+            var page = await pageRepo.GetByIdAsync(id, ct);
+            if (page is null) return Results.NotFound();
+            pageRepo.Delete(page);
+            await pageRepo.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+
+        // Menus
+        admin.MapGet("/menus", async (IStorefrontRepository sfRepo, IStorefrontMenuRepository menuRepo, CancellationToken ct) =>
+        {
+            var sf = await sfRepo.GetCurrentAsync(ct);
+            if (sf is null) return Results.Ok(Array.Empty<StorefrontMenu>());
+            var menus = await menuRepo.ListByStorefrontIdAsync(sf.Id, ct);
+            return Results.Ok(menus);
+        });
+
+        admin.MapPut("/menus", async (SaveStorefrontMenuRequest req, SaveStorefrontMenuCommandHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(null, req, ct);
+            return result.ToHttp();
+        });
+
+        admin.MapDelete("/menus/{id:guid}", async (Guid id, IStorefrontMenuRepository menuRepo, CancellationToken ct) =>
+        {
+            var menu = await menuRepo.GetByIdAsync(id, ct);
+            if (menu is null) return Results.NotFound();
+            menuRepo.Delete(menu);
+            await menuRepo.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+
+        // Banners
+        admin.MapGet("/banners", async (IStorefrontRepository sfRepo, IStorefrontBannerRepository bannerRepo, CancellationToken ct) =>
+        {
+            var sf = await sfRepo.GetCurrentAsync(ct);
+            if (sf is null) return Results.Ok(Array.Empty<StorefrontBanner>());
+            var banners = await bannerRepo.ListByStorefrontIdAsync(sf.Id, activeOnly: false, ct);
+            return Results.Ok(banners);
+        });
+
+        admin.MapPost("/banners", async (SaveStorefrontBannerRequest req, SaveStorefrontBannerCommandHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(null, req, ct);
+            return result.ToHttp();
+        });
+
+        admin.MapPut("/banners/{id:guid}", async (Guid id, SaveStorefrontBannerRequest req, SaveStorefrontBannerCommandHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(id, req, ct);
+            return result.ToHttp();
+        });
+
+        admin.MapDelete("/banners/{id:guid}", async (Guid id, IStorefrontBannerRepository bannerRepo, CancellationToken ct) =>
+        {
+            var banner = await bannerRepo.GetByIdAsync(id, ct);
+            if (banner is null) return Results.NotFound();
+            bannerRepo.Delete(banner);
+            await bannerRepo.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+
+        // Redirecionamentos
+        admin.MapGet("/redirects", async (IStorefrontRepository sfRepo, IStorefrontRedirectRepository redirectRepo, CancellationToken ct) =>
+        {
+            var sf = await sfRepo.GetCurrentAsync(ct);
+            if (sf is null) return Results.Ok(Array.Empty<StorefrontRedirect>());
+            var redirects = await redirectRepo.ListByStorefrontIdAsync(sf.Id, ct);
+            return Results.Ok(redirects);
+        });
+
+        admin.MapPost("/redirects", async (SaveStorefrontRedirectRequest req, SaveStorefrontRedirectCommandHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(null, req, ct);
+            return result.ToHttp();
+        });
+
+        admin.MapDelete("/redirects/{id:guid}", async (Guid id, IStorefrontRedirectRepository redirectRepo, CancellationToken ct) =>
+        {
+            var redirect = await redirectRepo.GetByIdAsync(id, ct);
+            if (redirect is null) return Results.NotFound();
+            redirectRepo.Delete(redirect);
+            await redirectRepo.SaveChangesAsync(ct);
+            return Results.NoContent();
+        });
+
+        // Políticas
+        admin.MapGet("/policies", async (IStorefrontRepository sfRepo, IStorefrontPolicyRepository policyRepo, CancellationToken ct) =>
+        {
+            var sf = await sfRepo.GetCurrentAsync(ct);
+            if (sf is null) return Results.Ok(Array.Empty<StorefrontPolicy>());
+            var policies = await policyRepo.ListByStorefrontIdAsync(sf.Id, ct);
+            return Results.Ok(policies);
+        });
+
+        admin.MapPut("/policies", async (SaveStorefrontPolicyRequest req, SaveStorefrontPolicyCommandHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.HandleAsync(req, ct);
+            return result.ToHttp();
+        });
+
+        admin.MapPost("/policies/generate-defaults", async (GenerateDefaultPoliciesRequest req, SaveStorefrontPolicyCommandHandler handler, CancellationToken ct) =>
+        {
+            var result = await handler.GenerateDefaultsAsync(req.CompanyName, req.Cnpj, req.Email, ct);
+            return result.ToHttp();
+        });
+    }
+}

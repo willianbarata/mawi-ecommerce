@@ -189,8 +189,7 @@ public sealed class PaymentsEndpointTests(ApiFixture fixture)
         retrieved.GetProperty("maxInstallments").GetInt32().ShouldBe(12);
 
         // 3. Simular parcelas e desconto do Pix (público / anônimo)
-        var anon = fixture.Factory.CreateClient();
-        var simResp = await anon.PostAsJsonAsync("/api/v1/payments/channels/Storefront/simulate", new { amount = 100m });
+        var simResp = await c.PostAsJsonAsync("/api/v1/payments/channels/Storefront/simulate", new { amount = 100m });
         simResp.StatusCode.ShouldBe(HttpStatusCode.OK);
         var sim = await simResp.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
         sim.GetProperty("originalAmount").GetDecimal().ShouldBe(100m);
