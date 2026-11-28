@@ -782,26 +782,28 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         // ROTAS ADMINISTRATIVAS (BACKOFFICE)
         // ------------------------------------------
         // Frete
-        var adminShipping = app.MapGroup("/ecommerce/shipping/rules").RequirePermission(EcommercePermissions.SettingsManage);
+        var adminShipping = app.MapGroup("/ecommerce/shipping/rules").WithTags("Ecommerce - Shipping").RequirePermission(EcommercePermissions.SettingsManage);
+
+        static ShippingRuleDto Rule(ShippingRule r) => new(r.Id, r.StorefrontId, r.Name, r.Type.ToString(), r.Price, r.EstimatedDays, r.StartPostalCode, r.EndPostalCode, r.Neighborhood, r.MaxRadiusKm, r.MinOrderAmount, r.AdditionalPerKm, r.IsActive);
 
         adminShipping.MapGet("", async (Guid storefrontId, IShippingRuleRepository rules, CancellationToken ct) =>
         {
             var list = await rules.ListAllAsync(storefrontId, ct);
-            return Results.Ok(list);
-        });
+            return Results.Ok(list.Select(Rule).ToList());
+        }).WithName("ListShippingRules").Produces<List<ShippingRuleDto>>();
 
         adminShipping.MapPost("", async (CreateShippingRuleCommand cmd, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(cmd, ct);
-            return result.ToHttp();
-        });
+            return result.IsSuccess ? Results.Ok(Rule(result.Value)) : result.ToHttp();
+        }).WithName("CreateShippingRule").Produces<ShippingRuleDto>().ProducesValidationProblem();
 
         adminShipping.MapGet("/{id:guid}", async (Guid id, IShippingRuleRepository rules, CancellationToken ct) =>
         {
             var rule = await rules.GetByIdAsync(id, ct);
             if (rule is null) return Results.NotFound();
-            return Results.Ok(rule);
-        });
+            return Results.Ok(Rule(rule));
+        }).WithName("GetShippingRule").Produces<ShippingRuleDto>().ProducesProblem(404);
 
         adminShipping.MapPut("/{id:guid}", async (Guid id, UpdateShippingRuleRequest req, IDispatcher mediator, CancellationToken ct) =>
         {
@@ -820,14 +822,14 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
                 req.IsActive);
 
             var result = await mediator.Send(cmd, ct);
-            return result.ToHttp();
-        });
+            return result.IsSuccess ? Results.Ok(Rule(result.Value)) : result.ToHttp();
+        }).WithName("UpdateShippingRule").Produces<ShippingRuleDto>().ProducesValidationProblem();
 
         adminShipping.MapDelete("/{id:guid}", async (Guid id, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(new DeleteShippingRuleCommand(id), ct);
             return result.ToHttp();
-        });
+        }).WithName("DeleteShippingRule").Produces(StatusCodes.Status204NoContent);
 
         // Expiração de Sessões de Checkout (F4-BE-06 / RN-ECO-02)
         var adminCheckout = app.MapGroup("/ecommerce/checkout").RequirePermission(EcommercePermissions.SettingsManage);

@@ -883,3 +883,74 @@ public sealed class SaveStorefrontPolicyCommandHandler(
         return Result.Success<IReadOnlyList<StorefrontPolicy>>(generated);
     }
 }
+
+// ---------- DTOs do painel (F4-FE-09/10): o que a tela de configuração da loja lê ----------
+
+public sealed record StorefrontAdminDto(
+    Guid Id,
+    string Name,
+    string? Description,
+    string Type,
+    string Status,
+    bool IsPublished,
+    string PrimaryDomain,
+    string? CustomDomain,
+    string? WhatsAppNumber,
+    string? DefaultSeoTitle,
+    string? DefaultSeoDescription,
+    string? MetaPixelId,
+    string? GoogleAnalyticsId,
+    string? GoogleAdsId,
+    string? TikTokPixelId,
+    string? MaintenanceMessage,
+    DateTimeOffset UpdatedAt);
+
+public sealed record StorefrontThemeAdminDto(
+    string Preset,
+    string PrimaryColor,
+    string SecondaryColor,
+    string AccentColor,
+    string BackgroundColor,
+    string TextColor,
+    string FontFamily,
+    string BorderRadius,
+    string CardStyle,
+    string? LogoUrl,
+    string? FaviconUrl,
+    string? CustomCss);
+
+public sealed record StorefrontBlockAdminDto(Guid Id, string Type, string? Title, string? Subtitle, string SettingsJson, int SortOrder, bool IsVisible);
+
+public sealed record StorefrontPageAdminDto(Guid Id, string Slug, string Title, string? SeoTitle, string? SeoDescription, bool IsPublished, bool IsSystemPage, IReadOnlyList<StorefrontBlockAdminDto> Blocks, DateTimeOffset UpdatedAt);
+
+public sealed record StorefrontMenuAdminDto(Guid Id, string Location, string Name, string ItemsJson);
+
+public sealed record StorefrontBannerAdminDto(Guid Id, string Title, string? Subtitle, string ImageUrl, string? MobileImageUrl, string? LinkUrl, string? ButtonText, string Position, int SortOrder, bool IsActive, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt);
+
+public sealed record StorefrontRedirectAdminDto(Guid Id, string SourcePath, string TargetPath, bool IsPermanent, bool IsActive);
+
+public sealed record StorefrontPolicyAdminDto(Guid Id, string Type, string Title, string Content, bool IsActive, DateTimeOffset LastUpdated);
+
+public static class StorefrontAdminMapping
+{
+    public static StorefrontAdminDto ToAdminDto(this Domain.Storefront s) => new(
+        s.Id, s.Name, s.Description, s.Type.ToString(), s.Status.ToString(), s.IsPublished, s.PrimaryDomain, s.CustomDomain, s.WhatsAppNumber,
+        s.DefaultSeoTitle, s.DefaultSeoDescription, s.MetaPixelId, s.GoogleAnalyticsId, s.GoogleAdsId, s.TikTokPixelId, s.MaintenanceMessage, s.UpdatedAt);
+
+    public static StorefrontThemeAdminDto ToAdminDto(this StorefrontTheme t) => new(
+        t.Preset, t.PrimaryColor, t.SecondaryColor, t.AccentColor, t.BackgroundColor, t.TextColor, t.FontFamily, t.BorderRadius, t.CardStyle, t.LogoUrl, t.FaviconUrl, t.CustomCss);
+
+    public static StorefrontPageAdminDto ToAdminDto(this StorefrontPage p) => new(
+        p.Id, p.Slug, p.Title, p.SeoTitle, p.SeoDescription, p.IsPublished, p.IsSystemPage,
+        p.Blocks.OrderBy(b => b.SortOrder).Select(b => new StorefrontBlockAdminDto(b.Id, b.Type.ToString(), b.Title, b.Subtitle, b.SettingsJson, b.SortOrder, b.IsVisible)).ToList(),
+        p.UpdatedAt);
+
+    public static StorefrontMenuAdminDto ToAdminDto(this StorefrontMenu m) => new(m.Id, m.Location.ToString(), m.Name, m.ItemsJson);
+
+    public static StorefrontBannerAdminDto ToAdminDto(this StorefrontBanner b) => new(
+        b.Id, b.Title, b.Subtitle, b.ImageUrl, b.MobileImageUrl, b.LinkUrl, b.ButtonText, b.Position.ToString(), b.SortOrder, b.IsActive, b.StartsAt, b.EndsAt);
+
+    public static StorefrontRedirectAdminDto ToAdminDto(this StorefrontRedirect r) => new(r.Id, r.SourcePath, r.TargetPath, r.IsPermanent, r.IsActive);
+
+    public static StorefrontPolicyAdminDto ToAdminDto(this StorefrontPolicy p) => new(p.Id, p.Type.ToString(), p.Title, p.Content, p.IsActive, p.LastUpdated);
+}

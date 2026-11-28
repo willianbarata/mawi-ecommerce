@@ -232,6 +232,40 @@ public sealed class StorefrontEndpointTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task F4_FE_10_painel_le_a_loja_em_formato_proprio_e_excluir_pagina_tira_do_ar_na_hora()
+    {
+        var client = fixture.Factory.ClientFor(Guid.CreateVersion7(), "*");
+        var domain = $"loja-painel-{Guid.NewGuid():N}.orbe.test";
+        (await client.PutAsJsonAsync("/api/v1/storefront", new { name = "Painel", type = "Ecommerce", primaryDomain = domain, whatsAppNumber = "11999998888" })).EnsureSuccessStatusCode();
+        (await client.PostAsync("/api/v1/storefront/publish", null)).EnsureSuccessStatusCode();
+
+        var admin = await client.GetFromJsonAsync<JsonElement>("/api/v1/storefront");
+        admin.GetProperty("status").GetString().ShouldBe("Published");
+        admin.GetProperty("whatsAppNumber").GetString().ShouldBe("11999998888");
+        admin.TryGetProperty("tenantId", out _).ShouldBeFalse();
+        admin.TryGetProperty("domainEvents", out _).ShouldBeFalse();
+
+        var created = await client.PostAsJsonAsync("/api/v1/storefront/pages", new { slug = "quem-somos", title = "Quem somos", seoTitle = (string?)null, seoDescription = (string?)null, isPublished = true, blocks = new[] { new { id = (Guid?)null, type = "Text", title = "Nossa história", subtitle = (string?)null, settingsJson = "{}", isVisible = true } } });
+        created.EnsureSuccessStatusCode();
+        var page = await created.Content.ReadFromJsonAsync<JsonElement>();
+        page.GetProperty("blocks")[0].GetProperty("type").GetString().ShouldBe("Text");
+        var pageId = page.GetProperty("id").GetString();
+
+        var pub = fixture.Factory.CreateClient();
+        pub.DefaultRequestHeaders.Host = domain;
+        (await pub.GetAsync("/api/v1/public/storefront/pages/quem-somos")).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await client.DeleteAsync($"/api/v1/storefront/pages/{pageId}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await pub.GetAsync("/api/v1/public/storefront/pages/quem-somos")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        var rule = await client.PostAsJsonAsync("/api/v1/ecommerce/shipping/rules", new { storefrontId = admin.GetProperty("id").GetGuid(), name = "Motoboy", type = "Neighborhood", price = 7m, estimatedDays = 0, neighborhood = "Centro" });
+        rule.EnsureSuccessStatusCode();
+        var ruleJson = await rule.Content.ReadFromJsonAsync<JsonElement>();
+        ruleJson.GetProperty("type").GetString().ShouldBe("Neighborhood");
+        ruleJson.TryGetProperty("tenantId", out _).ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Backoffice_da_loja_exige_permissao_especifica()
     {
         // Um garçom ou caixa logado não altera a loja, o frete nem lê leads (dados pessoais).

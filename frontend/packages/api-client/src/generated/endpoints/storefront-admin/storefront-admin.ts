@@ -25,6 +25,8 @@ import type {
 
 import type {
   GenerateDefaultPoliciesRequest,
+  HttpValidationProblemDetails,
+  ProblemDetails,
   SaveStorefrontBannerRequest,
   SaveStorefrontConfigRequest,
   SaveStorefrontMenuRequest,
@@ -32,7 +34,14 @@ import type {
   SaveStorefrontPolicyRequest,
   SaveStorefrontRedirectRequest,
   SaveStorefrontThemeRequest,
-  SetStorefrontMaintenanceRequest
+  SetStorefrontMaintenanceRequest,
+  StorefrontAdminDto,
+  StorefrontBannerAdminDto,
+  StorefrontMenuAdminDto,
+  StorefrontPageAdminDto,
+  StorefrontPolicyAdminDto,
+  StorefrontRedirectAdminDto,
+  StorefrontThemeAdminDto
 } from '../../model';
 
 import { orbeFetch } from '../../../http';
@@ -46,19 +55,26 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 
-export type getApiV1StorefrontResponse200 = {
-  data: void
+export type getStorefrontAdminResponse200 = {
+  data: StorefrontAdminDto
   status: 200
 }
+
+export type getStorefrontAdminResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
     
-export type getApiV1StorefrontResponseSuccess = (getApiV1StorefrontResponse200) & {
+export type getStorefrontAdminResponseSuccess = (getStorefrontAdminResponse200) & {
   headers: Headers;
 };
-;
+export type getStorefrontAdminResponseError = (getStorefrontAdminResponse404) & {
+  headers: Headers;
+};
 
-export type getApiV1StorefrontResponse = (getApiV1StorefrontResponseSuccess)
+export type getStorefrontAdminResponse = (getStorefrontAdminResponseSuccess | getStorefrontAdminResponseError)
 
-export const getGetApiV1StorefrontUrl = () => {
+export const getGetStorefrontAdminUrl = () => {
 
 
   
@@ -66,9 +82,9 @@ export const getGetApiV1StorefrontUrl = () => {
   return `/api/v1/storefront`
 }
 
-export const getApiV1Storefront = async ( options?: RequestInit): Promise<getApiV1StorefrontResponse> => {
+export const getStorefrontAdmin = async ( options?: RequestInit): Promise<getStorefrontAdminResponse> => {
   
-  return orbeFetch<getApiV1StorefrontResponse>(getGetApiV1StorefrontUrl(),
+  return orbeFetch<getStorefrontAdminResponse>(getGetStorefrontAdminUrl(),
   {      
     ...options,
     method: 'GET'
@@ -81,66 +97,66 @@ export const getApiV1Storefront = async ( options?: RequestInit): Promise<getApi
 
 
 
-export const getGetApiV1StorefrontQueryKey = () => {
+export const getGetStorefrontAdminQueryKey = () => {
     return [
     `/api/v1/storefront`
     ] as const;
     }
 
     
-export const getGetApiV1StorefrontQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1Storefront>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Storefront>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export const getGetStorefrontAdminQueryOptions = <TData = Awaited<ReturnType<typeof getStorefrontAdmin>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontAdmin>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetApiV1StorefrontQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetStorefrontAdminQueryKey();
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1Storefront>>> = ({ signal }) => getApiV1Storefront({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStorefrontAdmin>>> = ({ signal }) => getStorefrontAdmin({ signal, ...requestOptions });
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1Storefront>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStorefrontAdmin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetApiV1StorefrontQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1Storefront>>>
-export type GetApiV1StorefrontQueryError = unknown
+export type GetStorefrontAdminQueryResult = NonNullable<Awaited<ReturnType<typeof getStorefrontAdmin>>>
+export type GetStorefrontAdminQueryError = ProblemDetails
 
 
-export function useGetApiV1Storefront<TData = Awaited<ReturnType<typeof getApiV1Storefront>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Storefront>>, TError, TData>> & Pick<
+export function useGetStorefrontAdmin<TData = Awaited<ReturnType<typeof getStorefrontAdmin>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontAdmin>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1Storefront>>,
+          Awaited<ReturnType<typeof getStorefrontAdmin>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1Storefront>>
+          Awaited<ReturnType<typeof getStorefrontAdmin>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1Storefront<TData = Awaited<ReturnType<typeof getApiV1Storefront>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Storefront>>, TError, TData>> & Pick<
+export function useGetStorefrontAdmin<TData = Awaited<ReturnType<typeof getStorefrontAdmin>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontAdmin>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1Storefront>>,
+          Awaited<ReturnType<typeof getStorefrontAdmin>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1Storefront>>
+          Awaited<ReturnType<typeof getStorefrontAdmin>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1Storefront<TData = Awaited<ReturnType<typeof getApiV1Storefront>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Storefront>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useGetStorefrontAdmin<TData = Awaited<ReturnType<typeof getStorefrontAdmin>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontAdmin>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetApiV1Storefront<TData = Awaited<ReturnType<typeof getApiV1Storefront>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1Storefront>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useGetStorefrontAdmin<TData = Awaited<ReturnType<typeof getStorefrontAdmin>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontAdmin>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetApiV1StorefrontQueryOptions(options)
+  const queryOptions = getGetStorefrontAdminQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -152,19 +168,26 @@ export function useGetApiV1Storefront<TData = Awaited<ReturnType<typeof getApiV1
 
 
 
-export type putApiV1StorefrontResponse200 = {
-  data: void
+export type saveStorefrontAdminResponse200 = {
+  data: StorefrontAdminDto
   status: 200
 }
+
+export type saveStorefrontAdminResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
     
-export type putApiV1StorefrontResponseSuccess = (putApiV1StorefrontResponse200) & {
+export type saveStorefrontAdminResponseSuccess = (saveStorefrontAdminResponse200) & {
   headers: Headers;
 };
-;
+export type saveStorefrontAdminResponseError = (saveStorefrontAdminResponse400) & {
+  headers: Headers;
+};
 
-export type putApiV1StorefrontResponse = (putApiV1StorefrontResponseSuccess)
+export type saveStorefrontAdminResponse = (saveStorefrontAdminResponseSuccess | saveStorefrontAdminResponseError)
 
-export const getPutApiV1StorefrontUrl = () => {
+export const getSaveStorefrontAdminUrl = () => {
 
 
   
@@ -172,9 +195,9 @@ export const getPutApiV1StorefrontUrl = () => {
   return `/api/v1/storefront`
 }
 
-export const putApiV1Storefront = async (saveStorefrontConfigRequest: SaveStorefrontConfigRequest, options?: RequestInit): Promise<putApiV1StorefrontResponse> => {
+export const saveStorefrontAdmin = async (saveStorefrontConfigRequest: SaveStorefrontConfigRequest, options?: RequestInit): Promise<saveStorefrontAdminResponse> => {
   
-  return orbeFetch<putApiV1StorefrontResponse>(getPutApiV1StorefrontUrl(),
+  return orbeFetch<saveStorefrontAdminResponse>(getSaveStorefrontAdminUrl(),
   {      
     ...options,
     method: 'PUT',
@@ -187,11 +210,11 @@ export const putApiV1Storefront = async (saveStorefrontConfigRequest: SaveStoref
 
 
 
-export const getPutApiV1StorefrontMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiV1Storefront>>, TError,{data: SaveStorefrontConfigRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof putApiV1Storefront>>, TError,{data: SaveStorefrontConfigRequest}, TContext> => {
+export const getSaveStorefrontAdminMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStorefrontAdmin>>, TError,{data: SaveStorefrontConfigRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveStorefrontAdmin>>, TError,{data: SaveStorefrontConfigRequest}, TContext> => {
 
-const mutationKey = ['putApiV1Storefront'];
+const mutationKey = ['saveStorefrontAdmin'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -201,10 +224,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putApiV1Storefront>>, {data: SaveStorefrontConfigRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveStorefrontAdmin>>, {data: SaveStorefrontConfigRequest}> = (props) => {
           const {data} = props ?? {};
 
-          return  putApiV1Storefront(data,requestOptions)
+          return  saveStorefrontAdmin(data,requestOptions)
         }
 
         
@@ -212,36 +235,36 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PutApiV1StorefrontMutationResult = NonNullable<Awaited<ReturnType<typeof putApiV1Storefront>>>
-    export type PutApiV1StorefrontMutationBody = SaveStorefrontConfigRequest
-    export type PutApiV1StorefrontMutationError = unknown
+    export type SaveStorefrontAdminMutationResult = NonNullable<Awaited<ReturnType<typeof saveStorefrontAdmin>>>
+    export type SaveStorefrontAdminMutationBody = SaveStorefrontConfigRequest
+    export type SaveStorefrontAdminMutationError = HttpValidationProblemDetails
 
-    export const usePutApiV1Storefront = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiV1Storefront>>, TError,{data: SaveStorefrontConfigRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useSaveStorefrontAdmin = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStorefrontAdmin>>, TError,{data: SaveStorefrontConfigRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof putApiV1Storefront>>,
+        Awaited<ReturnType<typeof saveStorefrontAdmin>>,
         TError,
         {data: SaveStorefrontConfigRequest},
         TContext
       > => {
 
-      const mutationOptions = getPutApiV1StorefrontMutationOptions(options);
+      const mutationOptions = getSaveStorefrontAdminMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type postApiV1StorefrontPublishResponse200 = {
+    export type publishStorefrontResponse204 = {
   data: void
-  status: 200
+  status: 204
 }
     
-export type postApiV1StorefrontPublishResponseSuccess = (postApiV1StorefrontPublishResponse200) & {
+export type publishStorefrontResponseSuccess = (publishStorefrontResponse204) & {
   headers: Headers;
 };
 ;
 
-export type postApiV1StorefrontPublishResponse = (postApiV1StorefrontPublishResponseSuccess)
+export type publishStorefrontResponse = (publishStorefrontResponseSuccess)
 
-export const getPostApiV1StorefrontPublishUrl = () => {
+export const getPublishStorefrontUrl = () => {
 
 
   
@@ -249,9 +272,9 @@ export const getPostApiV1StorefrontPublishUrl = () => {
   return `/api/v1/storefront/publish`
 }
 
-export const postApiV1StorefrontPublish = async ( options?: RequestInit): Promise<postApiV1StorefrontPublishResponse> => {
+export const publishStorefront = async ( options?: RequestInit): Promise<publishStorefrontResponse> => {
   
-  return orbeFetch<postApiV1StorefrontPublishResponse>(getPostApiV1StorefrontPublishUrl(),
+  return orbeFetch<publishStorefrontResponse>(getPublishStorefrontUrl(),
   {      
     ...options,
     method: 'POST'
@@ -263,11 +286,11 @@ export const postApiV1StorefrontPublish = async ( options?: RequestInit): Promis
 
 
 
-export const getPostApiV1StorefrontPublishMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontPublish>>, TError,void, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontPublish>>, TError,void, TContext> => {
+export const getPublishStorefrontMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishStorefront>>, TError,void, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishStorefront>>, TError,void, TContext> => {
 
-const mutationKey = ['postApiV1StorefrontPublish'];
+const mutationKey = ['publishStorefront'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -277,10 +300,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiV1StorefrontPublish>>, void> = () => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishStorefront>>, void> = () => {
           
 
-          return  postApiV1StorefrontPublish(requestOptions)
+          return  publishStorefront(requestOptions)
         }
 
         
@@ -288,36 +311,36 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PostApiV1StorefrontPublishMutationResult = NonNullable<Awaited<ReturnType<typeof postApiV1StorefrontPublish>>>
+    export type PublishStorefrontMutationResult = NonNullable<Awaited<ReturnType<typeof publishStorefront>>>
     
-    export type PostApiV1StorefrontPublishMutationError = unknown
+    export type PublishStorefrontMutationError = unknown
 
-    export const usePostApiV1StorefrontPublish = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontPublish>>, TError,void, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const usePublishStorefront = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishStorefront>>, TError,void, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof postApiV1StorefrontPublish>>,
+        Awaited<ReturnType<typeof publishStorefront>>,
         TError,
         void,
         TContext
       > => {
 
-      const mutationOptions = getPostApiV1StorefrontPublishMutationOptions(options);
+      const mutationOptions = getPublishStorefrontMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type postApiV1StorefrontUnpublishResponse200 = {
+    export type unpublishStorefrontResponse204 = {
   data: void
-  status: 200
+  status: 204
 }
     
-export type postApiV1StorefrontUnpublishResponseSuccess = (postApiV1StorefrontUnpublishResponse200) & {
+export type unpublishStorefrontResponseSuccess = (unpublishStorefrontResponse204) & {
   headers: Headers;
 };
 ;
 
-export type postApiV1StorefrontUnpublishResponse = (postApiV1StorefrontUnpublishResponseSuccess)
+export type unpublishStorefrontResponse = (unpublishStorefrontResponseSuccess)
 
-export const getPostApiV1StorefrontUnpublishUrl = () => {
+export const getUnpublishStorefrontUrl = () => {
 
 
   
@@ -325,9 +348,9 @@ export const getPostApiV1StorefrontUnpublishUrl = () => {
   return `/api/v1/storefront/unpublish`
 }
 
-export const postApiV1StorefrontUnpublish = async ( options?: RequestInit): Promise<postApiV1StorefrontUnpublishResponse> => {
+export const unpublishStorefront = async ( options?: RequestInit): Promise<unpublishStorefrontResponse> => {
   
-  return orbeFetch<postApiV1StorefrontUnpublishResponse>(getPostApiV1StorefrontUnpublishUrl(),
+  return orbeFetch<unpublishStorefrontResponse>(getUnpublishStorefrontUrl(),
   {      
     ...options,
     method: 'POST'
@@ -339,11 +362,11 @@ export const postApiV1StorefrontUnpublish = async ( options?: RequestInit): Prom
 
 
 
-export const getPostApiV1StorefrontUnpublishMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontUnpublish>>, TError,void, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontUnpublish>>, TError,void, TContext> => {
+export const getUnpublishStorefrontMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unpublishStorefront>>, TError,void, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unpublishStorefront>>, TError,void, TContext> => {
 
-const mutationKey = ['postApiV1StorefrontUnpublish'];
+const mutationKey = ['unpublishStorefront'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -353,10 +376,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiV1StorefrontUnpublish>>, void> = () => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unpublishStorefront>>, void> = () => {
           
 
-          return  postApiV1StorefrontUnpublish(requestOptions)
+          return  unpublishStorefront(requestOptions)
         }
 
         
@@ -364,36 +387,36 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PostApiV1StorefrontUnpublishMutationResult = NonNullable<Awaited<ReturnType<typeof postApiV1StorefrontUnpublish>>>
+    export type UnpublishStorefrontMutationResult = NonNullable<Awaited<ReturnType<typeof unpublishStorefront>>>
     
-    export type PostApiV1StorefrontUnpublishMutationError = unknown
+    export type UnpublishStorefrontMutationError = unknown
 
-    export const usePostApiV1StorefrontUnpublish = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontUnpublish>>, TError,void, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useUnpublishStorefront = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unpublishStorefront>>, TError,void, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof postApiV1StorefrontUnpublish>>,
+        Awaited<ReturnType<typeof unpublishStorefront>>,
         TError,
         void,
         TContext
       > => {
 
-      const mutationOptions = getPostApiV1StorefrontUnpublishMutationOptions(options);
+      const mutationOptions = getUnpublishStorefrontMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type postApiV1StorefrontMaintenanceResponse200 = {
+    export type setStorefrontMaintenanceResponse204 = {
   data: void
-  status: 200
+  status: 204
 }
     
-export type postApiV1StorefrontMaintenanceResponseSuccess = (postApiV1StorefrontMaintenanceResponse200) & {
+export type setStorefrontMaintenanceResponseSuccess = (setStorefrontMaintenanceResponse204) & {
   headers: Headers;
 };
 ;
 
-export type postApiV1StorefrontMaintenanceResponse = (postApiV1StorefrontMaintenanceResponseSuccess)
+export type setStorefrontMaintenanceResponse = (setStorefrontMaintenanceResponseSuccess)
 
-export const getPostApiV1StorefrontMaintenanceUrl = () => {
+export const getSetStorefrontMaintenanceUrl = () => {
 
 
   
@@ -401,9 +424,9 @@ export const getPostApiV1StorefrontMaintenanceUrl = () => {
   return `/api/v1/storefront/maintenance`
 }
 
-export const postApiV1StorefrontMaintenance = async (setStorefrontMaintenanceRequest: SetStorefrontMaintenanceRequest, options?: RequestInit): Promise<postApiV1StorefrontMaintenanceResponse> => {
+export const setStorefrontMaintenance = async (setStorefrontMaintenanceRequest: SetStorefrontMaintenanceRequest, options?: RequestInit): Promise<setStorefrontMaintenanceResponse> => {
   
-  return orbeFetch<postApiV1StorefrontMaintenanceResponse>(getPostApiV1StorefrontMaintenanceUrl(),
+  return orbeFetch<setStorefrontMaintenanceResponse>(getSetStorefrontMaintenanceUrl(),
   {      
     ...options,
     method: 'POST',
@@ -416,11 +439,11 @@ export const postApiV1StorefrontMaintenance = async (setStorefrontMaintenanceReq
 
 
 
-export const getPostApiV1StorefrontMaintenanceMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontMaintenance>>, TError,{data: SetStorefrontMaintenanceRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontMaintenance>>, TError,{data: SetStorefrontMaintenanceRequest}, TContext> => {
+export const getSetStorefrontMaintenanceMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setStorefrontMaintenance>>, TError,{data: SetStorefrontMaintenanceRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setStorefrontMaintenance>>, TError,{data: SetStorefrontMaintenanceRequest}, TContext> => {
 
-const mutationKey = ['postApiV1StorefrontMaintenance'];
+const mutationKey = ['setStorefrontMaintenance'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -430,10 +453,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiV1StorefrontMaintenance>>, {data: SetStorefrontMaintenanceRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setStorefrontMaintenance>>, {data: SetStorefrontMaintenanceRequest}> = (props) => {
           const {data} = props ?? {};
 
-          return  postApiV1StorefrontMaintenance(data,requestOptions)
+          return  setStorefrontMaintenance(data,requestOptions)
         }
 
         
@@ -441,36 +464,43 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PostApiV1StorefrontMaintenanceMutationResult = NonNullable<Awaited<ReturnType<typeof postApiV1StorefrontMaintenance>>>
-    export type PostApiV1StorefrontMaintenanceMutationBody = SetStorefrontMaintenanceRequest
-    export type PostApiV1StorefrontMaintenanceMutationError = unknown
+    export type SetStorefrontMaintenanceMutationResult = NonNullable<Awaited<ReturnType<typeof setStorefrontMaintenance>>>
+    export type SetStorefrontMaintenanceMutationBody = SetStorefrontMaintenanceRequest
+    export type SetStorefrontMaintenanceMutationError = unknown
 
-    export const usePostApiV1StorefrontMaintenance = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontMaintenance>>, TError,{data: SetStorefrontMaintenanceRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useSetStorefrontMaintenance = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setStorefrontMaintenance>>, TError,{data: SetStorefrontMaintenanceRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof postApiV1StorefrontMaintenance>>,
+        Awaited<ReturnType<typeof setStorefrontMaintenance>>,
         TError,
         {data: SetStorefrontMaintenanceRequest},
         TContext
       > => {
 
-      const mutationOptions = getPostApiV1StorefrontMaintenanceMutationOptions(options);
+      const mutationOptions = getSetStorefrontMaintenanceMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type getApiV1StorefrontThemeResponse200 = {
-  data: void
+    export type getStorefrontThemeResponse200 = {
+  data: StorefrontThemeAdminDto
   status: 200
 }
+
+export type getStorefrontThemeResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
     
-export type getApiV1StorefrontThemeResponseSuccess = (getApiV1StorefrontThemeResponse200) & {
+export type getStorefrontThemeResponseSuccess = (getStorefrontThemeResponse200) & {
   headers: Headers;
 };
-;
+export type getStorefrontThemeResponseError = (getStorefrontThemeResponse404) & {
+  headers: Headers;
+};
 
-export type getApiV1StorefrontThemeResponse = (getApiV1StorefrontThemeResponseSuccess)
+export type getStorefrontThemeResponse = (getStorefrontThemeResponseSuccess | getStorefrontThemeResponseError)
 
-export const getGetApiV1StorefrontThemeUrl = () => {
+export const getGetStorefrontThemeUrl = () => {
 
 
   
@@ -478,9 +508,9 @@ export const getGetApiV1StorefrontThemeUrl = () => {
   return `/api/v1/storefront/theme`
 }
 
-export const getApiV1StorefrontTheme = async ( options?: RequestInit): Promise<getApiV1StorefrontThemeResponse> => {
+export const getStorefrontTheme = async ( options?: RequestInit): Promise<getStorefrontThemeResponse> => {
   
-  return orbeFetch<getApiV1StorefrontThemeResponse>(getGetApiV1StorefrontThemeUrl(),
+  return orbeFetch<getStorefrontThemeResponse>(getGetStorefrontThemeUrl(),
   {      
     ...options,
     method: 'GET'
@@ -493,66 +523,66 @@ export const getApiV1StorefrontTheme = async ( options?: RequestInit): Promise<g
 
 
 
-export const getGetApiV1StorefrontThemeQueryKey = () => {
+export const getGetStorefrontThemeQueryKey = () => {
     return [
     `/api/v1/storefront/theme`
     ] as const;
     }
 
     
-export const getGetApiV1StorefrontThemeQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1StorefrontTheme>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontTheme>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export const getGetStorefrontThemeQueryOptions = <TData = Awaited<ReturnType<typeof getStorefrontTheme>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontTheme>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetApiV1StorefrontThemeQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetStorefrontThemeQueryKey();
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1StorefrontTheme>>> = ({ signal }) => getApiV1StorefrontTheme({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStorefrontTheme>>> = ({ signal }) => getStorefrontTheme({ signal, ...requestOptions });
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontTheme>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStorefrontTheme>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetApiV1StorefrontThemeQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1StorefrontTheme>>>
-export type GetApiV1StorefrontThemeQueryError = unknown
+export type GetStorefrontThemeQueryResult = NonNullable<Awaited<ReturnType<typeof getStorefrontTheme>>>
+export type GetStorefrontThemeQueryError = ProblemDetails
 
 
-export function useGetApiV1StorefrontTheme<TData = Awaited<ReturnType<typeof getApiV1StorefrontTheme>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontTheme>>, TError, TData>> & Pick<
+export function useGetStorefrontTheme<TData = Awaited<ReturnType<typeof getStorefrontTheme>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontTheme>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1StorefrontTheme>>,
+          Awaited<ReturnType<typeof getStorefrontTheme>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1StorefrontTheme>>
+          Awaited<ReturnType<typeof getStorefrontTheme>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1StorefrontTheme<TData = Awaited<ReturnType<typeof getApiV1StorefrontTheme>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontTheme>>, TError, TData>> & Pick<
+export function useGetStorefrontTheme<TData = Awaited<ReturnType<typeof getStorefrontTheme>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontTheme>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1StorefrontTheme>>,
+          Awaited<ReturnType<typeof getStorefrontTheme>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1StorefrontTheme>>
+          Awaited<ReturnType<typeof getStorefrontTheme>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1StorefrontTheme<TData = Awaited<ReturnType<typeof getApiV1StorefrontTheme>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontTheme>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useGetStorefrontTheme<TData = Awaited<ReturnType<typeof getStorefrontTheme>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontTheme>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetApiV1StorefrontTheme<TData = Awaited<ReturnType<typeof getApiV1StorefrontTheme>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontTheme>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useGetStorefrontTheme<TData = Awaited<ReturnType<typeof getStorefrontTheme>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontTheme>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetApiV1StorefrontThemeQueryOptions(options)
+  const queryOptions = getGetStorefrontThemeQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -564,19 +594,26 @@ export function useGetApiV1StorefrontTheme<TData = Awaited<ReturnType<typeof get
 
 
 
-export type putApiV1StorefrontThemeResponse200 = {
-  data: void
+export type saveStorefrontThemeResponse200 = {
+  data: StorefrontThemeAdminDto
   status: 200
 }
+
+export type saveStorefrontThemeResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
     
-export type putApiV1StorefrontThemeResponseSuccess = (putApiV1StorefrontThemeResponse200) & {
+export type saveStorefrontThemeResponseSuccess = (saveStorefrontThemeResponse200) & {
   headers: Headers;
 };
-;
+export type saveStorefrontThemeResponseError = (saveStorefrontThemeResponse400) & {
+  headers: Headers;
+};
 
-export type putApiV1StorefrontThemeResponse = (putApiV1StorefrontThemeResponseSuccess)
+export type saveStorefrontThemeResponse = (saveStorefrontThemeResponseSuccess | saveStorefrontThemeResponseError)
 
-export const getPutApiV1StorefrontThemeUrl = () => {
+export const getSaveStorefrontThemeUrl = () => {
 
 
   
@@ -584,9 +621,9 @@ export const getPutApiV1StorefrontThemeUrl = () => {
   return `/api/v1/storefront/theme`
 }
 
-export const putApiV1StorefrontTheme = async (saveStorefrontThemeRequest: SaveStorefrontThemeRequest, options?: RequestInit): Promise<putApiV1StorefrontThemeResponse> => {
+export const saveStorefrontTheme = async (saveStorefrontThemeRequest: SaveStorefrontThemeRequest, options?: RequestInit): Promise<saveStorefrontThemeResponse> => {
   
-  return orbeFetch<putApiV1StorefrontThemeResponse>(getPutApiV1StorefrontThemeUrl(),
+  return orbeFetch<saveStorefrontThemeResponse>(getSaveStorefrontThemeUrl(),
   {      
     ...options,
     method: 'PUT',
@@ -599,11 +636,11 @@ export const putApiV1StorefrontTheme = async (saveStorefrontThemeRequest: SaveSt
 
 
 
-export const getPutApiV1StorefrontThemeMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontTheme>>, TError,{data: SaveStorefrontThemeRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontTheme>>, TError,{data: SaveStorefrontThemeRequest}, TContext> => {
+export const getSaveStorefrontThemeMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStorefrontTheme>>, TError,{data: SaveStorefrontThemeRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveStorefrontTheme>>, TError,{data: SaveStorefrontThemeRequest}, TContext> => {
 
-const mutationKey = ['putApiV1StorefrontTheme'];
+const mutationKey = ['saveStorefrontTheme'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -613,10 +650,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putApiV1StorefrontTheme>>, {data: SaveStorefrontThemeRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveStorefrontTheme>>, {data: SaveStorefrontThemeRequest}> = (props) => {
           const {data} = props ?? {};
 
-          return  putApiV1StorefrontTheme(data,requestOptions)
+          return  saveStorefrontTheme(data,requestOptions)
         }
 
         
@@ -624,36 +661,36 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PutApiV1StorefrontThemeMutationResult = NonNullable<Awaited<ReturnType<typeof putApiV1StorefrontTheme>>>
-    export type PutApiV1StorefrontThemeMutationBody = SaveStorefrontThemeRequest
-    export type PutApiV1StorefrontThemeMutationError = unknown
+    export type SaveStorefrontThemeMutationResult = NonNullable<Awaited<ReturnType<typeof saveStorefrontTheme>>>
+    export type SaveStorefrontThemeMutationBody = SaveStorefrontThemeRequest
+    export type SaveStorefrontThemeMutationError = HttpValidationProblemDetails
 
-    export const usePutApiV1StorefrontTheme = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontTheme>>, TError,{data: SaveStorefrontThemeRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useSaveStorefrontTheme = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStorefrontTheme>>, TError,{data: SaveStorefrontThemeRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof putApiV1StorefrontTheme>>,
+        Awaited<ReturnType<typeof saveStorefrontTheme>>,
         TError,
         {data: SaveStorefrontThemeRequest},
         TContext
       > => {
 
-      const mutationOptions = getPutApiV1StorefrontThemeMutationOptions(options);
+      const mutationOptions = getSaveStorefrontThemeMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type getApiV1StorefrontPagesResponse200 = {
-  data: void
+    export type listStorefrontPagesResponse200 = {
+  data: StorefrontPageAdminDto[]
   status: 200
 }
     
-export type getApiV1StorefrontPagesResponseSuccess = (getApiV1StorefrontPagesResponse200) & {
+export type listStorefrontPagesResponseSuccess = (listStorefrontPagesResponse200) & {
   headers: Headers;
 };
 ;
 
-export type getApiV1StorefrontPagesResponse = (getApiV1StorefrontPagesResponseSuccess)
+export type listStorefrontPagesResponse = (listStorefrontPagesResponseSuccess)
 
-export const getGetApiV1StorefrontPagesUrl = () => {
+export const getListStorefrontPagesUrl = () => {
 
 
   
@@ -661,9 +698,9 @@ export const getGetApiV1StorefrontPagesUrl = () => {
   return `/api/v1/storefront/pages`
 }
 
-export const getApiV1StorefrontPages = async ( options?: RequestInit): Promise<getApiV1StorefrontPagesResponse> => {
+export const listStorefrontPages = async ( options?: RequestInit): Promise<listStorefrontPagesResponse> => {
   
-  return orbeFetch<getApiV1StorefrontPagesResponse>(getGetApiV1StorefrontPagesUrl(),
+  return orbeFetch<listStorefrontPagesResponse>(getListStorefrontPagesUrl(),
   {      
     ...options,
     method: 'GET'
@@ -676,66 +713,66 @@ export const getApiV1StorefrontPages = async ( options?: RequestInit): Promise<g
 
 
 
-export const getGetApiV1StorefrontPagesQueryKey = () => {
+export const getListStorefrontPagesQueryKey = () => {
     return [
     `/api/v1/storefront/pages`
     ] as const;
     }
 
     
-export const getGetApiV1StorefrontPagesQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1StorefrontPages>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPages>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export const getListStorefrontPagesQueryOptions = <TData = Awaited<ReturnType<typeof listStorefrontPages>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontPages>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetApiV1StorefrontPagesQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListStorefrontPagesQueryKey();
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1StorefrontPages>>> = ({ signal }) => getApiV1StorefrontPages({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStorefrontPages>>> = ({ signal }) => listStorefrontPages({ signal, ...requestOptions });
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPages>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStorefrontPages>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetApiV1StorefrontPagesQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1StorefrontPages>>>
-export type GetApiV1StorefrontPagesQueryError = unknown
+export type ListStorefrontPagesQueryResult = NonNullable<Awaited<ReturnType<typeof listStorefrontPages>>>
+export type ListStorefrontPagesQueryError = unknown
 
 
-export function useGetApiV1StorefrontPages<TData = Awaited<ReturnType<typeof getApiV1StorefrontPages>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPages>>, TError, TData>> & Pick<
+export function useListStorefrontPages<TData = Awaited<ReturnType<typeof listStorefrontPages>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontPages>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1StorefrontPages>>,
+          Awaited<ReturnType<typeof listStorefrontPages>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1StorefrontPages>>
+          Awaited<ReturnType<typeof listStorefrontPages>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1StorefrontPages<TData = Awaited<ReturnType<typeof getApiV1StorefrontPages>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPages>>, TError, TData>> & Pick<
+export function useListStorefrontPages<TData = Awaited<ReturnType<typeof listStorefrontPages>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontPages>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1StorefrontPages>>,
+          Awaited<ReturnType<typeof listStorefrontPages>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1StorefrontPages>>
+          Awaited<ReturnType<typeof listStorefrontPages>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1StorefrontPages<TData = Awaited<ReturnType<typeof getApiV1StorefrontPages>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPages>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useListStorefrontPages<TData = Awaited<ReturnType<typeof listStorefrontPages>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontPages>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetApiV1StorefrontPages<TData = Awaited<ReturnType<typeof getApiV1StorefrontPages>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPages>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useListStorefrontPages<TData = Awaited<ReturnType<typeof listStorefrontPages>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontPages>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetApiV1StorefrontPagesQueryOptions(options)
+  const queryOptions = getListStorefrontPagesQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -747,19 +784,26 @@ export function useGetApiV1StorefrontPages<TData = Awaited<ReturnType<typeof get
 
 
 
-export type postApiV1StorefrontPagesResponse200 = {
-  data: void
+export type createStorefrontPageResponse200 = {
+  data: StorefrontPageAdminDto
   status: 200
 }
+
+export type createStorefrontPageResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
     
-export type postApiV1StorefrontPagesResponseSuccess = (postApiV1StorefrontPagesResponse200) & {
+export type createStorefrontPageResponseSuccess = (createStorefrontPageResponse200) & {
   headers: Headers;
 };
-;
+export type createStorefrontPageResponseError = (createStorefrontPageResponse400) & {
+  headers: Headers;
+};
 
-export type postApiV1StorefrontPagesResponse = (postApiV1StorefrontPagesResponseSuccess)
+export type createStorefrontPageResponse = (createStorefrontPageResponseSuccess | createStorefrontPageResponseError)
 
-export const getPostApiV1StorefrontPagesUrl = () => {
+export const getCreateStorefrontPageUrl = () => {
 
 
   
@@ -767,9 +811,9 @@ export const getPostApiV1StorefrontPagesUrl = () => {
   return `/api/v1/storefront/pages`
 }
 
-export const postApiV1StorefrontPages = async (saveStorefrontPageRequest: SaveStorefrontPageRequest, options?: RequestInit): Promise<postApiV1StorefrontPagesResponse> => {
+export const createStorefrontPage = async (saveStorefrontPageRequest: SaveStorefrontPageRequest, options?: RequestInit): Promise<createStorefrontPageResponse> => {
   
-  return orbeFetch<postApiV1StorefrontPagesResponse>(getPostApiV1StorefrontPagesUrl(),
+  return orbeFetch<createStorefrontPageResponse>(getCreateStorefrontPageUrl(),
   {      
     ...options,
     method: 'POST',
@@ -782,11 +826,11 @@ export const postApiV1StorefrontPages = async (saveStorefrontPageRequest: SaveSt
 
 
 
-export const getPostApiV1StorefrontPagesMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontPages>>, TError,{data: SaveStorefrontPageRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontPages>>, TError,{data: SaveStorefrontPageRequest}, TContext> => {
+export const getCreateStorefrontPageMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStorefrontPage>>, TError,{data: SaveStorefrontPageRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createStorefrontPage>>, TError,{data: SaveStorefrontPageRequest}, TContext> => {
 
-const mutationKey = ['postApiV1StorefrontPages'];
+const mutationKey = ['createStorefrontPage'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -796,10 +840,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiV1StorefrontPages>>, {data: SaveStorefrontPageRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createStorefrontPage>>, {data: SaveStorefrontPageRequest}> = (props) => {
           const {data} = props ?? {};
 
-          return  postApiV1StorefrontPages(data,requestOptions)
+          return  createStorefrontPage(data,requestOptions)
         }
 
         
@@ -807,36 +851,43 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PostApiV1StorefrontPagesMutationResult = NonNullable<Awaited<ReturnType<typeof postApiV1StorefrontPages>>>
-    export type PostApiV1StorefrontPagesMutationBody = SaveStorefrontPageRequest
-    export type PostApiV1StorefrontPagesMutationError = unknown
+    export type CreateStorefrontPageMutationResult = NonNullable<Awaited<ReturnType<typeof createStorefrontPage>>>
+    export type CreateStorefrontPageMutationBody = SaveStorefrontPageRequest
+    export type CreateStorefrontPageMutationError = HttpValidationProblemDetails
 
-    export const usePostApiV1StorefrontPages = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontPages>>, TError,{data: SaveStorefrontPageRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useCreateStorefrontPage = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStorefrontPage>>, TError,{data: SaveStorefrontPageRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof postApiV1StorefrontPages>>,
+        Awaited<ReturnType<typeof createStorefrontPage>>,
         TError,
         {data: SaveStorefrontPageRequest},
         TContext
       > => {
 
-      const mutationOptions = getPostApiV1StorefrontPagesMutationOptions(options);
+      const mutationOptions = getCreateStorefrontPageMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type getApiV1StorefrontPagesIdResponse200 = {
-  data: void
+    export type getStorefrontPageResponse200 = {
+  data: StorefrontPageAdminDto
   status: 200
 }
+
+export type getStorefrontPageResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
     
-export type getApiV1StorefrontPagesIdResponseSuccess = (getApiV1StorefrontPagesIdResponse200) & {
+export type getStorefrontPageResponseSuccess = (getStorefrontPageResponse200) & {
   headers: Headers;
 };
-;
+export type getStorefrontPageResponseError = (getStorefrontPageResponse404) & {
+  headers: Headers;
+};
 
-export type getApiV1StorefrontPagesIdResponse = (getApiV1StorefrontPagesIdResponseSuccess)
+export type getStorefrontPageResponse = (getStorefrontPageResponseSuccess | getStorefrontPageResponseError)
 
-export const getGetApiV1StorefrontPagesIdUrl = (id: string,) => {
+export const getGetStorefrontPageUrl = (id: string,) => {
 
 
   
@@ -844,9 +895,9 @@ export const getGetApiV1StorefrontPagesIdUrl = (id: string,) => {
   return `/api/v1/storefront/pages/${id}`
 }
 
-export const getApiV1StorefrontPagesId = async (id: string, options?: RequestInit): Promise<getApiV1StorefrontPagesIdResponse> => {
+export const getStorefrontPage = async (id: string, options?: RequestInit): Promise<getStorefrontPageResponse> => {
   
-  return orbeFetch<getApiV1StorefrontPagesIdResponse>(getGetApiV1StorefrontPagesIdUrl(id),
+  return orbeFetch<getStorefrontPageResponse>(getGetStorefrontPageUrl(id),
   {      
     ...options,
     method: 'GET'
@@ -859,66 +910,66 @@ export const getApiV1StorefrontPagesId = async (id: string, options?: RequestIni
 
 
 
-export const getGetApiV1StorefrontPagesIdQueryKey = (id?: string,) => {
+export const getGetStorefrontPageQueryKey = (id?: string,) => {
     return [
     `/api/v1/storefront/pages/${id}`
     ] as const;
     }
 
     
-export const getGetApiV1StorefrontPagesIdQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export const getGetStorefrontPageQueryOptions = <TData = Awaited<ReturnType<typeof getStorefrontPage>>, TError = ProblemDetails>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontPage>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetApiV1StorefrontPagesIdQueryKey(id);
+  const queryKey =  queryOptions?.queryKey ?? getGetStorefrontPageQueryKey(id);
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>> = ({ signal }) => getApiV1StorefrontPagesId(id, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStorefrontPage>>> = ({ signal }) => getStorefrontPage(id, { signal, ...requestOptions });
 
       
 
       
 
-   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStorefrontPage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetApiV1StorefrontPagesIdQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>>
-export type GetApiV1StorefrontPagesIdQueryError = unknown
+export type GetStorefrontPageQueryResult = NonNullable<Awaited<ReturnType<typeof getStorefrontPage>>>
+export type GetStorefrontPageQueryError = ProblemDetails
 
 
-export function useGetApiV1StorefrontPagesId<TData = Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>, TError = unknown>(
- id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>, TError, TData>> & Pick<
+export function useGetStorefrontPage<TData = Awaited<ReturnType<typeof getStorefrontPage>>, TError = ProblemDetails>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontPage>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>,
+          Awaited<ReturnType<typeof getStorefrontPage>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>
+          Awaited<ReturnType<typeof getStorefrontPage>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1StorefrontPagesId<TData = Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>, TError, TData>> & Pick<
+export function useGetStorefrontPage<TData = Awaited<ReturnType<typeof getStorefrontPage>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontPage>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>,
+          Awaited<ReturnType<typeof getStorefrontPage>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>
+          Awaited<ReturnType<typeof getStorefrontPage>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1StorefrontPagesId<TData = Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useGetStorefrontPage<TData = Awaited<ReturnType<typeof getStorefrontPage>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontPage>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetApiV1StorefrontPagesId<TData = Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>, TError = unknown>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPagesId>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useGetStorefrontPage<TData = Awaited<ReturnType<typeof getStorefrontPage>>, TError = ProblemDetails>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorefrontPage>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetApiV1StorefrontPagesIdQueryOptions(id,options)
+  const queryOptions = getGetStorefrontPageQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -930,19 +981,26 @@ export function useGetApiV1StorefrontPagesId<TData = Awaited<ReturnType<typeof g
 
 
 
-export type putApiV1StorefrontPagesIdResponse200 = {
-  data: void
+export type updateStorefrontPageResponse200 = {
+  data: StorefrontPageAdminDto
   status: 200
 }
+
+export type updateStorefrontPageResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
     
-export type putApiV1StorefrontPagesIdResponseSuccess = (putApiV1StorefrontPagesIdResponse200) & {
+export type updateStorefrontPageResponseSuccess = (updateStorefrontPageResponse200) & {
   headers: Headers;
 };
-;
+export type updateStorefrontPageResponseError = (updateStorefrontPageResponse400) & {
+  headers: Headers;
+};
 
-export type putApiV1StorefrontPagesIdResponse = (putApiV1StorefrontPagesIdResponseSuccess)
+export type updateStorefrontPageResponse = (updateStorefrontPageResponseSuccess | updateStorefrontPageResponseError)
 
-export const getPutApiV1StorefrontPagesIdUrl = (id: string,) => {
+export const getUpdateStorefrontPageUrl = (id: string,) => {
 
 
   
@@ -950,10 +1008,10 @@ export const getPutApiV1StorefrontPagesIdUrl = (id: string,) => {
   return `/api/v1/storefront/pages/${id}`
 }
 
-export const putApiV1StorefrontPagesId = async (id: string,
-    saveStorefrontPageRequest: SaveStorefrontPageRequest, options?: RequestInit): Promise<putApiV1StorefrontPagesIdResponse> => {
+export const updateStorefrontPage = async (id: string,
+    saveStorefrontPageRequest: SaveStorefrontPageRequest, options?: RequestInit): Promise<updateStorefrontPageResponse> => {
   
-  return orbeFetch<putApiV1StorefrontPagesIdResponse>(getPutApiV1StorefrontPagesIdUrl(id),
+  return orbeFetch<updateStorefrontPageResponse>(getUpdateStorefrontPageUrl(id),
   {      
     ...options,
     method: 'PUT',
@@ -966,11 +1024,11 @@ export const putApiV1StorefrontPagesId = async (id: string,
 
 
 
-export const getPutApiV1StorefrontPagesIdMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontPagesId>>, TError,{id: string;data: SaveStorefrontPageRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontPagesId>>, TError,{id: string;data: SaveStorefrontPageRequest}, TContext> => {
+export const getUpdateStorefrontPageMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStorefrontPage>>, TError,{id: string;data: SaveStorefrontPageRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateStorefrontPage>>, TError,{id: string;data: SaveStorefrontPageRequest}, TContext> => {
 
-const mutationKey = ['putApiV1StorefrontPagesId'];
+const mutationKey = ['updateStorefrontPage'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -980,10 +1038,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putApiV1StorefrontPagesId>>, {id: string;data: SaveStorefrontPageRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateStorefrontPage>>, {id: string;data: SaveStorefrontPageRequest}> = (props) => {
           const {id,data} = props ?? {};
 
-          return  putApiV1StorefrontPagesId(id,data,requestOptions)
+          return  updateStorefrontPage(id,data,requestOptions)
         }
 
         
@@ -991,36 +1049,36 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PutApiV1StorefrontPagesIdMutationResult = NonNullable<Awaited<ReturnType<typeof putApiV1StorefrontPagesId>>>
-    export type PutApiV1StorefrontPagesIdMutationBody = SaveStorefrontPageRequest
-    export type PutApiV1StorefrontPagesIdMutationError = unknown
+    export type UpdateStorefrontPageMutationResult = NonNullable<Awaited<ReturnType<typeof updateStorefrontPage>>>
+    export type UpdateStorefrontPageMutationBody = SaveStorefrontPageRequest
+    export type UpdateStorefrontPageMutationError = HttpValidationProblemDetails
 
-    export const usePutApiV1StorefrontPagesId = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontPagesId>>, TError,{id: string;data: SaveStorefrontPageRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useUpdateStorefrontPage = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStorefrontPage>>, TError,{id: string;data: SaveStorefrontPageRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof putApiV1StorefrontPagesId>>,
+        Awaited<ReturnType<typeof updateStorefrontPage>>,
         TError,
         {id: string;data: SaveStorefrontPageRequest},
         TContext
       > => {
 
-      const mutationOptions = getPutApiV1StorefrontPagesIdMutationOptions(options);
+      const mutationOptions = getUpdateStorefrontPageMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type deleteApiV1StorefrontPagesIdResponse200 = {
+    export type deleteStorefrontPageResponse204 = {
   data: void
-  status: 200
+  status: 204
 }
     
-export type deleteApiV1StorefrontPagesIdResponseSuccess = (deleteApiV1StorefrontPagesIdResponse200) & {
+export type deleteStorefrontPageResponseSuccess = (deleteStorefrontPageResponse204) & {
   headers: Headers;
 };
 ;
 
-export type deleteApiV1StorefrontPagesIdResponse = (deleteApiV1StorefrontPagesIdResponseSuccess)
+export type deleteStorefrontPageResponse = (deleteStorefrontPageResponseSuccess)
 
-export const getDeleteApiV1StorefrontPagesIdUrl = (id: string,) => {
+export const getDeleteStorefrontPageUrl = (id: string,) => {
 
 
   
@@ -1028,9 +1086,9 @@ export const getDeleteApiV1StorefrontPagesIdUrl = (id: string,) => {
   return `/api/v1/storefront/pages/${id}`
 }
 
-export const deleteApiV1StorefrontPagesId = async (id: string, options?: RequestInit): Promise<deleteApiV1StorefrontPagesIdResponse> => {
+export const deleteStorefrontPage = async (id: string, options?: RequestInit): Promise<deleteStorefrontPageResponse> => {
   
-  return orbeFetch<deleteApiV1StorefrontPagesIdResponse>(getDeleteApiV1StorefrontPagesIdUrl(id),
+  return orbeFetch<deleteStorefrontPageResponse>(getDeleteStorefrontPageUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -1042,11 +1100,11 @@ export const deleteApiV1StorefrontPagesId = async (id: string, options?: Request
 
 
 
-export const getDeleteApiV1StorefrontPagesIdMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1StorefrontPagesId>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1StorefrontPagesId>>, TError,{id: string}, TContext> => {
+export const getDeleteStorefrontPageMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStorefrontPage>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteStorefrontPage>>, TError,{id: string}, TContext> => {
 
-const mutationKey = ['deleteApiV1StorefrontPagesId'];
+const mutationKey = ['deleteStorefrontPage'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1056,10 +1114,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteApiV1StorefrontPagesId>>, {id: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteStorefrontPage>>, {id: string}> = (props) => {
           const {id} = props ?? {};
 
-          return  deleteApiV1StorefrontPagesId(id,requestOptions)
+          return  deleteStorefrontPage(id,requestOptions)
         }
 
         
@@ -1067,36 +1125,36 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type DeleteApiV1StorefrontPagesIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiV1StorefrontPagesId>>>
+    export type DeleteStorefrontPageMutationResult = NonNullable<Awaited<ReturnType<typeof deleteStorefrontPage>>>
     
-    export type DeleteApiV1StorefrontPagesIdMutationError = unknown
+    export type DeleteStorefrontPageMutationError = unknown
 
-    export const useDeleteApiV1StorefrontPagesId = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1StorefrontPagesId>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useDeleteStorefrontPage = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStorefrontPage>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof deleteApiV1StorefrontPagesId>>,
+        Awaited<ReturnType<typeof deleteStorefrontPage>>,
         TError,
         {id: string},
         TContext
       > => {
 
-      const mutationOptions = getDeleteApiV1StorefrontPagesIdMutationOptions(options);
+      const mutationOptions = getDeleteStorefrontPageMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type getApiV1StorefrontMenusResponse200 = {
-  data: void
+    export type listStorefrontMenusResponse200 = {
+  data: StorefrontMenuAdminDto[]
   status: 200
 }
     
-export type getApiV1StorefrontMenusResponseSuccess = (getApiV1StorefrontMenusResponse200) & {
+export type listStorefrontMenusResponseSuccess = (listStorefrontMenusResponse200) & {
   headers: Headers;
 };
 ;
 
-export type getApiV1StorefrontMenusResponse = (getApiV1StorefrontMenusResponseSuccess)
+export type listStorefrontMenusResponse = (listStorefrontMenusResponseSuccess)
 
-export const getGetApiV1StorefrontMenusUrl = () => {
+export const getListStorefrontMenusUrl = () => {
 
 
   
@@ -1104,9 +1162,9 @@ export const getGetApiV1StorefrontMenusUrl = () => {
   return `/api/v1/storefront/menus`
 }
 
-export const getApiV1StorefrontMenus = async ( options?: RequestInit): Promise<getApiV1StorefrontMenusResponse> => {
+export const listStorefrontMenus = async ( options?: RequestInit): Promise<listStorefrontMenusResponse> => {
   
-  return orbeFetch<getApiV1StorefrontMenusResponse>(getGetApiV1StorefrontMenusUrl(),
+  return orbeFetch<listStorefrontMenusResponse>(getListStorefrontMenusUrl(),
   {      
     ...options,
     method: 'GET'
@@ -1119,66 +1177,66 @@ export const getApiV1StorefrontMenus = async ( options?: RequestInit): Promise<g
 
 
 
-export const getGetApiV1StorefrontMenusQueryKey = () => {
+export const getListStorefrontMenusQueryKey = () => {
     return [
     `/api/v1/storefront/menus`
     ] as const;
     }
 
     
-export const getGetApiV1StorefrontMenusQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1StorefrontMenus>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontMenus>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export const getListStorefrontMenusQueryOptions = <TData = Awaited<ReturnType<typeof listStorefrontMenus>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontMenus>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetApiV1StorefrontMenusQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListStorefrontMenusQueryKey();
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1StorefrontMenus>>> = ({ signal }) => getApiV1StorefrontMenus({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStorefrontMenus>>> = ({ signal }) => listStorefrontMenus({ signal, ...requestOptions });
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontMenus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStorefrontMenus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetApiV1StorefrontMenusQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1StorefrontMenus>>>
-export type GetApiV1StorefrontMenusQueryError = unknown
+export type ListStorefrontMenusQueryResult = NonNullable<Awaited<ReturnType<typeof listStorefrontMenus>>>
+export type ListStorefrontMenusQueryError = unknown
 
 
-export function useGetApiV1StorefrontMenus<TData = Awaited<ReturnType<typeof getApiV1StorefrontMenus>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontMenus>>, TError, TData>> & Pick<
+export function useListStorefrontMenus<TData = Awaited<ReturnType<typeof listStorefrontMenus>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontMenus>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1StorefrontMenus>>,
+          Awaited<ReturnType<typeof listStorefrontMenus>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1StorefrontMenus>>
+          Awaited<ReturnType<typeof listStorefrontMenus>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1StorefrontMenus<TData = Awaited<ReturnType<typeof getApiV1StorefrontMenus>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontMenus>>, TError, TData>> & Pick<
+export function useListStorefrontMenus<TData = Awaited<ReturnType<typeof listStorefrontMenus>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontMenus>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1StorefrontMenus>>,
+          Awaited<ReturnType<typeof listStorefrontMenus>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1StorefrontMenus>>
+          Awaited<ReturnType<typeof listStorefrontMenus>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1StorefrontMenus<TData = Awaited<ReturnType<typeof getApiV1StorefrontMenus>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontMenus>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useListStorefrontMenus<TData = Awaited<ReturnType<typeof listStorefrontMenus>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontMenus>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetApiV1StorefrontMenus<TData = Awaited<ReturnType<typeof getApiV1StorefrontMenus>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontMenus>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useListStorefrontMenus<TData = Awaited<ReturnType<typeof listStorefrontMenus>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontMenus>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetApiV1StorefrontMenusQueryOptions(options)
+  const queryOptions = getListStorefrontMenusQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1190,19 +1248,26 @@ export function useGetApiV1StorefrontMenus<TData = Awaited<ReturnType<typeof get
 
 
 
-export type putApiV1StorefrontMenusResponse200 = {
-  data: void
+export type saveStorefrontMenuResponse200 = {
+  data: StorefrontMenuAdminDto
   status: 200
 }
+
+export type saveStorefrontMenuResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
     
-export type putApiV1StorefrontMenusResponseSuccess = (putApiV1StorefrontMenusResponse200) & {
+export type saveStorefrontMenuResponseSuccess = (saveStorefrontMenuResponse200) & {
   headers: Headers;
 };
-;
+export type saveStorefrontMenuResponseError = (saveStorefrontMenuResponse400) & {
+  headers: Headers;
+};
 
-export type putApiV1StorefrontMenusResponse = (putApiV1StorefrontMenusResponseSuccess)
+export type saveStorefrontMenuResponse = (saveStorefrontMenuResponseSuccess | saveStorefrontMenuResponseError)
 
-export const getPutApiV1StorefrontMenusUrl = () => {
+export const getSaveStorefrontMenuUrl = () => {
 
 
   
@@ -1210,9 +1275,9 @@ export const getPutApiV1StorefrontMenusUrl = () => {
   return `/api/v1/storefront/menus`
 }
 
-export const putApiV1StorefrontMenus = async (saveStorefrontMenuRequest: SaveStorefrontMenuRequest, options?: RequestInit): Promise<putApiV1StorefrontMenusResponse> => {
+export const saveStorefrontMenu = async (saveStorefrontMenuRequest: SaveStorefrontMenuRequest, options?: RequestInit): Promise<saveStorefrontMenuResponse> => {
   
-  return orbeFetch<putApiV1StorefrontMenusResponse>(getPutApiV1StorefrontMenusUrl(),
+  return orbeFetch<saveStorefrontMenuResponse>(getSaveStorefrontMenuUrl(),
   {      
     ...options,
     method: 'PUT',
@@ -1225,11 +1290,11 @@ export const putApiV1StorefrontMenus = async (saveStorefrontMenuRequest: SaveSto
 
 
 
-export const getPutApiV1StorefrontMenusMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontMenus>>, TError,{data: SaveStorefrontMenuRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontMenus>>, TError,{data: SaveStorefrontMenuRequest}, TContext> => {
+export const getSaveStorefrontMenuMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStorefrontMenu>>, TError,{data: SaveStorefrontMenuRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveStorefrontMenu>>, TError,{data: SaveStorefrontMenuRequest}, TContext> => {
 
-const mutationKey = ['putApiV1StorefrontMenus'];
+const mutationKey = ['saveStorefrontMenu'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1239,10 +1304,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putApiV1StorefrontMenus>>, {data: SaveStorefrontMenuRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveStorefrontMenu>>, {data: SaveStorefrontMenuRequest}> = (props) => {
           const {data} = props ?? {};
 
-          return  putApiV1StorefrontMenus(data,requestOptions)
+          return  saveStorefrontMenu(data,requestOptions)
         }
 
         
@@ -1250,36 +1315,36 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PutApiV1StorefrontMenusMutationResult = NonNullable<Awaited<ReturnType<typeof putApiV1StorefrontMenus>>>
-    export type PutApiV1StorefrontMenusMutationBody = SaveStorefrontMenuRequest
-    export type PutApiV1StorefrontMenusMutationError = unknown
+    export type SaveStorefrontMenuMutationResult = NonNullable<Awaited<ReturnType<typeof saveStorefrontMenu>>>
+    export type SaveStorefrontMenuMutationBody = SaveStorefrontMenuRequest
+    export type SaveStorefrontMenuMutationError = HttpValidationProblemDetails
 
-    export const usePutApiV1StorefrontMenus = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontMenus>>, TError,{data: SaveStorefrontMenuRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useSaveStorefrontMenu = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStorefrontMenu>>, TError,{data: SaveStorefrontMenuRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof putApiV1StorefrontMenus>>,
+        Awaited<ReturnType<typeof saveStorefrontMenu>>,
         TError,
         {data: SaveStorefrontMenuRequest},
         TContext
       > => {
 
-      const mutationOptions = getPutApiV1StorefrontMenusMutationOptions(options);
+      const mutationOptions = getSaveStorefrontMenuMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type deleteApiV1StorefrontMenusIdResponse200 = {
+    export type deleteStorefrontMenuResponse204 = {
   data: void
-  status: 200
+  status: 204
 }
     
-export type deleteApiV1StorefrontMenusIdResponseSuccess = (deleteApiV1StorefrontMenusIdResponse200) & {
+export type deleteStorefrontMenuResponseSuccess = (deleteStorefrontMenuResponse204) & {
   headers: Headers;
 };
 ;
 
-export type deleteApiV1StorefrontMenusIdResponse = (deleteApiV1StorefrontMenusIdResponseSuccess)
+export type deleteStorefrontMenuResponse = (deleteStorefrontMenuResponseSuccess)
 
-export const getDeleteApiV1StorefrontMenusIdUrl = (id: string,) => {
+export const getDeleteStorefrontMenuUrl = (id: string,) => {
 
 
   
@@ -1287,9 +1352,9 @@ export const getDeleteApiV1StorefrontMenusIdUrl = (id: string,) => {
   return `/api/v1/storefront/menus/${id}`
 }
 
-export const deleteApiV1StorefrontMenusId = async (id: string, options?: RequestInit): Promise<deleteApiV1StorefrontMenusIdResponse> => {
+export const deleteStorefrontMenu = async (id: string, options?: RequestInit): Promise<deleteStorefrontMenuResponse> => {
   
-  return orbeFetch<deleteApiV1StorefrontMenusIdResponse>(getDeleteApiV1StorefrontMenusIdUrl(id),
+  return orbeFetch<deleteStorefrontMenuResponse>(getDeleteStorefrontMenuUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -1301,11 +1366,11 @@ export const deleteApiV1StorefrontMenusId = async (id: string, options?: Request
 
 
 
-export const getDeleteApiV1StorefrontMenusIdMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1StorefrontMenusId>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1StorefrontMenusId>>, TError,{id: string}, TContext> => {
+export const getDeleteStorefrontMenuMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStorefrontMenu>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteStorefrontMenu>>, TError,{id: string}, TContext> => {
 
-const mutationKey = ['deleteApiV1StorefrontMenusId'];
+const mutationKey = ['deleteStorefrontMenu'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1315,10 +1380,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteApiV1StorefrontMenusId>>, {id: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteStorefrontMenu>>, {id: string}> = (props) => {
           const {id} = props ?? {};
 
-          return  deleteApiV1StorefrontMenusId(id,requestOptions)
+          return  deleteStorefrontMenu(id,requestOptions)
         }
 
         
@@ -1326,36 +1391,36 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type DeleteApiV1StorefrontMenusIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiV1StorefrontMenusId>>>
+    export type DeleteStorefrontMenuMutationResult = NonNullable<Awaited<ReturnType<typeof deleteStorefrontMenu>>>
     
-    export type DeleteApiV1StorefrontMenusIdMutationError = unknown
+    export type DeleteStorefrontMenuMutationError = unknown
 
-    export const useDeleteApiV1StorefrontMenusId = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1StorefrontMenusId>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useDeleteStorefrontMenu = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStorefrontMenu>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof deleteApiV1StorefrontMenusId>>,
+        Awaited<ReturnType<typeof deleteStorefrontMenu>>,
         TError,
         {id: string},
         TContext
       > => {
 
-      const mutationOptions = getDeleteApiV1StorefrontMenusIdMutationOptions(options);
+      const mutationOptions = getDeleteStorefrontMenuMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type getApiV1StorefrontBannersResponse200 = {
-  data: void
+    export type listStorefrontBannersResponse200 = {
+  data: StorefrontBannerAdminDto[]
   status: 200
 }
     
-export type getApiV1StorefrontBannersResponseSuccess = (getApiV1StorefrontBannersResponse200) & {
+export type listStorefrontBannersResponseSuccess = (listStorefrontBannersResponse200) & {
   headers: Headers;
 };
 ;
 
-export type getApiV1StorefrontBannersResponse = (getApiV1StorefrontBannersResponseSuccess)
+export type listStorefrontBannersResponse = (listStorefrontBannersResponseSuccess)
 
-export const getGetApiV1StorefrontBannersUrl = () => {
+export const getListStorefrontBannersUrl = () => {
 
 
   
@@ -1363,9 +1428,9 @@ export const getGetApiV1StorefrontBannersUrl = () => {
   return `/api/v1/storefront/banners`
 }
 
-export const getApiV1StorefrontBanners = async ( options?: RequestInit): Promise<getApiV1StorefrontBannersResponse> => {
+export const listStorefrontBanners = async ( options?: RequestInit): Promise<listStorefrontBannersResponse> => {
   
-  return orbeFetch<getApiV1StorefrontBannersResponse>(getGetApiV1StorefrontBannersUrl(),
+  return orbeFetch<listStorefrontBannersResponse>(getListStorefrontBannersUrl(),
   {      
     ...options,
     method: 'GET'
@@ -1378,66 +1443,66 @@ export const getApiV1StorefrontBanners = async ( options?: RequestInit): Promise
 
 
 
-export const getGetApiV1StorefrontBannersQueryKey = () => {
+export const getListStorefrontBannersQueryKey = () => {
     return [
     `/api/v1/storefront/banners`
     ] as const;
     }
 
     
-export const getGetApiV1StorefrontBannersQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1StorefrontBanners>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontBanners>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export const getListStorefrontBannersQueryOptions = <TData = Awaited<ReturnType<typeof listStorefrontBanners>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontBanners>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetApiV1StorefrontBannersQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListStorefrontBannersQueryKey();
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1StorefrontBanners>>> = ({ signal }) => getApiV1StorefrontBanners({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStorefrontBanners>>> = ({ signal }) => listStorefrontBanners({ signal, ...requestOptions });
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontBanners>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStorefrontBanners>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetApiV1StorefrontBannersQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1StorefrontBanners>>>
-export type GetApiV1StorefrontBannersQueryError = unknown
+export type ListStorefrontBannersQueryResult = NonNullable<Awaited<ReturnType<typeof listStorefrontBanners>>>
+export type ListStorefrontBannersQueryError = unknown
 
 
-export function useGetApiV1StorefrontBanners<TData = Awaited<ReturnType<typeof getApiV1StorefrontBanners>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontBanners>>, TError, TData>> & Pick<
+export function useListStorefrontBanners<TData = Awaited<ReturnType<typeof listStorefrontBanners>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontBanners>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1StorefrontBanners>>,
+          Awaited<ReturnType<typeof listStorefrontBanners>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1StorefrontBanners>>
+          Awaited<ReturnType<typeof listStorefrontBanners>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1StorefrontBanners<TData = Awaited<ReturnType<typeof getApiV1StorefrontBanners>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontBanners>>, TError, TData>> & Pick<
+export function useListStorefrontBanners<TData = Awaited<ReturnType<typeof listStorefrontBanners>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontBanners>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1StorefrontBanners>>,
+          Awaited<ReturnType<typeof listStorefrontBanners>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1StorefrontBanners>>
+          Awaited<ReturnType<typeof listStorefrontBanners>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1StorefrontBanners<TData = Awaited<ReturnType<typeof getApiV1StorefrontBanners>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontBanners>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useListStorefrontBanners<TData = Awaited<ReturnType<typeof listStorefrontBanners>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontBanners>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetApiV1StorefrontBanners<TData = Awaited<ReturnType<typeof getApiV1StorefrontBanners>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontBanners>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useListStorefrontBanners<TData = Awaited<ReturnType<typeof listStorefrontBanners>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontBanners>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetApiV1StorefrontBannersQueryOptions(options)
+  const queryOptions = getListStorefrontBannersQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1449,19 +1514,26 @@ export function useGetApiV1StorefrontBanners<TData = Awaited<ReturnType<typeof g
 
 
 
-export type postApiV1StorefrontBannersResponse200 = {
-  data: void
+export type createStorefrontBannerResponse200 = {
+  data: StorefrontBannerAdminDto
   status: 200
 }
+
+export type createStorefrontBannerResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
     
-export type postApiV1StorefrontBannersResponseSuccess = (postApiV1StorefrontBannersResponse200) & {
+export type createStorefrontBannerResponseSuccess = (createStorefrontBannerResponse200) & {
   headers: Headers;
 };
-;
+export type createStorefrontBannerResponseError = (createStorefrontBannerResponse400) & {
+  headers: Headers;
+};
 
-export type postApiV1StorefrontBannersResponse = (postApiV1StorefrontBannersResponseSuccess)
+export type createStorefrontBannerResponse = (createStorefrontBannerResponseSuccess | createStorefrontBannerResponseError)
 
-export const getPostApiV1StorefrontBannersUrl = () => {
+export const getCreateStorefrontBannerUrl = () => {
 
 
   
@@ -1469,9 +1541,9 @@ export const getPostApiV1StorefrontBannersUrl = () => {
   return `/api/v1/storefront/banners`
 }
 
-export const postApiV1StorefrontBanners = async (saveStorefrontBannerRequest: SaveStorefrontBannerRequest, options?: RequestInit): Promise<postApiV1StorefrontBannersResponse> => {
+export const createStorefrontBanner = async (saveStorefrontBannerRequest: SaveStorefrontBannerRequest, options?: RequestInit): Promise<createStorefrontBannerResponse> => {
   
-  return orbeFetch<postApiV1StorefrontBannersResponse>(getPostApiV1StorefrontBannersUrl(),
+  return orbeFetch<createStorefrontBannerResponse>(getCreateStorefrontBannerUrl(),
   {      
     ...options,
     method: 'POST',
@@ -1484,11 +1556,11 @@ export const postApiV1StorefrontBanners = async (saveStorefrontBannerRequest: Sa
 
 
 
-export const getPostApiV1StorefrontBannersMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontBanners>>, TError,{data: SaveStorefrontBannerRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontBanners>>, TError,{data: SaveStorefrontBannerRequest}, TContext> => {
+export const getCreateStorefrontBannerMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStorefrontBanner>>, TError,{data: SaveStorefrontBannerRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createStorefrontBanner>>, TError,{data: SaveStorefrontBannerRequest}, TContext> => {
 
-const mutationKey = ['postApiV1StorefrontBanners'];
+const mutationKey = ['createStorefrontBanner'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1498,10 +1570,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiV1StorefrontBanners>>, {data: SaveStorefrontBannerRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createStorefrontBanner>>, {data: SaveStorefrontBannerRequest}> = (props) => {
           const {data} = props ?? {};
 
-          return  postApiV1StorefrontBanners(data,requestOptions)
+          return  createStorefrontBanner(data,requestOptions)
         }
 
         
@@ -1509,36 +1581,43 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PostApiV1StorefrontBannersMutationResult = NonNullable<Awaited<ReturnType<typeof postApiV1StorefrontBanners>>>
-    export type PostApiV1StorefrontBannersMutationBody = SaveStorefrontBannerRequest
-    export type PostApiV1StorefrontBannersMutationError = unknown
+    export type CreateStorefrontBannerMutationResult = NonNullable<Awaited<ReturnType<typeof createStorefrontBanner>>>
+    export type CreateStorefrontBannerMutationBody = SaveStorefrontBannerRequest
+    export type CreateStorefrontBannerMutationError = HttpValidationProblemDetails
 
-    export const usePostApiV1StorefrontBanners = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontBanners>>, TError,{data: SaveStorefrontBannerRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useCreateStorefrontBanner = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStorefrontBanner>>, TError,{data: SaveStorefrontBannerRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof postApiV1StorefrontBanners>>,
+        Awaited<ReturnType<typeof createStorefrontBanner>>,
         TError,
         {data: SaveStorefrontBannerRequest},
         TContext
       > => {
 
-      const mutationOptions = getPostApiV1StorefrontBannersMutationOptions(options);
+      const mutationOptions = getCreateStorefrontBannerMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type putApiV1StorefrontBannersIdResponse200 = {
-  data: void
+    export type updateStorefrontBannerResponse200 = {
+  data: StorefrontBannerAdminDto
   status: 200
 }
+
+export type updateStorefrontBannerResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
     
-export type putApiV1StorefrontBannersIdResponseSuccess = (putApiV1StorefrontBannersIdResponse200) & {
+export type updateStorefrontBannerResponseSuccess = (updateStorefrontBannerResponse200) & {
   headers: Headers;
 };
-;
+export type updateStorefrontBannerResponseError = (updateStorefrontBannerResponse400) & {
+  headers: Headers;
+};
 
-export type putApiV1StorefrontBannersIdResponse = (putApiV1StorefrontBannersIdResponseSuccess)
+export type updateStorefrontBannerResponse = (updateStorefrontBannerResponseSuccess | updateStorefrontBannerResponseError)
 
-export const getPutApiV1StorefrontBannersIdUrl = (id: string,) => {
+export const getUpdateStorefrontBannerUrl = (id: string,) => {
 
 
   
@@ -1546,10 +1625,10 @@ export const getPutApiV1StorefrontBannersIdUrl = (id: string,) => {
   return `/api/v1/storefront/banners/${id}`
 }
 
-export const putApiV1StorefrontBannersId = async (id: string,
-    saveStorefrontBannerRequest: SaveStorefrontBannerRequest, options?: RequestInit): Promise<putApiV1StorefrontBannersIdResponse> => {
+export const updateStorefrontBanner = async (id: string,
+    saveStorefrontBannerRequest: SaveStorefrontBannerRequest, options?: RequestInit): Promise<updateStorefrontBannerResponse> => {
   
-  return orbeFetch<putApiV1StorefrontBannersIdResponse>(getPutApiV1StorefrontBannersIdUrl(id),
+  return orbeFetch<updateStorefrontBannerResponse>(getUpdateStorefrontBannerUrl(id),
   {      
     ...options,
     method: 'PUT',
@@ -1562,11 +1641,11 @@ export const putApiV1StorefrontBannersId = async (id: string,
 
 
 
-export const getPutApiV1StorefrontBannersIdMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontBannersId>>, TError,{id: string;data: SaveStorefrontBannerRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontBannersId>>, TError,{id: string;data: SaveStorefrontBannerRequest}, TContext> => {
+export const getUpdateStorefrontBannerMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStorefrontBanner>>, TError,{id: string;data: SaveStorefrontBannerRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateStorefrontBanner>>, TError,{id: string;data: SaveStorefrontBannerRequest}, TContext> => {
 
-const mutationKey = ['putApiV1StorefrontBannersId'];
+const mutationKey = ['updateStorefrontBanner'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1576,10 +1655,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putApiV1StorefrontBannersId>>, {id: string;data: SaveStorefrontBannerRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateStorefrontBanner>>, {id: string;data: SaveStorefrontBannerRequest}> = (props) => {
           const {id,data} = props ?? {};
 
-          return  putApiV1StorefrontBannersId(id,data,requestOptions)
+          return  updateStorefrontBanner(id,data,requestOptions)
         }
 
         
@@ -1587,36 +1666,36 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PutApiV1StorefrontBannersIdMutationResult = NonNullable<Awaited<ReturnType<typeof putApiV1StorefrontBannersId>>>
-    export type PutApiV1StorefrontBannersIdMutationBody = SaveStorefrontBannerRequest
-    export type PutApiV1StorefrontBannersIdMutationError = unknown
+    export type UpdateStorefrontBannerMutationResult = NonNullable<Awaited<ReturnType<typeof updateStorefrontBanner>>>
+    export type UpdateStorefrontBannerMutationBody = SaveStorefrontBannerRequest
+    export type UpdateStorefrontBannerMutationError = HttpValidationProblemDetails
 
-    export const usePutApiV1StorefrontBannersId = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontBannersId>>, TError,{id: string;data: SaveStorefrontBannerRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useUpdateStorefrontBanner = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStorefrontBanner>>, TError,{id: string;data: SaveStorefrontBannerRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof putApiV1StorefrontBannersId>>,
+        Awaited<ReturnType<typeof updateStorefrontBanner>>,
         TError,
         {id: string;data: SaveStorefrontBannerRequest},
         TContext
       > => {
 
-      const mutationOptions = getPutApiV1StorefrontBannersIdMutationOptions(options);
+      const mutationOptions = getUpdateStorefrontBannerMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type deleteApiV1StorefrontBannersIdResponse200 = {
+    export type deleteStorefrontBannerResponse204 = {
   data: void
-  status: 200
+  status: 204
 }
     
-export type deleteApiV1StorefrontBannersIdResponseSuccess = (deleteApiV1StorefrontBannersIdResponse200) & {
+export type deleteStorefrontBannerResponseSuccess = (deleteStorefrontBannerResponse204) & {
   headers: Headers;
 };
 ;
 
-export type deleteApiV1StorefrontBannersIdResponse = (deleteApiV1StorefrontBannersIdResponseSuccess)
+export type deleteStorefrontBannerResponse = (deleteStorefrontBannerResponseSuccess)
 
-export const getDeleteApiV1StorefrontBannersIdUrl = (id: string,) => {
+export const getDeleteStorefrontBannerUrl = (id: string,) => {
 
 
   
@@ -1624,9 +1703,9 @@ export const getDeleteApiV1StorefrontBannersIdUrl = (id: string,) => {
   return `/api/v1/storefront/banners/${id}`
 }
 
-export const deleteApiV1StorefrontBannersId = async (id: string, options?: RequestInit): Promise<deleteApiV1StorefrontBannersIdResponse> => {
+export const deleteStorefrontBanner = async (id: string, options?: RequestInit): Promise<deleteStorefrontBannerResponse> => {
   
-  return orbeFetch<deleteApiV1StorefrontBannersIdResponse>(getDeleteApiV1StorefrontBannersIdUrl(id),
+  return orbeFetch<deleteStorefrontBannerResponse>(getDeleteStorefrontBannerUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -1638,11 +1717,11 @@ export const deleteApiV1StorefrontBannersId = async (id: string, options?: Reque
 
 
 
-export const getDeleteApiV1StorefrontBannersIdMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1StorefrontBannersId>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1StorefrontBannersId>>, TError,{id: string}, TContext> => {
+export const getDeleteStorefrontBannerMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStorefrontBanner>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteStorefrontBanner>>, TError,{id: string}, TContext> => {
 
-const mutationKey = ['deleteApiV1StorefrontBannersId'];
+const mutationKey = ['deleteStorefrontBanner'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1652,10 +1731,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteApiV1StorefrontBannersId>>, {id: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteStorefrontBanner>>, {id: string}> = (props) => {
           const {id} = props ?? {};
 
-          return  deleteApiV1StorefrontBannersId(id,requestOptions)
+          return  deleteStorefrontBanner(id,requestOptions)
         }
 
         
@@ -1663,36 +1742,36 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type DeleteApiV1StorefrontBannersIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiV1StorefrontBannersId>>>
+    export type DeleteStorefrontBannerMutationResult = NonNullable<Awaited<ReturnType<typeof deleteStorefrontBanner>>>
     
-    export type DeleteApiV1StorefrontBannersIdMutationError = unknown
+    export type DeleteStorefrontBannerMutationError = unknown
 
-    export const useDeleteApiV1StorefrontBannersId = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1StorefrontBannersId>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useDeleteStorefrontBanner = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStorefrontBanner>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof deleteApiV1StorefrontBannersId>>,
+        Awaited<ReturnType<typeof deleteStorefrontBanner>>,
         TError,
         {id: string},
         TContext
       > => {
 
-      const mutationOptions = getDeleteApiV1StorefrontBannersIdMutationOptions(options);
+      const mutationOptions = getDeleteStorefrontBannerMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type getApiV1StorefrontRedirectsResponse200 = {
-  data: void
+    export type listStorefrontRedirectsResponse200 = {
+  data: StorefrontRedirectAdminDto[]
   status: 200
 }
     
-export type getApiV1StorefrontRedirectsResponseSuccess = (getApiV1StorefrontRedirectsResponse200) & {
+export type listStorefrontRedirectsResponseSuccess = (listStorefrontRedirectsResponse200) & {
   headers: Headers;
 };
 ;
 
-export type getApiV1StorefrontRedirectsResponse = (getApiV1StorefrontRedirectsResponseSuccess)
+export type listStorefrontRedirectsResponse = (listStorefrontRedirectsResponseSuccess)
 
-export const getGetApiV1StorefrontRedirectsUrl = () => {
+export const getListStorefrontRedirectsUrl = () => {
 
 
   
@@ -1700,9 +1779,9 @@ export const getGetApiV1StorefrontRedirectsUrl = () => {
   return `/api/v1/storefront/redirects`
 }
 
-export const getApiV1StorefrontRedirects = async ( options?: RequestInit): Promise<getApiV1StorefrontRedirectsResponse> => {
+export const listStorefrontRedirects = async ( options?: RequestInit): Promise<listStorefrontRedirectsResponse> => {
   
-  return orbeFetch<getApiV1StorefrontRedirectsResponse>(getGetApiV1StorefrontRedirectsUrl(),
+  return orbeFetch<listStorefrontRedirectsResponse>(getListStorefrontRedirectsUrl(),
   {      
     ...options,
     method: 'GET'
@@ -1715,66 +1794,66 @@ export const getApiV1StorefrontRedirects = async ( options?: RequestInit): Promi
 
 
 
-export const getGetApiV1StorefrontRedirectsQueryKey = () => {
+export const getListStorefrontRedirectsQueryKey = () => {
     return [
     `/api/v1/storefront/redirects`
     ] as const;
     }
 
     
-export const getGetApiV1StorefrontRedirectsQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export const getListStorefrontRedirectsQueryOptions = <TData = Awaited<ReturnType<typeof listStorefrontRedirects>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontRedirects>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetApiV1StorefrontRedirectsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListStorefrontRedirectsQueryKey();
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>> = ({ signal }) => getApiV1StorefrontRedirects({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStorefrontRedirects>>> = ({ signal }) => listStorefrontRedirects({ signal, ...requestOptions });
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStorefrontRedirects>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetApiV1StorefrontRedirectsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>>
-export type GetApiV1StorefrontRedirectsQueryError = unknown
+export type ListStorefrontRedirectsQueryResult = NonNullable<Awaited<ReturnType<typeof listStorefrontRedirects>>>
+export type ListStorefrontRedirectsQueryError = unknown
 
 
-export function useGetApiV1StorefrontRedirects<TData = Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>, TError, TData>> & Pick<
+export function useListStorefrontRedirects<TData = Awaited<ReturnType<typeof listStorefrontRedirects>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontRedirects>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>,
+          Awaited<ReturnType<typeof listStorefrontRedirects>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>
+          Awaited<ReturnType<typeof listStorefrontRedirects>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1StorefrontRedirects<TData = Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>, TError, TData>> & Pick<
+export function useListStorefrontRedirects<TData = Awaited<ReturnType<typeof listStorefrontRedirects>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontRedirects>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>,
+          Awaited<ReturnType<typeof listStorefrontRedirects>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>
+          Awaited<ReturnType<typeof listStorefrontRedirects>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1StorefrontRedirects<TData = Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useListStorefrontRedirects<TData = Awaited<ReturnType<typeof listStorefrontRedirects>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontRedirects>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetApiV1StorefrontRedirects<TData = Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontRedirects>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useListStorefrontRedirects<TData = Awaited<ReturnType<typeof listStorefrontRedirects>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontRedirects>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetApiV1StorefrontRedirectsQueryOptions(options)
+  const queryOptions = getListStorefrontRedirectsQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1786,19 +1865,26 @@ export function useGetApiV1StorefrontRedirects<TData = Awaited<ReturnType<typeof
 
 
 
-export type postApiV1StorefrontRedirectsResponse200 = {
-  data: void
+export type createStorefrontRedirectResponse200 = {
+  data: StorefrontRedirectAdminDto
   status: 200
 }
+
+export type createStorefrontRedirectResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
     
-export type postApiV1StorefrontRedirectsResponseSuccess = (postApiV1StorefrontRedirectsResponse200) & {
+export type createStorefrontRedirectResponseSuccess = (createStorefrontRedirectResponse200) & {
   headers: Headers;
 };
-;
+export type createStorefrontRedirectResponseError = (createStorefrontRedirectResponse400) & {
+  headers: Headers;
+};
 
-export type postApiV1StorefrontRedirectsResponse = (postApiV1StorefrontRedirectsResponseSuccess)
+export type createStorefrontRedirectResponse = (createStorefrontRedirectResponseSuccess | createStorefrontRedirectResponseError)
 
-export const getPostApiV1StorefrontRedirectsUrl = () => {
+export const getCreateStorefrontRedirectUrl = () => {
 
 
   
@@ -1806,9 +1892,9 @@ export const getPostApiV1StorefrontRedirectsUrl = () => {
   return `/api/v1/storefront/redirects`
 }
 
-export const postApiV1StorefrontRedirects = async (saveStorefrontRedirectRequest: SaveStorefrontRedirectRequest, options?: RequestInit): Promise<postApiV1StorefrontRedirectsResponse> => {
+export const createStorefrontRedirect = async (saveStorefrontRedirectRequest: SaveStorefrontRedirectRequest, options?: RequestInit): Promise<createStorefrontRedirectResponse> => {
   
-  return orbeFetch<postApiV1StorefrontRedirectsResponse>(getPostApiV1StorefrontRedirectsUrl(),
+  return orbeFetch<createStorefrontRedirectResponse>(getCreateStorefrontRedirectUrl(),
   {      
     ...options,
     method: 'POST',
@@ -1821,11 +1907,11 @@ export const postApiV1StorefrontRedirects = async (saveStorefrontRedirectRequest
 
 
 
-export const getPostApiV1StorefrontRedirectsMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontRedirects>>, TError,{data: SaveStorefrontRedirectRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontRedirects>>, TError,{data: SaveStorefrontRedirectRequest}, TContext> => {
+export const getCreateStorefrontRedirectMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStorefrontRedirect>>, TError,{data: SaveStorefrontRedirectRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createStorefrontRedirect>>, TError,{data: SaveStorefrontRedirectRequest}, TContext> => {
 
-const mutationKey = ['postApiV1StorefrontRedirects'];
+const mutationKey = ['createStorefrontRedirect'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1835,10 +1921,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiV1StorefrontRedirects>>, {data: SaveStorefrontRedirectRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createStorefrontRedirect>>, {data: SaveStorefrontRedirectRequest}> = (props) => {
           const {data} = props ?? {};
 
-          return  postApiV1StorefrontRedirects(data,requestOptions)
+          return  createStorefrontRedirect(data,requestOptions)
         }
 
         
@@ -1846,36 +1932,36 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PostApiV1StorefrontRedirectsMutationResult = NonNullable<Awaited<ReturnType<typeof postApiV1StorefrontRedirects>>>
-    export type PostApiV1StorefrontRedirectsMutationBody = SaveStorefrontRedirectRequest
-    export type PostApiV1StorefrontRedirectsMutationError = unknown
+    export type CreateStorefrontRedirectMutationResult = NonNullable<Awaited<ReturnType<typeof createStorefrontRedirect>>>
+    export type CreateStorefrontRedirectMutationBody = SaveStorefrontRedirectRequest
+    export type CreateStorefrontRedirectMutationError = HttpValidationProblemDetails
 
-    export const usePostApiV1StorefrontRedirects = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontRedirects>>, TError,{data: SaveStorefrontRedirectRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useCreateStorefrontRedirect = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStorefrontRedirect>>, TError,{data: SaveStorefrontRedirectRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof postApiV1StorefrontRedirects>>,
+        Awaited<ReturnType<typeof createStorefrontRedirect>>,
         TError,
         {data: SaveStorefrontRedirectRequest},
         TContext
       > => {
 
-      const mutationOptions = getPostApiV1StorefrontRedirectsMutationOptions(options);
+      const mutationOptions = getCreateStorefrontRedirectMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type deleteApiV1StorefrontRedirectsIdResponse200 = {
+    export type deleteStorefrontRedirectResponse204 = {
   data: void
-  status: 200
+  status: 204
 }
     
-export type deleteApiV1StorefrontRedirectsIdResponseSuccess = (deleteApiV1StorefrontRedirectsIdResponse200) & {
+export type deleteStorefrontRedirectResponseSuccess = (deleteStorefrontRedirectResponse204) & {
   headers: Headers;
 };
 ;
 
-export type deleteApiV1StorefrontRedirectsIdResponse = (deleteApiV1StorefrontRedirectsIdResponseSuccess)
+export type deleteStorefrontRedirectResponse = (deleteStorefrontRedirectResponseSuccess)
 
-export const getDeleteApiV1StorefrontRedirectsIdUrl = (id: string,) => {
+export const getDeleteStorefrontRedirectUrl = (id: string,) => {
 
 
   
@@ -1883,9 +1969,9 @@ export const getDeleteApiV1StorefrontRedirectsIdUrl = (id: string,) => {
   return `/api/v1/storefront/redirects/${id}`
 }
 
-export const deleteApiV1StorefrontRedirectsId = async (id: string, options?: RequestInit): Promise<deleteApiV1StorefrontRedirectsIdResponse> => {
+export const deleteStorefrontRedirect = async (id: string, options?: RequestInit): Promise<deleteStorefrontRedirectResponse> => {
   
-  return orbeFetch<deleteApiV1StorefrontRedirectsIdResponse>(getDeleteApiV1StorefrontRedirectsIdUrl(id),
+  return orbeFetch<deleteStorefrontRedirectResponse>(getDeleteStorefrontRedirectUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -1897,11 +1983,11 @@ export const deleteApiV1StorefrontRedirectsId = async (id: string, options?: Req
 
 
 
-export const getDeleteApiV1StorefrontRedirectsIdMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1StorefrontRedirectsId>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1StorefrontRedirectsId>>, TError,{id: string}, TContext> => {
+export const getDeleteStorefrontRedirectMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStorefrontRedirect>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteStorefrontRedirect>>, TError,{id: string}, TContext> => {
 
-const mutationKey = ['deleteApiV1StorefrontRedirectsId'];
+const mutationKey = ['deleteStorefrontRedirect'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1911,10 +1997,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteApiV1StorefrontRedirectsId>>, {id: string}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteStorefrontRedirect>>, {id: string}> = (props) => {
           const {id} = props ?? {};
 
-          return  deleteApiV1StorefrontRedirectsId(id,requestOptions)
+          return  deleteStorefrontRedirect(id,requestOptions)
         }
 
         
@@ -1922,36 +2008,36 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type DeleteApiV1StorefrontRedirectsIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiV1StorefrontRedirectsId>>>
+    export type DeleteStorefrontRedirectMutationResult = NonNullable<Awaited<ReturnType<typeof deleteStorefrontRedirect>>>
     
-    export type DeleteApiV1StorefrontRedirectsIdMutationError = unknown
+    export type DeleteStorefrontRedirectMutationError = unknown
 
-    export const useDeleteApiV1StorefrontRedirectsId = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiV1StorefrontRedirectsId>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useDeleteStorefrontRedirect = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStorefrontRedirect>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof deleteApiV1StorefrontRedirectsId>>,
+        Awaited<ReturnType<typeof deleteStorefrontRedirect>>,
         TError,
         {id: string},
         TContext
       > => {
 
-      const mutationOptions = getDeleteApiV1StorefrontRedirectsIdMutationOptions(options);
+      const mutationOptions = getDeleteStorefrontRedirectMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type getApiV1StorefrontPoliciesResponse200 = {
-  data: void
+    export type listStorefrontPoliciesResponse200 = {
+  data: StorefrontPolicyAdminDto[]
   status: 200
 }
     
-export type getApiV1StorefrontPoliciesResponseSuccess = (getApiV1StorefrontPoliciesResponse200) & {
+export type listStorefrontPoliciesResponseSuccess = (listStorefrontPoliciesResponse200) & {
   headers: Headers;
 };
 ;
 
-export type getApiV1StorefrontPoliciesResponse = (getApiV1StorefrontPoliciesResponseSuccess)
+export type listStorefrontPoliciesResponse = (listStorefrontPoliciesResponseSuccess)
 
-export const getGetApiV1StorefrontPoliciesUrl = () => {
+export const getListStorefrontPoliciesUrl = () => {
 
 
   
@@ -1959,9 +2045,9 @@ export const getGetApiV1StorefrontPoliciesUrl = () => {
   return `/api/v1/storefront/policies`
 }
 
-export const getApiV1StorefrontPolicies = async ( options?: RequestInit): Promise<getApiV1StorefrontPoliciesResponse> => {
+export const listStorefrontPolicies = async ( options?: RequestInit): Promise<listStorefrontPoliciesResponse> => {
   
-  return orbeFetch<getApiV1StorefrontPoliciesResponse>(getGetApiV1StorefrontPoliciesUrl(),
+  return orbeFetch<listStorefrontPoliciesResponse>(getListStorefrontPoliciesUrl(),
   {      
     ...options,
     method: 'GET'
@@ -1974,66 +2060,66 @@ export const getApiV1StorefrontPolicies = async ( options?: RequestInit): Promis
 
 
 
-export const getGetApiV1StorefrontPoliciesQueryKey = () => {
+export const getListStorefrontPoliciesQueryKey = () => {
     return [
     `/api/v1/storefront/policies`
     ] as const;
     }
 
     
-export const getGetApiV1StorefrontPoliciesQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export const getListStorefrontPoliciesQueryOptions = <TData = Awaited<ReturnType<typeof listStorefrontPolicies>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontPolicies>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetApiV1StorefrontPoliciesQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListStorefrontPoliciesQueryKey();
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>> = ({ signal }) => getApiV1StorefrontPolicies({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStorefrontPolicies>>> = ({ signal }) => listStorefrontPolicies({ signal, ...requestOptions });
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStorefrontPolicies>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetApiV1StorefrontPoliciesQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>>
-export type GetApiV1StorefrontPoliciesQueryError = unknown
+export type ListStorefrontPoliciesQueryResult = NonNullable<Awaited<ReturnType<typeof listStorefrontPolicies>>>
+export type ListStorefrontPoliciesQueryError = unknown
 
 
-export function useGetApiV1StorefrontPolicies<TData = Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>, TError, TData>> & Pick<
+export function useListStorefrontPolicies<TData = Awaited<ReturnType<typeof listStorefrontPolicies>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontPolicies>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>,
+          Awaited<ReturnType<typeof listStorefrontPolicies>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>
+          Awaited<ReturnType<typeof listStorefrontPolicies>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1StorefrontPolicies<TData = Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>, TError, TData>> & Pick<
+export function useListStorefrontPolicies<TData = Awaited<ReturnType<typeof listStorefrontPolicies>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontPolicies>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>,
+          Awaited<ReturnType<typeof listStorefrontPolicies>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>
+          Awaited<ReturnType<typeof listStorefrontPolicies>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1StorefrontPolicies<TData = Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useListStorefrontPolicies<TData = Awaited<ReturnType<typeof listStorefrontPolicies>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontPolicies>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetApiV1StorefrontPolicies<TData = Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1StorefrontPolicies>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function useListStorefrontPolicies<TData = Awaited<ReturnType<typeof listStorefrontPolicies>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listStorefrontPolicies>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetApiV1StorefrontPoliciesQueryOptions(options)
+  const queryOptions = getListStorefrontPoliciesQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -2045,19 +2131,26 @@ export function useGetApiV1StorefrontPolicies<TData = Awaited<ReturnType<typeof 
 
 
 
-export type putApiV1StorefrontPoliciesResponse200 = {
-  data: void
+export type saveStorefrontPolicyResponse200 = {
+  data: StorefrontPolicyAdminDto
   status: 200
 }
+
+export type saveStorefrontPolicyResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
     
-export type putApiV1StorefrontPoliciesResponseSuccess = (putApiV1StorefrontPoliciesResponse200) & {
+export type saveStorefrontPolicyResponseSuccess = (saveStorefrontPolicyResponse200) & {
   headers: Headers;
 };
-;
+export type saveStorefrontPolicyResponseError = (saveStorefrontPolicyResponse400) & {
+  headers: Headers;
+};
 
-export type putApiV1StorefrontPoliciesResponse = (putApiV1StorefrontPoliciesResponseSuccess)
+export type saveStorefrontPolicyResponse = (saveStorefrontPolicyResponseSuccess | saveStorefrontPolicyResponseError)
 
-export const getPutApiV1StorefrontPoliciesUrl = () => {
+export const getSaveStorefrontPolicyUrl = () => {
 
 
   
@@ -2065,9 +2158,9 @@ export const getPutApiV1StorefrontPoliciesUrl = () => {
   return `/api/v1/storefront/policies`
 }
 
-export const putApiV1StorefrontPolicies = async (saveStorefrontPolicyRequest: SaveStorefrontPolicyRequest, options?: RequestInit): Promise<putApiV1StorefrontPoliciesResponse> => {
+export const saveStorefrontPolicy = async (saveStorefrontPolicyRequest: SaveStorefrontPolicyRequest, options?: RequestInit): Promise<saveStorefrontPolicyResponse> => {
   
-  return orbeFetch<putApiV1StorefrontPoliciesResponse>(getPutApiV1StorefrontPoliciesUrl(),
+  return orbeFetch<saveStorefrontPolicyResponse>(getSaveStorefrontPolicyUrl(),
   {      
     ...options,
     method: 'PUT',
@@ -2080,11 +2173,11 @@ export const putApiV1StorefrontPolicies = async (saveStorefrontPolicyRequest: Sa
 
 
 
-export const getPutApiV1StorefrontPoliciesMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontPolicies>>, TError,{data: SaveStorefrontPolicyRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontPolicies>>, TError,{data: SaveStorefrontPolicyRequest}, TContext> => {
+export const getSaveStorefrontPolicyMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStorefrontPolicy>>, TError,{data: SaveStorefrontPolicyRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveStorefrontPolicy>>, TError,{data: SaveStorefrontPolicyRequest}, TContext> => {
 
-const mutationKey = ['putApiV1StorefrontPolicies'];
+const mutationKey = ['saveStorefrontPolicy'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -2094,10 +2187,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putApiV1StorefrontPolicies>>, {data: SaveStorefrontPolicyRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveStorefrontPolicy>>, {data: SaveStorefrontPolicyRequest}> = (props) => {
           const {data} = props ?? {};
 
-          return  putApiV1StorefrontPolicies(data,requestOptions)
+          return  saveStorefrontPolicy(data,requestOptions)
         }
 
         
@@ -2105,36 +2198,43 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PutApiV1StorefrontPoliciesMutationResult = NonNullable<Awaited<ReturnType<typeof putApiV1StorefrontPolicies>>>
-    export type PutApiV1StorefrontPoliciesMutationBody = SaveStorefrontPolicyRequest
-    export type PutApiV1StorefrontPoliciesMutationError = unknown
+    export type SaveStorefrontPolicyMutationResult = NonNullable<Awaited<ReturnType<typeof saveStorefrontPolicy>>>
+    export type SaveStorefrontPolicyMutationBody = SaveStorefrontPolicyRequest
+    export type SaveStorefrontPolicyMutationError = HttpValidationProblemDetails
 
-    export const usePutApiV1StorefrontPolicies = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiV1StorefrontPolicies>>, TError,{data: SaveStorefrontPolicyRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useSaveStorefrontPolicy = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStorefrontPolicy>>, TError,{data: SaveStorefrontPolicyRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof putApiV1StorefrontPolicies>>,
+        Awaited<ReturnType<typeof saveStorefrontPolicy>>,
         TError,
         {data: SaveStorefrontPolicyRequest},
         TContext
       > => {
 
-      const mutationOptions = getPutApiV1StorefrontPoliciesMutationOptions(options);
+      const mutationOptions = getSaveStorefrontPolicyMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type postApiV1StorefrontPoliciesGenerateDefaultsResponse200 = {
-  data: void
+    export type generateStorefrontPoliciesResponse200 = {
+  data: StorefrontPolicyAdminDto[]
   status: 200
 }
+
+export type generateStorefrontPoliciesResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
     
-export type postApiV1StorefrontPoliciesGenerateDefaultsResponseSuccess = (postApiV1StorefrontPoliciesGenerateDefaultsResponse200) & {
+export type generateStorefrontPoliciesResponseSuccess = (generateStorefrontPoliciesResponse200) & {
   headers: Headers;
 };
-;
+export type generateStorefrontPoliciesResponseError = (generateStorefrontPoliciesResponse400) & {
+  headers: Headers;
+};
 
-export type postApiV1StorefrontPoliciesGenerateDefaultsResponse = (postApiV1StorefrontPoliciesGenerateDefaultsResponseSuccess)
+export type generateStorefrontPoliciesResponse = (generateStorefrontPoliciesResponseSuccess | generateStorefrontPoliciesResponseError)
 
-export const getPostApiV1StorefrontPoliciesGenerateDefaultsUrl = () => {
+export const getGenerateStorefrontPoliciesUrl = () => {
 
 
   
@@ -2142,9 +2242,9 @@ export const getPostApiV1StorefrontPoliciesGenerateDefaultsUrl = () => {
   return `/api/v1/storefront/policies/generate-defaults`
 }
 
-export const postApiV1StorefrontPoliciesGenerateDefaults = async (generateDefaultPoliciesRequest: GenerateDefaultPoliciesRequest, options?: RequestInit): Promise<postApiV1StorefrontPoliciesGenerateDefaultsResponse> => {
+export const generateStorefrontPolicies = async (generateDefaultPoliciesRequest: GenerateDefaultPoliciesRequest, options?: RequestInit): Promise<generateStorefrontPoliciesResponse> => {
   
-  return orbeFetch<postApiV1StorefrontPoliciesGenerateDefaultsResponse>(getPostApiV1StorefrontPoliciesGenerateDefaultsUrl(),
+  return orbeFetch<generateStorefrontPoliciesResponse>(getGenerateStorefrontPoliciesUrl(),
   {      
     ...options,
     method: 'POST',
@@ -2157,11 +2257,11 @@ export const postApiV1StorefrontPoliciesGenerateDefaults = async (generateDefaul
 
 
 
-export const getPostApiV1StorefrontPoliciesGenerateDefaultsMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontPoliciesGenerateDefaults>>, TError,{data: GenerateDefaultPoliciesRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontPoliciesGenerateDefaults>>, TError,{data: GenerateDefaultPoliciesRequest}, TContext> => {
+export const getGenerateStorefrontPoliciesMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateStorefrontPolicies>>, TError,{data: GenerateDefaultPoliciesRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateStorefrontPolicies>>, TError,{data: GenerateDefaultPoliciesRequest}, TContext> => {
 
-const mutationKey = ['postApiV1StorefrontPoliciesGenerateDefaults'];
+const mutationKey = ['generateStorefrontPolicies'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -2171,10 +2271,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiV1StorefrontPoliciesGenerateDefaults>>, {data: GenerateDefaultPoliciesRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateStorefrontPolicies>>, {data: GenerateDefaultPoliciesRequest}> = (props) => {
           const {data} = props ?? {};
 
-          return  postApiV1StorefrontPoliciesGenerateDefaults(data,requestOptions)
+          return  generateStorefrontPolicies(data,requestOptions)
         }
 
         
@@ -2182,20 +2282,20 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PostApiV1StorefrontPoliciesGenerateDefaultsMutationResult = NonNullable<Awaited<ReturnType<typeof postApiV1StorefrontPoliciesGenerateDefaults>>>
-    export type PostApiV1StorefrontPoliciesGenerateDefaultsMutationBody = GenerateDefaultPoliciesRequest
-    export type PostApiV1StorefrontPoliciesGenerateDefaultsMutationError = unknown
+    export type GenerateStorefrontPoliciesMutationResult = NonNullable<Awaited<ReturnType<typeof generateStorefrontPolicies>>>
+    export type GenerateStorefrontPoliciesMutationBody = GenerateDefaultPoliciesRequest
+    export type GenerateStorefrontPoliciesMutationError = HttpValidationProblemDetails
 
-    export const usePostApiV1StorefrontPoliciesGenerateDefaults = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1StorefrontPoliciesGenerateDefaults>>, TError,{data: GenerateDefaultPoliciesRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const useGenerateStorefrontPolicies = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateStorefrontPolicies>>, TError,{data: GenerateDefaultPoliciesRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof postApiV1StorefrontPoliciesGenerateDefaults>>,
+        Awaited<ReturnType<typeof generateStorefrontPolicies>>,
         TError,
         {data: GenerateDefaultPoliciesRequest},
         TContext
       > => {
 
-      const mutationOptions = getPostApiV1StorefrontPoliciesGenerateDefaultsMutationOptions(options);
+      const mutationOptions = getGenerateStorefrontPoliciesMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

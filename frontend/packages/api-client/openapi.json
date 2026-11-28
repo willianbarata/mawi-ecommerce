@@ -7880,9 +7880,27 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "GetStorefrontAdmin",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontAdminDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       },
@@ -7890,6 +7908,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "SaveStorefrontAdmin",
         "requestBody": {
           "content": {
             "application/json": {
@@ -7902,7 +7921,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontAdminDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -7912,9 +7948,10 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "PublishStorefront",
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -7924,9 +7961,10 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "UnpublishStorefront",
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -7936,6 +7974,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "SetStorefrontMaintenance",
         "requestBody": {
           "content": {
             "application/json": {
@@ -7947,8 +7986,8 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -7958,9 +7997,27 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "GetStorefrontTheme",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontThemeAdminDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       },
@@ -7968,6 +8025,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "SaveStorefrontTheme",
         "requestBody": {
           "content": {
             "application/json": {
@@ -7980,7 +8038,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontThemeAdminDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -7990,9 +8065,20 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "ListStorefrontPages",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StorefrontPageAdminDto"
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -8000,6 +8086,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "CreateStorefrontPage",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8012,7 +8099,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontPageAdminDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -8022,6 +8126,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "GetStorefrontPage",
         "parameters": [
           {
             "name": "id",
@@ -8035,7 +8140,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontPageAdminDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       },
@@ -8043,6 +8165,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "UpdateStorefrontPage",
         "parameters": [
           {
             "name": "id",
@@ -8066,7 +8189,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontPageAdminDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       },
@@ -8074,6 +8214,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "DeleteStorefrontPage",
         "parameters": [
           {
             "name": "id",
@@ -8086,8 +8227,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -8097,9 +8238,20 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "ListStorefrontMenus",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StorefrontMenuAdminDto"
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -8107,6 +8259,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "SaveStorefrontMenu",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8119,7 +8272,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontMenuAdminDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -8129,6 +8299,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "DeleteStorefrontMenu",
         "parameters": [
           {
             "name": "id",
@@ -8141,8 +8312,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -8152,9 +8323,20 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "ListStorefrontBanners",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StorefrontBannerAdminDto"
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -8162,6 +8344,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "CreateStorefrontBanner",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8174,7 +8357,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontBannerAdminDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -8184,6 +8384,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "UpdateStorefrontBanner",
         "parameters": [
           {
             "name": "id",
@@ -8207,7 +8408,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontBannerAdminDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       },
@@ -8215,6 +8433,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "DeleteStorefrontBanner",
         "parameters": [
           {
             "name": "id",
@@ -8227,8 +8446,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -8238,9 +8457,20 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "ListStorefrontRedirects",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StorefrontRedirectAdminDto"
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -8248,6 +8478,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "CreateStorefrontRedirect",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8260,7 +8491,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontRedirectAdminDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -8270,6 +8518,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "DeleteStorefrontRedirect",
         "parameters": [
           {
             "name": "id",
@@ -8282,8 +8531,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -8293,9 +8542,20 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "ListStorefrontPolicies",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StorefrontPolicyAdminDto"
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -8303,6 +8563,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "SaveStorefrontPolicy",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8315,7 +8576,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontPolicyAdminDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -8325,6 +8603,7 @@
         "tags": [
           "Storefront - Admin"
         ],
+        "operationId": "GenerateStorefrontPolicies",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8337,7 +8616,27 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StorefrontPolicyAdminDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -9094,8 +9393,9 @@
     "/api/v1/ecommerce/shipping/rules": {
       "get": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Shipping"
         ],
+        "operationId": "ListShippingRules",
         "parameters": [
           {
             "name": "storefrontId",
@@ -9109,14 +9409,25 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShippingRuleDto"
+                  }
+                }
+              }
+            }
           }
         }
       },
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Shipping"
         ],
+        "operationId": "CreateShippingRule",
         "requestBody": {
           "content": {
             "application/json": {
@@ -9129,7 +9440,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShippingRuleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -9137,8 +9465,9 @@
     "/api/v1/ecommerce/shipping/rules/{id}": {
       "get": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Shipping"
         ],
+        "operationId": "GetShippingRule",
         "parameters": [
           {
             "name": "id",
@@ -9152,14 +9481,32 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShippingRuleDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       },
       "put": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Shipping"
         ],
+        "operationId": "UpdateShippingRule",
         "parameters": [
           {
             "name": "id",
@@ -9183,14 +9530,32 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShippingRuleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       },
       "delete": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Shipping"
         ],
+        "operationId": "DeleteShippingRule",
         "parameters": [
           {
             "name": "id",
@@ -9203,8 +9568,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -19357,6 +19722,78 @@
           }
         }
       },
+      "ShippingRuleDto": {
+        "required": [
+          "id",
+          "storefrontId",
+          "name",
+          "type",
+          "price",
+          "estimatedDays",
+          "startPostalCode",
+          "endPostalCode",
+          "neighborhood",
+          "maxRadiusKm",
+          "minOrderAmount",
+          "additionalPerKm",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "storefrontId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "estimatedDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startPostalCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "endPostalCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "neighborhood": {
+            "type": "string",
+            "nullable": true
+          },
+          "maxRadiusKm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "minOrderAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "additionalPerKm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
       "SignupCommand": {
         "required": [
           "businessName",
@@ -19675,6 +20112,158 @@
           }
         }
       },
+      "StorefrontAdminDto": {
+        "required": [
+          "id",
+          "name",
+          "description",
+          "type",
+          "status",
+          "isPublished",
+          "primaryDomain",
+          "customDomain",
+          "whatsAppNumber",
+          "defaultSeoTitle",
+          "defaultSeoDescription",
+          "metaPixelId",
+          "googleAnalyticsId",
+          "googleAdsId",
+          "tikTokPixelId",
+          "maintenanceMessage",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "isPublished": {
+            "type": "boolean"
+          },
+          "primaryDomain": {
+            "type": "string"
+          },
+          "customDomain": {
+            "type": "string",
+            "nullable": true
+          },
+          "whatsAppNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "defaultSeoTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "defaultSeoDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "metaPixelId": {
+            "type": "string",
+            "nullable": true
+          },
+          "googleAnalyticsId": {
+            "type": "string",
+            "nullable": true
+          },
+          "googleAdsId": {
+            "type": "string",
+            "nullable": true
+          },
+          "tikTokPixelId": {
+            "type": "string",
+            "nullable": true
+          },
+          "maintenanceMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StorefrontBannerAdminDto": {
+        "required": [
+          "id",
+          "title",
+          "subtitle",
+          "imageUrl",
+          "mobileImageUrl",
+          "linkUrl",
+          "buttonText",
+          "position",
+          "sortOrder",
+          "isActive",
+          "startsAt",
+          "endsAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "mobileImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "linkUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "buttonText": {
+            "type": "string",
+            "nullable": true
+          },
+          "position": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
       "StorefrontBannerDto": {
         "required": [
           "id",
@@ -19721,6 +20310,45 @@
           "sortOrder": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "StorefrontBlockAdminDto": {
+        "required": [
+          "id",
+          "type",
+          "title",
+          "subtitle",
+          "settingsJson",
+          "sortOrder",
+          "isVisible"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "subtitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "settingsJson": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isVisible": {
+            "type": "boolean"
           }
         }
       },
@@ -19796,6 +20424,30 @@
         "default": null,
         "nullable": true
       },
+      "StorefrontMenuAdminDto": {
+        "required": [
+          "id",
+          "location",
+          "name",
+          "itemsJson"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "location": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "itemsJson": {
+            "type": "string"
+          }
+        }
+      },
       "StorefrontMenuDto": {
         "required": [
           "id",
@@ -19817,6 +20469,56 @@
           },
           "itemsJson": {
             "type": "string"
+          }
+        }
+      },
+      "StorefrontPageAdminDto": {
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "seoTitle",
+          "seoDescription",
+          "isPublished",
+          "isSystemPage",
+          "blocks",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "seoTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "seoDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "isPublished": {
+            "type": "boolean"
+          },
+          "isSystemPage": {
+            "type": "boolean"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorefrontBlockAdminDto"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -19854,6 +20556,39 @@
             "items": {
               "$ref": "#/components/schemas/StorefrontBlockDto"
             }
+          }
+        }
+      },
+      "StorefrontPolicyAdminDto": {
+        "required": [
+          "id",
+          "type",
+          "title",
+          "content",
+          "isActive",
+          "lastUpdated"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "lastUpdated": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -19988,6 +20723,34 @@
           }
         }
       },
+      "StorefrontRedirectAdminDto": {
+        "required": [
+          "id",
+          "sourcePath",
+          "targetPath",
+          "isPermanent",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourcePath": {
+            "type": "string"
+          },
+          "targetPath": {
+            "type": "string"
+          },
+          "isPermanent": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
       "StorefrontRedirectDto": {
         "required": [
           "sourcePath",
@@ -20004,6 +20767,64 @@
           },
           "isPermanent": {
             "type": "boolean"
+          }
+        }
+      },
+      "StorefrontThemeAdminDto": {
+        "required": [
+          "preset",
+          "primaryColor",
+          "secondaryColor",
+          "accentColor",
+          "backgroundColor",
+          "textColor",
+          "fontFamily",
+          "borderRadius",
+          "cardStyle",
+          "logoUrl",
+          "faviconUrl",
+          "customCss"
+        ],
+        "type": "object",
+        "properties": {
+          "preset": {
+            "type": "string"
+          },
+          "primaryColor": {
+            "type": "string"
+          },
+          "secondaryColor": {
+            "type": "string"
+          },
+          "accentColor": {
+            "type": "string"
+          },
+          "backgroundColor": {
+            "type": "string"
+          },
+          "textColor": {
+            "type": "string"
+          },
+          "fontFamily": {
+            "type": "string"
+          },
+          "borderRadius": {
+            "type": "string"
+          },
+          "cardStyle": {
+            "type": "string"
+          },
+          "logoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "faviconUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "customCss": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -20836,6 +21657,9 @@
     },
     {
       "name": "Ecommerce - Public"
+    },
+    {
+      "name": "Ecommerce - Shipping"
     },
     {
       "name": "Orbe.Api"

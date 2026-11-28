@@ -19,6 +19,7 @@ using Orbe.Infrastructure.Persistence;
 using Orbe.Modules.Storefront.Application;
 using Orbe.Modules.Storefront.Contracts;
 using Orbe.Modules.Storefront.Domain;
+using Orbe.SharedKernel.Results;
 using Orbe.Web.Auth;
 using Orbe.Web.Http;
 using Orbe.Web.Modules;
@@ -596,36 +597,46 @@ public sealed class StorefrontModule : IModule, IModuleMigrator
             .WithTags("Storefront - Admin")
             .RequirePermission(StorefrontPermissions.Manage);
 
+        // Excluir conteúdo também limpa o cache da loja (antes a página apagada seguia no ar até o cache vencer).
+        static async Task InvalidateAsync(IStorefrontRepository sfRepo, IStorefrontCacheService cache, CancellationToken ct)
+        {
+            if (await sfRepo.GetCurrentAsync(ct) is { } sf)
+            {
+                await cache.InvalidateStorefrontAsync(sf.Id, sf.PrimaryDomain, sf.CustomDomain, ct);
+            }
+        }
+
+        // Resposta tipada para o painel (sem expor entidades de domínio).
+        static IResult Ok<T, TDto>(Result<T> result, Func<T, TDto> map) => result.IsSuccess ? Results.Ok(map(result.Value)) : result.ToHttp();
+
         // Configuração geral
         admin.MapGet("", async (IStorefrontRepository repo, CancellationToken ct) =>
         {
             var sf = await repo.GetCurrentAsync(ct);
-            return sf is null ? Results.NotFound() : Results.Ok(sf);
-        });
+            return sf is null ? Results.NotFound() : Results.Ok(sf.ToAdminDto());
+        }).WithName("GetStorefrontAdmin").Produces<StorefrontAdminDto>().ProducesProblem(404);
 
         admin.MapPut("", async (SaveStorefrontConfigRequest req, SaveStorefrontConfigCommandHandler handler, CancellationToken ct) =>
-        {
-            var result = await handler.HandleAsync(req, ct);
-            return result.ToHttp();
-        });
+            Ok(await handler.HandleAsync(req, ct), sf => sf.ToAdminDto()))
+            .WithName("SaveStorefrontAdmin").Produces<StorefrontAdminDto>().ProducesValidationProblem();
 
         admin.MapPost("/publish", async (PublishStorefrontCommandHandler handler, CancellationToken ct) =>
         {
             var result = await handler.PublishAsync(ct);
             return result.ToHttp();
-        });
+        }).WithName("PublishStorefront").Produces(StatusCodes.Status204NoContent);
 
         admin.MapPost("/unpublish", async (PublishStorefrontCommandHandler handler, CancellationToken ct) =>
         {
             var result = await handler.UnpublishAsync(ct);
             return result.ToHttp();
-        });
+        }).WithName("UnpublishStorefront").Produces(StatusCodes.Status204NoContent);
 
         admin.MapPost("/maintenance", async (SetStorefrontMaintenanceRequest req, PublishStorefrontCommandHandler handler, CancellationToken ct) =>
         {
             var result = await handler.SetMaintenanceAsync(req.Message, ct);
             return result.ToHttp();
-        });
+        }).WithName("SetStorefrontMaintenance").Produces(StatusCodes.Status204NoContent);
 
         // Tema
         admin.MapGet("/theme", async (IStorefrontRepository sfRepo, IStorefrontThemeRepository themeRepo, CancellationToken ct) =>
@@ -633,149 +644,135 @@ public sealed class StorefrontModule : IModule, IModuleMigrator
             var sf = await sfRepo.GetCurrentAsync(ct);
             if (sf is null) return Results.NotFound();
             var theme = await themeRepo.GetByStorefrontIdAsync(sf.Id, ct);
-            return theme is null ? Results.NotFound() : Results.Ok(theme);
-        });
+            return theme is null ? Results.NotFound() : Results.Ok(theme.ToAdminDto());
+        }).WithName("GetStorefrontTheme").Produces<StorefrontThemeAdminDto>().ProducesProblem(404);
 
         admin.MapPut("/theme", async (SaveStorefrontThemeRequest req, SaveStorefrontThemeCommandHandler handler, CancellationToken ct) =>
-        {
-            var result = await handler.HandleAsync(req, ct);
-            return result.ToHttp();
-        });
+            Ok(await handler.HandleAsync(req, ct), t => t.ToAdminDto()))
+            .WithName("SaveStorefrontTheme").Produces<StorefrontThemeAdminDto>().ProducesValidationProblem();
 
         // Páginas e Blocos
         admin.MapGet("/pages", async (IStorefrontRepository sfRepo, IStorefrontPageRepository pageRepo, CancellationToken ct) =>
         {
             var sf = await sfRepo.GetCurrentAsync(ct);
-            if (sf is null) return Results.Ok(Array.Empty<StorefrontPage>());
+            if (sf is null) return Results.Ok(Array.Empty<StorefrontPageAdminDto>());
             var pages = await pageRepo.ListByStorefrontIdAsync(sf.Id, ct);
-            return Results.Ok(pages);
-        });
+            return Results.Ok(pages.Select(p => p.ToAdminDto()).ToList());
+        }).WithName("ListStorefrontPages").Produces<List<StorefrontPageAdminDto>>();
 
         admin.MapGet("/pages/{id:guid}", async (Guid id, IStorefrontPageRepository pageRepo, CancellationToken ct) =>
         {
             var page = await pageRepo.GetByIdAsync(id, ct);
-            return page is null ? Results.NotFound() : Results.Ok(page);
-        });
+            return page is null ? Results.NotFound() : Results.Ok(page.ToAdminDto());
+        }).WithName("GetStorefrontPage").Produces<StorefrontPageAdminDto>().ProducesProblem(404);
 
         admin.MapPost("/pages", async (SaveStorefrontPageRequest req, SaveStorefrontPageCommandHandler handler, CancellationToken ct) =>
-        {
-            var result = await handler.HandleAsync(null, req, ct);
-            return result.ToHttp();
-        });
+            Ok(await handler.HandleAsync(null, req, ct), p => p.ToAdminDto()))
+            .WithName("CreateStorefrontPage").Produces<StorefrontPageAdminDto>().ProducesValidationProblem();
 
         admin.MapPut("/pages/{id:guid}", async (Guid id, SaveStorefrontPageRequest req, SaveStorefrontPageCommandHandler handler, CancellationToken ct) =>
-        {
-            var result = await handler.HandleAsync(id, req, ct);
-            return result.ToHttp();
-        });
+            Ok(await handler.HandleAsync(id, req, ct), p => p.ToAdminDto()))
+            .WithName("UpdateStorefrontPage").Produces<StorefrontPageAdminDto>().ProducesValidationProblem();
 
-        admin.MapDelete("/pages/{id:guid}", async (Guid id, IStorefrontPageRepository pageRepo, IStorefrontCacheService cache, CancellationToken ct) =>
+        admin.MapDelete("/pages/{id:guid}", async (Guid id, IStorefrontRepository sfRepo, IStorefrontPageRepository pageRepo, IStorefrontCacheService cache, CancellationToken ct) =>
         {
             var page = await pageRepo.GetByIdAsync(id, ct);
             if (page is null) return Results.NotFound();
             pageRepo.Delete(page);
             await pageRepo.SaveChangesAsync(ct);
+            await InvalidateAsync(sfRepo, cache, ct);
             return Results.NoContent();
-        });
+        }).WithName("DeleteStorefrontPage").Produces(StatusCodes.Status204NoContent);
 
         // Menus
         admin.MapGet("/menus", async (IStorefrontRepository sfRepo, IStorefrontMenuRepository menuRepo, CancellationToken ct) =>
         {
             var sf = await sfRepo.GetCurrentAsync(ct);
-            if (sf is null) return Results.Ok(Array.Empty<StorefrontMenu>());
+            if (sf is null) return Results.Ok(Array.Empty<StorefrontMenuAdminDto>());
             var menus = await menuRepo.ListByStorefrontIdAsync(sf.Id, ct);
-            return Results.Ok(menus);
-        });
+            return Results.Ok(menus.Select(m => m.ToAdminDto()).ToList());
+        }).WithName("ListStorefrontMenus").Produces<List<StorefrontMenuAdminDto>>();
 
         admin.MapPut("/menus", async (SaveStorefrontMenuRequest req, SaveStorefrontMenuCommandHandler handler, CancellationToken ct) =>
-        {
-            var result = await handler.HandleAsync(null, req, ct);
-            return result.ToHttp();
-        });
+            Ok(await handler.HandleAsync(null, req, ct), m => m.ToAdminDto()))
+            .WithName("SaveStorefrontMenu").Produces<StorefrontMenuAdminDto>().ProducesValidationProblem();
 
-        admin.MapDelete("/menus/{id:guid}", async (Guid id, IStorefrontMenuRepository menuRepo, CancellationToken ct) =>
+        admin.MapDelete("/menus/{id:guid}", async (Guid id, IStorefrontRepository sfRepo, IStorefrontMenuRepository menuRepo, IStorefrontCacheService cache, CancellationToken ct) =>
         {
             var menu = await menuRepo.GetByIdAsync(id, ct);
             if (menu is null) return Results.NotFound();
             menuRepo.Delete(menu);
             await menuRepo.SaveChangesAsync(ct);
+            await InvalidateAsync(sfRepo, cache, ct);
             return Results.NoContent();
-        });
+        }).WithName("DeleteStorefrontMenu").Produces(StatusCodes.Status204NoContent);
 
         // Banners
         admin.MapGet("/banners", async (IStorefrontRepository sfRepo, IStorefrontBannerRepository bannerRepo, CancellationToken ct) =>
         {
             var sf = await sfRepo.GetCurrentAsync(ct);
-            if (sf is null) return Results.Ok(Array.Empty<StorefrontBanner>());
+            if (sf is null) return Results.Ok(Array.Empty<StorefrontBannerAdminDto>());
             var banners = await bannerRepo.ListByStorefrontIdAsync(sf.Id, activeOnly: false, ct);
-            return Results.Ok(banners);
-        });
+            return Results.Ok(banners.Select(b => b.ToAdminDto()).ToList());
+        }).WithName("ListStorefrontBanners").Produces<List<StorefrontBannerAdminDto>>();
 
         admin.MapPost("/banners", async (SaveStorefrontBannerRequest req, SaveStorefrontBannerCommandHandler handler, CancellationToken ct) =>
-        {
-            var result = await handler.HandleAsync(null, req, ct);
-            return result.ToHttp();
-        });
+            Ok(await handler.HandleAsync(null, req, ct), b => b.ToAdminDto()))
+            .WithName("CreateStorefrontBanner").Produces<StorefrontBannerAdminDto>().ProducesValidationProblem();
 
         admin.MapPut("/banners/{id:guid}", async (Guid id, SaveStorefrontBannerRequest req, SaveStorefrontBannerCommandHandler handler, CancellationToken ct) =>
-        {
-            var result = await handler.HandleAsync(id, req, ct);
-            return result.ToHttp();
-        });
+            Ok(await handler.HandleAsync(id, req, ct), b => b.ToAdminDto()))
+            .WithName("UpdateStorefrontBanner").Produces<StorefrontBannerAdminDto>().ProducesValidationProblem();
 
-        admin.MapDelete("/banners/{id:guid}", async (Guid id, IStorefrontBannerRepository bannerRepo, CancellationToken ct) =>
+        admin.MapDelete("/banners/{id:guid}", async (Guid id, IStorefrontRepository sfRepo, IStorefrontBannerRepository bannerRepo, IStorefrontCacheService cache, CancellationToken ct) =>
         {
             var banner = await bannerRepo.GetByIdAsync(id, ct);
             if (banner is null) return Results.NotFound();
             bannerRepo.Delete(banner);
             await bannerRepo.SaveChangesAsync(ct);
+            await InvalidateAsync(sfRepo, cache, ct);
             return Results.NoContent();
-        });
+        }).WithName("DeleteStorefrontBanner").Produces(StatusCodes.Status204NoContent);
 
         // Redirecionamentos
         admin.MapGet("/redirects", async (IStorefrontRepository sfRepo, IStorefrontRedirectRepository redirectRepo, CancellationToken ct) =>
         {
             var sf = await sfRepo.GetCurrentAsync(ct);
-            if (sf is null) return Results.Ok(Array.Empty<StorefrontRedirect>());
+            if (sf is null) return Results.Ok(Array.Empty<StorefrontRedirectAdminDto>());
             var redirects = await redirectRepo.ListByStorefrontIdAsync(sf.Id, ct);
-            return Results.Ok(redirects);
-        });
+            return Results.Ok(redirects.Select(r => r.ToAdminDto()).ToList());
+        }).WithName("ListStorefrontRedirects").Produces<List<StorefrontRedirectAdminDto>>();
 
         admin.MapPost("/redirects", async (SaveStorefrontRedirectRequest req, SaveStorefrontRedirectCommandHandler handler, CancellationToken ct) =>
-        {
-            var result = await handler.HandleAsync(null, req, ct);
-            return result.ToHttp();
-        });
+            Ok(await handler.HandleAsync(null, req, ct), r => r.ToAdminDto()))
+            .WithName("CreateStorefrontRedirect").Produces<StorefrontRedirectAdminDto>().ProducesValidationProblem();
 
-        admin.MapDelete("/redirects/{id:guid}", async (Guid id, IStorefrontRedirectRepository redirectRepo, CancellationToken ct) =>
+        admin.MapDelete("/redirects/{id:guid}", async (Guid id, IStorefrontRepository sfRepo, IStorefrontRedirectRepository redirectRepo, IStorefrontCacheService cache, CancellationToken ct) =>
         {
             var redirect = await redirectRepo.GetByIdAsync(id, ct);
             if (redirect is null) return Results.NotFound();
             redirectRepo.Delete(redirect);
             await redirectRepo.SaveChangesAsync(ct);
+            await InvalidateAsync(sfRepo, cache, ct);
             return Results.NoContent();
-        });
+        }).WithName("DeleteStorefrontRedirect").Produces(StatusCodes.Status204NoContent);
 
         // Políticas
         admin.MapGet("/policies", async (IStorefrontRepository sfRepo, IStorefrontPolicyRepository policyRepo, CancellationToken ct) =>
         {
             var sf = await sfRepo.GetCurrentAsync(ct);
-            if (sf is null) return Results.Ok(Array.Empty<StorefrontPolicy>());
+            if (sf is null) return Results.Ok(Array.Empty<StorefrontPolicyAdminDto>());
             var policies = await policyRepo.ListByStorefrontIdAsync(sf.Id, ct);
-            return Results.Ok(policies);
-        });
+            return Results.Ok(policies.Select(p => p.ToAdminDto()).ToList());
+        }).WithName("ListStorefrontPolicies").Produces<List<StorefrontPolicyAdminDto>>();
 
         admin.MapPut("/policies", async (SaveStorefrontPolicyRequest req, SaveStorefrontPolicyCommandHandler handler, CancellationToken ct) =>
-        {
-            var result = await handler.HandleAsync(req, ct);
-            return result.ToHttp();
-        });
+            Ok(await handler.HandleAsync(req, ct), p => p.ToAdminDto()))
+            .WithName("SaveStorefrontPolicy").Produces<StorefrontPolicyAdminDto>().ProducesValidationProblem();
 
         admin.MapPost("/policies/generate-defaults", async (GenerateDefaultPoliciesRequest req, SaveStorefrontPolicyCommandHandler handler, CancellationToken ct) =>
-        {
-            var result = await handler.GenerateDefaultsAsync(req.CompanyName, req.Cnpj, req.Email, ct);
-            return result.ToHttp();
-        });
+            Ok(await handler.GenerateDefaultsAsync(req.CompanyName, req.Cnpj, req.Email, ct), list => list.Select(p => p.ToAdminDto()).ToList()))
+            .WithName("GenerateStorefrontPolicies").Produces<List<StorefrontPolicyAdminDto>>().ProducesValidationProblem();
     }
 }
 

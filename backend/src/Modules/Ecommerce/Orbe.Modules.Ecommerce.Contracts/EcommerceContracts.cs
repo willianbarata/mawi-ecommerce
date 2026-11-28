@@ -169,3 +169,19 @@ public record FeedItemDto(
     decimal Price,
     string Availability,
     string Brand);
+
+/// <summary>Regra de frete para a tela de configuração da loja.</summary>
+public record ShippingRuleDto(
+    Guid Id,
+    Guid StorefrontId,
+    string Name,
+    string Type,
+    decimal Price,
+    int EstimatedDays,
+    string? StartPostalCode,
+    string? EndPostalCode,
+    string? Neighborhood,
+    decimal? MaxRadiusKm,
+    decimal? MinOrderAmount,
+    decimal? AdditionalPerKm,
+    bool IsActive);
