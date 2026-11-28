@@ -459,6 +459,35 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
             return string.IsNullOrEmpty(forwarded) ? ctx.Request.Host.Host : forwarded.Split(':')[0];
         }
 
+        // A loja é a do domínio da requisição: storefrontId enviado pelo navegador (query ou corpo) que não seja
+        // a loja deste domínio é recusado, para nenhum dado ficar gravado/lido com a loja de outra empresa.
+        pub.AddEndpointFilter(async (context, next) =>
+        {
+            var http = context.HttpContext;
+            var claimed = new List<Guid>();
+            if (Guid.TryParse(http.Request.Query["storefrontId"], out var fromQuery))
+            {
+                claimed.Add(fromQuery);
+            }
+
+            foreach (var argument in context.Arguments)
+            {
+                if (argument?.GetType().GetProperty("StorefrontId") is { } property && property.PropertyType == typeof(Guid) && property.GetValue(argument) is Guid fromBody)
+                {
+                    claimed.Add(fromBody);
+                }
+            }
+
+            claimed.RemoveAll(id => id == Guid.Empty);
+            if (claimed.Count == 0)
+            {
+                return await next(context);
+            }
+
+            var store = await http.RequestServices.GetRequiredService<IStorefrontHostResolver>().ResolveByHostAsync(StoreHost(http), http.RequestAborted);
+            return store is null || claimed.Any(id => id != store.StorefrontId) ? Results.NotFound() : await next(context);
+        });
+
         // Carrinho
         pub.MapGet("/cart", async (
             Guid storefrontId,

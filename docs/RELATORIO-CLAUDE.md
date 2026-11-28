@@ -128,3 +128,9 @@ Telas: ícone "Minha conta" no topo da loja → `/conta` com login sem senha (e-
 Testes novos: `F4_BE_04_codigo_de_login_so_em_hash_com_limite_de_tentativas_e_de_envios`, `F4_BE_04_token_do_comprador_forjado_ou_de_outra_loja_nao_abre_a_conta`. Backend completo e frontend (typecheck, lint, test) passando.
 
 Pendências: endereços salvos, edição de dados e consentimentos na conta; detalhe do pedido na conta (hoje só a lista). A migração `HashBuyerLoginCodes` **não foi aplicada no banco local** (só nos testes) — rode `dotnet Orbe.Api.dll migrate` ao subir a API nova. Tokens de comprador emitidos antes desta mudança deixam de valer (o comprador entra de novo).
+
+## Isolamento das rotas públicas da loja — 28/11/2026, madrugada
+- Nova suíte `PublicStoreIsolationSuite`: duas empresas com loja publicada; o comprador da loja B (pelo domínio da B) usa ids, token de sessão do carrinho, cupom, regra de frete, código de login, token de comprador e id do checkout da loja A. Cobre **todas** as 32 rotas `/api/v1/public/*` (carrinho, checkout, conta, avaliações, favoritos, avise-me, leads, sitemap/feeds, loja e catálogo). Um teste de cobertura falha se aparecer rota pública nova sem cenário (só `/public/platform/*`, de cadastro de empresas, fica de fora).
+- Problema encontrado e corrigido: as rotas públicas do e-commerce **confiavam no `storefrontId` enviado pelo navegador**. Na loja B dava para gravar "avise-me", leads e carrinhos com o id da loja A (ficavam na empresa B por causa do RLS, mas com a loja errada). Agora um filtro compara o `storefrontId` da query/corpo com a loja do domínio e responde 404 se for diferente.
+- Nenhum vazamento de dados entre empresas foi encontrado (o RLS estrito segurou tudo); o token de comprador entre lojas já tinha sido corrigido na tarefa anterior.
+- Backend completo: 375 testes de integração da API passando.
