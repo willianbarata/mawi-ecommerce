@@ -574,6 +574,8 @@ export const ptBR = {
     navTitle: 'Pedidos do cardápio',
     ticketTitle: 'Pedido #{number}',
     save: 'Salvar',
+    pizzaFlavorsKind: 'Sabores de pizza (até 4, mostrados como frações)',
+    pizzaFlavorsHint: 'Preço do sabor e nº de sabores por tamanho seguem as variações (tamanhos) da pizza.',
     settlementNotes: 'Observação',
     mapScale: '1 km ≈ {px} px',
     hubTitle: 'Cardápio digital e delivery',

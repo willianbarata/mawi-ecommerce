@@ -30,14 +30,15 @@ import {
 } from '@orbe/api-client';
 import { EmptyState, MoneyField, PageContainer, PageHeader, QuantityField, ResponsiveList } from '@orbe/ui';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { EMPTY_ID, MODIFIER_PRICING, describeChoice, priceRange, validateGroup } from '@/features/catalog/modifiers';
 
-type Draft = { id: string | null; name: string; min: number; max: number; allowRepeat: boolean; pricing: string; options: ModifierDto[] };
+type Draft = { id: string | null; name: string; min: number; max: number; allowRepeat: boolean; pricing: string; options: ModifierDto[]; kind: string; variantLimits: ModifierGroupDto['variantLimits'] };
 
 const newOption = (): ModifierDto => ({ id: EMPTY_ID, name: '', price: 0, linkedItemId: null, available: true });
-const NEW_GROUP: Draft = { id: null, name: '', min: 0, max: 1, allowRepeat: false, pricing: 'Sum', options: [newOption()] };
+const NEW_GROUP: Draft = { id: null, name: '', min: 0, max: 1, allowRepeat: false, pricing: 'Sum', options: [newOption()], kind: 'Standard', variantLimits: null };
 
 /** Grupos de complementos (F2-FE-04): borda, adicionais, ponto da carne, sabores da pizza. */
 export default function ComplementosPage() {
@@ -47,7 +48,8 @@ export default function ComplementosPage() {
   const [editing, setEditing] = useState<Draft | null>(null);
 
   const open = (g?: ModifierGroupDto) =>
-    setEditing(g ? { id: g.id, name: g.name, min: g.min, max: g.max, allowRepeat: g.allowRepeat, pricing: g.pricing, options: g.options } : { ...NEW_GROUP, options: [newOption()] });
+    // Tipo (sabores de pizza), limites e preços por tamanho seguem no rascunho para não se perderem ao salvar.
+    setEditing(g ? { id: g.id, name: g.name, min: g.min, max: g.max, allowRepeat: g.allowRepeat, pricing: g.pricing, options: g.options, kind: g.kind ?? 'Standard', variantLimits: g.variantLimits ?? null } : { ...NEW_GROUP, options: [newOption()] });
 
   return (
     <PageContainer>
@@ -78,6 +80,7 @@ export default function ComplementosPage() {
 }
 
 function GroupDialog({ draft, onClose }: { draft: Draft; onClose: () => void }) {
+  const tFood = useTranslations('food');
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const queryClient = useQueryClient();
@@ -122,6 +125,11 @@ function GroupDialog({ draft, onClose }: { draft: Draft; onClose: () => void }) 
             {Object.entries(MODIFIER_PRICING).map(([v, p]) => <MenuItem key={v} value={v}>{p.label}</MenuItem>)}
           </TextField>
           <FormControlLabel control={<Switch checked={g.allowRepeat} onChange={(e) => set({ allowRepeat: e.target.checked })} />} label="Pode repetir a mesma opção (ex.: 2× bacon)" />
+          <FormControlLabel
+            control={<Switch checked={g.kind === 'PizzaFlavors'} onChange={(e) => set({ kind: e.target.checked ? 'PizzaFlavors' : 'Standard', max: e.target.checked ? Math.min(g.max, 4) : g.max })} />}
+            label={tFood('pizzaFlavorsKind')}
+          />
+          {g.kind === 'PizzaFlavors' && <Typography variant="caption" color="text.secondary">{tFood('pizzaFlavorsHint')}</Typography>}
 
           <Typography variant="subtitle2">Opções</Typography>
           {g.options.map((o, i) => (
