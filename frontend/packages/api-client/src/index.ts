@@ -17,3 +17,6 @@ export * from './generated/endpoints/sales/sales';
 export * from './generated/endpoints/payments/payments';
 export * from './generated/endpoints/finance/finance';
 export * from './generated/endpoints/notifications/notifications';
+export * from './generated/endpoints/storefront-public/storefront-public';
+export * from './generated/endpoints/storefront-admin/storefront-admin';
+export * from './generated/endpoints/orbe-api/orbe-api';
