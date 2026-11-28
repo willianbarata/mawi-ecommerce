@@ -24,6 +24,7 @@ import { whatsappLink } from '@/lib/theme';
 import { estimateExtra, pendingGroups, toChoices, type ModifierSelection } from '@/lib/modifiers';
 import { useCart } from './cart/CartProvider';
 import { ModifierGroups } from './ModifierGroups';
+import { ShippingEstimate } from './ShippingEstimate';
 
 interface Props {
   product: PublicProductDto;
@@ -208,6 +209,8 @@ export function ProductView({ product, category, whatsAppNumber }: Props) {
               {t('store.unavailable')}
             </Button>
           )}
+
+          {available && <ShippingEstimate amount={price * quantity} />}
 
           {product.description && (
             <Box>

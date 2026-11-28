@@ -145,3 +145,7 @@ Novo item **Loja virtual** no menu do painel (aparece para quem tem `ecommerce.s
 Backend ajustado para as telas: os endpoints `/api/v1/storefront/*` e `/api/v1/ecommerce/shipping/rules` devolviam **entidades de domínio** (sem tipo no cliente gerado). Agora devolvem DTOs próprios do painel, com nome e tipo (cliente da API regenerado). Corrigido também: **excluir página, menu, banner ou redirecionamento não limpava o cache** da loja (a página apagada seguia no ar até o cache vencer). Teste: `F4_FE_10_painel_le_a_loja_em_formato_proprio_e_excluir_pagina_tira_do_ar_na_hora`.
 
 Pendências: imagens (logo, banners) são informadas por endereço — falta o envio de arquivo pelo módulo Arquivos; mapa do raio de entrega; editor visual dos blocos (hoje as configurações avançadas são JSON). **Não verifiquei no navegador** (sem permissão para subir servidores nesta sessão): typecheck, lint e testes passam.
+
+## Frete por CEP na página do produto (F4-FE-03) — 28/11/2026, madrugada
+- Caixa "Calcular frete e prazo" na página do produto: o comprador digita o CEP e vê as opções da loja (nome, prazo, valor ou "Grátis"). É só estimativa para o item; o frete cobrado continua sendo recalculado no checkout com o carrinho inteiro, pelas regras do servidor.
+- Pendente na F4-FE-03: parcelas no cartão (depende do PSP).
