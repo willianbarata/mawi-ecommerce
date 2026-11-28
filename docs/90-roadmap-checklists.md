@@ -242,9 +242,9 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F4-FE-08 Busca "Meu veículo" (P02).
 
 ### Frontend (backoffice)
-- [ ] F4-FE-09 Editor de aparência e blocos com pré-visualização celular/desktop.
-- [ ] F4-FE-10 Páginas, menus, banners, políticas, SEO, domínio.
-- [ ] F4-FE-11 Configuração de frete (inclusive mapa de raio) e de pagamentos online.
+- [x] F4-FE-09 Editor de aparência e blocos com pré-visualização celular/desktop. *(painel → Loja virtual → Aparência com pré-visualização celular/computador e contraste WCAG; páginas com blocos ordenáveis; a pré-visualização dos blocos fica na própria loja)*
+- [x] F4-FE-10 Páginas, menus, banners, políticas, SEO, domínio. *(painel → Loja virtual: dados/domínio/WhatsApp/SEO/pixels, banners, páginas, menus do topo e rodapé, políticas com geração dos textos padrão; imagens por endereço — envio de arquivo pendente)*
+- [ ] F4-FE-11 Configuração de frete (inclusive mapa de raio) e de pagamentos online. *(parcial: regras de frete por CEP, bairro, raio, frete grátis e retirada no painel; falta o mapa do raio)*
 - [ ] F4-FE-12 Avaliações, carrinhos abandonados, marketing (pixels/feeds).
 
 ### Testes

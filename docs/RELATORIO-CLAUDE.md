@@ -134,3 +134,14 @@ Pendências: endereços salvos, edição de dados e consentimentos na conta; det
 - Problema encontrado e corrigido: as rotas públicas do e-commerce **confiavam no `storefrontId` enviado pelo navegador**. Na loja B dava para gravar "avise-me", leads e carrinhos com o id da loja A (ficavam na empresa B por causa do RLS, mas com a loja errada). Agora um filtro compara o `storefrontId` da query/corpo com a loja do domínio e responde 404 se for diferente.
 - Nenhum vazamento de dados entre empresas foi encontrado (o RLS estrito segurou tudo); o token de comprador entre lojas já tinha sido corrigido na tarefa anterior.
 - Backend completo: 375 testes de integração da API passando.
+
+## Telas da loja virtual no painel (F4-FE-09/10) — 28/11/2026, madrugada
+Novo item **Loja virtual** no menu do painel (aparece para quem tem `ecommerce.storefront.manage`):
+- **Início da loja** (`/loja`): situação (rascunho / no ar / manutenção), publicar, tirar do ar, modo manutenção com mensagem e "Abrir loja". Sem loja ainda, abre direto o cadastro.
+- **Dados e domínio**: nome, tipo (loja, catálogo WhatsApp, vitrine), endereço e domínio próprio (validados; domínio em uso por outra empresa mostra o erro do servidor), WhatsApp, SEO e pixels.
+- **Aparência**: 5 cores, fonte, cantos, estilo dos cartões, logo e favicon, com **pré-visualização no celular e no computador** e alerta de contraste com botão "Ajustar".
+- **Banners** (topo, faixa de aviso, meio, pop-up; período de exibição), **Páginas e blocos** (11 tipos de bloco, ordenar, ocultar, configurações avançadas em JSON validado), **Menus** do topo e do rodapé (só links `/…` ou `https://`), **Políticas** (editar e "Gerar textos padrão" com razão social/CNPJ/e-mail da matriz) e **Frete** (CEP, bairro, raio, frete grátis acima de X, retirada).
+
+Backend ajustado para as telas: os endpoints `/api/v1/storefront/*` e `/api/v1/ecommerce/shipping/rules` devolviam **entidades de domínio** (sem tipo no cliente gerado). Agora devolvem DTOs próprios do painel, com nome e tipo (cliente da API regenerado). Corrigido também: **excluir página, menu, banner ou redirecionamento não limpava o cache** da loja (a página apagada seguia no ar até o cache vencer). Teste: `F4_FE_10_painel_le_a_loja_em_formato_proprio_e_excluir_pagina_tira_do_ar_na_hora`.
+
+Pendências: imagens (logo, banners) são informadas por endereço — falta o envio de arquivo pelo módulo Arquivos; mapa do raio de entrega; editor visual dos blocos (hoje as configurações avançadas são JSON). **Não verifiquei no navegador** (sem permissão para subir servidores nesta sessão): typecheck, lint e testes passam.

@@ -20,6 +20,7 @@ import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import PointOfSaleIcon from '@mui/icons-material/PointOfSale';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
+import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import { okData, useGetMeContext } from '@orbe/api-client';
 import { AppShell, OfflineBanner, type NavItem } from '@orbe/ui';
 import { useTranslations } from 'next-intl';
@@ -55,6 +56,9 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
       : []),
     ...(can(permissions, 'finance.accounts.read')
       ? [{ key: 'financeiro', label: t('nav.finance'), href: '/financeiro', icon: <PaymentsOutlinedIcon />, group: 'Operação' }]
+      : []),
+    ...(can(permissions, 'ecommerce.storefront.manage')
+      ? [{ key: 'loja', label: t('storeAdmin.nav'), href: '/loja', icon: <StorefrontOutlinedIcon />, group: 'Operação' }]
       : []),
     ...(can(permissions, 'identity.users.read')
       ? [{ key: 'equipe', label: 'Equipe', href: '/configuracoes/equipe', icon: <GroupsOutlinedIcon />, group: 'Conta' }]
