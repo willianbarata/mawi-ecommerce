@@ -1,0 +1,97 @@
+'use client';
+
+import {
+  okData,
+  publicCart,
+  publicCartAddItem,
+  publicCartRemoveItem,
+  publicCartUpdateItem,
+  type CartDto,
+} from '@orbe/api-client';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { cartToken, resetCartToken } from '@/lib/browser';
+
+interface CartContextValue {
+  storefrontId: string;
+  cart: CartDto | null;
+  count: number;
+  busy: boolean;
+  error: boolean;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  add: (itemId: string, variantId: string | null, quantity: number) => Promise<boolean>;
+  setQuantity: (itemId: string, variantId: string | null, quantity: number) => Promise<void>;
+  remove: (itemId: string, variantId: string | null) => Promise<void>;
+  /** Token da sessão do carrinho (checkout). */
+  token: () => string;
+  /** Pedido feito: começa um carrinho novo. */
+  reset: () => void;
+}
+
+const CartContext = createContext<CartContextValue | null>(null);
+
+/** Carrinho anônimo da loja (F4-FE-04): sessão por token no aparelho, valores sempre vindos da API. */
+export function CartProvider({ storefrontId, children }: { storefrontId: string; children: ReactNode }) {
+  const [cart, setCart] = useState<CartDto | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  const token = useCallback(() => cartToken(storefrontId), [storefrontId]);
+
+  const run = useCallback(async (call: () => Promise<{ status: number; data: unknown }>) => {
+    setBusy(true);
+    setError(false);
+    try {
+      const data = okData(await call()) as CartDto | undefined;
+      if (data) setCart(data);
+      return Boolean(data);
+    } catch {
+      setError(true);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void run(() => publicCart({ storefrontId, sessionToken: token() }));
+  }, [run, storefrontId, token]);
+
+  const value = useMemo<CartContextValue>(
+    () => ({
+      storefrontId,
+      cart,
+      count: cart?.items.reduce((sum, i) => sum + i.quantity, 0) ?? 0,
+      busy,
+      error,
+      open,
+      setOpen,
+      token,
+      add: async (itemId, variantId, quantity) => {
+        const ok = await run(() => publicCartAddItem({ storefrontId, sessionToken: token(), itemId, variantId, quantity }));
+        if (ok) setOpen(true);
+        return ok;
+      },
+      setQuantity: async (itemId, variantId, quantity) => {
+        await run(() => publicCartUpdateItem(itemId, { storefrontId, sessionToken: token(), variantId, quantity }));
+      },
+      remove: async (itemId, variantId) => {
+        await run(() => publicCartRemoveItem(itemId, { storefrontId, sessionToken: token(), ...(variantId ? { variantId } : {}) }));
+      },
+      reset: () => {
+        resetCartToken(storefrontId);
+        setCart(null);
+      },
+    }),
+    [busy, cart, error, open, run, storefrontId, token],
+  );
+
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+}
+
+export function useCart(): CartContextValue {
+  const value = useContext(CartContext);
+  if (!value) throw new Error('useCart fora do CartProvider');
+  return value;
+}

@@ -26,7 +26,9 @@ Com o app da loja rodando (`node frontend/apps/storefront/node_modules/next/dist
 - Pizzaria: http://bellanapoli.localhost:3001
 - Moda Urbana: http://modaurbana.localhost:3001
 
-Cada loja tem tema próprio, banners, vitrine de produtos com preço promocional, categorias, busca, página do produto com grade (tamanho × cor e estoque por variação), FAQ, botão do WhatsApp e as políticas (privacidade/LGPD, trocas/CDC). O carrinho e o checkout online ainda não estão na vitrine: a compra sai pelo WhatsApp.
+Cada loja tem tema próprio, banners, vitrine de produtos com preço promocional, categorias, busca, página do produto com grade (tamanho × cor e estoque por variação), FAQ, botão do WhatsApp e as políticas (privacidade/LGPD, trocas/CDC). Também dá para **comprar de ponta a ponta**: carrinho, checkout com frete por CEP (regras de entrega já cadastradas), cupom e pagamento por **Pix** (QR Code do PSP de testes) ou **pelo WhatsApp da loja**. Para o vídeo, depois de fazer o pedido com Pix, abra o pedido no painel → **Cobrar no Pix** → **Simular pagamento (teste)**: a página de obrigado da loja muda sozinha para "Pagamento confirmado".
+
+Frete de demonstração: Pizzaria — retirada no balcão (grátis) e entrega na região (CEP 01000-000 a 05999-999, R$ 8). Moda Urbana — PAC R$ 15,90, Sedex R$ 24,90, grátis acima de R$ 299 e retirada na loja.
 
 ## O que cada uma tem
 

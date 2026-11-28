@@ -76,3 +76,23 @@ Tudo commitado na branch `main` (local, sem push). A branch do Antigravity (`fea
 
 ### Próximo passo do plano
 F4-FE-01..06: a loja virtual em si (home com tema e blocos, categoria/busca, página do produto, carrinho, checkout com Pix, obrigado/acompanhamento). O backend está pronto para isso.
+
+## Carrinho e checkout da loja virtual (F4-FE-04/05) — 28/11/2026
+
+Antes de montar as telas, revisei o backend de checkout do Antigravity e corrigi falhas que permitiam **comprar pelo preço que o comprador quisesse**:
+
+| Gravidade | Problema | Correção |
+|---|---|---|
+| **Crítico** | Cupom de mentira: **qualquer código dava desconto** ("10" ou "PROMO" = 10%, "20" = 20%, o resto R$ 15) | Cupom validado pelas regras reais de Vendas (mínimo, vigência, canal, limites, 1ª compra) e consumido ao criar o pedido |
+| **Crítico** | Valor do frete e do desconto vinham do navegador (frete R$ 0 em qualquer CEP) | O comprador escolhe a **regra** de frete; o valor sai da regra cadastrada. Vendas recalcula preço, promoções e cupom do pedido e ignora valores do cliente |
+| Alto | Checkout ignorava promoções (ex.: "leve 3 pague 2" sumia no pedido) | Pedido com o mesmo cálculo de preço do painel (linhas com desconto de promoção) |
+| Alto | Expiração de 30 min **cancelava pedidos já pagos** (a sessão nunca era concluída) | Pagamento confirmado (evento do PSP) conclui a sessão |
+| Médio | Botão "finalizar no WhatsApp" abria conversa com o **próprio comprador** | Abre com o WhatsApp da loja (resolvido pelo domínio, não pelo corpo da requisição) |
+| Médio | `GET /checkout/{id}` devolvia nome, telefone, CPF e endereço do comprador | Devolve só status, total e código Pix |
+| Médio | Criar a loja ignorava descrição e WhatsApp (só valiam ao editar) | Gravados também na criação |
+
+Novo: `POST /public/ecommerce/checkout/preview` — resumo calculado no servidor (itens com promoção, cupom, opções de frete, total), usado pelas telas.
+
+Telas: carrinho em gaveta, checkout de uma página (dados, entrega com opções de frete, cupom, Pix ou WhatsApp), página do pedido com QR Code Pix que muda sozinha para "Pagamento confirmado". Testado no navegador nas duas lojas de demonstração.
+
+Pendências: produtos com complementos obrigatórios (massa da pizza) ainda entram no carrinho sem escolher o complemento; identificação do comprador por código e "minha conta" ainda sem tela; frete por raio/bairro não testado.

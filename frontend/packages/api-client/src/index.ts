@@ -20,3 +20,4 @@ export * from './generated/endpoints/notifications/notifications';
 export * from './generated/endpoints/storefront-public/storefront-public';
 export * from './generated/endpoints/storefront-admin/storefront-admin';
 export * from './generated/endpoints/orbe-api/orbe-api';
+export * from './generated/endpoints/ecommerce-public/ecommerce-public';

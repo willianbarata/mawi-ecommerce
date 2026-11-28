@@ -9,8 +9,5 @@ export interface SetCartShippingCommand {
   storefrontId: string;
   sessionToken: string;
   postalCode: string;
-  methodName: string;
-  amount: number;
-  /** @nullable */
-  estimatedDays: number | null;
+  shippingRuleId: string;
 }

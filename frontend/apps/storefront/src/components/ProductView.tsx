@@ -1,6 +1,7 @@
 'use client';
 
 import AddIcon from '@mui/icons-material/Add';
+import AddShoppingCartIcon from '@mui/icons-material/AddShoppingCart';
 import RemoveIcon from '@mui/icons-material/Remove';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import Box from '@mui/material/Box';
@@ -20,6 +21,7 @@ import NextLink from 'next/link';
 import { useMemo, useState } from 'react';
 import { t } from '@/lib/i18n';
 import { whatsappLink } from '@/lib/theme';
+import { useCart } from './cart/CartProvider';
 
 interface Props {
   product: PublicProductDto;
@@ -43,6 +45,7 @@ export function ProductView({ product, category, whatsAppNumber }: Props) {
   });
   const [image, setImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const cart = useCart();
 
   const variant = useMemo(
     () => (attributes.length === 0 ? undefined : product.variants.find((v) => attributes.every(([name]) => v.attributes[name] === selected[name]))),
@@ -168,19 +171,28 @@ export function ProductView({ product, category, whatsAppNumber }: Props) {
           </Stack>
 
           {available ? (
-            whatsAppNumber && (
-              <Button variant="contained" color="success" size="large" startIcon={<WhatsAppIcon />} href={whatsappLink(whatsAppNumber, message)} target="_blank" rel="noopener" sx={{ py: 1.5 }}>
-                {t('store.whatsapp')}
+            <Stack spacing={1.5}>
+              <Button
+                variant="contained"
+                size="large"
+                startIcon={<AddShoppingCartIcon />}
+                disabled={cart.busy || (attributes.length > 0 && !variant)}
+                onClick={() => cart.add(product.id, variant?.id ?? null, quantity)}
+                sx={{ py: 1.5 }}
+              >
+                {t('store.addToCart')}
               </Button>
-            )
+              {whatsAppNumber && (
+                <Button variant="outlined" color="success" startIcon={<WhatsAppIcon />} href={whatsappLink(whatsAppNumber, message)} target="_blank" rel="noopener">
+                  {t('store.whatsapp')}
+                </Button>
+              )}
+            </Stack>
           ) : (
             <Button variant="outlined" size="large" disabled sx={{ py: 1.5 }}>
               {t('store.unavailable')}
             </Button>
           )}
-          <Typography variant="caption" color="text.secondary">
-            {t('store.cartSoon')}
-          </Typography>
 
           {product.description && (
             <Box>

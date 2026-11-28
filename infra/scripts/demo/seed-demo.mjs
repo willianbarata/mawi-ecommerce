@@ -545,7 +545,7 @@ async function seedCoupons(email, list) {
  * Publica a loja virtual da empresa. Endereço local: http://<domínio>:3001 (o *.localhost resolve para 127.0.0.1).
  * Idempotente: configuração, tema e menus são "salvar"; banners, home e políticas só são criados se faltarem.
  */
-async function seedStorefront(email, { config, theme, banners, blocks, menu, policies }) {
+async function seedStorefront(email, { config, theme, banners, blocks, menu, policies, shipping = [] }) {
   const api = await loginAs(email);
   if (!api) return console.log(`  • ${email}: não foi possível entrar — pulando.`);
   await api.put('/storefront', { type: 'Ecommerce', ...config });
@@ -564,6 +564,12 @@ async function seedStorefront(email, { config, theme, banners, blocks, menu, pol
     });
   }
   if ((await api.get('/storefront/policies')).length === 0) await api.post('/storefront/policies/generate-defaults', policies);
+  const storefrontId = (await api.get('/storefront')).id;
+  if ((await api.get(`/ecommerce/shipping/rules?storefrontId=${storefrontId}`)).length === 0) {
+    for (const rule of shipping) {
+      await api.post('/ecommerce/shipping/rules', { storefrontId, startPostalCode: null, endPostalCode: null, minOrderAmount: null, ...rule });
+    }
+  }
   await api.post('/storefront/publish');
   console.log(`  • ${config.name}: loja publicada em http://${config.primaryDomain}:3001`);
 }
@@ -627,6 +633,10 @@ await seedStorefront('demo.pizzaria@orbe.test', {
     { type: 'WhatsAppCta', title: 'Peça pelo WhatsApp', subtitle: 'Atendimento das 18h às 23h30.' },
   ],
   policies: { companyName: 'Pizzaria Bella Napoli', cnpj: '45.723.174/0001-10', email: 'contato@bellanapoli.test' },
+  shipping: [
+    { name: 'Retirar no balcão', type: 'StorePickup', price: 0, estimatedDays: 0 },
+    { name: 'Entrega na região (até 50 min)', type: 'PostalCodeRange', price: 8, estimatedDays: 0, startPostalCode: '01000-000', endPostalCode: '05999-999' },
+  ],
 });
 await seedStorefront('demo.modaurbana@orbe.test', {
   config: {
@@ -647,5 +657,11 @@ await seedStorefront('demo.modaurbana@orbe.test', {
     { type: 'WhatsAppCta', title: 'Dúvida no tamanho?', subtitle: 'Nossa equipe ajuda você a escolher pelo WhatsApp.' },
   ],
   policies: { companyName: 'Moda Urbana Store', cnpj: '27.865.757/0001-02', email: 'atendimento@modaurbana.test' },
+  shipping: [
+    { name: 'PAC', type: 'PostalCodeRange', price: 15.9, estimatedDays: 7, startPostalCode: '00000-000', endPostalCode: '99999-999' },
+    { name: 'Sedex', type: 'PostalCodeRange', price: 24.9, estimatedDays: 2, startPostalCode: '00000-000', endPostalCode: '99999-999' },
+    { name: 'Frete grátis (compras acima de R$ 299)', type: 'FreeAboveAmount', price: 0, estimatedDays: 7, minOrderAmount: 299 },
+    { name: 'Retirar na loja (Pinheiros)', type: 'StorePickup', price: 0, estimatedDays: 0 },
+  ],
 });
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');

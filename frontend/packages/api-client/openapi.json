@@ -8345,8 +8345,9 @@
     "/api/v1/public/ecommerce/cart": {
       "get": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
+        "operationId": "PublicCart",
         "parameters": [
           {
             "name": "storefrontId",
@@ -8368,7 +8369,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDto"
+                }
+              }
+            }
           }
         }
       }
@@ -8376,8 +8384,9 @@
     "/api/v1/public/ecommerce/cart/items": {
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
+        "operationId": "PublicCartAddItem",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8390,7 +8399,14 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDto"
+                }
+              }
+            }
           }
         }
       }
@@ -8398,8 +8414,9 @@
     "/api/v1/public/ecommerce/cart/items/{itemId}": {
       "put": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
+        "operationId": "PublicCartUpdateItem",
         "parameters": [
           {
             "name": "itemId",
@@ -8423,14 +8440,22 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDto"
+                }
+              }
+            }
           }
         }
       },
       "delete": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
+        "operationId": "PublicCartRemoveItem",
         "parameters": [
           {
             "name": "itemId",
@@ -8469,7 +8494,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDto"
+                }
+              }
+            }
           }
         }
       }
@@ -8477,8 +8509,9 @@
     "/api/v1/public/ecommerce/cart/coupon": {
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
+        "operationId": "PublicCartApplyCoupon",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8491,14 +8524,22 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDto"
+                }
+              }
+            }
           }
         }
       },
       "delete": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
+        "operationId": "PublicCartRemoveCoupon",
         "parameters": [
           {
             "name": "storefrontId",
@@ -8520,7 +8561,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDto"
+                }
+              }
+            }
           }
         }
       }
@@ -8528,8 +8576,9 @@
     "/api/v1/public/ecommerce/cart/shipping": {
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
+        "operationId": "PublicCartSetShipping",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8542,7 +8591,14 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartDto"
+                }
+              }
+            }
           }
         }
       }
@@ -8550,8 +8606,9 @@
     "/api/v1/public/ecommerce/shipping/quote": {
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
+        "operationId": "PublicShippingQuote",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8564,7 +8621,17 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShippingQuoteDto"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -8572,7 +8639,7 @@
     "/api/v1/public/ecommerce/auth/send-code": {
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
         "requestBody": {
           "content": {
@@ -8594,7 +8661,7 @@
     "/api/v1/public/ecommerce/auth/verify-code": {
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
         "requestBody": {
           "content": {
@@ -8616,7 +8683,7 @@
     "/api/v1/public/ecommerce/account/orders": {
       "get": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
         "responses": {
           "200": {
@@ -8625,11 +8692,42 @@
         }
       }
     },
+    "/api/v1/public/ecommerce/checkout/preview": {
+      "post": {
+        "tags": [
+          "Ecommerce - Public"
+        ],
+        "operationId": "PublicCheckoutPreview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutPreviewQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutPreviewDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/ecommerce/checkout": {
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
+        "operationId": "PublicCheckout",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8642,7 +8740,14 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutResultDto"
+                }
+              }
+            }
           }
         }
       }
@@ -8650,8 +8755,9 @@
     "/api/v1/public/ecommerce/checkout/{id}": {
       "get": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
+        "operationId": "PublicCheckoutStatus",
         "parameters": [
           {
             "name": "id",
@@ -8665,7 +8771,14 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutStatusDto"
+                }
+              }
+            }
           }
         }
       }
@@ -8673,7 +8786,7 @@
     "/api/v1/public/ecommerce/products/{itemId}/reviews": {
       "get": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
         "parameters": [
           {
@@ -8703,7 +8816,7 @@
       },
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
         "parameters": [
           {
@@ -8736,7 +8849,7 @@
     "/api/v1/public/ecommerce/wishlist": {
       "get": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
         "parameters": [
           {
@@ -8759,7 +8872,7 @@
     "/api/v1/public/ecommerce/wishlist/{itemId}": {
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
         "parameters": [
           {
@@ -8789,7 +8902,7 @@
       },
       "delete": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
         "parameters": [
           {
@@ -8821,7 +8934,7 @@
     "/api/v1/public/ecommerce/back-in-stock": {
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
         "requestBody": {
           "content": {
@@ -8843,7 +8956,7 @@
     "/api/v1/public/ecommerce/leads": {
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
         "requestBody": {
           "content": {
@@ -8865,7 +8978,7 @@
     "/api/v1/public/ecommerce/sitemap.xml": {
       "get": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
         "parameters": [
           {
@@ -8888,7 +9001,7 @@
     "/api/v1/public/ecommerce/robots.txt": {
       "get": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
         "responses": {
           "200": {
@@ -8900,7 +9013,7 @@
     "/api/v1/public/ecommerce/feeds/google-merchant.xml": {
       "get": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
         "parameters": [
           {
@@ -8923,7 +9036,7 @@
     "/api/v1/public/ecommerce/feeds/meta-catalog.csv": {
       "get": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Public"
         ],
         "parameters": [
           {
@@ -10106,6 +10219,157 @@
           }
         }
       },
+      "CartDto": {
+        "required": [
+          "id",
+          "storefrontId",
+          "sessionToken",
+          "customerId",
+          "customerName",
+          "customerEmail",
+          "customerPhone",
+          "customerDocument",
+          "couponCode",
+          "couponDiscount",
+          "shippingPostalCode",
+          "shippingMethodName",
+          "shippingAmount",
+          "shippingEstimatedDays",
+          "subtotal",
+          "total",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "storefrontId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sessionToken": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "customerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerDocument": {
+            "type": "string",
+            "nullable": true
+          },
+          "couponCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "couponDiscount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingPostalCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "shippingMethodName": {
+            "type": "string",
+            "nullable": true
+          },
+          "shippingAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingEstimatedDays": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "subtotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartItemDto"
+            }
+          }
+        }
+      },
+      "CartItemDto": {
+        "required": [
+          "id",
+          "itemId",
+          "variantId",
+          "sku",
+          "name",
+          "variantName",
+          "unitPrice",
+          "quantity",
+          "total",
+          "imageUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sku": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "variantName": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "CatalogDto": {
         "required": [
           "profiles",
@@ -10256,6 +10520,250 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          }
+        }
+      },
+      "CheckoutLineDto": {
+        "required": [
+          "itemId",
+          "variantId",
+          "name",
+          "quantity",
+          "unitPrice",
+          "discount",
+          "total",
+          "promotionName"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "promotionName": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CheckoutPreviewDto": {
+        "required": [
+          "lines",
+          "itemsTotal",
+          "couponCode",
+          "couponDiscount",
+          "couponError",
+          "freeShipping",
+          "shippingOptions",
+          "shippingRuleId",
+          "shippingMethodName",
+          "shippingAmount",
+          "shippingEstimatedDays",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckoutLineDto"
+            }
+          },
+          "itemsTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "couponCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "couponDiscount": {
+            "type": "number",
+            "format": "double"
+          },
+          "couponError": {
+            "type": "string",
+            "nullable": true
+          },
+          "freeShipping": {
+            "type": "boolean"
+          },
+          "shippingOptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShippingQuoteDto"
+            }
+          },
+          "shippingRuleId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "shippingMethodName": {
+            "type": "string",
+            "nullable": true
+          },
+          "shippingAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingEstimatedDays": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CheckoutPreviewQuery": {
+        "required": [
+          "storefrontId",
+          "sessionToken"
+        ],
+        "type": "object",
+        "properties": {
+          "storefrontId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sessionToken": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "shippingRuleId": {
+            "type": "string",
+            "format": "uuid",
+            "default": null,
+            "nullable": true
+          },
+          "couponCode": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          }
+        }
+      },
+      "CheckoutResultDto": {
+        "required": [
+          "sessionId",
+          "orderId",
+          "orderNumber",
+          "status",
+          "paymentMethod",
+          "totalAmount",
+          "pixQrCode",
+          "pixCopyPaste",
+          "whatsAppUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "orderNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "totalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "pixQrCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "pixCopyPaste": {
+            "type": "string",
+            "nullable": true
+          },
+          "whatsAppUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CheckoutStatusDto": {
+        "required": [
+          "sessionId",
+          "orderId",
+          "status",
+          "paymentMethod",
+          "totalAmount",
+          "pixCopyPaste",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "totalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "pixCopyPaste": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -15577,8 +16085,8 @@
           "sessionToken",
           "customer",
           "address",
-          "shippingMethodName",
-          "shippingAmount",
+          "shippingRuleId",
+          "couponCode",
           "paymentMethod",
           "idempotencyKey"
         ],
@@ -15597,12 +16105,13 @@
           "address": {
             "$ref": "#/components/schemas/DeliveryAddressInput"
           },
-          "shippingMethodName": {
-            "type": "string"
+          "shippingRuleId": {
+            "type": "string",
+            "format": "uuid"
           },
-          "shippingAmount": {
-            "type": "number",
-            "format": "double"
+          "couponCode": {
+            "type": "string",
+            "nullable": true
           },
           "paymentMethod": {
             "type": "string"
@@ -15613,6 +16122,11 @@
           "storefrontMode": {
             "type": "string",
             "default": "Ecommerce"
+          },
+          "storeWhatsApp": {
+            "type": "string",
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -18469,9 +18983,7 @@
           "storefrontId",
           "sessionToken",
           "postalCode",
-          "methodName",
-          "amount",
-          "estimatedDays"
+          "shippingRuleId"
         ],
         "type": "object",
         "properties": {
@@ -18485,17 +18997,9 @@
           "postalCode": {
             "type": "string"
           },
-          "methodName": {
-            "type": "string"
-          },
-          "amount": {
-            "type": "number",
-            "format": "double"
-          },
-          "estimatedDays": {
-            "type": "integer",
-            "format": "int32",
-            "nullable": true
+          "shippingRuleId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -18600,6 +19104,40 @@
             "additionalProperties": {
               "type": "string"
             }
+          }
+        }
+      },
+      "ShippingQuoteDto": {
+        "required": [
+          "ruleId",
+          "name",
+          "type",
+          "price",
+          "estimatedDays",
+          "isFree"
+        ],
+        "type": "object",
+        "properties": {
+          "ruleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "estimatedDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isFree": {
+            "type": "boolean"
           }
         }
       },
@@ -20037,6 +20575,9 @@
     },
     {
       "name": "Storefront - Admin"
+    },
+    {
+      "name": "Ecommerce - Public"
     },
     {
       "name": "Orbe.Api"

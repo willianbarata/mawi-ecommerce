@@ -1,12 +1,15 @@
 'use client';
 
 import SearchIcon from '@mui/icons-material/Search';
+import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import AppBar from '@mui/material/AppBar';
+import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import Container from '@mui/material/Container';
 import Fab from '@mui/material/Fab';
+import IconButton from '@mui/material/IconButton';
 import InputBase from '@mui/material/InputBase';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
@@ -19,6 +22,8 @@ import { useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { t } from '@/lib/i18n';
 import { brandFromTheme, parseMenu, whatsappLink } from '@/lib/theme';
+import { CartDrawer } from './cart/CartDrawer';
+import { CartProvider, useCart } from './cart/CartProvider';
 
 interface Props {
   store: StorefrontPublicDto;
@@ -36,6 +41,7 @@ export function StoreShell({ store, categories, policies, children }: Props) {
 
   return (
     <OrbeThemeProvider brand={brandFromTheme(store.theme)}>
+      <CartProvider storefrontId={store.id}>
       <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', bgcolor: store.theme?.backgroundColor ?? 'background.default' }}>
         {topBar && (
           <Box sx={{ bgcolor: 'secondary.main', color: 'secondary.contrastText', textAlign: 'center', py: 0.75, px: 2 }}>
@@ -62,6 +68,7 @@ export function StoreShell({ store, categories, policies, children }: Props) {
                   </Link>
                 ))}
               </Stack>
+              <CartButton />
             </Toolbar>
           </Container>
         </AppBar>
@@ -119,12 +126,14 @@ export function StoreShell({ store, categories, policies, children }: Props) {
             href={whatsappLink(store.whatsAppNumber)}
             target="_blank"
             rel="noopener"
-            sx={{ position: 'fixed', right: 16, bottom: 'calc(16px + env(safe-area-inset-bottom))' }}
+            sx={{ position: 'fixed', right: 16, bottom: 'calc(16px + env(safe-area-inset-bottom))', zIndex: (theme) => theme.zIndex.appBar - 1 }}
           >
             <WhatsAppIcon />
           </Fab>
         )}
       </Box>
+      <CartDrawer />
+      </CartProvider>
     </OrbeThemeProvider>
   );
 }
@@ -157,5 +166,16 @@ function SearchBox() {
         sx={{ flex: 1, ml: 1, py: 0.75, fontSize: 16 }}
       />
     </Box>
+  );
+}
+
+function CartButton() {
+  const { count, setOpen } = useCart();
+  return (
+    <IconButton color="inherit" aria-label={t('cart.open')} onClick={() => setOpen(true)} sx={{ order: { xs: 2, md: 0 }, ml: { xs: 'auto', md: 0 } }}>
+      <Badge badgeContent={count} color="secondary">
+        <ShoppingBagOutlinedIcon />
+      </Badge>
+    </IconButton>
   );
 }

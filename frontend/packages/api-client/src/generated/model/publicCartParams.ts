@@ -5,7 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type DeleteApiV1PublicEcommerceCartCouponParams = {
+export type PublicCartParams = {
 storefrontId: string;
 sessionToken: string;
 };

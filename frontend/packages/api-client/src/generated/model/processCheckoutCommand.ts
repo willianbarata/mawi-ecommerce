@@ -12,9 +12,12 @@ export interface ProcessCheckoutCommand {
   sessionToken: string;
   customer: CustomerCheckoutInput;
   address: DeliveryAddressInput;
-  shippingMethodName: string;
-  shippingAmount: number;
+  shippingRuleId: string;
+  /** @nullable */
+  couponCode: string | null;
   paymentMethod: string;
   idempotencyKey: string;
   storefrontMode?: string;
+  /** @nullable */
+  storeWhatsApp?: string | null;
 }
