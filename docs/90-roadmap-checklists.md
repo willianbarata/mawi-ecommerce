@@ -260,15 +260,15 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 ## F5 — Cardápio Digital, Delivery e Painel de Pedidos → **M1 Pilotos**
 
 ### Backend
-- [ ] F5-BE-01 `foodservice`: configurações (aceite manual/automático, tempos, pausar loja/delivery, pedido mínimo).
-- [ ] F5-BE-02 Cardápio público otimizado (`GET /public/menu`) com disponibilidade e horários (cardápio por período).
-- [ ] F5-BE-03 Tamanhos e montagem de pizza (até 4 sabores, regras de preço) — CA-FOOD-01.
-- [ ] F5-BE-04 Validação de complementos (CA-FOOD-02) e combos.
-- [ ] F5-BE-05 Áreas de entrega (bairro, raio, polígono) com geocodificação e taxa/tempo (CA-FOOD-06).
-- [ ] F5-BE-06 Pedido do cardápio (online ou pagamento na entrega com troco) → `Order` do núcleo.
-- [ ] F5-BE-07 Hub `orders` com eventos de novo pedido/status; alerta de pedido não aceito.
-- [ ] F5-BE-08 Entregadores, atribuição, status de entrega e acerto do entregador.
-- [ ] F5-BE-09 Acompanhamento público em tempo real.
+- [x] F5-BE-01 `foodservice`: configurações (aceite manual/automático, tempos, pausar loja/delivery, pedido mínimo). *(módulo `Foodservice`: `/foodservice/settings` e `/foodservice/operation` — pausa e tempo do dia direto do painel; horário por dia da semana, inclusive passando da meia-noite)*
+- [x] F5-BE-02 Cardápio público otimizado (`GET /public/menu`) com disponibilidade e horários (cardápio por período). *(catálogo do canal "menu" numa chamada via `ICatalogMenu`, cache de 60 s por empresa; períodos `/foodservice/menu-periods` escondem categorias fora do horário e o pedido recusa item fora do período)*
+- [x] F5-BE-03 Tamanhos e montagem de pizza (até 4 sabores, regras de preço) — CA-FOOD-01. *(tamanhos = variações do item; grupo de complementos do tipo `PizzaFlavors` com preço do sabor e nº máximo de sabores por tamanho, regra "maior valor" ou "média"; teto de 4 sabores)*
+- [ ] F5-BE-04 Validação de complementos (CA-FOOD-02) e combos. *(parcial: complementos validados e precificados no servidor no pedido do cardápio (CA-FOOD-02); combos funcionam como item Kit + grupo "à escolha" com opções ligadas a itens, mas sem tela própria nem baixa de estoque da opção escolhida)*
+- [x] F5-BE-05 Áreas de entrega (bairro, raio, polígono) com geocodificação e taxa/tempo (CA-FOOD-06). *(prioridade bairro → polígono → faixa de raio; `POST /public/delivery/fee`; geocodificação atrás de `IGeocoder` com implementação **simulada** (sem serviço externo) — trocar por adaptador de mapas em produção)*
+- [x] F5-BE-06 Pedido do cardápio (online ou pagamento na entrega com troco) → `Order` do núcleo. *(`POST /public/menu/orders` idempotente; Vendas recalcula itens/complementos/cupom no canal `Menu`; taxa da área calculada no servidor; Pix online, dinheiro com troco, cartão ou Pix na entrega; agendamento)*
+- [x] F5-BE-07 Hub `orders` com eventos de novo pedido/status; alerta de pedido não aceito. *(`order.new`, `order.updated`, `order.unaccepted` no canal `orders`; alerta pelo índice global `pending_acceptances` (ADR-008) com aviso por WhatsApp/e-mail ao dono)*
+- [x] F5-BE-08 Entregadores, atribuição, status de entrega e acerto do entregador. *(`/foodservice/couriers`, atribuição no painel, app do entregador em `/foodservice/my-deliveries` (só as próprias), acerto: dinheiro recebido − taxas)*
+- [x] F5-BE-09 Acompanhamento público em tempo real. *(`GET /public/menu/orders/{token}` com linha do tempo e previsão; a tela consulta a cada poucos segundos — o hub exige login)*
 
 ### Frontend
 - [ ] F5-FE-01 Cardápio público (abas de categoria com *scroll spy*, busca, selos, bottom sheet do produto).

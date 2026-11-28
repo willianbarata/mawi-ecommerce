@@ -111,3 +111,15 @@ Hubs SignalR: `orders` (novo pedido, status), `kitchen` (tickets), `print`.
 - CA-FOOD-05: Garçom sem internet por 2 min continua lançando itens; ao reconectar, itens vão à cozinha sem duplicar.
 - CA-FOOD-06: Endereço a 4,2 km com faixas "0–3 km R$ 5; 3–6 km R$ 8" cobra R$ 8 e tempo da faixa.
 - CA-FOOD-07: Bolo com antecedência de 48 h não aparece com data de amanhã para retirada.
+
+## 12. Histórico de decisões
+- **2026-11-28 (sessão automática, F5)** — implementado conforme autorização do dono do produto, com estas decisões onde a spec não detalhava:
+  - **Tamanhos de pizza = variações do item** (ex.: atributo "Tamanho": Broto, Grande). O grupo de sabores é um `ModifierGroup` do tipo `PizzaFlavors`, com preço do sabor por tamanho e nº máximo de sabores por tamanho (teto de 4). Regras de preço: "maior valor" (padrão) ou "média" (equivale à proporcional para frações iguais).
+  - **Combos**: usam o item `Kit` do núcleo + grupo de complementos "à escolha" (opções ligadas a itens). Sem tela própria nesta fase.
+  - **Cardápio por horário**: `MenuPeriod` com dias, início/fim e categorias. Categoria sem período aparece sempre; categoria com período só aparece (e só pode ser pedida) dentro dele.
+  - **Áreas de entrega**: prioridade bairro → polígono → faixa de raio (a de menor raio que cobre a distância). Fora de todas → só retirada. A geocodificação fica atrás de `IGeocoder`; nesta fase só existe a implementação **simulada** (ponto determinístico a partir do CEP e número, sem chamar serviço externo). Produção precisa de um adaptador de mapas.
+  - **Pedido do cardápio** cria o `Order` de Vendas no canal `Menu` (preço, promoções e cupom do canal "menu" recalculados em Vendas); a taxa de entrega é a da área calculada no servidor. Pix online entra em "Novos" só após a confirmação do PSP; pagamento na entrega entra direto. Pagamento na entrega é registrado em Vendas ao concluir.
+  - **Rotas públicas**: `GET /public/menu`, `POST /public/menu/orders/preview` (resumo calculado no servidor), `POST /public/menu/orders`, `GET /public/menu/orders/{token}` e `POST /public/delivery/fee`. Empresa sempre pelo domínio.
+  - **Alerta de pedido não aceito (RN-FOOD-03)**: índice global `foodservice.pending_acceptances` (sem RLS, só ids e horário — mesmo padrão da ADR-008) lido por um serviço a cada 20 s; avisa no painel (`order.unaccepted`) e por WhatsApp/e-mail configurados.
+  - **Acompanhamento público**: por consulta periódica (o hub SignalR exige login); o token do link tem 128 bits aleatórios.
+  - **Acerto do entregador**: o entregador fica com as taxas de entrega e devolve o dinheiro recebido em espécie (saldo = dinheiro − taxas).
