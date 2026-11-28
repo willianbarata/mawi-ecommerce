@@ -278,6 +278,9 @@ internal sealed class CatalogRepository(CatalogDbContext db) : ICatalogRepositor
         return new PagedResult<CatalogItem>(items, page.SafePage, page.SafePageSize, total);
     }
 
+    public Task<CatalogItem?> GetItemBySlugAsync(string slug, CancellationToken cancellationToken) =>
+        db.Items.Where(i => i.Slug == slug && i.Status == ItemStatus.Active).OrderBy(i => i.Id).FirstOrDefaultAsync(cancellationToken);
+
     public async Task<IReadOnlyList<CatalogItem>> GetItemsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken)
     {
         var list = ids.Distinct().ToList();
@@ -330,6 +333,7 @@ public sealed class CatalogModule : IModule, IModuleMigrator
         services.AddScoped<ICatalogRepository, CatalogRepository>();
         services.AddScoped<IPricingRepository, PricingRepository>();
         services.AddScoped<ItemImageResolver>();
+        services.AddScoped<PublicPricing>();
         services.AddSingleton<ILabelRenderer, LabelRenderer>();
         services.AddScoped<IPricingService, PricingService>();
         services.AddScoped<ICatalogQueries>(sp => ActivatorUtilities.CreateInstance<CatalogQueriesAdapter>(sp));
@@ -409,6 +413,23 @@ public sealed class CatalogModule : IModule, IModuleMigrator
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("PrintCatalogLabels");
+
+        // Catálogo público da loja virtual: tenant pelo host (rota /public), sem login.
+        var pub = api.MapGroup("/public/catalog").WithTags("Public").AllowAnonymous();
+        pub.MapGet("/categories", async (string? channel, IDispatcher d, CancellationToken ct) => (await d.Send(new PublicCategoriesQuery(channel ?? SalesChannels.Ecommerce), ct)).ToHttp())
+            .Produces<IReadOnlyList<PublicCategoryDto>>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("PublicCatalogCategories");
+        pub.MapGet("/products", async ([AsParameters] PublicProductsRequest q, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new PublicProductsQuery(q.Q, q.CategoryId, q.Page ?? 1, q.PageSize ?? 24, q.Channel ?? SalesChannels.Ecommerce), ct)).ToHttp())
+            .Produces<PagedResult<PublicProductCardDto>>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("PublicCatalogProducts");
+        pub.MapGet("/products/{slugOrId}", async (string slugOrId, string? channel, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new PublicProductQuery(slugOrId, channel ?? SalesChannels.Ecommerce), ct)).ToHttp())
+            .Produces<PublicProductDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("PublicCatalogProduct");
 
         catalog.MapGet("/categories", async (IDispatcher d, CancellationToken ct) => (await d.Send(new ListCategoriesQuery(), ct)).ToHttp())
             .RequirePermission(CatalogPermissions.ItemsRead)
@@ -490,6 +511,13 @@ public sealed record SearchItemsRequest(
     [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "year")] int? Year,
     [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "page")] int? Page,
     [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "pageSize")] int? PageSize);
+
+public sealed record PublicProductsRequest(
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "q")] string? Q,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "categoryId")] Guid? CategoryId,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "page")] int? Page,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "pageSize")] int? PageSize,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "channel")] string? Channel);
 
 public sealed record GridRequest(IReadOnlyList<GridAttributeDto> Attributes);
 

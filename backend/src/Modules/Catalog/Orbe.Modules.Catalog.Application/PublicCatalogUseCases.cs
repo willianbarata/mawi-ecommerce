@@ -1,0 +1,206 @@
+using Orbe.Application.Abstractions;
+using Orbe.Application.Messaging;
+using Orbe.Application.Pagination;
+using Orbe.Modules.Catalog.Contracts;
+using Orbe.Modules.Catalog.Domain;
+using Orbe.Modules.Inventory.Contracts;
+using Orbe.SharedKernel.Results;
+using Orbe.SharedKernel.Time;
+
+namespace Orbe.Modules.Catalog.Application;
+
+// ---------- Catálogo público da loja virtual (F4-BE-02 / F4-FE-02..03) ----------
+// Lido sem login: o tenant vem do host (middleware). Só itens ativos, do canal pedido, sem custo nem dados fiscais.
+
+public sealed record PublicCategoryDto(Guid Id, string Name, string Slug, Guid? ParentId, int Products);
+
+public sealed record PublicProductCardDto(
+    Guid Id,
+    string Slug,
+    string Name,
+    string? ShortDescription,
+    string Unit,
+    decimal Price,
+    decimal? CompareAtPrice,
+    string? PromotionName,
+    Uri? Thumb,
+    Uri? Medium,
+    bool HasVariants,
+    bool Available,
+    IReadOnlyList<string> Tags);
+
+public sealed record PublicVariantDto(Guid Id, string Label, IReadOnlyDictionary<string, string> Attributes, decimal Price, bool Available);
+
+public sealed record PublicModifierOptionDto(Guid Id, string Name, decimal Price, bool Available);
+
+public sealed record PublicModifierGroupDto(Guid Id, string Name, int Min, int Max, bool AllowRepeat, string Pricing, IReadOnlyList<PublicModifierOptionDto> Options);
+
+public sealed record PublicProductDto(
+    Guid Id,
+    string Slug,
+    string Name,
+    string? ShortDescription,
+    string? Description,
+    string Unit,
+    bool Fractional,
+    decimal Price,
+    decimal? CompareAtPrice,
+    string? PromotionName,
+    bool Available,
+    Guid? CategoryId,
+    string? CategoryName,
+    IReadOnlyList<ItemImageDto> Gallery,
+    IReadOnlyDictionary<string, IReadOnlyList<string>> Options,
+    IReadOnlyList<PublicVariantDto> Variants,
+    IReadOnlyList<PublicModifierGroupDto> ModifierGroups,
+    IReadOnlyList<string> Tags);
+
+public static class PublicCatalogErrors
+{
+    public static readonly Error StoreNotFound = Error.NotFound("catalog.store_not_found", "Loja não encontrada.");
+    public static readonly Error ProductNotFound = Error.NotFound("catalog.product_not_found", "Produto não encontrado.");
+}
+
+/// <summary>Preço efetivo (tabela + promoção do canal) e disponibilidade em estoque, para os cards e a página do produto.</summary>
+internal sealed class PublicPricing(IPricingService pricing, IInventoryService inventory, IClock clock)
+{
+    public async Task<Dictionary<(Guid, Guid?), (decimal Price, decimal Discount, string? Promotion)>> PriceAsync(IEnumerable<(Guid ItemId, Guid? VariantId)> lines, string channel, CancellationToken ct)
+    {
+        var list = lines.Distinct().ToList();
+        if (list.Count == 0)
+        {
+            return [];
+        }
+
+        var quote = await pricing.QuoteAsync(new PriceRequest(list.Select(l => new PriceRequestLine(l.ItemId, l.VariantId, 1m)).ToList(), channel, null, null, null, clock.UtcNow), ct);
+        return quote.Lines.GroupBy(l => (l.ItemId, l.VariantId)).ToDictionary(g => g.Key, g => (g.First().UnitPrice, g.First().Discount, g.First().PromotionName));
+    }
+
+    /// <summary>Quantidade disponível somando os locais (reservas já descontadas).</summary>
+    public async Task<Dictionary<(Guid, Guid?), decimal>> AvailableAsync(IEnumerable<(Guid ItemId, Guid? VariantId)> lines, CancellationToken ct)
+    {
+        var list = lines.Distinct().ToList();
+        if (list.Count == 0)
+        {
+            return [];
+        }
+
+        var levels = await inventory.GetLevelsAsync(list, null, ct);
+        return levels.GroupBy(l => (l.ItemId, l.VariantId)).ToDictionary(g => g.Key, g => g.Sum(x => x.Available));
+    }
+
+    public static (decimal Price, decimal? CompareAt) Display(decimal basePrice, decimal? compareAt, (decimal Price, decimal Discount, string? Promotion)? quoted)
+    {
+        var unit = quoted?.Price ?? basePrice;
+        var final = unit - (quoted?.Discount ?? 0m);
+        var before = quoted is { Discount: > 0 } ? unit : compareAt;
+        return (final, before > final ? before : null);
+    }
+}
+
+public sealed record PublicCategoriesQuery(string Channel = SalesChannels.Ecommerce) : IQuery<IReadOnlyList<PublicCategoryDto>>;
+
+internal sealed class PublicCategoriesHandler(ITenantContext tenant, ICatalogRepository repository) : IQueryHandler<PublicCategoriesQuery, IReadOnlyList<PublicCategoryDto>>
+{
+    public async Task<Result<IReadOnlyList<PublicCategoryDto>>> Handle(PublicCategoriesQuery r, CancellationToken cancellationToken)
+    {
+        if (!tenant.HasTenant)
+        {
+            return PublicCatalogErrors.StoreNotFound;
+        }
+
+        var categories = await repository.GetCategoriesAsync(cancellationToken);
+        var items = await repository.SearchAsync(new ItemSearchFilter(null, null, null, ItemStatus.Active, r.Channel, null, null, null), new PageRequest(1, PageRequest.MaxPageSize), cancellationToken);
+        var counts = items.Items.Where(i => i.Type != ItemType.Ingredient && i.CategoryId is not null).GroupBy(i => i.CategoryId!.Value).ToDictionary(g => g.Key, g => g.Count());
+        IReadOnlyList<PublicCategoryDto> list = categories.Where(c => c.IsActive)
+            .Select(c => new PublicCategoryDto(c.Id, c.Name, c.Slug, c.ParentId, counts.GetValueOrDefault(c.Id)))
+            .Where(c => c.Products > 0)
+            .OrderBy(c => categories.First(x => x.Id == c.Id).Order).ThenBy(c => c.Name)
+            .ToList();
+        return Result.Success(list);
+    }
+}
+
+public sealed record PublicProductsQuery(string? Q, Guid? CategoryId, int Page = 1, int PageSize = 24, string Channel = SalesChannels.Ecommerce) : IQuery<PagedResult<PublicProductCardDto>>;
+
+internal sealed class PublicProductsHandler(ITenantContext tenant, ICatalogRepository repository, ItemImageResolver images, PublicPricing pricing)
+    : IQueryHandler<PublicProductsQuery, PagedResult<PublicProductCardDto>>
+{
+    public async Task<Result<PagedResult<PublicProductCardDto>>> Handle(PublicProductsQuery r, CancellationToken cancellationToken)
+    {
+        if (!tenant.HasTenant)
+        {
+            return PublicCatalogErrors.StoreNotFound;
+        }
+
+        var page = await repository.SearchAsync(new ItemSearchFilter(r.Q, r.CategoryId, null, ItemStatus.Active, r.Channel, null, null, null), new PageRequest(r.Page, Math.Min(r.PageSize, 60)), cancellationToken);
+        var items = page.Items.Where(i => i.Type != ItemType.Ingredient).ToList();
+        var keys = items.Select(i => (i.Id, (Guid?)null)).ToList();
+        var prices = await pricing.PriceAsync(keys, r.Channel, cancellationToken);
+        var stockKeys = items.Where(i => i.TrackStock).SelectMany(i => i.Variants.Count > 0 ? i.Variants.Where(v => v.IsActive).Select(v => (i.Id, (Guid?)v.Id)) : [(i.Id, (Guid?)null)]).ToList();
+        var stock = await pricing.AvailableAsync(stockKeys, cancellationToken);
+        var cover = await images.ResolveAsync(items.Select(i => i.Images.FirstOrDefault()).Where(x => x is not null).Select(x => x!), cancellationToken);
+
+        var cards = items.Select(i =>
+        {
+            var (price, before) = PublicPricing.Display(i.Price, i.CompareAtPrice, prices.TryGetValue((i.Id, null), out var q) ? q : null);
+            var image = i.Images.FirstOrDefault() is { } refId && cover.TryGetValue(refId, out var img) ? img : null;
+            var available = !i.TrackStock || stockKeys.Where(k => k.Item1 == i.Id).Any(k => stock.GetValueOrDefault(k) > 0);
+            return new PublicProductCardDto(i.Id, i.Slug, i.Name, i.ShortDescription, i.Unit, price, before, q.Promotion, image?.Thumb, image?.Medium, i.Variants.Any(v => v.IsActive), available, i.Tags);
+        }).ToList();
+        return new PagedResult<PublicProductCardDto>(cards, page.Page, page.PageSize, page.TotalCount);
+    }
+}
+
+public sealed record PublicProductQuery(string SlugOrId, string Channel = SalesChannels.Ecommerce) : IQuery<PublicProductDto>;
+
+internal sealed class PublicProductHandler(ITenantContext tenant, ICatalogRepository repository, ItemImageResolver images, PublicPricing pricing)
+    : IQueryHandler<PublicProductQuery, PublicProductDto>
+{
+    public async Task<Result<PublicProductDto>> Handle(PublicProductQuery r, CancellationToken cancellationToken)
+    {
+        if (!tenant.HasTenant)
+        {
+            return PublicCatalogErrors.StoreNotFound;
+        }
+
+        var item = Guid.TryParse(r.SlugOrId, out var id) ? await repository.GetItemAsync(id, cancellationToken) : await repository.GetItemBySlugAsync(r.SlugOrId, cancellationToken);
+        if (item is null || item.Status != ItemStatus.Active || item.Type == ItemType.Ingredient || !item.Channels.Contains(r.Channel))
+        {
+            return PublicCatalogErrors.ProductNotFound;
+        }
+
+        var variants = item.Variants.Where(v => v.IsActive).ToList();
+        var keys = new List<(Guid, Guid?)> { (item.Id, null) };
+        keys.AddRange(variants.Select(v => (item.Id, (Guid?)v.Id)));
+        var prices = await pricing.PriceAsync(keys, r.Channel, cancellationToken);
+        var stock = item.TrackStock ? await pricing.AvailableAsync(variants.Count > 0 ? keys.Skip(1) : keys, cancellationToken) : [];
+        var gallery = await images.ResolveAsync(item.Images, cancellationToken);
+
+        var (price, before) = PublicPricing.Display(item.Price, item.CompareAtPrice, prices.TryGetValue((item.Id, null), out var q) ? q : null);
+        var publicVariants = variants.Select(v =>
+        {
+            var (vp, _) = PublicPricing.Display(item.PriceOf(v.Id), null, prices.TryGetValue((item.Id, v.Id), out var vq) ? vq : null);
+            return new PublicVariantDto(v.Id, v.Label, v.Attributes, vp, !item.TrackStock || stock.GetValueOrDefault((item.Id, v.Id)) > 0);
+        }).ToList();
+        var available = !item.TrackStock || (variants.Count > 0 ? publicVariants.Any(v => v.Available) : stock.GetValueOrDefault((item.Id, null)) > 0);
+
+        // Opções da grade na ordem dos atributos (Tamanho: P, M, G · Cor: Azul, Preto).
+        var options = variants.SelectMany(v => v.Attributes).GroupBy(a => a.Key)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(a => a.Value).Distinct().ToList());
+
+        var groups = new List<PublicModifierGroupDto>();
+        if (item.ModifierGroupIds.Count > 0)
+        {
+            var all = (await repository.GetModifierGroupsAsync(cancellationToken)).ToDictionary(g => g.Id);
+            groups = item.ModifierGroupIds.Where(all.ContainsKey).Select(gid => all[gid])
+                .Select(g => new PublicModifierGroupDto(g.Id, g.Name, g.Min, g.Max, g.AllowRepeat, g.Pricing.ToString(), g.Options.Select(o => new PublicModifierOptionDto(o.Id, o.Name, o.Price, o.Available)).ToList()))
+                .ToList();
+        }
+
+        var categoryName = item.CategoryId is { } cid ? (await repository.GetCategoryAsync(cid, cancellationToken))?.Name : null;
+        return new PublicProductDto(
+            item.Id, item.Slug, item.Name, item.ShortDescription, item.Description, item.Unit, item.Fractional, price, before, q.Promotion, available,
+            item.CategoryId, categoryName, item.Images.Where(gallery.ContainsKey).Select(x => gallery[x]).ToList(), options, publicVariants, groups, item.Tags);
+    }
+}

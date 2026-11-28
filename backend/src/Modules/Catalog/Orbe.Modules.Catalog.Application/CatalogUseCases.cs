@@ -24,6 +24,9 @@ public interface ICatalogRepository
 {
     Task<CatalogItem?> GetItemAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Item ativo pelo slug (loja virtual). Slugs repetidos: o mais antigo.</summary>
+    Task<CatalogItem?> GetItemBySlugAsync(string slug, CancellationToken cancellationToken);
+
     Task<bool> SkuExistsAsync(string sku, Guid? exceptItemId, CancellationToken cancellationToken);
 
     Task<bool> BarcodeExistsAsync(IEnumerable<string> barcodes, Guid? exceptItemId, CancellationToken cancellationToken);

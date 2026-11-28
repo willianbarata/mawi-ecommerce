@@ -40,7 +40,7 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments, .. Coupons, .. Finance, .. Notifications, .. Storefront];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments, .. Coupons, .. PublicCatalog, .. Finance, .. Notifications, .. Storefront];
 
     private const string Ord = "/api/v1/sales/orders";
 
@@ -425,6 +425,23 @@ public static class IsolationScenarios
         // Leads Vitrine (F4-BE-10)
         new("GET", $"{Eco}/leads/", CreateStorefront, (b, _) => b.GetAsync($"{Eco}/leads/?storefrontId={Guid.NewGuid()}"), r => Status(r, HttpStatusCode.OK)),
         new("PUT", $"{Eco}/leads/{{id:guid}}/status", CreateStorefront, (b, _) => b.PutAsJsonAsync($"{Eco}/leads/{Guid.NewGuid()}/status", new { status = "Contacted" }), Is404),
+    ];
+
+    private const string PubCat = "/api/v1/public/catalog";
+
+    /// <summary>Item do tenant A vendido na loja virtual.</summary>
+    private static async Task<string> CreateOnlineItem(HttpClient a)
+    {
+        var r = await a.PostAsJsonAsync("/api/v1/catalog/items", new { type = "Product", name = "Segredo do A Online", price = 10m, unit = "UN", trackStock = false, channels = new[] { "ecommerce" } });
+        r.EnsureSuccessStatusCode();
+        return (await r.Content.ReadFromJsonAsync<Guid>()).ToString();
+    }
+
+    public static IReadOnlyList<IsolationScenario> PublicCatalog { get; } =
+    [
+        new("GET", $"{PubCat}/categories", CreateOnlineItem, (b, _) => b.GetAsync($"{PubCat}/categories"), r => NotContains(r, "Segredo do A")),
+        new("GET", $"{PubCat}/products", CreateOnlineItem, (b, _) => b.GetAsync($"{PubCat}/products?q=segredo"), r => NotContains(r, "Segredo do A")),
+        new("GET", $"{PubCat}/products/{{slugOrId}}", CreateOnlineItem, (b, id) => b.GetAsync($"{PubCat}/products/{id}"), Is404),
     ];
 
     private const string Inv = "/api/v1/inventory";
