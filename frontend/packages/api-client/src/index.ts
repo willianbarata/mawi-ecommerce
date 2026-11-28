@@ -25,3 +25,4 @@ export * from './generated/endpoints/ecommerce-shipping/ecommerce-shipping';
 export * from './generated/endpoints/ecommerce-marketing/ecommerce-marketing';
 export * from './generated/endpoints/foodservice/foodservice';
 export * from './generated/endpoints/foodservice-public/foodservice-public';
+export * from './generated/endpoints/fiscal/fiscal';

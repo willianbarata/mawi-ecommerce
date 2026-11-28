@@ -240,4 +240,30 @@ public sealed class TenantIsolationInfrastructureTests(PostgresFixture postgres)
         deliveries.Count.ShouldBe(2); // falha + sucesso; a 3ª rodada não reentrega
         deliveries.ShouldAllBe(d => d.TenantInScope == TenantA);
     }
+
+    [Fact]
+    public async Task Outbox_registra_a_falha_mesmo_quando_o_handler_deixa_alteracoes_invalidas()
+    {
+        var log = _app.GetRequiredService<DeliveryLog>();
+        log.PoisonNext = 1;
+        var widgetId = Guid.CreateVersion7();
+        await using (var scope = ScopeFor(TenantA))
+        {
+            scope.ServiceProvider.GetRequiredService<IEventBus>().Publish(new WidgetCreatedIntegrationEvent(TenantA, widgetId, "W"));
+            var context = scope.ServiceProvider.GetRequiredService<TestDbContext>();
+            context.Widgets.Add(new Widget(TenantA, "W"));
+            await context.SaveChangesAsync();
+        }
+
+        var factory = _app.GetRequiredService<IServiceScopeFactory>();
+        await OutboxProcessor<TestDbContext>.ProcessBatchAsync(factory, NullLogger.Instance, CancellationToken.None);
+
+        await using (var scope = ScopeFor(null))
+        {
+            var message = await scope.ServiceProvider.GetRequiredService<TestDbContext>().OutboxMessages.SingleAsync();
+            message.Attempts.ShouldBe(1);
+            message.ProcessedAt.ShouldBeNull();
+            message.LastError.ShouldNotBeNull();
+        }
+    }
 }

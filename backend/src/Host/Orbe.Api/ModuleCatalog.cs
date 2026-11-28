@@ -4,6 +4,7 @@ using Orbe.Modules.Customers.Infrastructure;
 using Orbe.Modules.Ecommerce.Infrastructure;
 using Orbe.Modules.Files.Infrastructure;
 using Orbe.Modules.Finance.Infrastructure;
+using Orbe.Modules.Fiscal.Infrastructure;
 using Orbe.Modules.Foodservice.Infrastructure;
 using Orbe.Modules.Identity.Infrastructure;
 using Orbe.Modules.Inventory.Infrastructure;
@@ -34,6 +35,7 @@ public static class ModuleCatalog
         new SalesModule(),
         new PaymentsModule(),
         new FinanceModule(),
+        new FiscalModule(),
         new NotificationsModule(),
         new StorefrontModule(),
         new EcommerceModule(),

@@ -93,19 +93,25 @@ public sealed class RenameLog
     public List<string> Names { get; } = [];
 }
 
-public sealed class WidgetCreatedHandler(DeliveryLog log, Orbe.Application.Abstractions.ITenantContext tenant)
+public sealed class WidgetCreatedHandler(DeliveryLog log, Orbe.Application.Abstractions.ITenantContext tenant, TestDbContext db)
     : IIntegrationEventHandler<WidgetCreatedIntegrationEvent>
 {
-    public Task Handle(WidgetCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
+    public async Task Handle(WidgetCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
     {
         log.Deliveries.Add((integrationEvent.WidgetId, tenant.TenantId));
+        if (log.PoisonNext > 0)
+        {
+            // Handler que deixa uma alteração inválida no contexto e falha ao salvar.
+            log.PoisonNext--;
+            db.Widgets.Add(new Widget(tenant.TenantId!.Value, new string('x', 300)));
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
         if (log.FailNext > 0)
         {
             log.FailNext--;
             throw new InvalidOperationException("Falha simulada");
         }
-
-        return Task.CompletedTask;
     }
 }
 
@@ -114,4 +120,6 @@ public sealed class DeliveryLog
     public List<(Guid WidgetId, Guid? TenantInScope)> Deliveries { get; } = [];
 
     public int FailNext { get; set; }
+
+    public int PoisonNext { get; set; }
 }

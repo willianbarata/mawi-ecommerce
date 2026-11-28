@@ -7462,6 +7462,945 @@
         }
       }
     },
+    "/api/v1/fiscal/config": {
+      "get": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "GetFiscalConfig",
+        "parameters": [
+          {
+            "name": "establishmentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalConfigDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "SaveFiscalConfig",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveFiscalConfigCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalConfigDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/config/environment": {
+      "post": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "SwitchFiscalEnvironment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchFiscalEnvironmentCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalConfigDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/config/certificate-check": {
+      "post": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "CheckFiscalCertificate",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32",
+                  "nullable": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/rules": {
+      "get": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "ListTaxRules",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaxRuleDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "CreateTaxRule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTaxRuleCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxRuleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/rules/{id}": {
+      "put": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "UpdateTaxRule",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTaxRuleCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxRuleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "DeleteTaxRule",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/rules/presets": {
+      "post": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "ApplyTaxPresets",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaxRuleDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/rules/simulate": {
+      "get": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "SimulateTaxes",
+        "parameters": [
+          {
+            "name": "ncm",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "operation",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxSimulationDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/documents": {
+      "get": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "ListFiscalDocuments",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfFiscalDocumentListItemDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/documents/{id}": {
+      "get": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "GetFiscalDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalDocumentDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/documents/{id}/xml": {
+      "get": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "GetFiscalDocumentXml",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/documents/{id}/danfe": {
+      "get": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "GetFiscalDocumentDanfe",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/orders/{orderId}/documents": {
+      "get": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "ListOrderFiscalDocuments",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FiscalDocumentDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/orders/{orderId}/issue": {
+      "post": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "IssueFiscalDocument",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueFiscalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FiscalDocumentDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/documents/{id}/retry": {
+      "post": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "RetryFiscalDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryFiscalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalDocumentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/documents/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "CancelFiscalDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FiscalReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalDocumentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/documents/{id}/correction": {
+      "post": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "CorrectFiscalDocument",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FiscalCorrectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalDocumentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/documents/transmit-contingency": {
+      "post": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "TransmitFiscalContingency",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/disablements": {
+      "post": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "DisableFiscalNumbers",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisableNumbersCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NumberDisablementDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "ListFiscalDisablements",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NumberDisablementDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/exports/{month}": {
+      "get": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "GetFiscalMonthSummary",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalMonthSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/exports/{month}/zip": {
+      "get": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "ExportFiscalMonth",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/fiscal/exports/{month}/send": {
+      "post": {
+        "tags": [
+          "Fiscal"
+        ],
+        "operationId": "SendFiscalMonthToAccountant",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalMonthSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/notifications/messages/send": {
       "post": {
         "tags": [
@@ -11980,6 +12919,21 @@
           }
         }
       },
+      "AutoIssueRuleDto": {
+        "required": [
+          "channel",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
       "BeginMfaSetupRequest": {
         "required": [
           "currentPassword"
@@ -12970,6 +13924,31 @@
           "quotedTotal": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "CorrectionLetterDto": {
+        "required": [
+          "sequence",
+          "text",
+          "protocol",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "text": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -14505,6 +15484,42 @@
           }
         }
       },
+      "DisableNumbersCommand": {
+        "required": [
+          "establishmentId",
+          "type",
+          "series",
+          "fromNumber",
+          "toNumber",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "establishmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "type": {
+            "type": "string"
+          },
+          "series": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fromNumber": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "toNumber": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "DomainDto": {
         "required": [
           "id",
@@ -15269,6 +16284,355 @@
           }
         }
       },
+      "FiscalConfigDto": {
+        "required": [
+          "establishmentId",
+          "regime",
+          "environment",
+          "provider",
+          "providerSupportsProduction",
+          "stateCode",
+          "stateRegistration",
+          "municipalRegistration",
+          "municipalServiceCode",
+          "certificateExpiresAt",
+          "certificateSubject",
+          "certificateDaysLeft",
+          "certificateAlert",
+          "cscId",
+          "cscTokenLast4",
+          "accountantEmail",
+          "simulateSefazOutage",
+          "series",
+          "autoIssue",
+          "productionChecklistMissing"
+        ],
+        "type": "object",
+        "properties": {
+          "establishmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "regime": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "providerSupportsProduction": {
+            "type": "boolean"
+          },
+          "stateCode": {
+            "type": "string"
+          },
+          "stateRegistration": {
+            "type": "string",
+            "nullable": true
+          },
+          "municipalRegistration": {
+            "type": "string",
+            "nullable": true
+          },
+          "municipalServiceCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "certificateExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "certificateSubject": {
+            "type": "string",
+            "nullable": true
+          },
+          "certificateDaysLeft": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "certificateAlert": {
+            "type": "boolean"
+          },
+          "cscId": {
+            "type": "string",
+            "nullable": true
+          },
+          "cscTokenLast4": {
+            "type": "string",
+            "nullable": true
+          },
+          "accountantEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "simulateSefazOutage": {
+            "type": "boolean"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FiscalSeriesDto"
+            }
+          },
+          "autoIssue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutoIssueRuleDto"
+            }
+          },
+          "productionChecklistMissing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "FiscalCorrectionRequest": {
+        "required": [
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "FiscalDocumentDto": {
+        "required": [
+          "id",
+          "type",
+          "status",
+          "environment",
+          "orderId",
+          "orderNumber",
+          "series",
+          "number",
+          "accessKey",
+          "recipientName",
+          "recipientDocument",
+          "productsTotal",
+          "servicesTotal",
+          "discount",
+          "freight",
+          "total",
+          "taxesTotal",
+          "protocol",
+          "rejectionCode",
+          "rejectionMessage",
+          "suggestedAction",
+          "contingency",
+          "contingencyReason",
+          "issuedAt",
+          "authorizedAt",
+          "canceledAt",
+          "cancelReason",
+          "canCancel",
+          "canCorrect",
+          "relatedDocumentId",
+          "items",
+          "corrections"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "orderNumber": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "series": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "accessKey": {
+            "type": "string"
+          },
+          "recipientName": {
+            "type": "string",
+            "nullable": true
+          },
+          "recipientDocument": {
+            "type": "string",
+            "nullable": true
+          },
+          "productsTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "servicesTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "freight": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxesTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "protocol": {
+            "type": "string",
+            "nullable": true
+          },
+          "rejectionCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "rejectionMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "suggestedAction": {
+            "type": "string",
+            "nullable": true
+          },
+          "contingency": {
+            "type": "boolean"
+          },
+          "contingencyReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "authorizedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "canceledAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "canCorrect": {
+            "type": "boolean"
+          },
+          "relatedDocumentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FiscalItemDto"
+            }
+          },
+          "corrections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CorrectionLetterDto"
+            }
+          }
+        }
+      },
+      "FiscalDocumentListItemDto": {
+        "required": [
+          "id",
+          "type",
+          "status",
+          "number",
+          "series",
+          "orderNumber",
+          "recipientName",
+          "total",
+          "issuedAt",
+          "rejectionMessage",
+          "contingency"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "series": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "orderNumber": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "recipientName": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rejectionMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "contingency": {
+            "type": "boolean"
+          }
+        }
+      },
       "FiscalDto": {
         "required": [
           "ncm",
@@ -15352,6 +16716,165 @@
           "cbsIbsClass": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "FiscalItemDto": {
+        "required": [
+          "index",
+          "code",
+          "name",
+          "ncm",
+          "cfop",
+          "taxCode",
+          "unit",
+          "quantity",
+          "unitPrice",
+          "discount",
+          "total",
+          "icms",
+          "pis",
+          "cofins",
+          "iss",
+          "cbs",
+          "ibs",
+          "is"
+        ],
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ncm": {
+            "type": "string"
+          },
+          "cfop": {
+            "type": "string"
+          },
+          "taxCode": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "icms": {
+            "type": "number",
+            "format": "double"
+          },
+          "pis": {
+            "type": "number",
+            "format": "double"
+          },
+          "cofins": {
+            "type": "number",
+            "format": "double"
+          },
+          "iss": {
+            "type": "number",
+            "format": "double"
+          },
+          "cbs": {
+            "type": "number",
+            "format": "double"
+          },
+          "ibs": {
+            "type": "number",
+            "format": "double"
+          },
+          "is": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "FiscalMonthSummaryDto": {
+        "required": [
+          "month",
+          "authorized",
+          "canceled",
+          "rejected",
+          "total",
+          "taxes"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "authorized": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canceled": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rejected": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "taxes": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "FiscalReasonRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "FiscalSeriesDto": {
+        "required": [
+          "type",
+          "series",
+          "nextNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "series": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextNumber": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -15973,6 +17496,34 @@
             "format": "double"
           }
         }
+      },
+      "IssueFiscalRequest": {
+        "required": [
+          "type",
+          "recipientDocument",
+          "recipientName",
+          "recipientEmail"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "recipientDocument": {
+            "type": "string",
+            "nullable": true
+          },
+          "recipientName": {
+            "type": "string",
+            "nullable": true
+          },
+          "recipientEmail": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "nullable": true
       },
       "ItemDto": {
         "required": [
@@ -17355,6 +18906,50 @@
           }
         }
       },
+      "NumberDisablementDto": {
+        "required": [
+          "id",
+          "type",
+          "series",
+          "fromNumber",
+          "toNumber",
+          "reason",
+          "protocol",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "series": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fromNumber": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "toNumber": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "OpenCountCommand": {
         "required": [
           "locationId",
@@ -18044,6 +19639,42 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EntryListItemDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasNextPage": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PagedResultOfFiscalDocumentListItemDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FiscalDocumentListItemDto"
             }
           },
           "page": {
@@ -20849,6 +22480,19 @@
           }
         }
       },
+      "RetryFiscalRequest": {
+        "required": [
+          "recipientDocument"
+        ],
+        "type": "object",
+        "properties": {
+          "recipientDocument": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "nullable": true
+      },
       "ReturnDto": {
         "required": [
           "id",
@@ -21553,6 +23197,86 @@
           "email": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "SaveFiscalConfigCommand": {
+        "required": [
+          "establishmentId",
+          "regime",
+          "stateCode",
+          "stateRegistration",
+          "municipalRegistration",
+          "municipalServiceCode",
+          "certificateExpiresAt",
+          "certificateSubject",
+          "cscId",
+          "cscToken",
+          "accountantEmail",
+          "simulateSefazOutage",
+          "series",
+          "autoIssue"
+        ],
+        "type": "object",
+        "properties": {
+          "establishmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "regime": {
+            "type": "string"
+          },
+          "stateCode": {
+            "type": "string"
+          },
+          "stateRegistration": {
+            "type": "string",
+            "nullable": true
+          },
+          "municipalRegistration": {
+            "type": "string",
+            "nullable": true
+          },
+          "municipalServiceCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "certificateExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "certificateSubject": {
+            "type": "string",
+            "nullable": true
+          },
+          "cscId": {
+            "type": "string",
+            "nullable": true
+          },
+          "cscToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "accountantEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "simulateSefazOutage": {
+            "type": "boolean"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FiscalSeriesDto"
+            }
+          },
+          "autoIssue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutoIssueRuleDto"
+            }
           }
         }
       },
@@ -22736,6 +24460,98 @@
           "isActive": {
             "type": "boolean",
             "default": true
+          }
+        }
+      },
+      "SaveTaxRuleCommand": {
+        "required": [
+          "id",
+          "name",
+          "operation",
+          "ncmPrefix",
+          "regime",
+          "validFrom",
+          "validUntil",
+          "cfop",
+          "taxCode",
+          "pisCofinsCst",
+          "icmsRate",
+          "pisRate",
+          "cofinsRate",
+          "issRate",
+          "cbsRate",
+          "ibsRate",
+          "isRate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "ncmPrefix": {
+            "type": "string",
+            "nullable": true
+          },
+          "regime": {
+            "type": "string",
+            "nullable": true
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "cfop": {
+            "type": "string",
+            "nullable": true
+          },
+          "taxCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "pisCofinsCst": {
+            "type": "string",
+            "nullable": true
+          },
+          "icmsRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "pisRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "cofinsRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "issRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "cbsRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "ibsRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "isRate": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -24625,6 +26441,23 @@
           }
         }
       },
+      "SwitchFiscalEnvironmentCommand": {
+        "required": [
+          "establishmentId",
+          "environment"
+        ],
+        "type": "object",
+        "properties": {
+          "establishmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "environment": {
+            "type": "string"
+          }
+        }
+      },
       "SwitchTenantRequest": {
         "required": [
           "tenantId"
@@ -24634,6 +26467,174 @@
           "tenantId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "TaxRuleDto": {
+        "required": [
+          "id",
+          "name",
+          "operation",
+          "ncmPrefix",
+          "regime",
+          "validFrom",
+          "validUntil",
+          "cfop",
+          "taxCode",
+          "pisCofinsCst",
+          "icmsRate",
+          "pisRate",
+          "cofinsRate",
+          "issRate",
+          "cbsRate",
+          "ibsRate",
+          "isRate",
+          "isPreset"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "ncmPrefix": {
+            "type": "string",
+            "nullable": true
+          },
+          "regime": {
+            "type": "string",
+            "nullable": true
+          },
+          "validFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "cfop": {
+            "type": "string"
+          },
+          "taxCode": {
+            "type": "string"
+          },
+          "pisCofinsCst": {
+            "type": "string"
+          },
+          "icmsRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "pisRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "cofinsRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "issRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "cbsRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "ibsRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "isRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "isPreset": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TaxSimulationDto": {
+        "required": [
+          "operation",
+          "ncm",
+          "ruleName",
+          "cfop",
+          "taxCode",
+          "base",
+          "icms",
+          "pis",
+          "cofins",
+          "iss",
+          "cbs",
+          "ibs",
+          "is",
+          "totalTaxes"
+        ],
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string"
+          },
+          "ncm": {
+            "type": "string",
+            "nullable": true
+          },
+          "ruleName": {
+            "type": "string",
+            "nullable": true
+          },
+          "cfop": {
+            "type": "string",
+            "nullable": true
+          },
+          "taxCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "base": {
+            "type": "number",
+            "format": "double"
+          },
+          "icms": {
+            "type": "number",
+            "format": "double"
+          },
+          "pis": {
+            "type": "number",
+            "format": "double"
+          },
+          "cofins": {
+            "type": "number",
+            "format": "double"
+          },
+          "iss": {
+            "type": "number",
+            "format": "double"
+          },
+          "cbs": {
+            "type": "number",
+            "format": "double"
+          },
+          "ibs": {
+            "type": "number",
+            "format": "double"
+          },
+          "is": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalTaxes": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -25225,6 +27226,9 @@
     },
     {
       "name": "Finance"
+    },
+    {
+      "name": "Fiscal"
     },
     {
       "name": "Notifications"

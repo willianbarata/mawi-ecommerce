@@ -93,3 +93,32 @@ public interface ISalesStorefrontService
     Task<SharedKernel.Results.Result<StorefrontCouponResult>> EvaluateCouponAsync(string code, decimal itemsValue, Guid? customerId, string channel, CancellationToken cancellationToken);
     Task<bool> HasCustomerPurchasedItemAsync(Guid customerId, Guid itemId, CancellationToken cancellationToken);
 }
+
+// ---------- Fiscal (F6): dados do pedido para emitir a nota ----------
+
+public sealed record FiscalOrderLine(Guid ItemId, Guid? VariantId, string Name, string? Sku, string Unit, string? Ncm, decimal Quantity, decimal UnitPrice, decimal Discount, decimal Total);
+
+public sealed record FiscalOrderAddress(string ZipCode, string Street, string Number, string? Complement, string District, string City, string State);
+
+public sealed record FiscalOrderSnapshot(
+    Guid OrderId,
+    long? Number,
+    string Channel,
+    string Status,
+    Guid? EstablishmentId,
+    Guid? CustomerId,
+    string? CustomerName,
+    decimal Subtotal,
+    decimal Discount,
+    decimal Freight,
+    decimal OtherFees,
+    decimal Total,
+    IReadOnlyList<FiscalOrderLine> Lines,
+    IReadOnlyList<string> PaymentMethods,
+    FiscalOrderAddress? Address);
+
+/// <summary>Leitura do pedido para o módulo fiscal (itens com NCM, descontos rateados, frete e pagamentos).</summary>
+public interface ISalesFiscalQueries
+{
+    Task<FiscalOrderSnapshot?> GetOrderAsync(Guid orderId, CancellationToken cancellationToken);
+}

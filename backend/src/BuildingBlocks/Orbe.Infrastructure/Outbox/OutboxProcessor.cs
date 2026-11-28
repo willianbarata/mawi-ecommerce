@@ -117,6 +117,11 @@ public sealed class OutboxProcessor<TContext>(
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             var error = ex is System.Reflection.TargetInvocationException { InnerException: { } inner } ? inner : ex;
+
+            // O handler pode ter deixado alterações inválidas no contexto (a causa da falha): descarta tudo e
+            // registra só a tentativa. Sem isso o SaveChanges abaixo repete o erro e a mensagem nunca avança.
+            db.ChangeTracker.Clear();
+            tracked = await db.OutboxMessages.SingleAsync(m => m.Id == message.Id, cancellationToken);
             tracked.Attempts++;
             tracked.LastError = error.Message.Length > 2000 ? error.Message[..2000] : error.Message;
             tracked.NextAttemptAt = now.AddSeconds(Math.Pow(2, tracked.Attempts));

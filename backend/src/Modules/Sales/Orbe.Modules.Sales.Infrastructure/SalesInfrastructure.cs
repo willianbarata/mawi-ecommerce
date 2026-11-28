@@ -296,6 +296,7 @@ public sealed partial class SalesModule : IModule, IModuleMigrator
         services.AddScoped<ISalesSummaryReader, SalesSummaryReader>();
         services.AddScoped<IOrderPayments, OrderPaymentsService>();
         services.AddScoped<ISalesStorefrontService, SalesStorefrontService>();
+        services.AddScoped<ISalesFiscalQueries, SalesFiscalQueries>();
         services.AddSingleton<IQuoteDocument, QuoteDocument>();
         services.AddSingleton<IOrderReceiptDocument, OrderReceiptDocument>();
         services.AddHandlersFromAssembly(typeof(IOrderRepository).Assembly);
