@@ -51,3 +51,28 @@ Tudo commitado na branch `main` (local, sem push). A branch do Antigravity (`fea
 1. Escolher o PSP (Asaas, Mercado Pago ou Efí) e escrever o adaptador real + webhook verificado (RN-PAY-01) e a reconciliação (RN-PAY-03).
 2. F3-BE-03/04: cupons, crédito do cliente e trocas/devoluções.
 3. F3-BE-10: financeiro básico (contas a receber a partir dos pedidos fiados).
+
+---
+
+## Revisão do trabalho do Antigravity (F3 + backend da F4) — 27/11/2026, noite
+
+**Resultado:** o trabalho foi grande e, em geral, de boa qualidade. Build sem avisos, 601 testes passando e nenhuma dependência com licença comercial. A branch foi juntada na `main` depois das correções abaixo.
+
+### Problemas encontrados e corrigidos
+| Gravidade | Problema | Correção |
+|---|---|---|
+| **Crítico (segurança/LGPD)** | 20 tabelas (Ecommerce, Storefront, `payment_links`, `channel_configs`) com política de RLS `... OR tenant vazio OR nulo`: qualquer consulta sem empresa no contexto (requisições anônimas, jobs) via dados de **todas** as empresas, inclusive códigos de login de compradores | Migrações `RestoreStrictTenantRls`. Leituras públicas passaram a resolver o tenant por **índices globais mínimos** (`storefront_domains`, `payment_link_slugs` — ADR-008). O teste de RLS agora reprova políticas com `OR`/`IS NULL` |
+| Alto | Webhook simulado **anônimo e sem assinatura**: qualquer pessoa podia confirmar pagamentos | Exige login com `sales.orders.write`. O webhook do PSP real virá com HMAC |
+| Alto | Coluna `kit_components` criada com padrão `{}` em vez de `[]`: **a lista de pedidos dava erro 500** para todos os pedidos antigos | Migração corrige os dados e o padrão |
+| Médio | Domínio da loja sem dono único: duas empresas podiam declarar o mesmo domínio | Domínio único na plataforma (409 `storefront.domain_taken`) |
+| Médio | Código de login do comprador gerado com `Random.Shared` (previsível) | `RandomNumberGenerator` e comparação em tempo constante |
+| Médio | O cliente da API do frontend não foi regenerado (50 endpoints faltando) | Regenerado |
+| **Lacuna** | F4 marcada como pronta **sem catálogo público** (a loja não tinha como listar produtos) | `/public/catalog` (categorias, lista com busca, produto com variações, estoque e promoções) |
+
+### Pendências abertas (não corrigidas ainda)
+- **Rotas `/api/v1/public/*` ficam fora do teste de cobertura de isolamento.** Falta um teste entre empresas para carrinho, checkout e conta do comprador.
+- Código de login do comprador guardado em texto (expira em 10 min e tem limite de 5 tentativas). O ideal é guardar só o hash.
+- Domínio próprio da loja sem verificação por DNS: usar a verificação do módulo Platform (F1).
+
+### Próximo passo do plano
+F4-FE-01..06: a loja virtual em si (home com tema e blocos, categoria/busca, página do produto, carrinho, checkout com Pix, obrigado/acompanhamento). O backend está pronto para isso.
