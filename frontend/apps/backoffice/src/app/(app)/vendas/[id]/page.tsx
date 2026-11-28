@@ -31,6 +31,7 @@ import {
   placeOrder,
   sendOrderReceiptWhatsApp,
   useGetCustomerStoreCredit,
+  useGetMeContext,
   useGetOrder,
   type OrderDto,
 } from '@orbe/api-client';
@@ -41,6 +42,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { PixPaymentDialog } from '@/features/payments/PixPaymentDialog';
 import { ReturnDialog } from '@/features/sales/ReturnDialog';
+import { OrderInvoices } from '@/features/fiscal/FiscalScreens';
+import { can } from '@/lib/permissions';
 import { CHANNEL_LABELS, ORDER_STATUS, PAYMENT_METHODS, PAYMENT_STATUS, SERVICE_TYPES, changeFor, nextSteps } from '@/features/sales/labels';
 
 /** Detalhe do pedido (F3-FE-02): itens, pagamentos, linha do tempo e ações. */
@@ -49,6 +52,7 @@ export default function PedidoPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const query = useGetOrder(id);
+  const me = okData(useGetMeContext().data);
   const order = okData(query.data);
   const [paying, setPaying] = useState(false);
   const [canceling, setCanceling] = useState(false);
@@ -189,6 +193,7 @@ export default function PedidoPage() {
           </Grid>
           <Grid size={{ xs: 12, md: 5 }}>
             <Stack spacing={2}>
+              {order.number && can(me?.permissions, 'fiscal.documents.read') && <OrderInvoices orderId={order.id} canIssue={can(me?.permissions, 'fiscal.documents.issue')} />}
               <Card variant="outlined">
                 <CardContent>
                   <Typography variant="subtitle2" gutterBottom>Cliente</Typography>

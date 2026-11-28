@@ -24,6 +24,7 @@ import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import TwoWheelerIcon from '@mui/icons-material/TwoWheeler';
+import RequestQuoteOutlinedIcon from '@mui/icons-material/RequestQuoteOutlined';
 import { okData, useGetMeContext } from '@orbe/api-client';
 import { AppShell, OfflineBanner, type NavItem } from '@orbe/ui';
 import { useTranslations } from 'next-intl';
@@ -68,6 +69,9 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
       : []),
     ...(can(permissions, 'foodservice.deliveries.own') && !can(permissions, 'foodservice.orders.read')
       ? [{ key: 'entregas', label: t('food.courierApp'), href: '/entregas', icon: <TwoWheelerIcon />, primary: true, group: 'Operação' }]
+      : []),
+    ...(['fiscal.documents.read', 'fiscal.config.manage', 'fiscal.exports.read'].some((p) => can(permissions, p))
+      ? [{ key: 'fiscal', label: t('fiscal.nav'), href: '/fiscal', icon: <RequestQuoteOutlinedIcon />, group: 'Operação' }]
       : []),
     ...(can(permissions, 'ecommerce.storefront.manage')
       ? [{ key: 'loja', label: t('storeAdmin.nav'), href: '/loja', icon: <StorefrontOutlinedIcon />, group: 'Operação' }]
