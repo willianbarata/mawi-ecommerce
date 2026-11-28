@@ -43,12 +43,14 @@ public sealed class PublicCatalogTests(ApiFixture fixture)
 
         var shirts = await Post(c, "/api/v1/catalog/categories", new { name = "Camisetas", order = 0, isActive = true });
         var shirt = await Post(c, "/api/v1/catalog/items", new { type = "Product", name = "Camiseta Online", sku = $"CO{Guid.NewGuid():N}"[..10], price = 100m, unit = "UN", categoryId = shirts, trackStock = true, channels = new[] { "ecommerce", "pos" } });
-        var grid = await c.PostAsJsonAsync($"/api/v1/catalog/items/{shirt}/grid", new { attributes = new[] { new { attribute = "Tamanho", values = new[] { "P", "G" } } } });
+        var grid = await c.PostAsJsonAsync($"/api/v1/catalog/items/{shirt}/grid", new { attributes = new[] { new { attribute = "Tamanho", values = new[] { "G", "P", "M" } } } });
         var variants = (await grid.Content.ReadFromJsonAsync<List<GridVariant>>())!;
         (await c.PostAsJsonAsync("/api/v1/inventory/movements", new { itemId = shirt, variantId = variants.First(v => v.Label == "P").Id, kind = "InitialBalance", quantity = 3, unitCost = 30m })).EnsureSuccessStatusCode();
         await Post(c, "/api/v1/catalog/items", new { type = "Product", name = "Só no Balcão", price = 10m, unit = "UN", trackStock = false, channels = new[] { "pos" } });
         var inactive = await Post(c, "/api/v1/catalog/items", new { type = "Product", name = "Fora de Linha Online", price = 10m, unit = "UN", trackStock = false, channels = new[] { "ecommerce" } });
         (await c.PostAsync($"/api/v1/catalog/items/{inactive}/deactivate", null)).EnsureSuccessStatusCode();
+        // Promoção por quantidade não pode "somar" as variações e produtos da vitrine como um carrinho.
+        await Post(c, "/api/v1/catalog/promotions", new { name = "Leve 3 pague 2", kind = "BuyXPayY", buyQuantity = 3, payQuantity = 2, itemIds = new[] { shirt }, categoryIds = Array.Empty<Guid>(), channels = Array.Empty<string>(), daysOfWeek = Array.Empty<int>(), isActive = true });
         await Post(c, "/api/v1/catalog/promotions", new { name = "Semana da Camiseta", kind = "Percent", value = 20m, itemIds = new[] { shirt }, categoryIds = Array.Empty<Guid>(), channels = new[] { "ecommerce" }, daysOfWeek = Array.Empty<int>(), isActive = true });
 
         var anon = fixture.Factory.CreateClient();
@@ -66,7 +68,7 @@ public sealed class PublicCatalogTests(ApiFixture fixture)
 
         var product = (await (await anon.SendAsync(Get($"/api/v1/public/catalog/products/{card.Slug}", domain))).Content.ReadFromJsonAsync<Product>())!;
         product.CategoryName.ShouldBe("Camisetas");
-        product.Options["Tamanho"].ShouldBe(["P", "G"]);
+        product.Options["Tamanho"].ShouldBe(["P", "M", "G"]); // ordem natural dos tamanhos
         product.Variants.Single(v => v.Label == "P").Available.ShouldBeTrue();
         product.Variants.Single(v => v.Label == "G").Available.ShouldBeFalse(); // sem estoque
         product.Variants.ShouldAllBe(v => v.Price == 80m);

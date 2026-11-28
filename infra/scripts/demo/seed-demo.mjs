@@ -539,6 +539,35 @@ async function seedCoupons(email, list) {
   console.log(`  • ${email}: ${list.length} cupons criados.`);
 }
 
+// ---------------------------------------------------------------- Loja virtual (vitrine pública)
+
+/**
+ * Publica a loja virtual da empresa. Endereço local: http://<domínio>:3001 (o *.localhost resolve para 127.0.0.1).
+ * Idempotente: configuração, tema e menus são "salvar"; banners, home e políticas só são criados se faltarem.
+ */
+async function seedStorefront(email, { config, theme, banners, blocks, menu, policies }) {
+  const api = await loginAs(email);
+  if (!api) return console.log(`  • ${email}: não foi possível entrar — pulando.`);
+  await api.put('/storefront', { type: 'Ecommerce', ...config });
+  await api.put('/storefront/theme', { preset: 'Modern', backgroundColor: '#fafafa', textColor: '#1f2937', borderRadius: '12px', cardStyle: 'shadow', logoUrl: null, faviconUrl: null, customCss: null, ...theme });
+  await api.put('/storefront/menus', { location: 'Header', name: 'Menu principal', itemsJson: JSON.stringify(menu) });
+
+  if ((await api.get('/storefront/banners')).length === 0) {
+    for (const [i, b] of banners.entries()) {
+      await api.post('/storefront/banners', { mobileImageUrl: null, startsAt: null, endsAt: null, position: 'Hero', sortOrder: i, isActive: true, ...b });
+    }
+  }
+  if (!(await api.get('/storefront/pages')).some((p) => p.slug === 'home')) {
+    await api.post('/storefront/pages', {
+      slug: 'home', title: 'Início', seoTitle: null, seoDescription: null, isPublished: true,
+      blocks: blocks.map((b) => ({ subtitle: null, isVisible: true, ...b, settingsJson: JSON.stringify(b.settings ?? {}) })),
+    });
+  }
+  if ((await api.get('/storefront/policies')).length === 0) await api.post('/storefront/policies/generate-defaults', policies);
+  await api.post('/storefront/publish');
+  console.log(`  • ${config.name}: loja publicada em http://${config.primaryDomain}:3001`);
+}
+
 // ---------------------------------------------------------------- main
 
 const health = await fetch(`${API}/health/ready`).catch(() => null);
@@ -573,4 +602,50 @@ await seedCoupons('demo.modaurbana@orbe.test', [
   { code: 'BEMVINDO10', kind: 'Percent', value: 10, firstPurchaseOnly: true, maxUsesPerCustomer: 1, description: '10% na primeira compra' },
   { code: 'BLACKFRIDAY', kind: 'Percent', value: 20, maxDiscount: 100, minimumOrder: 150, maxUses: 200, description: 'Black Friday: 20% (até R$ 100)' },
 ]);
+console.log('\n🛍️  Lojas virtuais');
+await seedStorefront('demo.pizzaria@orbe.test', {
+  config: {
+    name: 'Pizzaria Bella Napoli', primaryDomain: 'bellanapoli.localhost', whatsAppNumber: '5511932550101',
+    description: 'Pizza napolitana de fermentação natural, assada no forno a lenha. Entrega em toda a Bela Vista.',
+    defaultSeoTitle: 'Pizzaria Bella Napoli — Pizza no forno a lenha', defaultSeoDescription: 'Peça pizzas, porções e sobremesas com entrega rápida.',
+  },
+  theme: { primaryColor: '#c62828', secondaryColor: '#2e7d32', accentColor: '#fbbf24', fontFamily: 'Poppins' },
+  menu: [{ label: 'Cardápio', url: '/busca' }, { label: 'Pizzas', url: '/c/pizzas-salgadas' }, { label: 'Bebidas', url: '/c/bebidas' }],
+  banners: [
+    { title: 'Terça da Pizza: 20% off', subtitle: 'Toda terça, em todas as pizzas salgadas.', imageUrl: '/demo/pizzaria-1.svg', linkUrl: '/c/pizzas-salgadas', buttonText: 'Ver pizzas' },
+    { title: 'Combo Família', subtitle: '2 pizzas grandes + refrigerante 2L.', imageUrl: '/demo/pizzaria-2.svg', linkUrl: '/busca?q=combo', buttonText: 'Quero o combo' },
+  ],
+  blocks: [
+    { type: 'BannerCarousel', title: null },
+    { type: 'FeaturedProducts', title: 'Mais pedidas', subtitle: 'As favoritas da casa', settings: { limit: 8 } },
+    { type: 'CategoryShowcase', title: 'Cardápio' },
+    { type: 'Faq', title: 'Perguntas frequentes', settings: { items: [
+      { question: 'Qual o tempo de entrega?', answer: 'Entre 35 e 50 minutos, dependendo do bairro.' },
+      { question: 'Vocês têm opção sem glúten?', answer: 'Sim, a massa sem glúten é uma das opções de massa (complemento).' },
+      { question: 'Quais formas de pagamento?', answer: 'Pix, cartão na entrega e dinheiro (com troco).' },
+    ] } },
+    { type: 'WhatsAppCta', title: 'Peça pelo WhatsApp', subtitle: 'Atendimento das 18h às 23h30.' },
+  ],
+  policies: { companyName: 'Pizzaria Bella Napoli', cnpj: '45.723.174/0001-10', email: 'contato@bellanapoli.test' },
+});
+await seedStorefront('demo.modaurbana@orbe.test', {
+  config: {
+    name: 'Moda Urbana Store', primaryDomain: 'modaurbana.localhost', whatsAppNumber: '5511930620202',
+    description: 'Streetwear e básicos de qualidade. Troca fácil em até 7 dias.',
+    defaultSeoTitle: 'Moda Urbana Store — Streetwear e básicos', defaultSeoDescription: 'Camisetas, moletons, calças e tênis com entrega para todo o Brasil.',
+  },
+  theme: { primaryColor: '#263238', secondaryColor: '#ffb300', accentColor: '#ffb300', fontFamily: 'Montserrat', borderRadius: '4px' },
+  menu: [{ label: 'Novidades', url: '/busca' }, { label: 'Camisetas', url: '/c/camisetas' }, { label: 'Tênis', url: '/c/tenis' }],
+  banners: [
+    { title: 'Black Friday: 30% em tênis', subtitle: 'Só na loja online, até 30/11.', imageUrl: '/demo/moda-1.svg', linkUrl: '/c/tenis', buttonText: 'Aproveitar' },
+    { title: 'Leve 3 camisetas, pague 2', subtitle: 'Monte seu kit com as cores da estação.', imageUrl: '/demo/moda-2.svg', linkUrl: '/c/camisetas', buttonText: 'Ver camisetas' },
+  ],
+  blocks: [
+    { type: 'BannerCarousel', title: null },
+    { type: 'CategoryShowcase', title: 'Compre por categoria' },
+    { type: 'ProductGrid', title: 'Novidades', subtitle: 'Acabou de chegar', settings: { limit: 12 } },
+    { type: 'WhatsAppCta', title: 'Dúvida no tamanho?', subtitle: 'Nossa equipe ajuda você a escolher pelo WhatsApp.' },
+  ],
+  policies: { companyName: 'Moda Urbana Store', cnpj: '27.865.757/0001-02', email: 'atendimento@modaurbana.test' },
+});
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');

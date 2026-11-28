@@ -19,5 +19,6 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/|api/|favicon.ico|robots.txt|sitemap.xml|loja-nao-encontrada).*)'],
+  // Arquivos estáticos (com extensão, ex.: /demo/banner.svg) passam direto.
+  matcher: ['/((?!_next/|api/|loja-nao-encontrada|.*\\..*).*)'],
 };

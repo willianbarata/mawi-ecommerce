@@ -20,7 +20,12 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  GetApiV1PublicStorefrontRedirectsParams
+  ProblemDetails,
+  PublicStorefrontRedirectParams,
+  StorefrontPagePublicDto,
+  StorefrontPolicyPublicDto,
+  StorefrontPublicDto,
+  StorefrontRedirectDto
 } from '../../model';
 
 import { orbeFetch } from '../../../http';
@@ -34,19 +39,26 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
 
-export type getApiV1PublicStorefrontResponse200 = {
-  data: void
+export type publicStorefrontResponse200 = {
+  data: StorefrontPublicDto
   status: 200
 }
+
+export type publicStorefrontResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
     
-export type getApiV1PublicStorefrontResponseSuccess = (getApiV1PublicStorefrontResponse200) & {
+export type publicStorefrontResponseSuccess = (publicStorefrontResponse200) & {
   headers: Headers;
 };
-;
+export type publicStorefrontResponseError = (publicStorefrontResponse404) & {
+  headers: Headers;
+};
 
-export type getApiV1PublicStorefrontResponse = (getApiV1PublicStorefrontResponseSuccess)
+export type publicStorefrontResponse = (publicStorefrontResponseSuccess | publicStorefrontResponseError)
 
-export const getGetApiV1PublicStorefrontUrl = () => {
+export const getPublicStorefrontUrl = () => {
 
 
   
@@ -54,9 +66,9 @@ export const getGetApiV1PublicStorefrontUrl = () => {
   return `/api/v1/public/storefront`
 }
 
-export const getApiV1PublicStorefront = async ( options?: RequestInit): Promise<getApiV1PublicStorefrontResponse> => {
+export const publicStorefront = async ( options?: RequestInit): Promise<publicStorefrontResponse> => {
   
-  return orbeFetch<getApiV1PublicStorefrontResponse>(getGetApiV1PublicStorefrontUrl(),
+  return orbeFetch<publicStorefrontResponse>(getPublicStorefrontUrl(),
   {      
     ...options,
     method: 'GET'
@@ -69,66 +81,66 @@ export const getApiV1PublicStorefront = async ( options?: RequestInit): Promise<
 
 
 
-export const getGetApiV1PublicStorefrontQueryKey = () => {
+export const getPublicStorefrontQueryKey = () => {
     return [
     `/api/v1/public/storefront`
     ] as const;
     }
 
     
-export const getGetApiV1PublicStorefrontQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1PublicStorefront>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefront>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export const getPublicStorefrontQueryOptions = <TData = Awaited<ReturnType<typeof publicStorefront>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefront>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetApiV1PublicStorefrontQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getPublicStorefrontQueryKey();
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1PublicStorefront>>> = ({ signal }) => getApiV1PublicStorefront({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicStorefront>>> = ({ signal }) => publicStorefront({ signal, ...requestOptions });
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefront>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicStorefront>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetApiV1PublicStorefrontQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1PublicStorefront>>>
-export type GetApiV1PublicStorefrontQueryError = unknown
+export type PublicStorefrontQueryResult = NonNullable<Awaited<ReturnType<typeof publicStorefront>>>
+export type PublicStorefrontQueryError = ProblemDetails
 
 
-export function useGetApiV1PublicStorefront<TData = Awaited<ReturnType<typeof getApiV1PublicStorefront>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefront>>, TError, TData>> & Pick<
+export function usePublicStorefront<TData = Awaited<ReturnType<typeof publicStorefront>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefront>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1PublicStorefront>>,
+          Awaited<ReturnType<typeof publicStorefront>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1PublicStorefront>>
+          Awaited<ReturnType<typeof publicStorefront>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1PublicStorefront<TData = Awaited<ReturnType<typeof getApiV1PublicStorefront>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefront>>, TError, TData>> & Pick<
+export function usePublicStorefront<TData = Awaited<ReturnType<typeof publicStorefront>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefront>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1PublicStorefront>>,
+          Awaited<ReturnType<typeof publicStorefront>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1PublicStorefront>>
+          Awaited<ReturnType<typeof publicStorefront>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1PublicStorefront<TData = Awaited<ReturnType<typeof getApiV1PublicStorefront>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefront>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function usePublicStorefront<TData = Awaited<ReturnType<typeof publicStorefront>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefront>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetApiV1PublicStorefront<TData = Awaited<ReturnType<typeof getApiV1PublicStorefront>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefront>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function usePublicStorefront<TData = Awaited<ReturnType<typeof publicStorefront>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefront>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetApiV1PublicStorefrontQueryOptions(options)
+  const queryOptions = getPublicStorefrontQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -140,19 +152,26 @@ export function useGetApiV1PublicStorefront<TData = Awaited<ReturnType<typeof ge
 
 
 
-export type getApiV1PublicStorefrontPagesSlugResponse200 = {
-  data: void
+export type publicStorefrontPageResponse200 = {
+  data: StorefrontPagePublicDto
   status: 200
 }
+
+export type publicStorefrontPageResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
     
-export type getApiV1PublicStorefrontPagesSlugResponseSuccess = (getApiV1PublicStorefrontPagesSlugResponse200) & {
+export type publicStorefrontPageResponseSuccess = (publicStorefrontPageResponse200) & {
   headers: Headers;
 };
-;
+export type publicStorefrontPageResponseError = (publicStorefrontPageResponse404) & {
+  headers: Headers;
+};
 
-export type getApiV1PublicStorefrontPagesSlugResponse = (getApiV1PublicStorefrontPagesSlugResponseSuccess)
+export type publicStorefrontPageResponse = (publicStorefrontPageResponseSuccess | publicStorefrontPageResponseError)
 
-export const getGetApiV1PublicStorefrontPagesSlugUrl = (slug: string,) => {
+export const getPublicStorefrontPageUrl = (slug: string,) => {
 
 
   
@@ -160,9 +179,9 @@ export const getGetApiV1PublicStorefrontPagesSlugUrl = (slug: string,) => {
   return `/api/v1/public/storefront/pages/${slug}`
 }
 
-export const getApiV1PublicStorefrontPagesSlug = async (slug: string, options?: RequestInit): Promise<getApiV1PublicStorefrontPagesSlugResponse> => {
+export const publicStorefrontPage = async (slug: string, options?: RequestInit): Promise<publicStorefrontPageResponse> => {
   
-  return orbeFetch<getApiV1PublicStorefrontPagesSlugResponse>(getGetApiV1PublicStorefrontPagesSlugUrl(slug),
+  return orbeFetch<publicStorefrontPageResponse>(getPublicStorefrontPageUrl(slug),
   {      
     ...options,
     method: 'GET'
@@ -175,66 +194,66 @@ export const getApiV1PublicStorefrontPagesSlug = async (slug: string, options?: 
 
 
 
-export const getGetApiV1PublicStorefrontPagesSlugQueryKey = (slug?: string,) => {
+export const getPublicStorefrontPageQueryKey = (slug?: string,) => {
     return [
     `/api/v1/public/storefront/pages/${slug}`
     ] as const;
     }
 
     
-export const getGetApiV1PublicStorefrontPagesSlugQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>, TError = unknown>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export const getPublicStorefrontPageQueryOptions = <TData = Awaited<ReturnType<typeof publicStorefrontPage>>, TError = ProblemDetails>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPage>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetApiV1PublicStorefrontPagesSlugQueryKey(slug);
+  const queryKey =  queryOptions?.queryKey ?? getPublicStorefrontPageQueryKey(slug);
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>> = ({ signal }) => getApiV1PublicStorefrontPagesSlug(slug, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicStorefrontPage>>> = ({ signal }) => publicStorefrontPage(slug, { signal, ...requestOptions });
 
       
 
       
 
-   return  { queryKey, queryFn, enabled: !!(slug), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: !!(slug), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetApiV1PublicStorefrontPagesSlugQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>>
-export type GetApiV1PublicStorefrontPagesSlugQueryError = unknown
+export type PublicStorefrontPageQueryResult = NonNullable<Awaited<ReturnType<typeof publicStorefrontPage>>>
+export type PublicStorefrontPageQueryError = ProblemDetails
 
 
-export function useGetApiV1PublicStorefrontPagesSlug<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>, TError = unknown>(
- slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>, TError, TData>> & Pick<
+export function usePublicStorefrontPage<TData = Awaited<ReturnType<typeof publicStorefrontPage>>, TError = ProblemDetails>(
+ slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPage>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>,
+          Awaited<ReturnType<typeof publicStorefrontPage>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>
+          Awaited<ReturnType<typeof publicStorefrontPage>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1PublicStorefrontPagesSlug<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>, TError = unknown>(
- slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>, TError, TData>> & Pick<
+export function usePublicStorefrontPage<TData = Awaited<ReturnType<typeof publicStorefrontPage>>, TError = ProblemDetails>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPage>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>,
+          Awaited<ReturnType<typeof publicStorefrontPage>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>
+          Awaited<ReturnType<typeof publicStorefrontPage>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1PublicStorefrontPagesSlug<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>, TError = unknown>(
- slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function usePublicStorefrontPage<TData = Awaited<ReturnType<typeof publicStorefrontPage>>, TError = ProblemDetails>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPage>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetApiV1PublicStorefrontPagesSlug<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>, TError = unknown>(
- slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPagesSlug>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function usePublicStorefrontPage<TData = Awaited<ReturnType<typeof publicStorefrontPage>>, TError = ProblemDetails>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPage>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetApiV1PublicStorefrontPagesSlugQueryOptions(slug,options)
+  const queryOptions = getPublicStorefrontPageQueryOptions(slug,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -246,19 +265,26 @@ export function useGetApiV1PublicStorefrontPagesSlug<TData = Awaited<ReturnType<
 
 
 
-export type getApiV1PublicStorefrontPoliciesResponse200 = {
-  data: void
+export type publicStorefrontPoliciesResponse200 = {
+  data: StorefrontPolicyPublicDto[]
   status: 200
 }
+
+export type publicStorefrontPoliciesResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
     
-export type getApiV1PublicStorefrontPoliciesResponseSuccess = (getApiV1PublicStorefrontPoliciesResponse200) & {
+export type publicStorefrontPoliciesResponseSuccess = (publicStorefrontPoliciesResponse200) & {
   headers: Headers;
 };
-;
+export type publicStorefrontPoliciesResponseError = (publicStorefrontPoliciesResponse404) & {
+  headers: Headers;
+};
 
-export type getApiV1PublicStorefrontPoliciesResponse = (getApiV1PublicStorefrontPoliciesResponseSuccess)
+export type publicStorefrontPoliciesResponse = (publicStorefrontPoliciesResponseSuccess | publicStorefrontPoliciesResponseError)
 
-export const getGetApiV1PublicStorefrontPoliciesUrl = () => {
+export const getPublicStorefrontPoliciesUrl = () => {
 
 
   
@@ -266,9 +292,9 @@ export const getGetApiV1PublicStorefrontPoliciesUrl = () => {
   return `/api/v1/public/storefront/policies`
 }
 
-export const getApiV1PublicStorefrontPolicies = async ( options?: RequestInit): Promise<getApiV1PublicStorefrontPoliciesResponse> => {
+export const publicStorefrontPolicies = async ( options?: RequestInit): Promise<publicStorefrontPoliciesResponse> => {
   
-  return orbeFetch<getApiV1PublicStorefrontPoliciesResponse>(getGetApiV1PublicStorefrontPoliciesUrl(),
+  return orbeFetch<publicStorefrontPoliciesResponse>(getPublicStorefrontPoliciesUrl(),
   {      
     ...options,
     method: 'GET'
@@ -281,66 +307,66 @@ export const getApiV1PublicStorefrontPolicies = async ( options?: RequestInit): 
 
 
 
-export const getGetApiV1PublicStorefrontPoliciesQueryKey = () => {
+export const getPublicStorefrontPoliciesQueryKey = () => {
     return [
     `/api/v1/public/storefront/policies`
     ] as const;
     }
 
     
-export const getGetApiV1PublicStorefrontPoliciesQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export const getPublicStorefrontPoliciesQueryOptions = <TData = Awaited<ReturnType<typeof publicStorefrontPolicies>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPolicies>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetApiV1PublicStorefrontPoliciesQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getPublicStorefrontPoliciesQueryKey();
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>> = ({ signal }) => getApiV1PublicStorefrontPolicies({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicStorefrontPolicies>>> = ({ signal }) => publicStorefrontPolicies({ signal, ...requestOptions });
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPolicies>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetApiV1PublicStorefrontPoliciesQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>>
-export type GetApiV1PublicStorefrontPoliciesQueryError = unknown
+export type PublicStorefrontPoliciesQueryResult = NonNullable<Awaited<ReturnType<typeof publicStorefrontPolicies>>>
+export type PublicStorefrontPoliciesQueryError = ProblemDetails
 
 
-export function useGetApiV1PublicStorefrontPolicies<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>, TError, TData>> & Pick<
+export function usePublicStorefrontPolicies<TData = Awaited<ReturnType<typeof publicStorefrontPolicies>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPolicies>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>,
+          Awaited<ReturnType<typeof publicStorefrontPolicies>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>
+          Awaited<ReturnType<typeof publicStorefrontPolicies>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1PublicStorefrontPolicies<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>, TError, TData>> & Pick<
+export function usePublicStorefrontPolicies<TData = Awaited<ReturnType<typeof publicStorefrontPolicies>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPolicies>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>,
+          Awaited<ReturnType<typeof publicStorefrontPolicies>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>
+          Awaited<ReturnType<typeof publicStorefrontPolicies>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1PublicStorefrontPolicies<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function usePublicStorefrontPolicies<TData = Awaited<ReturnType<typeof publicStorefrontPolicies>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPolicies>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetApiV1PublicStorefrontPolicies<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPolicies>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function usePublicStorefrontPolicies<TData = Awaited<ReturnType<typeof publicStorefrontPolicies>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPolicies>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetApiV1PublicStorefrontPoliciesQueryOptions(options)
+  const queryOptions = getPublicStorefrontPoliciesQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -352,19 +378,26 @@ export function useGetApiV1PublicStorefrontPolicies<TData = Awaited<ReturnType<t
 
 
 
-export type getApiV1PublicStorefrontPoliciesTypeResponse200 = {
-  data: void
+export type publicStorefrontPolicyResponse200 = {
+  data: StorefrontPolicyPublicDto
   status: 200
 }
+
+export type publicStorefrontPolicyResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
     
-export type getApiV1PublicStorefrontPoliciesTypeResponseSuccess = (getApiV1PublicStorefrontPoliciesTypeResponse200) & {
+export type publicStorefrontPolicyResponseSuccess = (publicStorefrontPolicyResponse200) & {
   headers: Headers;
 };
-;
+export type publicStorefrontPolicyResponseError = (publicStorefrontPolicyResponse404) & {
+  headers: Headers;
+};
 
-export type getApiV1PublicStorefrontPoliciesTypeResponse = (getApiV1PublicStorefrontPoliciesTypeResponseSuccess)
+export type publicStorefrontPolicyResponse = (publicStorefrontPolicyResponseSuccess | publicStorefrontPolicyResponseError)
 
-export const getGetApiV1PublicStorefrontPoliciesTypeUrl = (type: string,) => {
+export const getPublicStorefrontPolicyUrl = (type: string,) => {
 
 
   
@@ -372,9 +405,9 @@ export const getGetApiV1PublicStorefrontPoliciesTypeUrl = (type: string,) => {
   return `/api/v1/public/storefront/policies/${type}`
 }
 
-export const getApiV1PublicStorefrontPoliciesType = async (type: string, options?: RequestInit): Promise<getApiV1PublicStorefrontPoliciesTypeResponse> => {
+export const publicStorefrontPolicy = async (type: string, options?: RequestInit): Promise<publicStorefrontPolicyResponse> => {
   
-  return orbeFetch<getApiV1PublicStorefrontPoliciesTypeResponse>(getGetApiV1PublicStorefrontPoliciesTypeUrl(type),
+  return orbeFetch<publicStorefrontPolicyResponse>(getPublicStorefrontPolicyUrl(type),
   {      
     ...options,
     method: 'GET'
@@ -387,66 +420,66 @@ export const getApiV1PublicStorefrontPoliciesType = async (type: string, options
 
 
 
-export const getGetApiV1PublicStorefrontPoliciesTypeQueryKey = (type?: string,) => {
+export const getPublicStorefrontPolicyQueryKey = (type?: string,) => {
     return [
     `/api/v1/public/storefront/policies/${type}`
     ] as const;
     }
 
     
-export const getGetApiV1PublicStorefrontPoliciesTypeQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>, TError = unknown>(type: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export const getPublicStorefrontPolicyQueryOptions = <TData = Awaited<ReturnType<typeof publicStorefrontPolicy>>, TError = ProblemDetails>(type: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPolicy>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetApiV1PublicStorefrontPoliciesTypeQueryKey(type);
+  const queryKey =  queryOptions?.queryKey ?? getPublicStorefrontPolicyQueryKey(type);
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>> = ({ signal }) => getApiV1PublicStorefrontPoliciesType(type, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicStorefrontPolicy>>> = ({ signal }) => publicStorefrontPolicy(type, { signal, ...requestOptions });
 
       
 
       
 
-   return  { queryKey, queryFn, enabled: !!(type), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: !!(type), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPolicy>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetApiV1PublicStorefrontPoliciesTypeQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>>
-export type GetApiV1PublicStorefrontPoliciesTypeQueryError = unknown
+export type PublicStorefrontPolicyQueryResult = NonNullable<Awaited<ReturnType<typeof publicStorefrontPolicy>>>
+export type PublicStorefrontPolicyQueryError = ProblemDetails
 
 
-export function useGetApiV1PublicStorefrontPoliciesType<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>, TError = unknown>(
- type: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>, TError, TData>> & Pick<
+export function usePublicStorefrontPolicy<TData = Awaited<ReturnType<typeof publicStorefrontPolicy>>, TError = ProblemDetails>(
+ type: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPolicy>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>,
+          Awaited<ReturnType<typeof publicStorefrontPolicy>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>
+          Awaited<ReturnType<typeof publicStorefrontPolicy>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1PublicStorefrontPoliciesType<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>, TError = unknown>(
- type: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>, TError, TData>> & Pick<
+export function usePublicStorefrontPolicy<TData = Awaited<ReturnType<typeof publicStorefrontPolicy>>, TError = ProblemDetails>(
+ type: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPolicy>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>,
+          Awaited<ReturnType<typeof publicStorefrontPolicy>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>
+          Awaited<ReturnType<typeof publicStorefrontPolicy>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1PublicStorefrontPoliciesType<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>, TError = unknown>(
- type: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function usePublicStorefrontPolicy<TData = Awaited<ReturnType<typeof publicStorefrontPolicy>>, TError = ProblemDetails>(
+ type: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPolicy>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetApiV1PublicStorefrontPoliciesType<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>, TError = unknown>(
- type: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontPoliciesType>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function usePublicStorefrontPolicy<TData = Awaited<ReturnType<typeof publicStorefrontPolicy>>, TError = ProblemDetails>(
+ type: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontPolicy>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetApiV1PublicStorefrontPoliciesTypeQueryOptions(type,options)
+  const queryOptions = getPublicStorefrontPolicyQueryOptions(type,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -458,19 +491,26 @@ export function useGetApiV1PublicStorefrontPoliciesType<TData = Awaited<ReturnTy
 
 
 
-export type getApiV1PublicStorefrontRedirectsResponse200 = {
-  data: void
+export type publicStorefrontRedirectResponse200 = {
+  data: StorefrontRedirectDto
   status: 200
 }
+
+export type publicStorefrontRedirectResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
     
-export type getApiV1PublicStorefrontRedirectsResponseSuccess = (getApiV1PublicStorefrontRedirectsResponse200) & {
+export type publicStorefrontRedirectResponseSuccess = (publicStorefrontRedirectResponse200) & {
   headers: Headers;
 };
-;
+export type publicStorefrontRedirectResponseError = (publicStorefrontRedirectResponse404) & {
+  headers: Headers;
+};
 
-export type getApiV1PublicStorefrontRedirectsResponse = (getApiV1PublicStorefrontRedirectsResponseSuccess)
+export type publicStorefrontRedirectResponse = (publicStorefrontRedirectResponseSuccess | publicStorefrontRedirectResponseError)
 
-export const getGetApiV1PublicStorefrontRedirectsUrl = (params: GetApiV1PublicStorefrontRedirectsParams,) => {
+export const getPublicStorefrontRedirectUrl = (params: PublicStorefrontRedirectParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -485,9 +525,9 @@ export const getGetApiV1PublicStorefrontRedirectsUrl = (params: GetApiV1PublicSt
   return stringifiedParams.length > 0 ? `/api/v1/public/storefront/redirects?${stringifiedParams}` : `/api/v1/public/storefront/redirects`
 }
 
-export const getApiV1PublicStorefrontRedirects = async (params: GetApiV1PublicStorefrontRedirectsParams, options?: RequestInit): Promise<getApiV1PublicStorefrontRedirectsResponse> => {
+export const publicStorefrontRedirect = async (params: PublicStorefrontRedirectParams, options?: RequestInit): Promise<publicStorefrontRedirectResponse> => {
   
-  return orbeFetch<getApiV1PublicStorefrontRedirectsResponse>(getGetApiV1PublicStorefrontRedirectsUrl(params),
+  return orbeFetch<publicStorefrontRedirectResponse>(getPublicStorefrontRedirectUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -500,66 +540,66 @@ export const getApiV1PublicStorefrontRedirects = async (params: GetApiV1PublicSt
 
 
 
-export const getGetApiV1PublicStorefrontRedirectsQueryKey = (params?: GetApiV1PublicStorefrontRedirectsParams,) => {
+export const getPublicStorefrontRedirectQueryKey = (params?: PublicStorefrontRedirectParams,) => {
     return [
     `/api/v1/public/storefront/redirects`, ...(params ? [params]: [])
     ] as const;
     }
 
     
-export const getGetApiV1PublicStorefrontRedirectsQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>, TError = unknown>(params: GetApiV1PublicStorefrontRedirectsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export const getPublicStorefrontRedirectQueryOptions = <TData = Awaited<ReturnType<typeof publicStorefrontRedirect>>, TError = ProblemDetails>(params: PublicStorefrontRedirectParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontRedirect>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetApiV1PublicStorefrontRedirectsQueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getPublicStorefrontRedirectQueryKey(params);
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>> = ({ signal }) => getApiV1PublicStorefrontRedirects(params, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicStorefrontRedirect>>> = ({ signal }) => publicStorefrontRedirect(params, { signal, ...requestOptions });
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontRedirect>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetApiV1PublicStorefrontRedirectsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>>
-export type GetApiV1PublicStorefrontRedirectsQueryError = unknown
+export type PublicStorefrontRedirectQueryResult = NonNullable<Awaited<ReturnType<typeof publicStorefrontRedirect>>>
+export type PublicStorefrontRedirectQueryError = ProblemDetails
 
 
-export function useGetApiV1PublicStorefrontRedirects<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>, TError = unknown>(
- params: GetApiV1PublicStorefrontRedirectsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>, TError, TData>> & Pick<
+export function usePublicStorefrontRedirect<TData = Awaited<ReturnType<typeof publicStorefrontRedirect>>, TError = ProblemDetails>(
+ params: PublicStorefrontRedirectParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontRedirect>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>,
+          Awaited<ReturnType<typeof publicStorefrontRedirect>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>
+          Awaited<ReturnType<typeof publicStorefrontRedirect>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1PublicStorefrontRedirects<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>, TError = unknown>(
- params: GetApiV1PublicStorefrontRedirectsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>, TError, TData>> & Pick<
+export function usePublicStorefrontRedirect<TData = Awaited<ReturnType<typeof publicStorefrontRedirect>>, TError = ProblemDetails>(
+ params: PublicStorefrontRedirectParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontRedirect>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>,
+          Awaited<ReturnType<typeof publicStorefrontRedirect>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>
+          Awaited<ReturnType<typeof publicStorefrontRedirect>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1PublicStorefrontRedirects<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>, TError = unknown>(
- params: GetApiV1PublicStorefrontRedirectsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function usePublicStorefrontRedirect<TData = Awaited<ReturnType<typeof publicStorefrontRedirect>>, TError = ProblemDetails>(
+ params: PublicStorefrontRedirectParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontRedirect>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetApiV1PublicStorefrontRedirects<TData = Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>, TError = unknown>(
- params: GetApiV1PublicStorefrontRedirectsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicStorefrontRedirects>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function usePublicStorefrontRedirect<TData = Awaited<ReturnType<typeof publicStorefrontRedirect>>, TError = ProblemDetails>(
+ params: PublicStorefrontRedirectParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicStorefrontRedirect>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetApiV1PublicStorefrontRedirectsQueryOptions(params,options)
+  const queryOptions = getPublicStorefrontRedirectQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

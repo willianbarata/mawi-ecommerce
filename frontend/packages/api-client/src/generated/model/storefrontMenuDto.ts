@@ -5,6 +5,9 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type GetApiV1PublicStorefrontRedirectsParams = {
-path: string;
-};
+export interface StorefrontMenuDto {
+  id: string;
+  location: string;
+  name: string;
+  itemsJson: string;
+}

@@ -20,6 +20,14 @@ Painel: http://localhost:3000/login
 | **Pizzaria Bella Napoli** | Alimentação | `demo.pizzaria@orbe.test` | `carla.caixa@orbe.test` (caixa), `rafael.garcom@orbe.test` (garçom), `lucia.cozinha@orbe.test` (cozinha) |
 | **Moda Urbana Store** | Varejo | `demo.modaurbana@orbe.test` | `thiago.vendas@orbe.test` (atendente), `patricia.caixa@orbe.test` (caixa), `lucas.estoque@orbe.test` (gerente) |
 
+## Lojas virtuais (vitrine pública)
+Com o app da loja rodando (`node frontend/apps/storefront/node_modules/next/dist/bin/next dev frontend/apps/storefront --port 3001`):
+
+- Pizzaria: http://bellanapoli.localhost:3001
+- Moda Urbana: http://modaurbana.localhost:3001
+
+Cada loja tem tema próprio, banners, vitrine de produtos com preço promocional, categorias, busca, página do produto com grade (tamanho × cor e estoque por variação), FAQ, botão do WhatsApp e as políticas (privacidade/LGPD, trocas/CDC). O carrinho e o checkout online ainda não estão na vitrine: a compra sai pelo WhatsApp.
+
 ## O que cada uma tem
 
 ### Pizzaria Bella Napoli

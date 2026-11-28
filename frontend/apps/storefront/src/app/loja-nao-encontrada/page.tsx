@@ -1,11 +1,6 @@
-'use client';
-
-import { EmptyState, PageContainer } from '@orbe/ui';
+import { StoreMessage } from '@/components/StoreMessage';
+import { t } from '@/lib/i18n';
 
 export default function LojaNaoEncontrada() {
-  return (
-    <PageContainer maxWidth="sm">
-      <EmptyState title="Loja não encontrada" description="Confira o endereço digitado. Se você é o lojista, verifique o domínio no painel." />
-    </PageContainer>
-  );
+  return <StoreMessage title={t('store.notFoundTitle')} description={t('store.notFoundDescription')} />;
 }

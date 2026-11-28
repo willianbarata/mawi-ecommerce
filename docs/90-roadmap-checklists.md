@@ -232,12 +232,12 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F4-BE-10 Modo "Catálogo WhatsApp" e modo vitrine (lead para o CRM). _(modo WhatsApp com formatação de link `wa.me` com detalhes do pedido; modo vitrine com entidade `ShowcaseLead`, captura pública de leads com interesse e gestão administrativa de status no CRM)_
 
 ### Frontend (storefront)
-- [ ] F4-FE-01 Renderização do tema e dos blocos (home, páginas).
-- [ ] F4-FE-02 Categoria/busca com filtros (bottom sheet no celular) e autocompletar.
-- [ ] F4-FE-03 Página de produto (galeria, variações, preço/parcelas/Pix, frete por CEP, JSON-LD).
+- [x] F4-FE-01 Renderização do tema e dos blocos (home, páginas).
+- [ ] F4-FE-02 Categoria/busca com filtros (bottom sheet no celular) e autocompletar. *(parcial: categoria, busca e paginação prontas; faltam filtros e autocompletar)*
+- [ ] F4-FE-03 Página de produto (galeria, variações, preço/parcelas/Pix, frete por CEP, JSON-LD). *(parcial: galeria, grade com disponibilidade, preço com promoção, JSON-LD e compra pelo WhatsApp; faltam parcelas/Pix, frete por CEP e o carrinho — F4-FE-04)*
 - [ ] F4-FE-04 Carrinho em drawer e checkout de uma página (identificação, entrega, pagamento, revisão).
 - [ ] F4-FE-05 Obrigado/acompanhamento em tempo real; minha conta (pedidos, endereços, dados, consentimentos).
-- [ ] F4-FE-06 Banner de cookies (LGPD) e páginas de políticas; rodapé com CNPJ.
+- [ ] F4-FE-06 Banner de cookies (LGPD) e páginas de políticas; rodapé com CNPJ. *(parcial: páginas de políticas e links no rodapé; faltam banner de cookies e CNPJ)*
 - [ ] F4-FE-07 Pixels (Meta, GA4, Google Ads, TikTok) com eventos de e-commerce.
 - [ ] F4-FE-08 Busca "Meu veículo" (P02).
 

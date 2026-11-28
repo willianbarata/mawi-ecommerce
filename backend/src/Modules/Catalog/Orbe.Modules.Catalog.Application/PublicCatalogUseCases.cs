@@ -72,8 +72,20 @@ internal sealed class PublicPricing(IPricingService pricing, IInventoryService i
             return [];
         }
 
-        var quote = await pricing.QuoteAsync(new PriceRequest(list.Select(l => new PriceRequestLine(l.ItemId, l.VariantId, 1m)).ToList(), channel, null, null, null, clock.UtcNow), ct);
-        return quote.Lines.GroupBy(l => (l.ItemId, l.VariantId)).ToDictionary(g => g.Key, g => (g.First().UnitPrice, g.First().Discount, g.First().PromotionName));
+        // Cada linha é cotada sozinha (1 unidade): numa cotação única as promoções por quantidade
+        // ("leve 3 pague 2") somariam as variações e produtos da vitrine como se fossem um carrinho.
+        var result = new Dictionary<(Guid, Guid?), (decimal Price, decimal Discount, string? Promotion)>();
+        var now = clock.UtcNow;
+        foreach (var line in list)
+        {
+            var quote = await pricing.QuoteAsync(new PriceRequest([new PriceRequestLine(line.ItemId, line.VariantId, 1m)], channel, null, null, null, now), ct);
+            if (quote.Lines.FirstOrDefault() is { } q)
+            {
+                result[line] = (q.UnitPrice, q.Discount, q.Discount > 0 ? q.PromotionName : null);
+            }
+        }
+
+        return result;
     }
 
     /// <summary>Quantidade disponível somando os locais (reservas já descontadas).</summary>
@@ -95,6 +107,28 @@ internal sealed class PublicPricing(IPricingService pricing, IInventoryService i
         var final = unit - (quoted?.Discount ?? 0m);
         var before = quoted is { Discount: > 0 } ? unit : compareAt;
         return (final, before > final ? before : null);
+    }
+}
+
+/// <summary>Ordem natural das opções da grade: tamanhos de roupa (PP → XGG), números (34, 36…) e o resto na ordem de cadastro.</summary>
+public static class SizeOrder
+{
+    private static readonly string[] Apparel = ["RN", "PP", "P", "M", "G", "GG", "XG", "XGG", "EG", "EGG", "XS", "S", "L", "XL", "XXL"];
+
+    public static IReadOnlyList<string> Sort(IEnumerable<string> values)
+    {
+        var list = values.ToList();
+        if (list.All(v => Array.IndexOf(Apparel, v.Trim().ToUpperInvariant()) >= 0))
+        {
+            return list.OrderBy(v => Array.IndexOf(Apparel, v.Trim().ToUpperInvariant())).ToList();
+        }
+
+        if (list.All(v => decimal.TryParse(v, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out _)))
+        {
+            return list.OrderBy(v => decimal.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        }
+
+        return list;
     }
 }
 
@@ -170,7 +204,7 @@ internal sealed class PublicProductHandler(ITenantContext tenant, ICatalogReposi
             return PublicCatalogErrors.ProductNotFound;
         }
 
-        var variants = item.Variants.Where(v => v.IsActive).ToList();
+        var variants = item.Variants.Where(v => v.IsActive).OrderBy(v => v.Id).ToList();
         var keys = new List<(Guid, Guid?)> { (item.Id, null) };
         keys.AddRange(variants.Select(v => (item.Id, (Guid?)v.Id)));
         var prices = await pricing.PriceAsync(keys, r.Channel, cancellationToken);
@@ -187,7 +221,7 @@ internal sealed class PublicProductHandler(ITenantContext tenant, ICatalogReposi
 
         // Opções da grade na ordem dos atributos (Tamanho: P, M, G · Cor: Azul, Preto).
         var options = variants.SelectMany(v => v.Attributes).GroupBy(a => a.Key)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)g.Select(a => a.Value).Distinct().ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)SizeOrder.Sort(g.Select(a => a.Value).Distinct()));
 
         var groups = new List<PublicModifierGroupDto>();
         if (item.ModifierGroupIds.Count > 0)

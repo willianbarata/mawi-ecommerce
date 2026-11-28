@@ -26,7 +26,13 @@ import type {
 import type {
   CatalogDto,
   HttpValidationProblemDetails,
+  PagedResultOfPublicProductCardDto,
   ProblemDetails,
+  PublicCatalogCategoriesParams,
+  PublicCatalogProductParams,
+  PublicCatalogProductsParams,
+  PublicCategoryDto,
+  PublicProductDto,
   SearchSegmentsParams,
   SegmentDto,
   SignupCommand,
@@ -352,4 +358,371 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
       return useMutation(mutationOptions, queryClient);
     }
+    export type publicCatalogCategoriesResponse200 = {
+  data: PublicCategoryDto[]
+  status: 200
+}
+
+export type publicCatalogCategoriesResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
     
+export type publicCatalogCategoriesResponseSuccess = (publicCatalogCategoriesResponse200) & {
+  headers: Headers;
+};
+export type publicCatalogCategoriesResponseError = (publicCatalogCategoriesResponse404) & {
+  headers: Headers;
+};
+
+export type publicCatalogCategoriesResponse = (publicCatalogCategoriesResponseSuccess | publicCatalogCategoriesResponseError)
+
+export const getPublicCatalogCategoriesUrl = (params?: PublicCatalogCategoriesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/public/catalog/categories?${stringifiedParams}` : `/api/v1/public/catalog/categories`
+}
+
+export const publicCatalogCategories = async (params?: PublicCatalogCategoriesParams, options?: RequestInit): Promise<publicCatalogCategoriesResponse> => {
+  
+  return orbeFetch<publicCatalogCategoriesResponse>(getPublicCatalogCategoriesUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getPublicCatalogCategoriesQueryKey = (params?: PublicCatalogCategoriesParams,) => {
+    return [
+    `/api/v1/public/catalog/categories`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getPublicCatalogCategoriesQueryOptions = <TData = Awaited<ReturnType<typeof publicCatalogCategories>>, TError = ProblemDetails>(params?: PublicCatalogCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogCategories>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPublicCatalogCategoriesQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicCatalogCategories>>> = ({ signal }) => publicCatalogCategories(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicCatalogCategories>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PublicCatalogCategoriesQueryResult = NonNullable<Awaited<ReturnType<typeof publicCatalogCategories>>>
+export type PublicCatalogCategoriesQueryError = ProblemDetails
+
+
+export function usePublicCatalogCategories<TData = Awaited<ReturnType<typeof publicCatalogCategories>>, TError = ProblemDetails>(
+ params: undefined |  PublicCatalogCategoriesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogCategories>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicCatalogCategories>>,
+          TError,
+          Awaited<ReturnType<typeof publicCatalogCategories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePublicCatalogCategories<TData = Awaited<ReturnType<typeof publicCatalogCategories>>, TError = ProblemDetails>(
+ params?: PublicCatalogCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogCategories>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicCatalogCategories>>,
+          TError,
+          Awaited<ReturnType<typeof publicCatalogCategories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePublicCatalogCategories<TData = Awaited<ReturnType<typeof publicCatalogCategories>>, TError = ProblemDetails>(
+ params?: PublicCatalogCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogCategories>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function usePublicCatalogCategories<TData = Awaited<ReturnType<typeof publicCatalogCategories>>, TError = ProblemDetails>(
+ params?: PublicCatalogCategoriesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogCategories>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPublicCatalogCategoriesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type publicCatalogProductsResponse200 = {
+  data: PagedResultOfPublicProductCardDto
+  status: 200
+}
+
+export type publicCatalogProductsResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type publicCatalogProductsResponseSuccess = (publicCatalogProductsResponse200) & {
+  headers: Headers;
+};
+export type publicCatalogProductsResponseError = (publicCatalogProductsResponse404) & {
+  headers: Headers;
+};
+
+export type publicCatalogProductsResponse = (publicCatalogProductsResponseSuccess | publicCatalogProductsResponseError)
+
+export const getPublicCatalogProductsUrl = (params?: PublicCatalogProductsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/public/catalog/products?${stringifiedParams}` : `/api/v1/public/catalog/products`
+}
+
+export const publicCatalogProducts = async (params?: PublicCatalogProductsParams, options?: RequestInit): Promise<publicCatalogProductsResponse> => {
+  
+  return orbeFetch<publicCatalogProductsResponse>(getPublicCatalogProductsUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getPublicCatalogProductsQueryKey = (params?: PublicCatalogProductsParams,) => {
+    return [
+    `/api/v1/public/catalog/products`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getPublicCatalogProductsQueryOptions = <TData = Awaited<ReturnType<typeof publicCatalogProducts>>, TError = ProblemDetails>(params?: PublicCatalogProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogProducts>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPublicCatalogProductsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicCatalogProducts>>> = ({ signal }) => publicCatalogProducts(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicCatalogProducts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PublicCatalogProductsQueryResult = NonNullable<Awaited<ReturnType<typeof publicCatalogProducts>>>
+export type PublicCatalogProductsQueryError = ProblemDetails
+
+
+export function usePublicCatalogProducts<TData = Awaited<ReturnType<typeof publicCatalogProducts>>, TError = ProblemDetails>(
+ params: undefined |  PublicCatalogProductsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogProducts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicCatalogProducts>>,
+          TError,
+          Awaited<ReturnType<typeof publicCatalogProducts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePublicCatalogProducts<TData = Awaited<ReturnType<typeof publicCatalogProducts>>, TError = ProblemDetails>(
+ params?: PublicCatalogProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogProducts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicCatalogProducts>>,
+          TError,
+          Awaited<ReturnType<typeof publicCatalogProducts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePublicCatalogProducts<TData = Awaited<ReturnType<typeof publicCatalogProducts>>, TError = ProblemDetails>(
+ params?: PublicCatalogProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogProducts>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function usePublicCatalogProducts<TData = Awaited<ReturnType<typeof publicCatalogProducts>>, TError = ProblemDetails>(
+ params?: PublicCatalogProductsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogProducts>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPublicCatalogProductsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type publicCatalogProductResponse200 = {
+  data: PublicProductDto
+  status: 200
+}
+
+export type publicCatalogProductResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type publicCatalogProductResponseSuccess = (publicCatalogProductResponse200) & {
+  headers: Headers;
+};
+export type publicCatalogProductResponseError = (publicCatalogProductResponse404) & {
+  headers: Headers;
+};
+
+export type publicCatalogProductResponse = (publicCatalogProductResponseSuccess | publicCatalogProductResponseError)
+
+export const getPublicCatalogProductUrl = (slugOrId: string,
+    params?: PublicCatalogProductParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/public/catalog/products/${slugOrId}?${stringifiedParams}` : `/api/v1/public/catalog/products/${slugOrId}`
+}
+
+export const publicCatalogProduct = async (slugOrId: string,
+    params?: PublicCatalogProductParams, options?: RequestInit): Promise<publicCatalogProductResponse> => {
+  
+  return orbeFetch<publicCatalogProductResponse>(getPublicCatalogProductUrl(slugOrId,params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getPublicCatalogProductQueryKey = (slugOrId?: string,
+    params?: PublicCatalogProductParams,) => {
+    return [
+    `/api/v1/public/catalog/products/${slugOrId}`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getPublicCatalogProductQueryOptions = <TData = Awaited<ReturnType<typeof publicCatalogProduct>>, TError = ProblemDetails>(slugOrId: string,
+    params?: PublicCatalogProductParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogProduct>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPublicCatalogProductQueryKey(slugOrId,params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicCatalogProduct>>> = ({ signal }) => publicCatalogProduct(slugOrId,params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(slugOrId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicCatalogProduct>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PublicCatalogProductQueryResult = NonNullable<Awaited<ReturnType<typeof publicCatalogProduct>>>
+export type PublicCatalogProductQueryError = ProblemDetails
+
+
+export function usePublicCatalogProduct<TData = Awaited<ReturnType<typeof publicCatalogProduct>>, TError = ProblemDetails>(
+ slugOrId: string,
+    params: undefined |  PublicCatalogProductParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogProduct>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicCatalogProduct>>,
+          TError,
+          Awaited<ReturnType<typeof publicCatalogProduct>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePublicCatalogProduct<TData = Awaited<ReturnType<typeof publicCatalogProduct>>, TError = ProblemDetails>(
+ slugOrId: string,
+    params?: PublicCatalogProductParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogProduct>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicCatalogProduct>>,
+          TError,
+          Awaited<ReturnType<typeof publicCatalogProduct>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePublicCatalogProduct<TData = Awaited<ReturnType<typeof publicCatalogProduct>>, TError = ProblemDetails>(
+ slugOrId: string,
+    params?: PublicCatalogProductParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogProduct>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function usePublicCatalogProduct<TData = Awaited<ReturnType<typeof publicCatalogProduct>>, TError = ProblemDetails>(
+ slugOrId: string,
+    params?: PublicCatalogProductParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogProduct>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPublicCatalogProductQueryOptions(slugOrId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
