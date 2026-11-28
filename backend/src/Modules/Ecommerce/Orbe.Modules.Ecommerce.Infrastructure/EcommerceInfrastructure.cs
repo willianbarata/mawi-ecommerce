@@ -16,6 +16,7 @@ using Orbe.Infrastructure.Persistence;
 using Orbe.Modules.Ecommerce.Application;
 using Orbe.Modules.Ecommerce.Contracts;
 using Orbe.Modules.Ecommerce.Domain;
+using Orbe.Modules.Storefront.Contracts;
 using Orbe.Web.Auth;
 using Orbe.Web.Http;
 using Orbe.Web.Modules;
@@ -284,6 +285,9 @@ internal sealed class CheckoutSessionRepository(EcommerceDbContext db) : IChecko
     public async Task<CheckoutSession?> FindByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken) =>
         await db.CheckoutSessions.FirstOrDefaultAsync(c => c.IdempotencyKey == idempotencyKey, cancellationToken);
 
+    public async Task<CheckoutSession?> FindByOrderIdAsync(Guid orderId, CancellationToken cancellationToken) =>
+        await db.CheckoutSessions.FirstOrDefaultAsync(c => c.OrderId == orderId, cancellationToken);
+
     public async Task<IReadOnlyList<CheckoutSession>> ListExpiredAsync(DateTimeOffset threshold, CancellationToken cancellationToken) =>
         await db.CheckoutSessions
             .Where(c => (c.Status == CheckoutSessionStatus.Initiated || c.Status == CheckoutSessionStatus.Processing) && c.ExpiresAt <= threshold)
@@ -419,6 +423,7 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         services.AddScoped<ICheckoutSessionRepository, CheckoutSessionRepository>();
         services.AddScoped<ICustomerLoginCodeRepository, CustomerLoginCodeRepository>();
         services.AddScoped<IShippingRuleRepository, ShippingRuleRepository>();
+        services.AddScoped<CheckoutCalculator>();
         services.AddScoped<IProductReviewRepository, ProductReviewRepository>();
         services.AddScoped<IWishlistRepository, WishlistRepository>();
         services.AddScoped<IBackInStockSubscriptionRepository, BackInStockSubscriptionRepository>();
@@ -437,7 +442,14 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         // ------------------------------------------
         // ROTAS PÚBLICAS DO STOREFRONT (ANÔNIMAS / COMPRADOR)
         // ------------------------------------------
-        var pub = app.MapGroup("/public/ecommerce").AllowAnonymous();
+        var pub = app.MapGroup("/public/ecommerce").WithTags("Ecommerce - Public").AllowAnonymous();
+
+        // Mesmo critério do TenantResolutionMiddleware: 1º valor do X-Forwarded-Host, sem porta.
+        static string StoreHost(HttpContext ctx)
+        {
+            var forwarded = ctx.Request.Headers["X-Forwarded-Host"].ToString().Split(',')[0].Trim();
+            return string.IsNullOrEmpty(forwarded) ? ctx.Request.Host.Host : forwarded.Split(':')[0];
+        }
 
         // Carrinho
         pub.MapGet("/cart", async (
@@ -458,13 +470,13 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
 
             var result = await mediator.Send(new GetOrCreateCartQuery(storefrontId, sessionToken, customerId), ct);
             return result.ToHttp();
-        });
+        }).WithName("PublicCart").Produces<CartDto>();
 
         pub.MapPost("/cart/items", async (AddCartItemCommand cmd, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(cmd, ct);
             return result.ToHttp();
-        });
+        }).WithName("PublicCartAddItem").Produces<CartDto>();
 
         pub.MapPut("/cart/items/{itemId:guid}", async (
             Guid itemId,
@@ -474,7 +486,7 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         {
             var result = await mediator.Send(new UpdateCartItemCommand(req.StorefrontId, req.SessionToken, itemId, req.VariantId, req.Quantity), ct);
             return result.ToHttp();
-        });
+        }).WithName("PublicCartUpdateItem").Produces<CartDto>();
 
         pub.MapDelete("/cart/items/{itemId:guid}", async (
             Guid itemId,
@@ -486,13 +498,13 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         {
             var result = await mediator.Send(new RemoveCartItemCommand(storefrontId, sessionToken, itemId, variantId), ct);
             return result.ToHttp();
-        });
+        }).WithName("PublicCartRemoveItem").Produces<CartDto>();
 
         pub.MapPost("/cart/coupon", async (ApplyCartCouponCommand cmd, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(cmd, ct);
             return result.ToHttp();
-        });
+        }).WithName("PublicCartApplyCoupon").Produces<CartDto>();
 
         pub.MapDelete("/cart/coupon", async (
             Guid storefrontId,
@@ -502,20 +514,20 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         {
             var result = await mediator.Send(new RemoveCartCouponCommand(storefrontId, sessionToken), ct);
             return result.ToHttp();
-        });
+        }).WithName("PublicCartRemoveCoupon").Produces<CartDto>();
 
         pub.MapPost("/cart/shipping", async (SetCartShippingCommand cmd, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(cmd, ct);
             return result.ToHttp();
-        });
+        }).WithName("PublicCartSetShipping").Produces<CartDto>();
 
         // Cotação de Frete
         pub.MapPost("/shipping/quote", async (QuoteShippingQuery q, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(q, ct);
             return result.ToHttp();
-        });
+        }).WithName("PublicShippingQuote").Produces<List<ShippingQuoteDto>>();
 
         // Autenticação sem senha do comprador
         pub.MapPost("/auth/send-code", async (SendLoginCodeCommand cmd, IDispatcher mediator, CancellationToken ct) =>
@@ -554,18 +566,32 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         });
 
         // Checkout
-        pub.MapPost("/checkout", async (ProcessCheckoutCommand cmd, IDispatcher mediator, CancellationToken ct) =>
+        // Resumo calculado no servidor (itens com promoção, cupom, frete e total).
+        pub.MapPost("/checkout/preview", async (CheckoutPreviewQuery q, IDispatcher mediator, CancellationToken ct) =>
         {
-            var result = await mediator.Send(cmd, ct);
+            var result = await mediator.Send(q, ct);
             return result.ToHttp();
-        });
+        }).WithName("PublicCheckoutPreview").Produces<CheckoutPreviewDto>();
+
+        pub.MapPost("/checkout", async (ProcessCheckoutCommand cmd, HttpContext http, IStorefrontHostResolver stores, IDispatcher mediator, CancellationToken ct) =>
+        {
+            // Loja e WhatsApp vêm do host da requisição, nunca do corpo enviado pelo navegador.
+            var store = await stores.ResolveByHostAsync(StoreHost(http), ct);
+            if (store is null)
+            {
+                return Results.NotFound();
+            }
+
+            var result = await mediator.Send(cmd with { StorefrontId = store.StorefrontId, StoreWhatsApp = store.WhatsAppNumber, StorefrontMode = store.Type }, ct);
+            return result.ToHttp();
+        }).WithName("PublicCheckout").Produces<CheckoutResultDto>();
 
         pub.MapGet("/checkout/{id:guid}", async (Guid id, ICheckoutSessionRepository sessions, CancellationToken ct) =>
         {
             var session = await sessions.GetByIdAsync(id, ct);
             if (session is null) return Results.NotFound();
-            return Results.Ok(session);
-        });
+            return Results.Ok(new CheckoutStatusDto(session.Id, session.OrderId, session.Status.ToString(), session.PaymentMethod, session.TotalAmount, session.PixCopyPaste, session.ExpiresAt));
+        }).WithName("PublicCheckoutStatus").Produces<CheckoutStatusDto>();
 
         // Avaliações públicas e envio
         pub.MapGet("/products/{itemId:guid}/reviews", async (Guid itemId, Guid storefrontId, IDispatcher mediator, CancellationToken ct) =>

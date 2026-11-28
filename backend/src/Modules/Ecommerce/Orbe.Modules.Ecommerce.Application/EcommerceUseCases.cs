@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Orbe.Application.Abstractions;
+using Orbe.Application.Events;
 using Orbe.Application.Messaging;
 using Orbe.Modules.Catalog.Contracts;
 using Orbe.Modules.Customers.Contracts;
@@ -33,6 +34,7 @@ public interface ICheckoutSessionRepository
 {
     Task<CheckoutSession?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
     Task<CheckoutSession?> FindByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken);
+    Task<CheckoutSession?> FindByOrderIdAsync(Guid orderId, CancellationToken cancellationToken);
     Task<IReadOnlyList<CheckoutSession>> ListExpiredAsync(DateTimeOffset threshold, CancellationToken cancellationToken);
     void Add(CheckoutSession session);
     Task SaveChangesAsync(CancellationToken cancellationToken);
@@ -383,8 +385,10 @@ public sealed record ApplyCartCouponCommand(
     string CouponCode) : ICommand<CartDto>;
 
 internal sealed class ApplyCartCouponHandler(
-    ICartRepository carts) : ICommandHandler<ApplyCartCouponCommand, CartDto>
+    ICartRepository carts,
+    CheckoutCalculator calculator) : ICommandHandler<ApplyCartCouponCommand, CartDto>
 {
+    /// <summary>Cupom validado pelas regras de Vendas (mínimo, vigência, canal, limites); o desconto é recalculado no checkout.</summary>
     public async Task<Result<CartDto>> Handle(ApplyCartCouponCommand cmd, CancellationToken cancellationToken)
     {
         var cart = await carts.GetBySessionAsync(cmd.StorefrontId, cmd.SessionToken, cancellationToken);
@@ -393,24 +397,23 @@ internal sealed class ApplyCartCouponHandler(
             return Error.NotFound("ecommerce.cart_not_found", "Carrinho não encontrado.");
         }
 
-        var normalizedCode = cmd.CouponCode.Trim().ToUpperInvariant();
-        decimal discount = 0m;
-
-        // Regra padrão de cupom promocional
-        if (normalizedCode.Contains("10") || normalizedCode.Contains("PROMO"))
+        if (string.IsNullOrWhiteSpace(cmd.CouponCode))
         {
-            discount = Math.Round(cart.Subtotal * 0.10m, 2);
-        }
-        else if (normalizedCode.Contains("20"))
-        {
-            discount = Math.Round(cart.Subtotal * 0.20m, 2);
-        }
-        else
-        {
-            discount = 15.00m;
+            return Error.Validation("ecommerce.coupon_invalid", "Informe o cupom.");
         }
 
-        cart.ApplyCoupon(normalizedCode, discount);
+        var preview = await calculator.CalculateAsync(cart, null, null, cmd.CouponCode, cancellationToken);
+        if (preview.IsFailure)
+        {
+            return preview.Error;
+        }
+
+        if (preview.Value.CouponCode is null)
+        {
+            return Error.Validation("ecommerce.coupon_invalid", preview.Value.CouponError ?? "Cupom inválido.");
+        }
+
+        cart.ApplyCoupon(preview.Value.CouponCode, preview.Value.CouponDiscount);
         await carts.SaveChangesAsync(cancellationToken);
         return EcommerceMapping.ToDto(cart);
     }
@@ -441,12 +444,12 @@ public sealed record SetCartShippingCommand(
     Guid StorefrontId,
     string SessionToken,
     string PostalCode,
-    string MethodName,
-    decimal Amount,
-    int? EstimatedDays) : ICommand<CartDto>;
+    Guid ShippingRuleId) : ICommand<CartDto>;
 
+/// <summary>Grava no carrinho a opção de frete escolhida — o valor vem da regra cadastrada, nunca do navegador.</summary>
 internal sealed class SetCartShippingHandler(
-    ICartRepository carts) : ICommandHandler<SetCartShippingCommand, CartDto>
+    ICartRepository carts,
+    CheckoutCalculator calculator) : ICommandHandler<SetCartShippingCommand, CartDto>
 {
     public async Task<Result<CartDto>> Handle(SetCartShippingCommand cmd, CancellationToken cancellationToken)
     {
@@ -456,7 +459,18 @@ internal sealed class SetCartShippingHandler(
             return Error.NotFound("ecommerce.cart_not_found", "Carrinho não encontrado.");
         }
 
-        cart.SetShipping(cmd.PostalCode, cmd.MethodName, cmd.Amount, cmd.EstimatedDays);
+        var preview = await calculator.CalculateAsync(cart, cmd.PostalCode, cmd.ShippingRuleId, null, cancellationToken);
+        if (preview.IsFailure)
+        {
+            return preview.Error;
+        }
+
+        if (preview.Value.ShippingMethodName is null)
+        {
+            return CheckoutCalculator.ShippingUnavailable;
+        }
+
+        cart.SetShipping(cmd.PostalCode, preview.Value.ShippingMethodName, preview.Value.ShippingAmount, preview.Value.ShippingEstimatedDays);
         await carts.SaveChangesAsync(cancellationToken);
         return EcommerceMapping.ToDto(cart);
     }
@@ -471,36 +485,137 @@ public sealed record QuoteShippingQuery(
     string PostalCode,
     decimal CartSubtotal) : IQuery<IReadOnlyList<ShippingQuoteDto>>;
 
-internal sealed class QuoteShippingHandler(
-    IShippingRuleRepository rules) : IQueryHandler<QuoteShippingQuery, IReadOnlyList<ShippingQuoteDto>>
+internal sealed class QuoteShippingHandler(CheckoutCalculator calculator) : IQueryHandler<QuoteShippingQuery, IReadOnlyList<ShippingQuoteDto>>
 {
-    public async Task<Result<IReadOnlyList<ShippingQuoteDto>>> Handle(QuoteShippingQuery q, CancellationToken cancellationToken)
-    {
-        var activeRules = await rules.ListActiveAsync(q.StorefrontId, cancellationToken);
-        var applicable = new List<ShippingQuoteDto>();
+    public async Task<Result<IReadOnlyList<ShippingQuoteDto>>> Handle(QuoteShippingQuery q, CancellationToken cancellationToken) =>
+        Result.Success(await calculator.ShippingOptionsAsync(q.StorefrontId, q.PostalCode, q.CartSubtotal, cancellationToken));
+}
 
-        foreach (var rule in activeRules)
+/// <summary>
+/// Fonte única dos valores da compra (RN-ECO-01): preço e promoções cotados no canal da loja, cupom validado em Vendas
+/// e frete pelas regras cadastradas. Carrinho, resumo do checkout e pedido usam o mesmo cálculo.
+/// </summary>
+public sealed class CheckoutCalculator(
+    ITenantContext tenant,
+    ICatalogQueries catalog,
+    IPricingService pricing,
+    IShippingRuleRepository rules,
+    ISalesStorefrontService sales,
+    IClock clock)
+{
+    /// <summary>Opção padrão quando a loja ainda não cadastrou regras de frete.</summary>
+    public static readonly Guid DefaultShippingId = Guid.Empty;
+
+    public static readonly Error ShippingUnavailable = Error.Validation("ecommerce.shipping_unavailable", "Escolha uma opção de entrega disponível para o seu CEP.");
+
+    public async Task<IReadOnlyList<ShippingQuoteDto>> ShippingOptionsAsync(Guid storefrontId, string postalCode, decimal itemsTotal, CancellationToken cancellationToken)
+    {
+        if (ShippingRule.NormalizeCep(postalCode).Length != 8)
         {
-            if (rule.AppliesTo(q.PostalCode, q.CartSubtotal))
-            {
-                var price = rule.Type == ShippingRuleType.FreeAboveAmount ? 0m : rule.Price;
-                applicable.Add(EcommerceMapping.ToDto(rule, price));
-            }
+            return [];
         }
 
-        // Se não houver regra específica cadastrada, devolve uma opção padrão calculada
-        if (applicable.Count == 0)
+        var activeRules = await rules.ListActiveAsync(storefrontId, cancellationToken);
+        var applicable = activeRules
+            .Where(r => r.AppliesTo(postalCode, itemsTotal))
+            .Select(r => EcommerceMapping.ToDto(r, r.Type == ShippingRuleType.FreeAboveAmount ? 0m : r.Price))
+            .ToList();
+
+        if (applicable.Count == 0 && activeRules.Count == 0)
         {
-            applicable.Add(new ShippingQuoteDto(
-                Guid.NewGuid(),
-                "Entrega Padrão",
-                "Standard",
-                20.00m,
-                5,
-                false));
+            applicable.Add(new ShippingQuoteDto(DefaultShippingId, "Entrega Padrão", "Standard", 20.00m, 5, false));
         }
 
         return applicable.OrderBy(s => s.Price).ToList();
+    }
+
+    public async Task<Result<CheckoutPreviewDto>> CalculateAsync(Cart cart, string? postalCode, Guid? shippingRuleId, string? couponCode, CancellationToken cancellationToken)
+    {
+        if (cart.Items.Count == 0)
+        {
+            return Error.Validation("ecommerce.cart_empty", "O carrinho está vazio.");
+        }
+
+        var keys = cart.Items.Select(i => (i.ItemId, i.VariantId)).ToList();
+        var snapshots = (await catalog.GetForSaleAsync(keys, cancellationToken)).ToDictionary(s => (s.ItemId, s.VariantId));
+        if (cart.Items.Any(i => !snapshots.ContainsKey((i.ItemId, i.VariantId))))
+        {
+            return Error.Validation("ecommerce.item_out_of_stock", "Um ou mais itens do carrinho não estão mais disponíveis.");
+        }
+
+        var quote = await pricing.QuoteAsync(
+            new PriceRequest(cart.Items.Select(i => new PriceRequestLine(i.ItemId, i.VariantId, i.Quantity)).ToList(), SalesChannels.Ecommerce, tenant.EstablishmentId, cart.CustomerId, null, clock.UtcNow),
+            cancellationToken);
+
+        var lines = cart.Items.Select((item, index) =>
+        {
+            var snap = snapshots[(item.ItemId, item.VariantId)];
+            var q = index < quote.Lines.Count && quote.Lines[index].ItemId == item.ItemId && quote.Lines[index].VariantId == item.VariantId ? quote.Lines[index] : null;
+            var unit = q?.UnitPrice ?? snap.Price;
+            var discount = q?.Discount ?? 0m;
+            return new CheckoutLineDto(item.ItemId, item.VariantId, q?.Name ?? snap.Name, item.Quantity, unit, discount, decimal.Round(unit * item.Quantity - discount, 2), discount > 0 ? q?.PromotionName : null);
+        }).ToList();
+        var itemsTotal = lines.Sum(l => l.Total);
+
+        string? appliedCoupon = null;
+        string? couponError = null;
+        decimal couponDiscount = 0m;
+        var freeShipping = false;
+        var code = string.IsNullOrWhiteSpace(couponCode) ? cart.CouponCode : couponCode.Trim();
+        if (!string.IsNullOrWhiteSpace(code))
+        {
+            var coupon = await sales.EvaluateCouponAsync(code, itemsTotal, cart.CustomerId, cancellationToken);
+            if (coupon.IsSuccess)
+            {
+                appliedCoupon = coupon.Value.Code;
+                couponDiscount = Math.Min(coupon.Value.Discount, itemsTotal);
+                freeShipping = coupon.Value.FreeShipping;
+            }
+            else
+            {
+                couponError = coupon.Error.Message;
+            }
+        }
+
+        var options = string.IsNullOrWhiteSpace(postalCode) ? [] : await ShippingOptionsAsync(cart.StorefrontId, postalCode, itemsTotal, cancellationToken);
+        var selected = shippingRuleId is { } id ? options.FirstOrDefault(o => o.RuleId == id) : null;
+        var shipping = selected is null || freeShipping ? 0m : selected.Price;
+
+        return new CheckoutPreviewDto(
+            lines,
+            itemsTotal,
+            appliedCoupon,
+            couponDiscount,
+            couponError,
+            freeShipping,
+            options,
+            selected?.RuleId,
+            selected?.Name,
+            shipping,
+            selected?.EstimatedDays,
+            Math.Max(0m, itemsTotal - couponDiscount) + shipping);
+    }
+}
+
+/// <summary>Resumo da compra para o carrinho e o checkout (o mesmo cálculo que vira o pedido).</summary>
+public sealed record CheckoutPreviewQuery(
+    Guid StorefrontId,
+    string SessionToken,
+    string? PostalCode = null,
+    Guid? ShippingRuleId = null,
+    string? CouponCode = null) : IQuery<CheckoutPreviewDto>;
+
+internal sealed class CheckoutPreviewHandler(ICartRepository carts, CheckoutCalculator calculator) : IQueryHandler<CheckoutPreviewQuery, CheckoutPreviewDto>
+{
+    public async Task<Result<CheckoutPreviewDto>> Handle(CheckoutPreviewQuery q, CancellationToken cancellationToken)
+    {
+        var cart = await carts.GetBySessionAsync(q.StorefrontId, q.SessionToken, cancellationToken);
+        if (cart is null)
+        {
+            return Error.NotFound("ecommerce.cart_not_found", "Carrinho não encontrado.");
+        }
+
+        return await calculator.CalculateAsync(cart, q.PostalCode, q.ShippingRuleId, q.CouponCode, cancellationToken);
     }
 }
 
@@ -764,221 +879,195 @@ public sealed record ProcessCheckoutCommand(
     string SessionToken,
     CustomerCheckoutInput Customer,
     DeliveryAddressInput Address,
-    string ShippingMethodName,
-    decimal ShippingAmount,
+    Guid ShippingRuleId,
+    string? CouponCode,
     string PaymentMethod,
     string IdempotencyKey,
-    string StorefrontMode = "Ecommerce") : ICommand<CheckoutResultDto>;
+    string StorefrontMode = "Ecommerce",
+    string? StoreWhatsApp = null) : ICommand<CheckoutResultDto>;
 
 internal sealed class ProcessCheckoutHandler(
     ITenantContext tenant,
     ICartRepository carts,
     ICheckoutSessionRepository sessions,
     ICustomerQueries customers,
-    ICatalogQueries catalog,
-    IPricingService pricing,
+    CheckoutCalculator calculator,
     ISalesStorefrontService sales,
     IPaymentsStorefrontService payments) : ICommandHandler<ProcessCheckoutCommand, CheckoutResultDto>
 {
+    private static readonly string[] PaymentMethods = ["pix", "whatsapp"];
+
     public async Task<Result<CheckoutResultDto>> Handle(ProcessCheckoutCommand cmd, CancellationToken cancellationToken)
     {
         var tenantId = tenant.RequireTenantId();
 
-        // 1. Idempotência
+        // 1. Idempotência: o mesmo envio devolve a mesma compra.
         if (!string.IsNullOrWhiteSpace(cmd.IdempotencyKey))
         {
-            var existingSession = await sessions.FindByIdempotencyKeyAsync(cmd.IdempotencyKey, cancellationToken);
-            if (existingSession is not null)
+            var existing = await sessions.FindByIdempotencyKeyAsync(cmd.IdempotencyKey, cancellationToken);
+            if (existing is not null)
             {
-                return new CheckoutResultDto(
-                    existingSession.Id,
-                    existingSession.OrderId,
-                    null,
-                    existingSession.Status.ToString(),
-                    existingSession.PaymentMethod,
-                    existingSession.TotalAmount,
-                    existingSession.PixQrCode,
-                    existingSession.PixCopyPaste,
-                    null);
+                return new CheckoutResultDto(existing.Id, existing.OrderId, null, existing.Status.ToString(), existing.PaymentMethod, existing.TotalAmount, existing.PixQrCode, existing.PixCopyPaste, null);
             }
         }
 
-        // 2. Busca e validação do carrinho
+        var paymentMethod = cmd.PaymentMethod?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (!PaymentMethods.Contains(paymentMethod))
+        {
+            return Error.Validation("ecommerce.payment_method_invalid", "Forma de pagamento indisponível.");
+        }
+
+        if (string.IsNullOrWhiteSpace(cmd.Customer.Name) || string.IsNullOrWhiteSpace(cmd.Customer.Phone))
+        {
+            return Error.Validation("ecommerce.customer_required", "Informe nome e telefone.");
+        }
+
+        var a = cmd.Address;
+        if (new[] { a.PostalCode, a.Street, a.Number, a.Neighborhood, a.City, a.State }.Any(string.IsNullOrWhiteSpace))
+        {
+            return Error.Validation("ecommerce.address_required", "Preencha o endereço de entrega.");
+        }
+
+        // 2. Carrinho e valores recalculados no servidor (RN-ECO-01 / CA-ECO-02).
         var cart = await carts.GetBySessionAsync(cmd.StorefrontId, cmd.SessionToken, cancellationToken);
         if (cart is null || cart.Items.Count == 0)
         {
             return Error.Validation("ecommerce.cart_empty", "O carrinho está vazio.");
         }
 
-        // 3. Recálculo no checkout (RN-ECO-01 e CA-ECO-02)
-        var itemKeys = cart.Items.Select(i => (i.ItemId, i.VariantId)).ToList();
-        var snapshots = (await catalog.GetForSaleAsync(itemKeys, cancellationToken))
-            .ToDictionary(s => (s.ItemId, s.VariantId));
-
-        if (cart.Items.Any(i => !snapshots.ContainsKey((i.ItemId, i.VariantId))))
+        var preview = await calculator.CalculateAsync(cart, a.PostalCode, cmd.ShippingRuleId, cmd.CouponCode, cancellationToken);
+        if (preview.IsFailure)
         {
-            return Error.Validation("ecommerce.item_out_of_stock", "Um ou mais itens no carrinho estão esgotados ou indisponíveis.");
+            return preview.Error;
         }
 
-        var priceLines = cart.Items.Select(i => new PriceRequestLine(i.ItemId, i.VariantId, i.Quantity)).ToList();
-        var quote = await pricing.QuoteAsync(new PriceRequest(priceLines, "ecommerce", tenant.EstablishmentId, cart.CustomerId, null, DateTimeOffset.UtcNow), cancellationToken);
-
-        // Atualiza os preços do carrinho com a cotação fresca
-        foreach (var item in cart.Items)
+        var p = preview.Value;
+        if (p.ShippingMethodName is null)
         {
-            var quotedLine = quote.Lines.FirstOrDefault(q => q.ItemId == item.ItemId && q.VariantId == item.VariantId);
-            if (quotedLine is not null)
-            {
-                item.UpdatePrice(quotedLine.UnitPrice);
-            }
+            return CheckoutCalculator.ShippingUnavailable;
         }
 
-        cart.SetShipping(cmd.Address.PostalCode, cmd.ShippingMethodName, cmd.ShippingAmount, null);
+        if (!string.IsNullOrWhiteSpace(cmd.CouponCode) && p.CouponCode is null)
+        {
+            return Error.Validation("ecommerce.coupon_invalid", p.CouponError ?? "Cupom inválido.");
+        }
 
-        // 4. Identifica / cria o cliente
-        var customerId = await customers.GetOrCreateCustomerAsync(
-            cmd.Customer.Name,
-            cmd.Customer.Email,
-            cmd.Customer.Phone,
-            cmd.Customer.Document,
-            cancellationToken);
-
+        // 3. Cliente (encontra pelo telefone/e-mail ou cadastra).
+        var customerId = await customers.GetOrCreateCustomerAsync(cmd.Customer.Name, cmd.Customer.Email, cmd.Customer.Phone, cmd.Customer.Document, cancellationToken);
         cart.AttachCustomer(customerId, cmd.Customer.Name, cmd.Customer.Email, cmd.Customer.Phone, cmd.Customer.Document);
-        await carts.SaveChangesAsync(cancellationToken);
 
-        // 5. Criação da CheckoutSession
-        var customerJson = JsonSerializer.Serialize(cmd.Customer);
-        var addressJson = JsonSerializer.Serialize(cmd.Address);
-
-        var checkoutSession = new CheckoutSession(
-            tenantId,
-            cmd.StorefrontId,
-            cart.Id,
-            cmd.SessionToken,
-            customerId,
-            customerJson,
-            addressJson,
-            cmd.ShippingMethodName,
-            cmd.ShippingAmount,
-            cart.Subtotal,
-            cart.CouponDiscount,
-            cart.Total,
-            cmd.PaymentMethod,
-            cmd.IdempotencyKey);
-
-        sessions.Add(checkoutSession);
-
-        // 6. Criação do Pedido em Sales
-        var orderLines = cart.Items.Select(i => new StorefrontOrderLineDraft(
-            i.ItemId,
-            i.VariantId,
-            i.Name,
-            i.Sku,
-            "UN",
-            i.Quantity,
-            i.UnitPrice,
-            i.Total)).ToList();
-
-        var createOrderRequest = new CreateOrderFromStorefrontRequest(
+        // 4. Pedido em Vendas: preço, promoções e cupom são validados de novo lá (fonte da verdade).
+        var orderResult = await sales.CreateOrderAsync(new CreateOrderFromStorefrontRequest(
             "ecommerce",
             customerId,
             cmd.Customer.Name,
             cmd.Customer.Phone,
             cmd.Customer.Email,
-            orderLines,
-            cmd.ShippingAmount,
-            cmd.ShippingMethodName,
-            cmd.Address.PostalCode,
-            cmd.Address.Street,
-            cmd.Address.Number,
-            cmd.Address.Complement,
-            cmd.Address.Neighborhood,
-            cmd.Address.City,
-            cmd.Address.State,
-            cart.CouponCode,
-            cart.CouponDiscount,
-            $"Checkout Web: {cmd.PaymentMethod}");
-
-        var orderResult = await sales.CreateOrderAsync(createOrderRequest, cancellationToken);
+            cart.Items.Select(i => new StorefrontOrderLineDraft(i.ItemId, i.VariantId, i.Quantity)).ToList(),
+            p.ShippingAmount,
+            p.ShippingMethodName,
+            a.PostalCode,
+            a.Street,
+            a.Number,
+            a.Complement,
+            a.Neighborhood,
+            a.City,
+            a.State,
+            p.CouponCode,
+            $"Loja virtual · {(paymentMethod == "pix" ? "Pix" : "WhatsApp")}"), cancellationToken);
         if (orderResult.IsFailure)
         {
             return orderResult.Error;
         }
 
-        var orderSummary = orderResult.Value;
+        var order = orderResult.Value;
+        var session = new CheckoutSession(
+            tenantId,
+            cmd.StorefrontId,
+            cart.Id,
+            cmd.SessionToken,
+            customerId,
+            JsonSerializer.Serialize(cmd.Customer),
+            JsonSerializer.Serialize(cmd.Address),
+            p.ShippingMethodName,
+            p.ShippingAmount,
+            p.ItemsTotal,
+            p.CouponDiscount,
+            order.Total,
+            paymentMethod,
+            cmd.IdempotencyKey);
+        sessions.Add(session);
+        cart.Clear();
+        await carts.SaveChangesAsync(cancellationToken);
 
-        // 7. Modo WhatsAppCatalog (CA-ECO-06)
-        if (string.Equals(cmd.StorefrontMode, "WhatsAppCatalog", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(cmd.PaymentMethod, "whatsapp", StringComparison.OrdinalIgnoreCase))
+        // 5a. Finalizar pelo WhatsApp da loja (CA-ECO-06).
+        if (paymentMethod == "whatsapp" || string.Equals(cmd.StorefrontMode, "WhatsAppCatalog", StringComparison.OrdinalIgnoreCase))
         {
-            checkoutSession.LinkOrderAndPayment(orderSummary.OrderId, null);
-            checkoutSession.Complete();
+            session.LinkOrderAndPayment(order.OrderId, null);
             await sessions.SaveChangesAsync(cancellationToken);
-
-            var sb = new StringBuilder();
-            sb.AppendLine($"*Novo Pedido #{orderSummary.Number}*");
-            sb.AppendLine($"Cliente: {cmd.Customer.Name} ({cmd.Customer.Phone})");
-            sb.AppendLine($"Entrega: {cmd.Address.Street}, {cmd.Address.Number} - {cmd.Address.Neighborhood}, {cmd.Address.City}/{cmd.Address.State} - CEP {cmd.Address.PostalCode}");
-            sb.AppendLine("---");
-            foreach (var item in cart.Items)
-            {
-                sb.AppendLine($"• {item.Quantity}x {item.Name} - R$ {item.Total:N2}");
-            }
-            sb.AppendLine("---");
-            sb.AppendLine($"Frete ({cmd.ShippingMethodName}): R$ {cmd.ShippingAmount:N2}");
-            if (cart.CouponDiscount > 0)
-            {
-                sb.AppendLine($"Desconto Cupom ({cart.CouponCode}): -R$ {cart.CouponDiscount:N2}");
-            }
-            sb.AppendLine($"*Total: R$ {cart.Total:N2}*");
-
-            var messageEncoded = Uri.EscapeDataString(sb.ToString());
-            var waNumber = new string(cmd.Customer.Phone.Where(char.IsDigit).ToArray());
-            var waUrl = $"https://wa.me/{waNumber}?text={messageEncoded}";
-
-            return new CheckoutResultDto(
-                checkoutSession.Id,
-                orderSummary.OrderId,
-                (int)orderSummary.Number,
-                checkoutSession.Status.ToString(),
-                cmd.PaymentMethod,
-                cart.Total,
-                PixQrCode: null,
-                PixCopyPaste: null,
-                WhatsAppUrl: waUrl);
+            return new CheckoutResultDto(session.Id, order.OrderId, (int)order.Number, session.Status.ToString(), paymentMethod, order.Total, null, null, WhatsAppLink(cmd.StoreWhatsApp, order, p, cmd));
         }
 
-        // 8. Modo Loja Completa com Pix (CA-ECO-01)
-        var pixResult = await payments.CreatePixChargeAsync(new CreateStorefrontPixChargeRequest(
-            orderSummary.OrderId,
-            cart.Total,
-            cmd.Customer.Name,
-            cmd.Customer.Document), cancellationToken);
-
-        string? pixQrCode = null;
-        string? pixCopyPaste = null;
-        Guid? chargeId = null;
-
-        if (pixResult.IsSuccess)
+        // 5b. Pix (CA-ECO-01): cobrança do total do pedido calculado em Vendas.
+        var pix = await payments.CreatePixChargeAsync(new CreateStorefrontPixChargeRequest(order.OrderId, order.Total, cmd.Customer.Name, cmd.Customer.Document), cancellationToken);
+        if (pix.IsSuccess)
         {
-            chargeId = pixResult.Value.ChargeId;
-            pixCopyPaste = pixResult.Value.PixCode;
-            pixQrCode = pixResult.Value.PixCode; // No fallback o código Pix é copiado
+            session.LinkOrderAndPayment(order.OrderId, pix.Value.ChargeId, pix.Value.PixCode, pix.Value.PixCode);
+        }
+        else
+        {
+            session.LinkOrderAndPayment(order.OrderId, null);
         }
 
-        checkoutSession.LinkOrderAndPayment(orderSummary.OrderId, chargeId, pixQrCode, pixCopyPaste);
         await sessions.SaveChangesAsync(cancellationToken);
+        return new CheckoutResultDto(session.Id, order.OrderId, (int)order.Number, session.Status.ToString(), paymentMethod, order.Total, session.PixQrCode, session.PixCopyPaste, null);
+    }
 
-        return new CheckoutResultDto(
-            checkoutSession.Id,
-            orderSummary.OrderId,
-            (int)orderSummary.Number,
-            checkoutSession.Status.ToString(),
-            cmd.PaymentMethod,
-            cart.Total,
-            PixQrCode: pixQrCode,
-            PixCopyPaste: pixCopyPaste,
-            WhatsAppUrl: null);
+    private static string? WhatsAppLink(string? storeNumber, StorefrontOrderSummary order, CheckoutPreviewDto p, ProcessCheckoutCommand cmd)
+    {
+        var digits = new string((storeNumber ?? string.Empty).Where(char.IsDigit).ToArray());
+        if (digits.Length < 10)
+        {
+            return null;
+        }
+
+        // Valores no formato brasileiro (R$ 54,90) e uma linha por informação.
+        var br = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+        string Money(decimal v) => v.ToString("N2", br);
+        var a = cmd.Address;
+        var lines = new List<string>
+        {
+            $"*Pedido #{order.Number}*",
+            $"{cmd.Customer.Name} · {cmd.Customer.Phone}",
+            $"Entrega: {a.Street}, {a.Number}{(string.IsNullOrWhiteSpace(a.Complement) ? string.Empty : $" ({a.Complement})")} - {a.Neighborhood}, {a.City}/{a.State} - CEP {a.PostalCode}",
+            "---",
+        };
+        lines.AddRange(p.Lines.Select(l => $"• {l.Quantity.ToString("0.###", br)}x {l.Name} — R$ {Money(l.Total)}"));
+        lines.Add("---");
+        lines.Add($"Frete ({p.ShippingMethodName}): R$ {Money(p.ShippingAmount)}");
+        if (p.CouponDiscount > 0)
+        {
+            lines.Add($"Cupom {p.CouponCode}: -R$ {Money(p.CouponDiscount)}");
+        }
+
+        lines.Add($"*Total: R$ {Money(order.Total)}*");
+        return $"https://wa.me/{digits}?text={Uri.EscapeDataString(string.Join("\n", lines))}";
+    }
+}
+
+/// <summary>Pagamento confirmado pelo PSP: a sessão do checkout conclui e não expira mais (RN-ECO-02).</summary>
+internal sealed class CheckoutPaymentConfirmedHandler(ICheckoutSessionRepository sessions) : IIntegrationEventHandler<PaymentConfirmedIntegrationEvent>
+{
+    public async Task Handle(PaymentConfirmedIntegrationEvent e, CancellationToken cancellationToken)
+    {
+        var session = await sessions.FindByOrderIdAsync(e.OrderId, cancellationToken);
+        if (session is null || session.Status == CheckoutSessionStatus.Completed)
+        {
+            return;
+        }
+
+        session.Complete();
+        await sessions.SaveChangesAsync(cancellationToken);
     }
 }
 

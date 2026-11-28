@@ -40,7 +40,11 @@ public interface IOrderPayments
     Task<SharedKernel.Results.Result> RegisterAsync(Guid orderId, string method, decimal amount, string reference, CancellationToken cancellationToken);
 }
 
-public sealed record StorefrontOrderLineDraft(Guid ItemId, Guid? VariantId, string Name, string? Sku, string Unit, decimal Quantity, decimal UnitPrice, decimal Total);
+/// <summary>Linha pedida pela loja virtual: só item, variação e quantidade — preço, promoção e cupom são recalculados em Vendas.</summary>
+public sealed record StorefrontOrderLineDraft(Guid ItemId, Guid? VariantId, decimal Quantity, string? Notes = null);
+
+/// <summary>Cupom validado pelas regras de Vendas (mínimo, vigência, canal, limite, primeira compra).</summary>
+public sealed record StorefrontCouponResult(string Code, decimal Discount, bool FreeShipping, string Description);
 
 public sealed record CreateOrderFromStorefrontRequest(
     string Channel,
@@ -59,7 +63,6 @@ public sealed record CreateOrderFromStorefrontRequest(
     string? DeliveryAddressCity,
     string? DeliveryAddressState,
     string? CouponCode,
-    decimal CouponDiscount,
     string? Notes);
 
 public sealed record StorefrontOrderSummary(
@@ -72,6 +75,9 @@ public sealed record StorefrontOrderSummary(
 public interface ISalesStorefrontService
 {
     Task<SharedKernel.Results.Result<StorefrontOrderSummary>> CreateOrderAsync(CreateOrderFromStorefrontRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Valida o cupom no canal da loja virtual sobre o valor dos itens (já com promoções).</summary>
+    Task<SharedKernel.Results.Result<StorefrontCouponResult>> EvaluateCouponAsync(string code, decimal itemsValue, Guid? customerId, CancellationToken cancellationToken);
     Task<IReadOnlyList<StorefrontOrderSummary>> GetOrdersByCustomerAsync(Guid customerId, CancellationToken cancellationToken);
     Task<SharedKernel.Results.Result> CancelOrderAsync(Guid orderId, string reason, CancellationToken cancellationToken);
     Task<bool> HasCustomerPurchasedItemAsync(Guid customerId, Guid itemId, CancellationToken cancellationToken);

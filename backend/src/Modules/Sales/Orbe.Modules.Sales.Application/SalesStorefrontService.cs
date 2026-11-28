@@ -1,5 +1,6 @@
 using Orbe.Application.Abstractions;
 using Orbe.Application.Pagination;
+using Orbe.Modules.Catalog.Contracts;
 using Orbe.Modules.Sales.Contracts;
 using Orbe.Modules.Sales.Domain;
 using Orbe.SharedKernel.Results;
@@ -11,16 +12,24 @@ internal sealed class SalesStorefrontService(
     ITenantContext tenant,
     IClock clock,
     IOrderRepository repository,
-    OrderStock stock) : ISalesStorefrontService
+    OrderStock stock,
+    ICatalogQueries catalog,
+    IPricingService pricing,
+    CouponService coupons) : ISalesStorefrontService
 {
+    /// <summary>
+    /// Pedido da loja virtual com as mesmas regras do pedido do painel: itens ativos, preço e promoções
+    /// cotados aqui e cupom validado e consumido aqui. Nenhum valor vem do navegador do comprador.
+    /// </summary>
     public async Task<Result<StorefrontOrderSummary>> CreateOrderAsync(CreateOrderFromStorefrontRequest r, CancellationToken cancellationToken)
     {
         var tenantId = tenant.RequireTenantId();
+        if (r.Lines.Count == 0 || r.Lines.Any(l => l.Quantity <= 0))
+        {
+            return SalesErrors.Empty;
+        }
+
         var order = Order.Create(tenantId, SalesChannel.Ecommerce, ServiceType.Delivery, tenant.EstablishmentId, null, clock.UtcNow);
-
-        repository.Add(order);
-
-        order.SetCustomer(r.CustomerId, r.CustomerName, r.CustomerPhone);
 
         DeliveryInfo? delivery = null;
         if (!string.IsNullOrWhiteSpace(r.DeliveryAddressZipCode))
@@ -36,42 +45,62 @@ internal sealed class SalesStorefrontService(
                 null);
         }
 
-        order.SetDetails(ServiceType.Delivery, r.Notes, delivery, null);
-
-        var drafts = r.Lines.Select(l => new Domain.OrderLineDraft(
-            l.ItemId,
-            l.VariantId,
-            l.Name,
-            l.Sku,
-            l.Unit,
-            null,
-            true,
-            l.Quantity,
-            l.UnitPrice,
-            0m,
-            null,
-            null));
-
-        var replaceResult = order.ReplaceLines(drafts);
-        if (replaceResult.IsFailure)
+        var snapshots = (await catalog.GetForSaleAsync(r.Lines.Select(l => (l.ItemId, l.VariantId)), cancellationToken))
+            .ToDictionary(s => (s.ItemId, s.VariantId));
+        if (r.Lines.Any(l => !snapshots.ContainsKey((l.ItemId, l.VariantId))))
         {
-            return replaceResult.Error;
+            return SalesErrors.ItemUnavailable;
         }
 
-        if (r.ShippingAmount > 0)
+        var quote = await pricing.QuoteAsync(
+            new PriceRequest(r.Lines.Select(l => new PriceRequestLine(l.ItemId, l.VariantId, l.Quantity)).ToList(), SalesChannels.Ecommerce, tenant.EstablishmentId, r.CustomerId, null, clock.UtcNow),
+            cancellationToken);
+        var drafts = r.Lines.Select((l, i) =>
         {
-            order.SetFees([new OrderFee(FeeKind.Delivery, decimal.Round(r.ShippingAmount, 2), r.ShippingMethod ?? "Frete")]);
+            var snap = snapshots[(l.ItemId, l.VariantId)];
+            var q = i < quote.Lines.Count && quote.Lines[i].ItemId == l.ItemId && quote.Lines[i].VariantId == l.VariantId ? quote.Lines[i] : null;
+            var kit = snap.KitComponents?.Select(k => new OrderKitComponent(k.ItemId, k.Quantity));
+            return new OrderLineDraft(l.ItemId, l.VariantId, q?.Name ?? snap.Name, snap.Sku, snap.Unit, snap.Ncm, snap.TrackStock, l.Quantity, q?.UnitPrice ?? snap.Price, q?.Discount ?? 0m, l.Notes, kit);
+        }).ToList();
+
+        var steps = new List<Result>
+        {
+            order.SetCustomer(r.CustomerId, r.CustomerName, r.CustomerPhone),
+            order.SetDetails(ServiceType.Delivery, r.Notes, delivery, null),
+            order.ReplaceLines(drafts),
+            order.SetFees(r.ShippingAmount > 0 ? [new OrderFee(FeeKind.Delivery, decimal.Round(r.ShippingAmount, 2), r.ShippingMethod ?? "Frete")] : []),
+        };
+        var failure = steps.FirstOrDefault(s => s.IsFailure);
+        if (failure is not null)
+        {
+            return failure.Error;
         }
 
-        if (!string.IsNullOrWhiteSpace(r.CouponCode) && r.CouponDiscount > 0)
+        if (!string.IsNullOrWhiteSpace(r.CouponCode))
         {
-            order.ApplyCoupon(new CouponApplication(r.CouponCode, decimal.Round(r.CouponDiscount, 2), false, r.CouponCode));
+            var evaluated = await coupons.EvaluateAsync(r.CouponCode, order.Subtotal - order.PromotionDiscounts, SalesChannels.Ecommerce, r.CustomerId, order.Id, cancellationToken);
+            if (evaluated.IsFailure)
+            {
+                return evaluated.Error;
+            }
+
+            var applied = order.ApplyCoupon(evaluated.Value);
+            if (applied.IsFailure)
+            {
+                return applied.Error;
+            }
         }
 
+        repository.Add(order);
         var result = await repository.InTransactionAsync(async () =>
         {
-            var nextNumber = await repository.NextNumberAsync(order.EstablishmentId, cancellationToken);
-            var placed = order.Place(nextNumber, clock.UtcNow, null);
+            var consumed = await coupons.ConsumeAsync(order, cancellationToken);
+            if (consumed.IsFailure)
+            {
+                return Result.Failure<StorefrontOrderSummary>(consumed.Error);
+            }
+
+            var placed = order.Place(await repository.NextNumberAsync(order.EstablishmentId, cancellationToken), clock.UtcNow, null);
             if (placed.IsFailure)
             {
                 return Result.Failure<StorefrontOrderSummary>(placed.Error);
@@ -87,6 +116,18 @@ internal sealed class SalesStorefrontService(
         }
 
         return result;
+    }
+
+    public async Task<Result<StorefrontCouponResult>> EvaluateCouponAsync(string code, decimal itemsValue, Guid? customerId, CancellationToken cancellationToken)
+    {
+        var evaluated = await coupons.EvaluateAsync(code, itemsValue, SalesChannels.Ecommerce, customerId, null, cancellationToken);
+        if (evaluated.IsFailure)
+        {
+            return evaluated.Error;
+        }
+
+        var c = evaluated.Value;
+        return new StorefrontCouponResult(c.Code, c.Discount, c.FreeShipping, c.Description);
     }
 
     public async Task<IReadOnlyList<StorefrontOrderSummary>> GetOrdersByCustomerAsync(Guid customerId, CancellationToken cancellationToken)

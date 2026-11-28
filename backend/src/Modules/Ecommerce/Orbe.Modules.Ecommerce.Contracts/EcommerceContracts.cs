@@ -59,6 +59,27 @@ public record CheckoutResultDto(
     string? PixCopyPaste,
     string? WhatsAppUrl);
 
+/// <summary>Linha do resumo da compra com preço e promoção do canal da loja.</summary>
+public record CheckoutLineDto(Guid ItemId, Guid? VariantId, string Name, decimal Quantity, decimal UnitPrice, decimal Discount, decimal Total, string? PromotionName);
+
+/// <summary>Resumo calculado no servidor: itens, cupom, opções de frete e total (o mesmo cálculo do pedido).</summary>
+public record CheckoutPreviewDto(
+    IReadOnlyList<CheckoutLineDto> Lines,
+    decimal ItemsTotal,
+    string? CouponCode,
+    decimal CouponDiscount,
+    string? CouponError,
+    bool FreeShipping,
+    IReadOnlyList<ShippingQuoteDto> ShippingOptions,
+    Guid? ShippingRuleId,
+    string? ShippingMethodName,
+    decimal ShippingAmount,
+    int? ShippingEstimatedDays,
+    decimal Total);
+
+/// <summary>Andamento da compra para a página de obrigado (sem dados pessoais do comprador).</summary>
+public record CheckoutStatusDto(Guid SessionId, Guid? OrderId, string Status, string PaymentMethod, decimal TotalAmount, string? PixCopyPaste, DateTimeOffset ExpiresAt);
+
 public record BuyerAuthDto(
     string Token,
     Guid CustomerId,

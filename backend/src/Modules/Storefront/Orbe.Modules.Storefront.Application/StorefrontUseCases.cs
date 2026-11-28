@@ -381,6 +381,8 @@ public sealed class SaveStorefrontConfigCommandHandler(
                 type,
                 request.EstablishmentId,
                 request.CustomDomain);
+            // Descrição e WhatsApp também valem na criação (antes só eram gravados ao editar).
+            storefront.UpdateGeneral(request.Name, request.Description, type, request.PrimaryDomain, request.CustomDomain, request.EstablishmentId, request.WhatsAppNumber);
             storefront.UpdateSeo(request.DefaultSeoTitle, request.DefaultSeoDescription);
             storefront.UpdateMarketing(request.MetaPixelId, request.GoogleAnalyticsId, request.GoogleAdsId, request.TikTokPixelId);
             storefrontRepo.Add(storefront);

@@ -32,7 +32,8 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
         {
             name = "E-Commerce Alpha",
             type = "Ecommerce",
-            primaryDomain = primaryDomain
+            primaryDomain = primaryDomain,
+            whatsAppNumber = "5511912345678"
         };
         var sfRes = await client.PutAsJsonAsync("/api/v1/storefront", sfReq);
         sfRes.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -72,6 +73,7 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
         };
         var rule1Res = await client.PostAsJsonAsync("/api/v1/ecommerce/shipping/rules", rule1Req);
         rule1Res.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var sedexRuleId = Guid.Parse((await rule1Res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!);
 
         // Regra Frete Grátis acima de R$ 199 (CA-ECO-03)
         var ruleFreeReq = new
@@ -85,6 +87,10 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
         };
         var ruleFreeRes = await client.PostAsJsonAsync("/api/v1/ecommerce/shipping/rules", ruleFreeReq);
         ruleFreeRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var freeRuleId = Guid.Parse((await ruleFreeRes.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!);
+
+        // Cupom real cadastrado em Vendas (o carrinho valida pelas regras do cupom).
+        (await client.PostAsJsonAsync("/api/v1/sales/coupons", new { code = "PROMO10", kind = "Percent", value = 10m, isActive = true, channels = Array.Empty<string>() })).EnsureSuccessStatusCode();
 
         // 4. Cotação de Frete Pública (F4-BE-05 & CA-ECO-03)
         // Subtotal de R$ 100 -> Apenas Sedex (R$ 25.00)
@@ -138,6 +144,10 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
         cart!.Items.Count.ShouldBe(1);
         cart.Subtotal.ShouldBe(200.00m); // 2 * 100
 
+        // Cupom inexistente é recusado (antes qualquer código dava desconto).
+        var fakeCoupon = await publicClient.PostAsJsonAsync("/api/v1/public/ecommerce/cart/coupon", new { storefrontId, sessionToken, couponCode = "INVENTADO10" });
+        fakeCoupon.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
         // Aplicar cupom
         var couponReq = new
         {
@@ -156,14 +166,26 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
             storefrontId = storefrontId,
             sessionToken = sessionToken,
             postalCode = "01001-000",
-            methodName = "Frete Grátis Especial",
-            amount = 0m,
-            estimatedDays = 5
+            shippingRuleId = freeRuleId
         };
+
+        // Frete é a regra cadastrada: id inventado não vale (antes o valor vinha do navegador).
+        var fakeShipping = await publicClient.PostAsJsonAsync("/api/v1/public/ecommerce/cart/shipping", new { storefrontId, sessionToken, postalCode = "01001-000", shippingRuleId = Guid.NewGuid() });
+        fakeShipping.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var shippingRes = await publicClient.PostAsJsonAsync("/api/v1/public/ecommerce/cart/shipping", shippingReq);
         shippingRes.StatusCode.ShouldBe(HttpStatusCode.OK);
         cart = await shippingRes.Content.ReadFromJsonAsync<CartDto>(JsonOpts);
         cart!.Total.ShouldBe(180.00m); // 200 - 20 + 0
+
+        // Resumo do checkout calculado no servidor.
+        var previewRes = await publicClient.PostAsJsonAsync("/api/v1/public/ecommerce/checkout/preview", new { storefrontId, sessionToken, postalCode = "01001-000", shippingRuleId = freeRuleId });
+        previewRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var preview = await previewRes.Content.ReadFromJsonAsync<CheckoutPreviewDto>(JsonOpts);
+        preview!.ItemsTotal.ShouldBe(200m);
+        preview.CouponCode.ShouldBe("PROMO10");
+        preview.CouponDiscount.ShouldBe(20m);
+        preview.ShippingOptions.Select(o => o.RuleId).ShouldContain(sedexRuleId);
+        preview.Total.ShouldBe(180m);
 
         // 6. Autenticação sem senha do comprador (F4-BE-04)
         var buyerEmail = "comprador@teste.com";
@@ -229,8 +251,7 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
                 city = "São Paulo",
                 state = "SP"
             },
-            shippingMethodName = "Frete Grátis Especial",
-            shippingAmount = 0m,
+            shippingRuleId = freeRuleId,
             paymentMethod = "pix",
             idempotencyKey = idempotencyKey,
             storefrontMode = "Ecommerce"
@@ -245,6 +266,12 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
         checkoutResult.TotalAmount.ShouldBe(180.00m);
         checkoutResult.Status.ShouldBe("Processing");
         checkoutResult.PixCopyPaste.ShouldNotBeNullOrWhiteSpace();
+
+        // Página de obrigado: andamento sem dados pessoais do comprador.
+        var statusJson = await publicClient.GetStringAsync($"/api/v1/public/ecommerce/checkout/{checkoutResult.SessionId}");
+        statusJson.ShouldContain("pixCopyPaste");
+        statusJson.ShouldNotContain("Carlos");
+        statusJson.ShouldNotContain("11988887777");
 
         // Testar idempotência (repetir com a mesma idempotencyKey retorna o mesmo resultado)
         var repeatRes = await publicClient.PostAsJsonAsync("/api/v1/public/ecommerce/checkout", checkoutReq);
@@ -295,8 +322,7 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
                 city = "São Paulo",
                 state = "SP"
             },
-            shippingMethodName = "Retirada",
-            shippingAmount = 0m,
+            shippingRuleId = sedexRuleId,
             paymentMethod = "whatsapp",
             idempotencyKey = $"idemp-wa-{Guid.NewGuid():N}",
             storefrontMode = "WhatsAppCatalog"
@@ -307,8 +333,67 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
         var waResult = await waRes.Content.ReadFromJsonAsync<CheckoutResultDto>(JsonOpts);
         waResult.ShouldNotBeNull();
         waResult.WhatsAppUrl.ShouldNotBeNull();
-        waResult.WhatsAppUrl.ShouldStartWith("https://wa.me/5511977776666?text=");
-        waResult.WhatsAppUrl.ShouldContain("Novo%20Pedido");
+        // A conversa abre com o WhatsApp da LOJA (antes abria com o próprio comprador).
+        waResult.WhatsAppUrl.ShouldStartWith("https://wa.me/5511912345678?text=");
+        waResult.WhatsAppUrl.ShouldContain("Pedido");
+        waResult.TotalAmount.ShouldBe(125m); // 100 + Sedex 25
+    }
+
+    [Fact]
+    public async Task CA_ECO_02_checkout_recalcula_promocao_no_servidor_e_ignora_valores_do_navegador()
+    {
+        var client = fixture.Factory.ClientFor(Guid.CreateVersion7(), "*");
+        var domain = $"loja-promo-{Guid.NewGuid():N}.orbe.test";
+        var sf = await client.PutAsJsonAsync("/api/v1/storefront", new { name = "Promo", type = "Ecommerce", primaryDomain = domain });
+        var storefrontId = Guid.Parse((await sf.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!);
+        await client.PostAsync("/api/v1/storefront/publish", null);
+        var item = await (await client.PostAsJsonAsync("/api/v1/catalog/items", new { name = "Meia", type = "Product", unit = "UN", price = 100m, trackStock = false, channels = new[] { "ecommerce" } })).Content.ReadFromJsonAsync<Guid>();
+        (await client.PostAsJsonAsync("/api/v1/catalog/promotions", new { name = "Leve 3 pague 2", kind = "BuyXPayY", buyQuantity = 3, payQuantity = 2, itemIds = new[] { item }, categoryIds = Array.Empty<Guid>(), channels = Array.Empty<string>(), daysOfWeek = Array.Empty<int>(), isActive = true })).EnsureSuccessStatusCode();
+
+        var pub = fixture.Factory.CreateClient();
+        pub.DefaultRequestHeaders.Host = domain;
+        var session = $"sess-{Guid.NewGuid():N}";
+        (await pub.PostAsJsonAsync("/api/v1/public/ecommerce/cart/items", new { storefrontId, sessionToken = session, itemId = item, quantity = 3m })).EnsureSuccessStatusCode();
+
+        var preview = (await (await pub.PostAsJsonAsync("/api/v1/public/ecommerce/checkout/preview", new { storefrontId, sessionToken = session, postalCode = "01001-000", shippingRuleId = Guid.Empty })).Content.ReadFromJsonAsync<CheckoutPreviewDto>(JsonOpts))!;
+        preview.ItemsTotal.ShouldBe(200m);
+        preview.Lines.ShouldHaveSingleItem().PromotionName.ShouldBe("Leve 3 pague 2");
+        preview.Total.ShouldBe(220m); // + entrega padrão 20
+
+        // Campos antigos (valor do frete/desconto) enviados pelo navegador não têm efeito.
+        var res = await pub.PostAsJsonAsync("/api/v1/public/ecommerce/checkout", new
+        {
+            storefrontId,
+            sessionToken = session,
+            customer = new { name = "Ana", email = (string?)null, phone = "11911112222", document = (string?)null },
+            address = new { postalCode = "01001-000", street = "Rua A", number = "1", complement = (string?)null, neighborhood = "Sé", city = "São Paulo", state = "SP" },
+            shippingRuleId = Guid.Empty,
+            shippingAmount = 0m,
+            couponDiscount = 500m,
+            paymentMethod = "pix",
+            idempotencyKey = $"idemp-{Guid.NewGuid():N}",
+        });
+        res.StatusCode.ShouldBe(HttpStatusCode.OK, await res.Content.ReadAsStringAsync());
+        var result = (await res.Content.ReadFromJsonAsync<CheckoutResultDto>(JsonOpts))!;
+        result.TotalAmount.ShouldBe(220m);
+
+        var order = await client.GetFromJsonAsync<JsonElement>($"/api/v1/sales/orders/{result.OrderId}");
+        order.GetProperty("total").GetDecimal().ShouldBe(220m);
+
+        // Cupom inventado no checkout é recusado.
+        (await pub.PostAsJsonAsync("/api/v1/public/ecommerce/cart/items", new { storefrontId, sessionToken = session, itemId = item, quantity = 1m })).EnsureSuccessStatusCode();
+        var bad = await pub.PostAsJsonAsync("/api/v1/public/ecommerce/checkout", new
+        {
+            storefrontId,
+            sessionToken = session,
+            customer = new { name = "Ana", email = (string?)null, phone = "11911112222", document = (string?)null },
+            address = new { postalCode = "01001-000", street = "Rua A", number = "1", complement = (string?)null, neighborhood = "Sé", city = "São Paulo", state = "SP" },
+            shippingRuleId = Guid.Empty,
+            couponCode = "QUALQUER20",
+            paymentMethod = "pix",
+            idempotencyKey = $"idemp-{Guid.NewGuid():N}",
+        });
+        bad.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -423,8 +508,7 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
                 city = "São Paulo",
                 state = "SP"
             },
-            shippingMethodName = "Retirada",
-            shippingAmount = 0m,
+            shippingRuleId = Guid.Empty, // loja sem regras: entrega padrão
             paymentMethod = "pix",
             idempotencyKey = $"idemp-ext-{Guid.NewGuid():N}",
             storefrontMode = "Ecommerce"
