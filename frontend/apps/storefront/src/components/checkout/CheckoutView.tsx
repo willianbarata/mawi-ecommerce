@@ -20,6 +20,7 @@ import { formatMoney } from '@orbe/utils';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { track } from '@/lib/analytics';
 import { getBuyer, type BuyerSession } from '@/lib/browser';
 import { t } from '@/lib/i18n';
 import { BuyerLogin } from '../account/BuyerLogin';
@@ -64,6 +65,7 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const idempotencyKey = useRef(crypto.randomUUID());
+  const checkoutTracked = useRef(false);
   const [buyer, setBuyerState] = useState<BuyerSession | null>(null);
   const [showLogin, setShowLogin] = useState(false);
 
@@ -104,6 +106,10 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
         );
         if (!alive || !res) return;
         setPreview(res);
+        if (!checkoutTracked.current) {
+          checkoutTracked.current = true;
+          track({ type: 'begin_checkout', value: res.itemsTotal, items: res.lines.map((l) => ({ id: l.variantId ?? l.itemId, name: l.name, price: l.unitPrice, quantity: l.quantity })) });
+        }
         setEmpty(false);
         if (res.shippingOptions.length > 0 && !res.shippingOptions.some((o) => o.ruleId === shippingRuleId)) {
           setShippingRuleId(res.shippingOptions[0]!.ruleId);

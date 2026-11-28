@@ -19,6 +19,7 @@ import NextLink from 'next/link';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import '@/lib/browser';
+import { trackPurchaseOnce } from '@/lib/analytics';
 import { t } from '@/lib/i18n';
 
 interface Saved {
@@ -61,6 +62,11 @@ export function OrderView({ sessionId }: { sessionId: string }) {
       clearTimeout(timer);
     };
   }, [sessionId]);
+
+  // F4-FE-07: compra conta quando o pagamento é confirmado, uma vez por pedido.
+  useEffect(() => {
+    if (status?.status === 'Completed') trackPurchaseOnce(sessionId, String(saved?.number ?? status.orderId ?? sessionId), status.totalAmount);
+  }, [status, saved, sessionId]);
 
   useEffect(() => {
     if (status?.pixCopyPaste) void QRCode.toDataURL(status.pixCopyPaste, { width: 260, margin: 1, errorCorrectionLevel: 'M' }).then(setQr);

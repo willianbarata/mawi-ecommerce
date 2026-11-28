@@ -238,7 +238,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F4-FE-04 Carrinho em drawer e checkout de uma página (identificação, entrega, pagamento, revisão). *(valores sempre calculados no servidor; identificação por código no checkout preenche nome e contato)*
 - [ ] F4-FE-05 Obrigado/acompanhamento em tempo real; minha conta (pedidos, endereços, dados, consentimentos). *(parcial: obrigado com QR Code Pix e confirmação automática; "Minha conta" com login por código e pedidos; faltam endereços, dados e consentimentos na conta)*
 - [x] F4-FE-06 Banner de cookies (LGPD) e páginas de políticas; rodapé com CNPJ. *(rodapé com razão social, CNPJ, endereço e contato — Decreto 7.962/2013)*
-- [ ] F4-FE-07 Pixels (Meta, GA4, Google Ads, TikTok) com eventos de e-commerce. *(parcial: GA4 e Meta Pixel só carregam após "Aceitar todos"; faltam eventos de e-commerce, Google Ads e TikTok)*
+- [ ] F4-FE-07 Pixels (Meta, GA4, Google Ads, TikTok) com eventos de e-commerce. *(parcial: GA4 e Meta Pixel só carregam após "Aceitar todos"; eventos view_item, add_to_cart, begin_checkout e purchase (uma vez por pedido, ao confirmar o pagamento); faltam Google Ads e TikTok)*
 - [ ] F4-FE-08 Busca "Meu veículo" (P02).
 
 ### Frontend (backoffice)

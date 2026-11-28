@@ -18,7 +18,8 @@ import Typography from '@mui/material/Typography';
 import type { PublicCategoryDto, PublicProductDto } from '@orbe/api-client';
 import { formatMoney } from '@orbe/utils';
 import NextLink from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { track } from '@/lib/analytics';
 import { t } from '@/lib/i18n';
 import { whatsappLink } from '@/lib/theme';
 import { estimateExtra, pendingGroups, toChoices, type ModifierSelection } from '@/lib/modifiers';
@@ -66,6 +67,11 @@ export function ProductView({ product, category, whatsAppNumber }: Props) {
   /** Um valor fica desabilitado quando nenhuma variação disponível combina com o restante da seleção. */
   const valueAvailable = (name: string, value: string) =>
     product.variants.some((v) => v.available && v.attributes[name] === value && attributes.every(([other]) => other === name || !selected[other] || v.attributes[other] === selected[other]));
+
+  // F4-FE-07: visualização do produto (só com consentimento; ver lib/analytics).
+  useEffect(() => {
+    track({ type: 'view_item', item: { id: product.id, name: product.name, price: product.price, quantity: 1 } });
+  }, [product.id, product.name, product.price]);
 
   const label = [product.name, variant?.label].filter(Boolean).join(' — ');
   const message = t('store.whatsappMessage', { product: `${quantity}x ${label} (${formatMoney(price * quantity)})` });
@@ -187,7 +193,10 @@ export function ProductView({ product, category, whatsAppNumber }: Props) {
                 startIcon={<AddShoppingCartIcon />}
                 disabled={cart.busy || (attributes.length > 0 && !variant) || pending.length > 0}
                 onClick={async () => {
-                  if (await cart.add(product.id, variant?.id ?? null, quantity, toChoices(modifiers))) setModifiers({});
+                  if (await cart.add(product.id, variant?.id ?? null, quantity, toChoices(modifiers))) {
+                    track({ type: 'add_to_cart', item: { id: variant?.id ?? product.id, name: label, price, quantity } });
+                    setModifiers({});
+                  }
                 }}
                 sx={{ py: 1.5 }}
               >

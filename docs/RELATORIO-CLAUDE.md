@@ -155,3 +155,8 @@ Pendências: imagens (logo, banners) são informadas por endereço — falta o e
 - Corrigido: a lista de carrinhos abandonados devolvia o **token da sessão do carrinho** de cada comprador (dava para assumir o carrinho dele); removido. A situação do contato aceitava qualquer texto; agora só as 4 do funil (`ecommerce.lead_status_invalid`).
 - Endpoints de avaliações, carrinhos e contatos ganharam nome e tipo no cliente da API.
 - Pendências: tela dos feeds (Google/Meta) e relatórios de marketing; quem tem só `ecommerce.leads.read` (sem `ecommerce.storefront.manage`) ainda não vê o item "Loja virtual" no menu.
+
+## Eventos de e-commerce nos pixels (F4-FE-07, parcial) — 28/11/2026, madrugada
+- GA4 e Meta Pixel recebem: ver produto, adicionar ao carrinho, iniciar checkout e compra (a compra conta **uma vez por pedido** e só quando o pagamento é confirmado). Só disparam com "Aceitar todos" no banner de cookies e não levam dados pessoais do comprador (só produto, quantidade e valores).
+- Testes de unidade cobrem o bloqueio sem consentimento e o formato de cada pixel.
+- Pendentes: Google Ads e TikTok (os IDs já são cadastrados no painel, falta carregar os scripts).
