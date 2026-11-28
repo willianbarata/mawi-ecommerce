@@ -1,5 +1,11 @@
 namespace Orbe.Modules.Storefront.Contracts;
 
+/// <summary>Aparência, páginas, menus, banners, políticas e domínio da loja.</summary>
+public static class StorefrontPermissions
+{
+    public const string Manage = "ecommerce.storefront.manage";
+}
+
 public record StorefrontResolution(
     Guid TenantId,
     Guid StorefrontId,
@@ -21,7 +27,6 @@ public interface IStorefrontHostResolver
 
 public record StorefrontPublicDto(
     Guid Id,
-    Guid TenantId,
     string Name,
     string? Description,
     string Type,

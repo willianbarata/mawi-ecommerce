@@ -1,5 +1,14 @@
 namespace Orbe.Modules.Ecommerce.Contracts;
 
+/// <summary>Permissões do backoffice da loja virtual (o papel Gerente recebe "ecommerce.*").</summary>
+public static class EcommercePermissions
+{
+    public const string SettingsManage = "ecommerce.settings.manage";
+    public const string ReviewsManage = "ecommerce.reviews.manage";
+    /// <summary>Carrinhos abandonados e leads têm dados pessoais de compradores (LGPD).</summary>
+    public const string LeadsRead = "ecommerce.leads.read";
+}
+
 public record CartItemDto(
     Guid Id,
     Guid ItemId,

@@ -718,7 +718,7 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         // ROTAS ADMINISTRATIVAS (BACKOFFICE)
         // ------------------------------------------
         // Frete
-        var adminShipping = app.MapGroup("/ecommerce/shipping/rules").RequireAuthorization();
+        var adminShipping = app.MapGroup("/ecommerce/shipping/rules").RequirePermission(EcommercePermissions.SettingsManage);
 
         adminShipping.MapGet("", async (Guid storefrontId, IShippingRuleRepository rules, CancellationToken ct) =>
         {
@@ -766,7 +766,7 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         });
 
         // Expiração de Sessões de Checkout (F4-BE-06 / RN-ECO-02)
-        var adminCheckout = app.MapGroup("/ecommerce/checkout").RequireAuthorization();
+        var adminCheckout = app.MapGroup("/ecommerce/checkout").RequirePermission(EcommercePermissions.SettingsManage);
         adminCheckout.MapPost("/expire-sessions", async (IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(new ExpireCheckoutSessionsCommand(), ct);
@@ -774,7 +774,7 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         });
 
         // Moderação de Avaliações (F4-BE-07)
-        var adminReviews = app.MapGroup("/ecommerce/reviews").RequireAuthorization();
+        var adminReviews = app.MapGroup("/ecommerce/reviews").RequirePermission(EcommercePermissions.ReviewsManage);
         adminReviews.MapGet("", async (Guid storefrontId, ReviewStatus? status, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(new ListAdminReviewsQuery(storefrontId, status), ct);
@@ -794,7 +794,7 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         });
 
         // Carrinhos Abandonados (F4-BE-08)
-        var adminCarts = app.MapGroup("/ecommerce/abandoned-carts").RequireAuthorization();
+        var adminCarts = app.MapGroup("/ecommerce/abandoned-carts").RequirePermission(EcommercePermissions.LeadsRead);
         adminCarts.MapGet("", async (Guid storefrontId, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(new ListAbandonedCartsQuery(storefrontId), ct);
@@ -808,7 +808,7 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         });
 
         // Leads do Modo Vitrine (F4-BE-10)
-        var adminLeads = app.MapGroup("/ecommerce/leads").RequireAuthorization();
+        var adminLeads = app.MapGroup("/ecommerce/leads").RequirePermission(EcommercePermissions.LeadsRead);
         adminLeads.MapGet("", async (Guid storefrontId, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(new ListShowcaseLeadsQuery(storefrontId), ct);

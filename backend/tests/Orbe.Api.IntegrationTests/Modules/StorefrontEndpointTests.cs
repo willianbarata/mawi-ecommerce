@@ -232,6 +232,20 @@ public sealed class StorefrontEndpointTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Backoffice_da_loja_exige_permissao_especifica()
+    {
+        // Um garçom ou caixa logado não altera a loja, o frete nem lê leads (dados pessoais).
+        var client = fixture.Factory.ClientFor(Guid.CreateVersion7(), "sales.orders.write", "catalog.items.read");
+        (await client.GetAsync("/api/v1/storefront")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await client.PutAsJsonAsync("/api/v1/storefront", new { name = "X", type = "Ecommerce", primaryDomain = $"x-{Guid.NewGuid():N}.orbe.test" })).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await client.GetAsync($"/api/v1/ecommerce/leads?storefrontId={Guid.NewGuid()}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await client.PostAsync("/api/v1/ecommerce/checkout/expire-sessions", null)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        var manager = fixture.Factory.ClientFor(Guid.CreateVersion7(), StorefrontPermissions.Manage);
+        (await manager.GetAsync("/api/v1/storefront")).StatusCode.ShouldNotBe(HttpStatusCode.Forbidden); // 404: ainda sem loja
+    }
+
+    [Fact]
     public async Task Host_inexistente_retorna_404_not_found()
     {
         var publicClient = fixture.Factory.CreateClient();

@@ -201,7 +201,6 @@ public sealed class GetPublicStoreQueryHandler(
 
         var publicDto = new StorefrontPublicDto(
             storefront.Id,
-            storefront.TenantId,
             storefront.Name,
             storefront.Description,
             storefront.Type.ToString(),

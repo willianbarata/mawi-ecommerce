@@ -544,9 +544,9 @@ public sealed class StorefrontModule : IModule, IModuleMigrator
         // Helper para resolver host
         static string ResolveHost(HttpContext ctx)
         {
-            if (ctx.Request.Headers.TryGetValue("X-Forwarded-Host", out var xfHost) && !string.IsNullOrWhiteSpace(xfHost))
-                return xfHost.ToString();
-            return ctx.Request.Host.Host;
+            // Mesmo critério do TenantResolutionMiddleware: 1º valor do X-Forwarded-Host, sem porta.
+            var forwarded = ctx.Request.Headers["X-Forwarded-Host"].ToString().Split(',')[0].Trim();
+            return string.IsNullOrEmpty(forwarded) ? ctx.Request.Host.Host : forwarded.Split(':')[0];
         }
 
         pub.MapGet("", async (HttpContext ctx, GetPublicStoreQueryHandler handler, CancellationToken ct) =>
@@ -554,42 +554,47 @@ public sealed class StorefrontModule : IModule, IModuleMigrator
             var host = ResolveHost(ctx);
             var result = await handler.HandleAsync(host, ct);
             return result.ToHttp();
-        });
+        })
+            .WithName("PublicStorefront").Produces<StorefrontPublicDto>().ProducesProblem(404);
 
         pub.MapGet("/pages/{slug}", async (string slug, HttpContext ctx, GetPublicPageQueryHandler handler, CancellationToken ct) =>
         {
             var host = ResolveHost(ctx);
             var result = await handler.HandleAsync(host, slug, ct);
             return result.ToHttp();
-        });
+        })
+            .WithName("PublicStorefrontPage").Produces<StorefrontPagePublicDto>().ProducesProblem(404);
 
         pub.MapGet("/policies", async (HttpContext ctx, GetPublicPolicyQueryHandler handler, CancellationToken ct) =>
         {
             var host = ResolveHost(ctx);
             var result = await handler.ListAsync(host, ct);
             return result.ToHttp();
-        });
+        })
+            .WithName("PublicStorefrontPolicies").Produces<List<StorefrontPolicyPublicDto>>().ProducesProblem(404);
 
         pub.MapGet("/policies/{type}", async (string type, HttpContext ctx, GetPublicPolicyQueryHandler handler, CancellationToken ct) =>
         {
             var host = ResolveHost(ctx);
             var result = await handler.HandleAsync(host, type, ct);
             return result.ToHttp();
-        });
+        })
+            .WithName("PublicStorefrontPolicy").Produces<StorefrontPolicyPublicDto>().ProducesProblem(404);
 
         pub.MapGet("/redirects", async (string path, HttpContext ctx, GetPublicRedirectQueryHandler handler, CancellationToken ct) =>
         {
             var host = ResolveHost(ctx);
             var result = await handler.HandleAsync(host, path, ct);
             return result.ToHttp();
-        });
+        })
+            .WithName("PublicStorefrontRedirect").Produces<StorefrontRedirectDto>().ProducesProblem(404);
 
         // ==========================================
         // 2. BACKOFFICE ADMIN (F4-BE-01)
         // ==========================================
         var admin = endpoints.MapGroup("/storefront")
             .WithTags("Storefront - Admin")
-            .RequireAuthorization();
+            .RequirePermission(StorefrontPermissions.Manage);
 
         // Configuração geral
         admin.MapGet("", async (IStorefrontRepository repo, CancellationToken ct) =>
