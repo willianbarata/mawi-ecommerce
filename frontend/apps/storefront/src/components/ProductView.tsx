@@ -21,7 +21,9 @@ import NextLink from 'next/link';
 import { useMemo, useState } from 'react';
 import { t } from '@/lib/i18n';
 import { whatsappLink } from '@/lib/theme';
+import { estimateExtra, pendingGroups, toChoices, type ModifierSelection } from '@/lib/modifiers';
 import { useCart } from './cart/CartProvider';
+import { ModifierGroups } from './ModifierGroups';
 
 interface Props {
   product: PublicProductDto;
@@ -45,13 +47,17 @@ export function ProductView({ product, category, whatsAppNumber }: Props) {
   });
   const [image, setImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [modifiers, setModifiers] = useState<ModifierSelection>({});
   const cart = useCart();
 
   const variant = useMemo(
     () => (attributes.length === 0 ? undefined : product.variants.find((v) => attributes.every(([name]) => v.attributes[name] === selected[name]))),
     [attributes, product.variants, selected],
   );
-  const price = variant?.price ?? product.price;
+  const groups = product.modifierGroups;
+  const pending = pendingGroups(groups, modifiers);
+  // Estimativa para exibir; o valor cobrado sai do servidor (carrinho e checkout recalculam).
+  const price = (variant?.price ?? product.price) + estimateExtra(groups, modifiers);
   const available = attributes.length === 0 ? product.available : (variant?.available ?? false);
   const gallery = product.gallery;
   const current = gallery[image];
@@ -155,6 +161,8 @@ export function ProductView({ product, category, whatsAppNumber }: Props) {
             </Box>
           ))}
 
+          {groups.length > 0 && <ModifierGroups groups={groups} selection={modifiers} onChange={setModifiers} />}
+
           <Stack direction="row" spacing={2} alignItems="center">
             <Typography variant="subtitle2">{t('store.quantity')}</Typography>
             <Stack direction="row" alignItems="center" sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
@@ -176,12 +184,19 @@ export function ProductView({ product, category, whatsAppNumber }: Props) {
                 variant="contained"
                 size="large"
                 startIcon={<AddShoppingCartIcon />}
-                disabled={cart.busy || (attributes.length > 0 && !variant)}
-                onClick={() => cart.add(product.id, variant?.id ?? null, quantity)}
+                disabled={cart.busy || (attributes.length > 0 && !variant) || pending.length > 0}
+                onClick={async () => {
+                  if (await cart.add(product.id, variant?.id ?? null, quantity, toChoices(modifiers))) setModifiers({});
+                }}
                 sx={{ py: 1.5 }}
               >
                 {t('store.addToCart')}
               </Button>
+              {pending.length > 0 && (
+                <Typography variant="body2" color="warning.main" role="status">
+                  {t('store.modifierPending', { groups: pending.map((g) => g.name).join(', ') })}
+                </Typography>
+              )}
               {whatsAppNumber && (
                 <Button variant="outlined" color="success" startIcon={<WhatsAppIcon />} href={whatsappLink(whatsAppNumber, message)} target="_blank" rel="noopener">
                   {t('store.whatsapp')}

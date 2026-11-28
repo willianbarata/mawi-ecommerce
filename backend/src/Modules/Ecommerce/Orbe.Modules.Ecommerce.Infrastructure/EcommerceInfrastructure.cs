@@ -35,6 +35,8 @@ public sealed class EcommerceDbContext(DbContextOptions<EcommerceDbContext> opti
 {
     public override string Schema => EcommerceModuleInfo.Schema;
 
+    protected override void BeforeConfigurations(ModelBuilder modelBuilder) => modelBuilder.Ignore<CartItemModifier>();
+
     public DbSet<Cart> Carts => Set<Cart>();
     public DbSet<CartItem> CartItems => Set<CartItem>();
     public DbSet<CheckoutSession> CheckoutSessions => Set<CheckoutSession>();
@@ -92,6 +94,9 @@ internal sealed class CartItemConfiguration : IEntityTypeConfiguration<CartItem>
         b.Property(x => x.UnitPrice).HasPrecision(18, 2).IsRequired();
         b.Property(x => x.Quantity).HasPrecision(18, 3).IsRequired();
         b.Property(x => x.ImageUrl).HasMaxLength(500);
+        b.Property<List<CartItemModifier>>("_modifiers").HasColumnName("modifiers").HasJsonConversion();
+        b.Ignore(x => x.Modifiers);
+        b.Ignore(x => x.ModifiersKey);
 
         b.HasIndex(x => new { x.CartId, x.ItemId, x.VariantId });
     }
@@ -484,7 +489,7 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
             IDispatcher mediator,
             CancellationToken ct) =>
         {
-            var result = await mediator.Send(new UpdateCartItemCommand(req.StorefrontId, req.SessionToken, itemId, req.VariantId, req.Quantity), ct);
+            var result = await mediator.Send(new UpdateCartItemCommand(req.StorefrontId, req.SessionToken, itemId, req.VariantId, req.Quantity, req.LineId), ct);
             return result.ToHttp();
         }).WithName("PublicCartUpdateItem").Produces<CartDto>();
 
@@ -493,10 +498,11 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
             Guid storefrontId,
             string sessionToken,
             Guid? variantId,
+            Guid? lineId,
             IDispatcher mediator,
             CancellationToken ct) =>
         {
-            var result = await mediator.Send(new RemoveCartItemCommand(storefrontId, sessionToken, itemId, variantId), ct);
+            var result = await mediator.Send(new RemoveCartItemCommand(storefrontId, sessionToken, itemId, variantId, lineId), ct);
             return result.ToHttp();
         }).WithName("PublicCartRemoveItem").Produces<CartDto>();
 
@@ -849,7 +855,7 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
     }
 }
 
-public sealed record UpdateCartItemRequest(Guid StorefrontId, string SessionToken, Guid? VariantId, decimal Quantity);
+public sealed record UpdateCartItemRequest(Guid StorefrontId, string SessionToken, Guid? VariantId, decimal Quantity, Guid? LineId = null);
 
 public sealed record SubmitReviewRequest(Guid StorefrontId, int Rating, string? Title, string Comment);
 

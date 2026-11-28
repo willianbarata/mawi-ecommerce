@@ -54,18 +54,23 @@ export function CartDrawer() {
                       {item.variantName}
                     </Typography>
                   )}
+                  {item.options && (
+                    <Typography variant="body2" color="text.secondary">
+                      {item.options}
+                    </Typography>
+                  )}
                   <Typography variant="body2" color="text.secondary">
                     {formatMoney(item.unitPrice)}
                   </Typography>
                   <Stack direction="row" alignItems="center" sx={{ mt: 1 }}>
-                    <IconButton size="small" aria-label="-" disabled={busy || item.quantity <= 1} onClick={() => setQuantity(item.itemId, item.variantId, item.quantity - 1)}>
+                    <IconButton size="small" aria-label="-" disabled={busy || item.quantity <= 1} onClick={() => setQuantity(item, item.quantity - 1)}>
                       <RemoveIcon fontSize="small" />
                     </IconButton>
                     <Typography sx={{ minWidth: 28, textAlign: 'center' }}>{item.quantity}</Typography>
-                    <IconButton size="small" aria-label="+" disabled={busy} onClick={() => setQuantity(item.itemId, item.variantId, item.quantity + 1)}>
+                    <IconButton size="small" aria-label="+" disabled={busy} onClick={() => setQuantity(item, item.quantity + 1)}>
                       <AddIcon fontSize="small" />
                     </IconButton>
-                    <IconButton size="small" aria-label={t('cart.remove')} disabled={busy} onClick={() => remove(item.itemId, item.variantId)} sx={{ ml: 'auto' }}>
+                    <IconButton size="small" aria-label={t('cart.remove')} disabled={busy} onClick={() => remove(item)} sx={{ ml: 'auto' }}>
                       <DeleteOutlineIcon fontSize="small" />
                     </IconButton>
                   </Stack>

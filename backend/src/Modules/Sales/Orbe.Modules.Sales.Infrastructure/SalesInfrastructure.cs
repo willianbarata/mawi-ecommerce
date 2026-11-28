@@ -47,6 +47,7 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, ISe
         modelBuilder.Ignore<StatusChange>();
         modelBuilder.Ignore<QuoteLine>();
         modelBuilder.Ignore<OrderKitComponent>();
+        modelBuilder.Ignore<OrderLineModifier>();
         modelBuilder.Ignore<StoreCreditTransaction>();
     }
 }
@@ -121,6 +122,8 @@ internal sealed class OrderLineConfiguration : IEntityTypeConfiguration<OrderLin
         b.Property(x => x.AllocatedDiscount).HasPrecision(18, 2);
         b.Property<List<OrderKitComponent>>("_kitComponents").HasColumnName("kit_components").HasJsonConversion();
         b.Ignore(x => x.KitComponents);
+        b.Property<List<OrderLineModifier>>("_modifiers").HasColumnName("modifiers").HasJsonConversion();
+        b.Ignore(x => x.Modifiers);
         b.Ignore(x => x.Gross);
         b.Ignore(x => x.Total);
         b.HasIndex(x => x.ItemId);

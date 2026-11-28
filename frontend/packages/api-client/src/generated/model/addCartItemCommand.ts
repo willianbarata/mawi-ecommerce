@@ -4,6 +4,7 @@
  * Orbe.Api | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { CartModifierChoiceDto } from './cartModifierChoiceDto';
 
 export interface AddCartItemCommand {
   storefrontId: string;
@@ -12,4 +13,6 @@ export interface AddCartItemCommand {
   /** @nullable */
   variantId: string | null;
   quantity: number;
+  /** @nullable */
+  modifiers?: CartModifierChoiceDto[] | null;
 }

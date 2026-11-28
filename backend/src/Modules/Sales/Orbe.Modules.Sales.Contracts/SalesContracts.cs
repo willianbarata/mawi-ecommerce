@@ -41,7 +41,10 @@ public interface IOrderPayments
 }
 
 /// <summary>Linha pedida pela loja virtual: só item, variação e quantidade — preço, promoção e cupom são recalculados em Vendas.</summary>
-public sealed record StorefrontOrderLineDraft(Guid ItemId, Guid? VariantId, decimal Quantity, string? Notes = null);
+public sealed record StorefrontOrderLineDraft(Guid ItemId, Guid? VariantId, decimal Quantity, string? Notes = null, IReadOnlyList<StorefrontModifierChoice>? Modifiers = null);
+
+/// <summary>Complemento escolhido na loja (grupo, opção e quantidade); o preço é do catálogo.</summary>
+public sealed record StorefrontModifierChoice(Guid GroupId, Guid OptionId, int Quantity);
 
 /// <summary>Cupom validado pelas regras de Vendas (mínimo, vigência, canal, limite, primeira compra).</summary>
 public sealed record StorefrontCouponResult(string Code, decimal Discount, bool FreeShipping, string Description);

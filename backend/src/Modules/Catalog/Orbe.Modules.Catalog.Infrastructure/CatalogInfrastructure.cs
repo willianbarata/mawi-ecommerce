@@ -498,6 +498,46 @@ internal sealed class CatalogQueriesAdapter(ICatalogRepository repository) : ICa
             return new CatalogItemSnapshot(item.Id, variant?.Id, variant is null ? item.Name : $"{item.Name} ({variant.Label})", variant?.Sku ?? item.Sku, item.Type.ToString(), item.Unit, item.Fractional, item.PriceOf(variant?.Id), item.Fiscal.Ncm, item.TrackStock, components);
         }).ToList();
     }
+
+    public async Task<Orbe.SharedKernel.Results.Result<PricedModifiers>> PriceModifiersAsync(Guid itemId, IReadOnlyList<ModifierChoice> choices, CancellationToken cancellationToken)
+    {
+        var item = (await repository.GetItemsAsync([itemId], cancellationToken)).FirstOrDefault();
+        if (item is null)
+        {
+            return Orbe.SharedKernel.Results.Error.NotFound("catalog.item_not_found", "Item não encontrado.");
+        }
+
+        if (item.ModifierGroupIds.Count == 0)
+        {
+            return choices.Count == 0 ? PricedModifiers.None : CatalogErrors.OptionUnavailable;
+        }
+
+        var groups = (await repository.GetModifierGroupsAsync(cancellationToken)).Where(g => item.ModifierGroupIds.Contains(g.Id)).ToList();
+        if (choices.Any(c => groups.All(g => g.Id != c.GroupId)))
+        {
+            return CatalogErrors.OptionUnavailable;
+        }
+
+        var extra = 0m;
+        var priced = new List<PricedModifierChoice>();
+        foreach (var group in item.ModifierGroupIds.Select(id => groups.FirstOrDefault(g => g.Id == id)).OfType<ModifierGroup>())
+        {
+            var selection = choices.Where(c => c.GroupId == group.Id)
+                .GroupBy(c => c.OptionId)
+                .Select(g => (g.Key, g.Sum(c => c.Quantity)))
+                .ToList();
+            var price = group.Price(selection);
+            if (price.IsFailure)
+            {
+                return price.Error;
+            }
+
+            extra += price.Value;
+            priced.AddRange(selection.Select(s => new PricedModifierChoice(group.Id, group.Name, s.Key, group.Options.First(o => o.Id == s.Key).Name, s.Item2)));
+        }
+
+        return new PricedModifiers(decimal.Round(extra, 2, MidpointRounding.AwayFromZero), priced);
+    }
 }
 
 public sealed record SearchItemsRequest(

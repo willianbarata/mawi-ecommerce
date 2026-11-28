@@ -101,3 +101,13 @@ Pendências: produtos com complementos obrigatórios (massa da pizza) ainda entr
 - Banner de cookies: "Aceitar todos" / "Só essenciais", escolha guardada no aparelho. GA4 e Meta Pixel só carregam depois de "Aceitar todos" (IDs validados antes de entrar na página).
 - Rodapé com razão social, CNPJ, endereço e contato vindos do cadastro da empresa (Decreto 7.962/2013), via `company` em `GET /public/storefront`.
 - Próxima tarefa (sessão agendada das 3:40): complementos no carrinho (massa/borda da pizza) — precisa de colunas novas no carrinho e no pedido de Vendas.
+
+## Complementos no carrinho (pizza: massa, borda, adicionais) — 28/11/2026, madrugada (sessão das 3:40)
+- A página do produto mostra os grupos de complementos com as regras do catálogo: escolha única (rádio), várias (caixa de seleção) ou com repetição (+/−), "Obrigatório"/"Opcional", "Escolha de 1 a 3", cobrança pelo maior/média. O botão "Adicionar ao carrinho" fica bloqueado até escolher os grupos obrigatórios.
+- Novo contrato `ICatalogQueries.PriceModifiersAsync` (Catálogo): valida grupos do próprio item, mín/máx, repetição, disponibilidade e grupos obrigatórios, e calcula o acréscimo com os preços atuais.
+- Carrinho (`cart_items.modifiers`, jsonb): guarda as escolhas; a mesma pizza com outra massa vira outra linha. Alterar/remover agora aceita `lineId`.
+- Resumo do checkout e pedido em Vendas **recalculam** os complementos no servidor (se o preço do adicional mudar no painel, vale o novo; se a opção ficar indisponível, o checkout recusa com `ecommerce.item_options_invalid`). O pedido congela os complementos na linha (`order_lines.modifiers`) e o preço unitário já inclui o acréscimo. A mensagem do WhatsApp lista as opções.
+- Problema encontrado e corrigido: com duas linhas do mesmo produto o cálculo do checkout dava erro 500 (dicionário com chave repetida) — corrigido no Ecommerce e em Vendas.
+- Testes: `CA_FOOD_01_02_complementos_no_carrinho_validados_e_precificados_no_servidor`, `CA_FOOD_02_complemento_indisponivel_depois_de_ir_ao_carrinho_bloqueia_o_checkout` e testes de unidade do seletor na loja. Backend completo e frontend (typecheck, lint, test) passando.
+- Migrações `AddCartItemModifiers` e `AddOrderLineModifiers` (só adicionam coluna com padrão `[]`) já aplicadas no banco local.
+- Pendências: o pedido feito **no painel** (vendas/novo) ainda não tem seletor de complementos; a promoção é calculada sobre o preço base (sem os adicionais). **Não verifiquei no navegador**: a API que está rodando em :5080 é uma cópia antiga publicada por outra sessão e não tive permissão para reiniciá-la nem para subir outra. Para ver as mudanças, reinicie a API a partir do código atual.

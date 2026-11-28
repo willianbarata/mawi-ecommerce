@@ -19,7 +19,15 @@ public record CartItemDto(
     decimal UnitPrice,
     decimal Quantity,
     decimal Total,
-    string? ImageUrl);
+    string? ImageUrl,
+    IReadOnlyList<CartItemModifierDto> Modifiers,
+    string? Options);
+
+/// <summary>Complemento escolhido (ex.: Borda: Catupiry).</summary>
+public record CartItemModifierDto(Guid GroupId, string GroupName, Guid OptionId, string OptionName, int Quantity);
+
+/// <summary>Complemento pedido pelo comprador: só ids e quantidade — o preço vem do catálogo.</summary>
+public record CartModifierChoiceDto(Guid GroupId, Guid OptionId, int Quantity);
 
 public record CartDto(
     Guid Id,
@@ -60,7 +68,7 @@ public record CheckoutResultDto(
     string? WhatsAppUrl);
 
 /// <summary>Linha do resumo da compra com preço e promoção do canal da loja.</summary>
-public record CheckoutLineDto(Guid ItemId, Guid? VariantId, string Name, decimal Quantity, decimal UnitPrice, decimal Discount, decimal Total, string? PromotionName);
+public record CheckoutLineDto(Guid ItemId, Guid? VariantId, string Name, decimal Quantity, decimal UnitPrice, decimal Discount, decimal Total, string? PromotionName, Guid? LineId = null, string? Options = null);
 
 /// <summary>Resumo calculado no servidor: itens, cupom, opções de frete e total (o mesmo cálculo do pedido).</summary>
 public record CheckoutPreviewDto(

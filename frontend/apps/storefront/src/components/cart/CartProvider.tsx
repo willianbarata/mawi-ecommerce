@@ -7,6 +7,8 @@ import {
   publicCartRemoveItem,
   publicCartUpdateItem,
   type CartDto,
+  type CartItemDto,
+  type CartModifierChoiceDto,
 } from '@orbe/api-client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cartToken, resetCartToken } from '@/lib/browser';
@@ -19,9 +21,10 @@ interface CartContextValue {
   error: boolean;
   open: boolean;
   setOpen: (open: boolean) => void;
-  add: (itemId: string, variantId: string | null, quantity: number) => Promise<boolean>;
-  setQuantity: (itemId: string, variantId: string | null, quantity: number) => Promise<void>;
-  remove: (itemId: string, variantId: string | null) => Promise<void>;
+  add: (itemId: string, variantId: string | null, quantity: number, modifiers?: CartModifierChoiceDto[]) => Promise<boolean>;
+  /** Linha do carrinho (o mesmo produto pode aparecer com complementos diferentes). */
+  setQuantity: (line: CartItemDto, quantity: number) => Promise<void>;
+  remove: (line: CartItemDto) => Promise<void>;
   /** Token da sessão do carrinho (checkout). */
   token: () => string;
   /** Pedido feito: começa um carrinho novo. */
@@ -68,16 +71,16 @@ export function CartProvider({ storefrontId, children }: { storefrontId: string;
       open,
       setOpen,
       token,
-      add: async (itemId, variantId, quantity) => {
-        const ok = await run(() => publicCartAddItem({ storefrontId, sessionToken: token(), itemId, variantId, quantity }));
+      add: async (itemId, variantId, quantity, modifiers) => {
+        const ok = await run(() => publicCartAddItem({ storefrontId, sessionToken: token(), itemId, variantId, quantity, modifiers: modifiers ?? [] }));
         if (ok) setOpen(true);
         return ok;
       },
-      setQuantity: async (itemId, variantId, quantity) => {
-        await run(() => publicCartUpdateItem(itemId, { storefrontId, sessionToken: token(), variantId, quantity }));
+      setQuantity: async (line, quantity) => {
+        await run(() => publicCartUpdateItem(line.itemId, { storefrontId, sessionToken: token(), variantId: line.variantId, quantity, lineId: line.id }));
       },
-      remove: async (itemId, variantId) => {
-        await run(() => publicCartRemoveItem(itemId, { storefrontId, sessionToken: token(), ...(variantId ? { variantId } : {}) }));
+      remove: async (line) => {
+        await run(() => publicCartRemoveItem(line.itemId, { storefrontId, sessionToken: token(), lineId: line.id, ...(line.variantId ? { variantId: line.variantId } : {}) }));
       },
       reset: () => {
         resetCartToken(storefrontId);

@@ -96,9 +96,11 @@ public sealed class Cart : AggregateRoot<Guid>
         string? variantName,
         decimal unitPrice,
         decimal quantity,
-        string? imageUrl = null)
+        string? imageUrl = null,
+        IReadOnlyList<CartItemModifier>? modifiers = null)
     {
-        var existing = _items.FirstOrDefault(i => i.ItemId == itemId && i.VariantId == variantId);
+        var key = CartItem.KeyOf(modifiers ?? []);
+        var existing = _items.FirstOrDefault(i => i.ItemId == itemId && i.VariantId == variantId && i.ModifiersKey == key);
         if (existing is not null)
         {
             existing.UpdateQuantity(existing.Quantity + quantity);
@@ -106,16 +108,22 @@ public sealed class Cart : AggregateRoot<Guid>
         }
         else
         {
-            _items.Add(new CartItem(Id, itemId, variantId, sku, name, variantName, unitPrice, quantity, imageUrl));
+            _items.Add(new CartItem(Id, itemId, variantId, sku, name, variantName, unitPrice, quantity, imageUrl, modifiers));
         }
 
         UpdatedAt = DateTimeOffset.UtcNow;
         ExpiresAt = DateTimeOffset.UtcNow.AddDays(30);
     }
 
-    public void SetItemQuantity(Guid itemId, Guid? variantId, decimal quantity)
+    /// <summary>Linha pelo id (o mesmo produto pode estar no carrinho com complementos diferentes) ou pelo item/variação.</summary>
+    private CartItem? FindLine(Guid? lineId, Guid itemId, Guid? variantId) =>
+        lineId is { } id
+            ? _items.FirstOrDefault(i => i.Id == id)
+            : _items.FirstOrDefault(i => i.ItemId == itemId && i.VariantId == variantId);
+
+    public void SetItemQuantity(Guid itemId, Guid? variantId, decimal quantity, Guid? lineId = null)
     {
-        var existing = _items.FirstOrDefault(i => i.ItemId == itemId && i.VariantId == variantId);
+        var existing = FindLine(lineId, itemId, variantId);
         if (existing is not null)
         {
             if (quantity <= 0)
@@ -131,9 +139,17 @@ public sealed class Cart : AggregateRoot<Guid>
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
-    public void RemoveItem(Guid itemId, Guid? variantId)
+    public void RemoveItem(Guid itemId, Guid? variantId, Guid? lineId = null)
     {
-        _items.RemoveAll(i => i.ItemId == itemId && i.VariantId == variantId);
+        if (lineId is { } id)
+        {
+            _items.RemoveAll(i => i.Id == id);
+        }
+        else
+        {
+            _items.RemoveAll(i => i.ItemId == itemId && i.VariantId == variantId);
+        }
+
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
@@ -188,6 +204,8 @@ public sealed class Cart : AggregateRoot<Guid>
 /// </summary>
 public sealed class CartItem : Entity<Guid>
 {
+    private List<CartItemModifier> _modifiers = [];
+
     private CartItem()
     {
     }
@@ -201,7 +219,8 @@ public sealed class CartItem : Entity<Guid>
         string? variantName,
         decimal unitPrice,
         decimal quantity,
-        string? imageUrl = null)
+        string? imageUrl = null,
+        IReadOnlyList<CartItemModifier>? modifiers = null)
         : base(Ids.New())
     {
         CartId = cartId;
@@ -213,6 +232,7 @@ public sealed class CartItem : Entity<Guid>
         UnitPrice = Math.Max(0m, unitPrice);
         Quantity = Math.Max(1m, quantity);
         ImageUrl = imageUrl?.Trim();
+        _modifiers = modifiers?.ToList() ?? [];
     }
 
     public Guid CartId { get; private set; }
@@ -221,15 +241,28 @@ public sealed class CartItem : Entity<Guid>
     public string Sku { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public string? VariantName { get; private set; }
+
+    /// <summary>Preço exibido (item + complementos) — referência; o checkout recalcula tudo no servidor.</summary>
     public decimal UnitPrice { get; private set; }
     public decimal Quantity { get; private set; }
     public string? ImageUrl { get; private set; }
 
+    /// <summary>Complementos escolhidos (massa, borda, adicionais) com nomes para exibição.</summary>
+    public IReadOnlyList<CartItemModifier> Modifiers => _modifiers;
+
+    public string ModifiersKey => KeyOf(_modifiers);
+
     public decimal Total => UnitPrice * Quantity;
+
+    public static string KeyOf(IEnumerable<CartItemModifier> modifiers) =>
+        string.Join('|', modifiers.OrderBy(m => m.GroupId).ThenBy(m => m.OptionId).Select(m => $"{m.GroupId:N}:{m.OptionId:N}:{m.Quantity}"));
 
     public void UpdateQuantity(decimal quantity) => Quantity = Math.Max(1m, quantity);
     public void UpdatePrice(decimal unitPrice) => UnitPrice = Math.Max(0m, unitPrice);
 }
+
+/// <summary>Complemento escolhido para a linha do carrinho.</summary>
+public sealed record CartItemModifier(Guid GroupId, string GroupName, Guid OptionId, string OptionName, int Quantity);
 
 /// <summary>
 /// Sessão de checkout de uma página (docs/30 §4.1 e RN-ECO-01).

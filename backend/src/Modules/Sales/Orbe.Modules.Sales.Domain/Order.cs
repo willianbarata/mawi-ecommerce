@@ -74,6 +74,9 @@ public enum FeeKind
 /// <summary>Componente de kit/combo congelado na linha do pedido (RN-CAT-06).</summary>
 public sealed record OrderKitComponent(Guid ItemId, decimal Quantity);
 
+/// <summary>Complemento escolhido (massa, borda, adicionais) congelado na linha; o acréscimo já está no preço unitário.</summary>
+public sealed record OrderLineModifier(Guid GroupId, string Group, Guid OptionId, string Name, int Quantity);
+
 public sealed record OrderLineDraft(
     Guid ItemId,
     Guid? VariantId,
@@ -86,7 +89,8 @@ public sealed record OrderLineDraft(
     decimal UnitPrice,
     decimal PromotionDiscount,
     string? Notes,
-    IEnumerable<OrderKitComponent>? KitComponents = null)
+    IEnumerable<OrderKitComponent>? KitComponents = null,
+    IEnumerable<OrderLineModifier>? Modifiers = null)
 {
     public static implicit operator OrderLineDraft((Guid ItemId, Guid? VariantId, string Name, string? Sku, string Unit, string? Ncm, bool TrackStock, decimal Quantity, decimal UnitPrice, decimal PromotionDiscount, string? Notes) t) =>
         new(t.ItemId, t.VariantId, t.Name, t.Sku, t.Unit, t.Ncm, t.TrackStock, t.Quantity, t.UnitPrice, t.PromotionDiscount, t.Notes);
@@ -99,12 +103,13 @@ public sealed record OrderLineDraft(
 public sealed class OrderLine : Entity<Guid>
 {
     private List<OrderKitComponent> _kitComponents = [];
+    private List<OrderLineModifier> _modifiers = [];
 
     private OrderLine()
     {
     }
 
-    internal OrderLine(Guid itemId, Guid? variantId, string name, string? sku, string unit, string? ncm, bool trackStock, decimal quantity, decimal unitPrice, decimal promotionDiscount, string? notes, IEnumerable<OrderKitComponent>? kitComponents = null)
+    internal OrderLine(Guid itemId, Guid? variantId, string name, string? sku, string unit, string? ncm, bool trackStock, decimal quantity, decimal unitPrice, decimal promotionDiscount, string? notes, IEnumerable<OrderKitComponent>? kitComponents = null, IEnumerable<OrderLineModifier>? modifiers = null)
         : base(Ids.New())
     {
         ItemId = itemId;
@@ -121,6 +126,11 @@ public sealed class OrderLine : Entity<Guid>
         if (kitComponents is not null)
         {
             _kitComponents = kitComponents.ToList();
+        }
+
+        if (modifiers is not null)
+        {
+            _modifiers = modifiers.ToList();
         }
     }
 
@@ -150,6 +160,8 @@ public sealed class OrderLine : Entity<Guid>
     public decimal AllocatedDiscount { get; private set; }
 
     public IReadOnlyList<OrderKitComponent> KitComponents => _kitComponents;
+
+    public IReadOnlyList<OrderLineModifier> Modifiers => _modifiers;
 
     public string? Notes { get; private set; }
 
@@ -319,7 +331,7 @@ public sealed class Order : AggregateRoot<Guid>
             return SalesErrors.InvalidQuantity;
         }
 
-        _lines = list.Select(l => new OrderLine(l.ItemId, l.VariantId, l.Name, l.Sku, l.Unit, l.Ncm, l.TrackStock, l.Quantity, l.UnitPrice, l.PromotionDiscount, l.Notes, l.KitComponents)).ToList();
+        _lines = list.Select(l => new OrderLine(l.ItemId, l.VariantId, l.Name, l.Sku, l.Unit, l.Ncm, l.TrackStock, l.Quantity, l.UnitPrice, l.PromotionDiscount, l.Notes, l.KitComponents, l.Modifiers)).ToList();
         return ReallocateDiscount();
     }
 

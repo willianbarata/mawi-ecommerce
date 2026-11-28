@@ -9,4 +9,5 @@ export type PublicCartRemoveItemParams = {
 storefrontId: string;
 sessionToken: string;
 variantId?: string;
+lineId?: string;
 };

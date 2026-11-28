@@ -4,6 +4,7 @@
  * Orbe.Api | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { OrderLineModifierDto } from './orderLineModifierDto';
 
 export interface OrderLineDto {
   id: string;
@@ -22,4 +23,6 @@ export interface OrderLineDto {
   total: number;
   /** @nullable */
   notes: string | null;
+  /** @nullable */
+  modifiers?: OrderLineModifierDto[] | null;
 }

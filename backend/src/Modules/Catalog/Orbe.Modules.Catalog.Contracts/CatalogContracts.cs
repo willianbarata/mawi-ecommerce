@@ -47,6 +47,27 @@ public sealed record CatalogItemSnapshot(
 public interface ICatalogQueries
 {
     Task<IReadOnlyList<CatalogItemSnapshot>> GetForSaleAsync(IEnumerable<(Guid ItemId, Guid? VariantId)> items, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// CA-FOOD-01/02: valida os complementos escolhidos para o item (grupos do próprio item, mín/máx, repetição,
+    /// disponibilidade, grupos obrigatórios) e calcula o acréscimo por unidade com os preços atuais do catálogo.
+    /// </summary>
+    Task<Orbe.SharedKernel.Results.Result<PricedModifiers>> PriceModifiersAsync(Guid itemId, IReadOnlyList<ModifierChoice> choices, CancellationToken cancellationToken);
+}
+
+/// <summary>Complemento escolhido pelo comprador: só referências e quantidade — preço sempre do catálogo.</summary>
+public sealed record ModifierChoice(Guid GroupId, Guid OptionId, int Quantity);
+
+public sealed record PricedModifierChoice(Guid GroupId, string GroupName, Guid OptionId, string OptionName, int Quantity);
+
+/// <summary>Acréscimo por unidade do item e as escolhas com nomes congelados.</summary>
+public sealed record PricedModifiers(decimal Extra, IReadOnlyList<PricedModifierChoice> Choices)
+{
+    public static readonly PricedModifiers None = new(0m, []);
+
+    /// <summary>"Massa: Tradicional · Borda: Catupiry · Adicionais: 2x Bacon".</summary>
+    public string Describe() => string.Join(" · ", Choices.GroupBy(c => c.GroupName).Select(g =>
+        $"{g.Key}: {string.Join(", ", g.Select(c => c.Quantity > 1 ? $"{c.Quantity}x {c.OptionName}" : c.OptionName))}"));
 }
 
 public sealed record CatalogItemCreatedIntegrationEvent(Guid TenantId, Guid ItemId, string Name, string Type) : IntegrationEvent(TenantId);

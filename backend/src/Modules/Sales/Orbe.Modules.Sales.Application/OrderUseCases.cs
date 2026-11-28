@@ -34,7 +34,9 @@ public interface IOrderRepository
 
 // ---------- DTOs ----------
 
-public sealed record OrderLineDto(Guid Id, Guid ItemId, Guid? VariantId, string Name, string? Sku, string Unit, decimal Quantity, decimal UnitPrice, decimal Gross, decimal PromotionDiscount, decimal AllocatedDiscount, decimal Total, string? Notes);
+public sealed record OrderLineDto(Guid Id, Guid ItemId, Guid? VariantId, string Name, string? Sku, string Unit, decimal Quantity, decimal UnitPrice, decimal Gross, decimal PromotionDiscount, decimal AllocatedDiscount, decimal Total, string? Notes, IReadOnlyList<OrderLineModifierDto>? Modifiers = null);
+
+public sealed record OrderLineModifierDto(string Group, string Name, int Quantity);
 
 public sealed record OrderFeeDto(string Kind, decimal Amount, string? Description);
 
@@ -88,7 +90,7 @@ internal static class OrderMapping
         o.CustomerId, o.CustomerName, o.CustomerPhone, o.SellerId, o.Subtotal, o.PromotionDiscounts, o.DiscountAmount, o.DiscountReason, o.CouponCode, o.CouponDiscount, o.CouponFreeShipping, o.FeesTotal, o.Total, o.Paid, o.Balance,
         o.Notes, o.Delivery is { } d ? new DeliveryDto(d.ZipCode, d.Street, d.Number, d.Complement, d.District, d.City, d.State, d.Reference) : null,
         o.ScheduledFor, o.CancelReason, o.CreatedOn, o.PlacedAt, o.CompletedAt,
-        o.Lines.Select(l => new OrderLineDto(l.Id, l.ItemId, l.VariantId, l.Name, l.Sku, l.Unit, l.Quantity, l.UnitPrice, l.Gross, l.PromotionDiscount, l.AllocatedDiscount, l.Total, l.Notes)).ToList(),
+        o.Lines.Select(l => new OrderLineDto(l.Id, l.ItemId, l.VariantId, l.Name, l.Sku, l.Unit, l.Quantity, l.UnitPrice, l.Gross, l.PromotionDiscount, l.AllocatedDiscount, l.Total, l.Notes, l.Modifiers.Select(m => new OrderLineModifierDto(m.Group, m.Name, m.Quantity)).ToList())).ToList(),
         o.Fees.Select(f => new OrderFeeDto(f.Kind.ToString(), f.Amount, f.Description)).ToList(),
         o.Payments.Select(p => new OrderPaymentDto(p.Id, p.Method.ToString(), p.Amount, p.Received, p.Change, p.At, p.Reference)).ToList(),
         o.History.Select(h => new StatusChangeDto(h.Status.ToString(), h.At, h.UserId, h.Note)).ToList());

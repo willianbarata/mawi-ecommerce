@@ -251,9 +251,14 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
             </Typography>
             <Stack spacing={1}>
               {preview.lines.map((l) => (
-                <Stack key={`${l.itemId}-${l.variantId}`} direction="row" spacing={1}>
+                <Stack key={l.lineId ?? `${l.itemId}-${l.variantId}`} direction="row" spacing={1}>
                   <Typography variant="body2" sx={{ flex: 1 }}>
                     {l.quantity}× {l.name}
+                    {l.options && (
+                      <Typography component="span" variant="caption" color="text.secondary" display="block">
+                        {l.options}
+                      </Typography>
+                    )}
                     {l.promotionName && (
                       <Typography component="span" variant="caption" color="secondary.main" display="block">
                         {l.promotionName}

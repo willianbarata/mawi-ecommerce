@@ -191,7 +191,13 @@ internal static class EcommerceMapping
             i.UnitPrice,
             i.Quantity,
             i.Total,
-            i.ImageUrl)).ToList());
+            i.ImageUrl,
+            i.Modifiers.Select(m => new CartItemModifierDto(m.GroupId, m.GroupName, m.OptionId, m.OptionName, m.Quantity)).ToList(),
+            Describe(i.Modifiers))).ToList());
+
+    /// <summary>"Massa: Tradicional · Borda: Catupiry".</summary>
+    public static string? Describe(IReadOnlyList<CartItemModifier> modifiers) =>
+        modifiers.Count == 0 ? null : new PricedModifiers(0m, modifiers.Select(m => new PricedModifierChoice(m.GroupId, m.GroupName, m.OptionId, m.OptionName, m.Quantity)).ToList()).Describe();
 
     public static ShippingQuoteDto ToDto(ShippingRule r, decimal finalPrice) => new(
         r.Id,
@@ -294,7 +300,8 @@ public sealed record AddCartItemCommand(
     string SessionToken,
     Guid ItemId,
     Guid? VariantId,
-    decimal Quantity) : ICommand<CartDto>;
+    decimal Quantity,
+    IReadOnlyList<CartModifierChoiceDto>? Modifiers = null) : ICommand<CartDto>;
 
 internal sealed class AddCartItemHandler(
     ITenantContext tenant,
@@ -318,14 +325,23 @@ internal sealed class AddCartItemHandler(
             return Error.NotFound("catalog.item_not_found", "Item não encontrado no catálogo ou indisponível para venda.");
         }
 
+        // CA-FOOD-02: grupos obrigatórios (massa da pizza) e limites validados antes de entrar no carrinho.
+        var modifiers = await catalog.PriceModifiersAsync(item.ItemId, CheckoutCalculator.Choices(cmd.Modifiers), cancellationToken);
+        if (modifiers.IsFailure)
+        {
+            return modifiers.Error;
+        }
+
         cart.AddOrUpdateItem(
             item.ItemId,
             item.VariantId,
             item.Sku ?? string.Empty,
             item.Name,
             null,
-            item.Price,
-            cmd.Quantity);
+            item.Price + modifiers.Value.Extra,
+            cmd.Quantity,
+            null,
+            modifiers.Value.Choices.Select(c => new CartItemModifier(c.GroupId, c.GroupName, c.OptionId, c.OptionName, c.Quantity)).ToList());
 
         await carts.SaveChangesAsync(cancellationToken);
         return EcommerceMapping.ToDto(cart);
@@ -337,7 +353,8 @@ public sealed record UpdateCartItemCommand(
     string SessionToken,
     Guid ItemId,
     Guid? VariantId,
-    decimal Quantity) : ICommand<CartDto>;
+    decimal Quantity,
+    Guid? LineId = null) : ICommand<CartDto>;
 
 internal sealed class UpdateCartItemHandler(
     ICartRepository carts) : ICommandHandler<UpdateCartItemCommand, CartDto>
@@ -350,7 +367,7 @@ internal sealed class UpdateCartItemHandler(
             return Error.NotFound("ecommerce.cart_not_found", "Carrinho não encontrado.");
         }
 
-        cart.SetItemQuantity(cmd.ItemId, cmd.VariantId, cmd.Quantity);
+        cart.SetItemQuantity(cmd.ItemId, cmd.VariantId, cmd.Quantity, cmd.LineId);
         await carts.SaveChangesAsync(cancellationToken);
         return EcommerceMapping.ToDto(cart);
     }
@@ -360,7 +377,8 @@ public sealed record RemoveCartItemCommand(
     Guid StorefrontId,
     string SessionToken,
     Guid ItemId,
-    Guid? VariantId) : ICommand<CartDto>;
+    Guid? VariantId,
+    Guid? LineId = null) : ICommand<CartDto>;
 
 internal sealed class RemoveCartItemHandler(
     ICartRepository carts) : ICommandHandler<RemoveCartItemCommand, CartDto>
@@ -373,7 +391,7 @@ internal sealed class RemoveCartItemHandler(
             return Error.NotFound("ecommerce.cart_not_found", "Carrinho não encontrado.");
         }
 
-        cart.RemoveItem(cmd.ItemId, cmd.VariantId);
+        cart.RemoveItem(cmd.ItemId, cmd.VariantId, cmd.LineId);
         await carts.SaveChangesAsync(cancellationToken);
         return EcommerceMapping.ToDto(cart);
     }
@@ -508,6 +526,9 @@ public sealed class CheckoutCalculator(
 
     public static readonly Error ShippingUnavailable = Error.Validation("ecommerce.shipping_unavailable", "Escolha uma opção de entrega disponível para o seu CEP.");
 
+    public static IReadOnlyList<ModifierChoice> Choices(IReadOnlyList<CartModifierChoiceDto>? choices) =>
+        (choices ?? []).Select(c => new ModifierChoice(c.GroupId, c.OptionId, c.Quantity)).ToList();
+
     public async Task<IReadOnlyList<ShippingQuoteDto>> ShippingOptionsAsync(Guid storefrontId, string postalCode, decimal itemsTotal, CancellationToken cancellationToken)
     {
         if (ShippingRule.NormalizeCep(postalCode).Length != 8)
@@ -537,7 +558,7 @@ public sealed class CheckoutCalculator(
         }
 
         var keys = cart.Items.Select(i => (i.ItemId, i.VariantId)).ToList();
-        var snapshots = (await catalog.GetForSaleAsync(keys, cancellationToken)).ToDictionary(s => (s.ItemId, s.VariantId));
+        var snapshots = (await catalog.GetForSaleAsync(keys, cancellationToken)).DistinctBy(s => (s.ItemId, s.VariantId)).ToDictionary(s => (s.ItemId, s.VariantId));
         if (cart.Items.Any(i => !snapshots.ContainsKey((i.ItemId, i.VariantId))))
         {
             return Error.Validation("ecommerce.item_out_of_stock", "Um ou mais itens do carrinho não estão mais disponíveis.");
@@ -547,14 +568,25 @@ public sealed class CheckoutCalculator(
             new PriceRequest(cart.Items.Select(i => new PriceRequestLine(i.ItemId, i.VariantId, i.Quantity)).ToList(), SalesChannels.Ecommerce, tenant.EstablishmentId, cart.CustomerId, null, clock.UtcNow),
             cancellationToken);
 
-        var lines = cart.Items.Select((item, index) =>
+        var lines = new List<CheckoutLineDto>();
+        for (var index = 0; index < cart.Items.Count; index++)
         {
+            var item = cart.Items[index];
             var snap = snapshots[(item.ItemId, item.VariantId)];
             var q = index < quote.Lines.Count && quote.Lines[index].ItemId == item.ItemId && quote.Lines[index].VariantId == item.VariantId ? quote.Lines[index] : null;
-            var unit = q?.UnitPrice ?? snap.Price;
+
+            // Complementos repetem a validação e o preço atual do catálogo (o valor gravado no carrinho é só exibição).
+            var modifiers = await catalog.PriceModifiersAsync(item.ItemId, item.Modifiers.Select(m => new ModifierChoice(m.GroupId, m.OptionId, m.Quantity)).ToList(), cancellationToken);
+            if (modifiers.IsFailure)
+            {
+                return Error.Validation("ecommerce.item_options_invalid", $"Revise as opções de \"{snap.Name}\": {modifiers.Error.Message}");
+            }
+
+            var unit = (q?.UnitPrice ?? snap.Price) + modifiers.Value.Extra;
             var discount = q?.Discount ?? 0m;
-            return new CheckoutLineDto(item.ItemId, item.VariantId, q?.Name ?? snap.Name, item.Quantity, unit, discount, decimal.Round(unit * item.Quantity - discount, 2), discount > 0 ? q?.PromotionName : null);
-        }).ToList();
+            lines.Add(new CheckoutLineDto(item.ItemId, item.VariantId, q?.Name ?? snap.Name, item.Quantity, unit, discount, decimal.Round(unit * item.Quantity - discount, 2), discount > 0 ? q?.PromotionName : null, item.Id, modifiers.Value.Choices.Count > 0 ? modifiers.Value.Describe() : null));
+        }
+
         var itemsTotal = lines.Sum(l => l.Total);
 
         string? appliedCoupon = null;
@@ -963,7 +995,7 @@ internal sealed class ProcessCheckoutHandler(
             cmd.Customer.Name,
             cmd.Customer.Phone,
             cmd.Customer.Email,
-            cart.Items.Select(i => new StorefrontOrderLineDraft(i.ItemId, i.VariantId, i.Quantity)).ToList(),
+            cart.Items.Select(i => new StorefrontOrderLineDraft(i.ItemId, i.VariantId, i.Quantity, null, i.Modifiers.Select(m => new StorefrontModifierChoice(m.GroupId, m.OptionId, m.Quantity)).ToList())).ToList(),
             p.ShippingAmount,
             p.ShippingMethodName,
             a.PostalCode,
@@ -1042,7 +1074,7 @@ internal sealed class ProcessCheckoutHandler(
             $"Entrega: {a.Street}, {a.Number}{(string.IsNullOrWhiteSpace(a.Complement) ? string.Empty : $" ({a.Complement})")} - {a.Neighborhood}, {a.City}/{a.State} - CEP {a.PostalCode}",
             "---",
         };
-        lines.AddRange(p.Lines.Select(l => $"• {l.Quantity.ToString("0.###", br)}x {l.Name} — R$ {Money(l.Total)}"));
+        lines.AddRange(p.Lines.Select(l => $"• {l.Quantity.ToString("0.###", br)}x {l.Name}{(l.Options is null ? string.Empty : $" ({l.Options})")} — R$ {Money(l.Total)}"));
         lines.Add("---");
         lines.Add($"Frete ({p.ShippingMethodName}): R$ {Money(p.ShippingAmount)}");
         if (p.CouponDiscount > 0)

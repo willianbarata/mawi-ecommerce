@@ -434,6 +434,11 @@ namespace Orbe.Modules.Ecommerce.Infrastructure.Migrations
                         .HasColumnType("character varying(150)")
                         .HasColumnName("variant_name");
 
+                    b.Property<string>("_modifiers")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("modifiers");
+
                     b.HasKey("Id")
                         .HasName("pk_cart_items");
 

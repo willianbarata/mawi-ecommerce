@@ -4,6 +4,7 @@
  * Orbe.Api | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { CartItemModifierDto } from './cartItemModifierDto';
 
 export interface CartItemDto {
   id: string;
@@ -19,4 +20,7 @@ export interface CartItemDto {
   total: number;
   /** @nullable */
   imageUrl: string | null;
+  modifiers: CartItemModifierDto[];
+  /** @nullable */
+  options: string | null;
 }

@@ -16,4 +16,8 @@ export interface CheckoutLineDto {
   total: number;
   /** @nullable */
   promotionName: string | null;
+  /** @nullable */
+  lineId?: string | null;
+  /** @nullable */
+  options?: string | null;
 }

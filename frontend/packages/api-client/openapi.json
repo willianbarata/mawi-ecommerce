@@ -8490,6 +8490,14 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "lineId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -9679,6 +9687,14 @@
           "quantity": {
             "type": "number",
             "format": "double"
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartModifierChoiceDto"
+            },
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -10325,7 +10341,9 @@
           "unitPrice",
           "quantity",
           "total",
-          "imageUrl"
+          "imageUrl",
+          "modifiers",
+          "options"
         ],
         "type": "object",
         "properties": {
@@ -10367,6 +10385,68 @@
           "imageUrl": {
             "type": "string",
             "nullable": true
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartItemModifierDto"
+            }
+          },
+          "options": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CartItemModifierDto": {
+        "required": [
+          "groupId",
+          "groupName",
+          "optionId",
+          "optionName",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "groupName": {
+            "type": "string"
+          },
+          "optionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "optionName": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CartModifierChoiceDto": {
+        "required": [
+          "groupId",
+          "optionId",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "optionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -10566,6 +10646,17 @@
           },
           "promotionName": {
             "type": "string",
+            "nullable": true
+          },
+          "lineId": {
+            "type": "string",
+            "format": "uuid",
+            "default": null,
+            "nullable": true
+          },
+          "options": {
+            "type": "string",
+            "default": null,
             "nullable": true
           }
         }
@@ -14571,6 +14662,34 @@
           "notes": {
             "type": "string",
             "nullable": true
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineModifierDto"
+            },
+            "default": null,
+            "nullable": true
+          }
+        }
+      },
+      "OrderLineModifierDto": {
+        "required": [
+          "group",
+          "name",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "group": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -20231,6 +20350,12 @@
           "quantity": {
             "type": "number",
             "format": "double"
+          },
+          "lineId": {
+            "type": "string",
+            "format": "uuid",
+            "default": null,
+            "nullable": true
           }
         }
       },

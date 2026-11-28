@@ -355,7 +355,9 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
         var session = $"sess-{Guid.NewGuid():N}";
         (await pub.PostAsJsonAsync("/api/v1/public/ecommerce/cart/items", new { storefrontId, sessionToken = session, itemId = item, quantity = 3m })).EnsureSuccessStatusCode();
 
-        var preview = (await (await pub.PostAsJsonAsync("/api/v1/public/ecommerce/checkout/preview", new { storefrontId, sessionToken = session, postalCode = "01001-000", shippingRuleId = Guid.Empty })).Content.ReadFromJsonAsync<CheckoutPreviewDto>(JsonOpts))!;
+        var previewRes = await pub.PostAsJsonAsync("/api/v1/public/ecommerce/checkout/preview", new { storefrontId, sessionToken = session, postalCode = "01001-000", shippingRuleId = Guid.Empty });
+        previewRes.StatusCode.ShouldBe(HttpStatusCode.OK, await previewRes.Content.ReadAsStringAsync());
+        var preview = (await previewRes.Content.ReadFromJsonAsync<CheckoutPreviewDto>(JsonOpts))!;
         preview.ItemsTotal.ShouldBe(200m);
         preview.Lines.ShouldHaveSingleItem().PromotionName.ShouldBe("Leve 3 pague 2");
         preview.Total.ShouldBe(220m); // + entrega padrão 20
@@ -394,6 +396,121 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
             idempotencyKey = $"idemp-{Guid.NewGuid():N}",
         });
         bad.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task CA_FOOD_01_02_complementos_no_carrinho_validados_e_precificados_no_servidor()
+    {
+        var client = fixture.Factory.ClientFor(Guid.CreateVersion7(), "*");
+        var domain = $"loja-pizza-{Guid.NewGuid():N}.orbe.test";
+        var sf = await client.PutAsJsonAsync("/api/v1/storefront", new { name = "Pizzaria", type = "Ecommerce", primaryDomain = domain });
+        var storefrontId = Guid.Parse((await sf.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!);
+        await client.PostAsync("/api/v1/storefront/publish", null);
+
+        async Task<Guid> Group(object body) => await (await client.PostAsJsonAsync("/api/v1/catalog/modifier-groups", body)).Content.ReadFromJsonAsync<Guid>();
+        var massa = await Group(new { name = "Massa", min = 1, max = 1, allowRepeat = false, pricing = "Sum", options = new[] { new { id = Guid.Empty, name = "Tradicional", price = 0m, available = true }, new { id = Guid.Empty, name = "Integral", price = 5m, available = true } } });
+        var borda = await Group(new { name = "Borda", min = 0, max = 1, allowRepeat = false, pricing = "Sum", options = new[] { new { id = Guid.Empty, name = "Catupiry", price = 8m, available = true } } });
+        var adicionais = await Group(new { name = "Adicionais", min = 0, max = 3, allowRepeat = true, pricing = "Sum", options = new[] { new { id = Guid.Empty, name = "Bacon", price = 4m, available = true } } });
+        var outro = await Group(new { name = "Molho", min = 0, max = 1, allowRepeat = false, pricing = "Sum", options = new[] { new { id = Guid.Empty, name = "Pesto", price = 3m, available = true } } });
+
+        var groups = (await client.GetFromJsonAsync<List<JsonElement>>("/api/v1/catalog/modifier-groups"))!;
+        Guid Opt(Guid group, string name) => Guid.Parse(groups.Single(g => g.GetProperty("id").GetGuid() == group).GetProperty("options").EnumerateArray().Single(o => o.GetProperty("name").GetString() == name).GetProperty("id").GetString()!);
+        var tradicional = Opt(massa, "Tradicional");
+        var integral = Opt(massa, "Integral");
+        var catupiry = Opt(borda, "Catupiry");
+        var bacon = Opt(adicionais, "Bacon");
+        var pesto = Opt(outro, "Pesto");
+
+        var pizza = await (await client.PostAsJsonAsync("/api/v1/catalog/items", new { name = "Pizza Calabresa", type = "Product", unit = "UN", price = 40m, trackStock = false, channels = new[] { "ecommerce" }, modifierGroupIds = new[] { massa, borda, adicionais } })).Content.ReadFromJsonAsync<Guid>();
+
+        var pub = fixture.Factory.CreateClient();
+        pub.DefaultRequestHeaders.Host = domain;
+        var session = $"sess-{Guid.NewGuid():N}";
+        Task<HttpResponseMessage> Add(object[] modifiers, decimal qty = 1m) =>
+            pub.PostAsJsonAsync("/api/v1/public/ecommerce/cart/items", new { storefrontId, sessionToken = session, itemId = pizza, quantity = qty, modifiers });
+
+        // Grupo obrigatório (massa) sem escolha não entra no carrinho.
+        (await Add([])).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        // Mais adicionais que o máximo, opção de grupo que não é do produto, opção inventada e duas massas são recusados.
+        (await Add([new { groupId = massa, optionId = tradicional, quantity = 1 }, new { groupId = adicionais, optionId = bacon, quantity = 4 }])).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Add([new { groupId = massa, optionId = tradicional, quantity = 1 }, new { groupId = outro, optionId = pesto, quantity = 1 }])).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Add([new { groupId = massa, optionId = Guid.NewGuid(), quantity = 1 }])).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Add([new { groupId = massa, optionId = tradicional, quantity = 1 }, new { groupId = massa, optionId = integral, quantity = 1 }])).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        // 40 + integral 5 + borda 8 + 2x bacon 8 = 61 por pizza.
+        var added = await Add([new { groupId = massa, optionId = integral, quantity = 1 }, new { groupId = borda, optionId = catupiry, quantity = 1 }, new { groupId = adicionais, optionId = bacon, quantity = 2 }], 2m);
+        added.StatusCode.ShouldBe(HttpStatusCode.OK, await added.Content.ReadAsStringAsync());
+        var cart = (await added.Content.ReadFromJsonAsync<CartDto>(JsonOpts))!;
+        var line = cart.Items.ShouldHaveSingleItem();
+        line.UnitPrice.ShouldBe(61m);
+        line.Options.ShouldBe("Massa: Integral · Borda: Catupiry · Adicionais: 2x Bacon");
+
+        // Mesma pizza com outra massa vira outra linha; a mesma escolha soma na linha existente.
+        cart = (await (await Add([new { groupId = massa, optionId = tradicional, quantity = 1 }])).Content.ReadFromJsonAsync<CartDto>(JsonOpts))!;
+        cart.Items.Count.ShouldBe(2);
+        cart = (await (await Add([new { groupId = massa, optionId = tradicional, quantity = 1 }])).Content.ReadFromJsonAsync<CartDto>(JsonOpts))!;
+        cart.Items.Count.ShouldBe(2);
+        var simple = cart.Items.Single(i => i.UnitPrice == 40m);
+        simple.Quantity.ShouldBe(2m);
+
+        // Alterar pela linha não mexe na outra pizza.
+        var upd = await pub.PutAsJsonAsync($"/api/v1/public/ecommerce/cart/items/{pizza}", new { storefrontId, sessionToken = session, variantId = (Guid?)null, quantity = 1m, lineId = simple.Id });
+        cart = (await upd.Content.ReadFromJsonAsync<CartDto>(JsonOpts))!;
+        cart.Items.Single(i => i.Id == simple.Id).Quantity.ShouldBe(1m);
+        cart.Items.Single(i => i.Id != simple.Id).Quantity.ShouldBe(2m);
+
+        // O preço do complemento muda no painel: o resumo usa o preço atual, não o gravado no carrinho.
+        (await client.PutAsJsonAsync($"/api/v1/catalog/modifier-groups/{massa}", new { name = "Massa", min = 1, max = 1, allowRepeat = false, pricing = "Sum", options = new[] { new { id = tradicional, name = "Tradicional", price = 0m, available = true }, new { id = integral, name = "Integral", price = 7m, available = true } } })).EnsureSuccessStatusCode();
+        var previewRes = await pub.PostAsJsonAsync("/api/v1/public/ecommerce/checkout/preview", new { storefrontId, sessionToken = session, postalCode = "01001-000", shippingRuleId = Guid.Empty });
+        previewRes.StatusCode.ShouldBe(HttpStatusCode.OK, await previewRes.Content.ReadAsStringAsync());
+        var preview = (await previewRes.Content.ReadFromJsonAsync<CheckoutPreviewDto>(JsonOpts))!;
+        preview.ItemsTotal.ShouldBe((2 * 63m) + 40m);
+        preview.Lines.Single(l => l.LineId == line.Id).Options.ShouldBe("Massa: Integral · Borda: Catupiry · Adicionais: 2x Bacon");
+
+        var res = await pub.PostAsJsonAsync("/api/v1/public/ecommerce/checkout", new
+        {
+            storefrontId,
+            sessionToken = session,
+            customer = new { name = "Bia", email = (string?)null, phone = "11933334444", document = (string?)null },
+            address = new { postalCode = "01001-000", street = "Rua A", number = "1", complement = (string?)null, neighborhood = "Sé", city = "São Paulo", state = "SP" },
+            shippingRuleId = Guid.Empty,
+            paymentMethod = "pix",
+            idempotencyKey = $"idemp-{Guid.NewGuid():N}",
+        });
+        res.StatusCode.ShouldBe(HttpStatusCode.OK, await res.Content.ReadAsStringAsync());
+        var result = (await res.Content.ReadFromJsonAsync<CheckoutResultDto>(JsonOpts))!;
+        result.TotalAmount.ShouldBe(166m + 20m);
+
+        // O pedido em Vendas recalcula e congela os complementos na linha.
+        var order = await client.GetFromJsonAsync<JsonElement>($"/api/v1/sales/orders/{result.OrderId}");
+        order.GetProperty("total").GetDecimal().ShouldBe(186m);
+        var full = order.GetProperty("lines").EnumerateArray().Single(l => l.GetProperty("unitPrice").GetDecimal() == 63m);
+        full.GetProperty("modifiers").EnumerateArray().Select(m => m.GetProperty("name").GetString()).ShouldBe(["Integral", "Catupiry", "Bacon"], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task CA_FOOD_02_complemento_indisponivel_depois_de_ir_ao_carrinho_bloqueia_o_checkout()
+    {
+        var client = fixture.Factory.ClientFor(Guid.CreateVersion7(), "*");
+        var domain = $"loja-pizza2-{Guid.NewGuid():N}.orbe.test";
+        var sf = await client.PutAsJsonAsync("/api/v1/storefront", new { name = "Pizzaria 2", type = "Ecommerce", primaryDomain = domain });
+        var storefrontId = Guid.Parse((await sf.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!);
+        await client.PostAsync("/api/v1/storefront/publish", null);
+        var massa = await (await client.PostAsJsonAsync("/api/v1/catalog/modifier-groups", new { name = "Massa", min = 1, max = 1, allowRepeat = false, pricing = "Sum", options = new[] { new { id = Guid.Empty, name = "Fina", price = 0m, available = true } } })).Content.ReadFromJsonAsync<Guid>();
+        var groups = (await client.GetFromJsonAsync<List<JsonElement>>("/api/v1/catalog/modifier-groups"))!;
+        var fina = Guid.Parse(groups.Single().GetProperty("options")[0].GetProperty("id").GetString()!);
+        var pizza = await (await client.PostAsJsonAsync("/api/v1/catalog/items", new { name = "Pizza", type = "Product", unit = "UN", price = 30m, trackStock = false, channels = new[] { "ecommerce" }, modifierGroupIds = new[] { massa } })).Content.ReadFromJsonAsync<Guid>();
+
+        var pub = fixture.Factory.CreateClient();
+        pub.DefaultRequestHeaders.Host = domain;
+        var session = $"sess-{Guid.NewGuid():N}";
+        (await pub.PostAsJsonAsync("/api/v1/public/ecommerce/cart/items", new { storefrontId, sessionToken = session, itemId = pizza, quantity = 1m, modifiers = new[] { new { groupId = massa, optionId = fina, quantity = 1 } } })).EnsureSuccessStatusCode();
+
+        (await client.PutAsJsonAsync($"/api/v1/catalog/modifier-groups/{massa}", new { name = "Massa", min = 1, max = 1, allowRepeat = false, pricing = "Sum", options = new[] { new { id = fina, name = "Fina", price = 0m, available = false } } })).EnsureSuccessStatusCode();
+
+        var preview = await pub.PostAsJsonAsync("/api/v1/public/ecommerce/checkout/preview", new { storefrontId, sessionToken = session, postalCode = "01001-000", shippingRuleId = Guid.Empty });
+        preview.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await preview.Content.ReadAsStringAsync()).ShouldContain("ecommerce.item_options_invalid");
     }
 
     [Fact]

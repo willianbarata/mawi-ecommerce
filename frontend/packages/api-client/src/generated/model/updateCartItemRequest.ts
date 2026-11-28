@@ -11,4 +11,6 @@ export interface UpdateCartItemRequest {
   /** @nullable */
   variantId: string | null;
   quantity: number;
+  /** @nullable */
+  lineId?: string | null;
 }

@@ -511,6 +511,11 @@ namespace Orbe.Modules.Sales.Infrastructure.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("kit_components");
 
+                    b.Property<string>("_modifiers")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("modifiers");
+
                     b.HasKey("Id")
                         .HasName("pk_order_lines");
 
