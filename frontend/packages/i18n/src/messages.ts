@@ -88,6 +88,13 @@ export const ptBR = {
     poweredBy: 'Loja criada com Orbe',
     rights: '© {year} {name}. Todos os direitos reservados.',
     askWhatsapp: 'Dúvidas? Fale com a loja pelo WhatsApp.',
+    cnpj: 'CNPJ {cnpj}',
+  },
+  cookies: {
+    message: 'Usamos cookies essenciais para a loja funcionar e, com a sua permissão, cookies de medição e anúncios para melhorar sua experiência.',
+    accept: 'Aceitar todos',
+    reject: 'Só essenciais',
+    policy: 'Política de privacidade',
   },
   cart: {
     title: 'Seu carrinho',

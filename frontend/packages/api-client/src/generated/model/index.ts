@@ -301,6 +301,7 @@ export * from './storageUsageDto';
 export * from './storeCreditTransactionDto';
 export * from './storefrontBannerDto';
 export * from './storefrontBlockDto';
+export * from './storefrontCompanyDto';
 export * from './storefrontMenuDto';
 export * from './storefrontPagePublicDto';
 export * from './storefrontPolicyPublicDto';

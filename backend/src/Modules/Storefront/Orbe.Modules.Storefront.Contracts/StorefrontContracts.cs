@@ -45,7 +45,11 @@ public record StorefrontPublicDto(
     string? MaintenanceMessage,
     StorefrontThemeDto? Theme,
     IReadOnlyList<StorefrontMenuDto> Menus,
-    IReadOnlyList<StorefrontBannerDto> Banners);
+    IReadOnlyList<StorefrontBannerDto> Banners,
+    StorefrontCompanyDto? Company = null);
+
+/// <summary>Identificação do vendedor exigida no comércio eletrônico (Decreto 7.962/2013, art. 2º): razão social, CNPJ, endereço e contato.</summary>
+public record StorefrontCompanyDto(string Name, string? Document, string? AddressLine, string? Email, string? Phone);
 
 public record StorefrontThemeDto(
     Guid Id,

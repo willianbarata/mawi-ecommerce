@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Orbe.Application.Abstractions;
 using Orbe.Application.Messaging;
+using Orbe.Modules.Organization.Contracts;
 using Orbe.Modules.Storefront.Contracts;
 using Orbe.Modules.Storefront.Domain;
 using Orbe.SharedKernel.Results;
@@ -146,7 +147,8 @@ public sealed class GetPublicStoreQueryHandler(
     IStorefrontThemeRepository themeRepo,
     IStorefrontMenuRepository menuRepo,
     IStorefrontBannerRepository bannerRepo,
-    IStorefrontCacheService cache)
+    IStorefrontCacheService cache,
+    IOrganizationQueries organization)
 {
     public async Task<Result<StorefrontPublicDto>> HandleAsync(string host, CancellationToken ct = default)
     {
@@ -219,10 +221,17 @@ public sealed class GetPublicStoreQueryHandler(
             storefront.MaintenanceMessage,
             themeDto,
             menuDtos,
-            bannerDtos);
+            bannerDtos,
+            await CompanyAsync(storefront.EstablishmentId, ct));
 
         await cache.SetAsync(cacheKey, publicDto, TimeSpan.FromMinutes(10), ct);
         return Result.Success(publicDto);
+    }
+
+    private async Task<StorefrontCompanyDto?> CompanyAsync(Guid? establishmentId, CancellationToken ct)
+    {
+        var company = await organization.GetCompanyProfileAsync(establishmentId, ct);
+        return company is null ? null : new StorefrontCompanyDto(company.Name, company.Document, company.AddressLine, company.Email, company.Phone);
     }
 }
 

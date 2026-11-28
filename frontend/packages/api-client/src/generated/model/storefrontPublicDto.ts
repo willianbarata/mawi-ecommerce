@@ -7,6 +7,7 @@
 import type { StorefrontThemeDto } from './storefrontThemeDto';
 import type { StorefrontMenuDto } from './storefrontMenuDto';
 import type { StorefrontBannerDto } from './storefrontBannerDto';
+import type { StorefrontCompanyDto } from './storefrontCompanyDto';
 
 export interface StorefrontPublicDto {
   id: string;
@@ -39,4 +40,5 @@ export interface StorefrontPublicDto {
   theme: StorefrontThemeDto;
   menus: StorefrontMenuDto[];
   banners: StorefrontBannerDto[];
+  company?: StorefrontCompanyDto;
 }

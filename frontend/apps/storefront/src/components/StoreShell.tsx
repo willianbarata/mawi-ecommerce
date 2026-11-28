@@ -17,12 +17,14 @@ import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import type { PublicCategoryDto, StorefrontPolicyPublicDto, StorefrontPublicDto } from '@orbe/api-client';
 import { OrbeThemeProvider } from '@orbe/ui';
+import { formatCnpj } from '@orbe/utils';
 import NextLink from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { t } from '@/lib/i18n';
 import { brandFromTheme, parseMenu, whatsappLink } from '@/lib/theme';
 import { CartDrawer } from './cart/CartDrawer';
+import { CookieConsent } from './CookieConsent';
 import { CartProvider, useCart } from './cart/CartProvider';
 
 interface Props {
@@ -113,7 +115,20 @@ export function StoreShell({ store, categories, policies, children }: Props) {
                 ))}
               </Stack>
             </Stack>
-            <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 3 }}>
+            {store.company && (
+              <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 3 }}>
+                {[
+                  store.company.name,
+                  store.company.document ? t('store.cnpj', { cnpj: formatCnpj(store.company.document) }) : null,
+                  store.company.addressLine,
+                  store.company.email,
+                  store.company.phone,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Typography>
+            )}
+            <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: store.company ? 0.5 : 3 }}>
               {t('store.rights', { year: new Date().getFullYear(), name: store.name })} · {t('store.poweredBy')}
             </Typography>
           </Container>
@@ -133,6 +148,7 @@ export function StoreShell({ store, categories, policies, children }: Props) {
         )}
       </Box>
       <CartDrawer />
+      <CookieConsent googleAnalyticsId={store.googleAnalyticsId} metaPixelId={store.metaPixelId} />
       </CartProvider>
     </OrbeThemeProvider>
   );

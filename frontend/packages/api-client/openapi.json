@@ -19547,6 +19547,39 @@
           }
         }
       },
+      "StorefrontCompanyDto": {
+        "required": [
+          "name",
+          "document",
+          "addressLine",
+          "email",
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "document": {
+            "type": "string",
+            "nullable": true
+          },
+          "addressLine": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "default": null,
+        "nullable": true
+      },
       "StorefrontMenuDto": {
         "required": [
           "id",
@@ -19733,6 +19766,9 @@
             "items": {
               "$ref": "#/components/schemas/StorefrontBannerDto"
             }
+          },
+          "company": {
+            "$ref": "#/components/schemas/StorefrontCompanyDto"
           }
         }
       },

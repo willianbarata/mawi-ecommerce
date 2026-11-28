@@ -96,3 +96,8 @@ Novo: `POST /public/ecommerce/checkout/preview` — resumo calculado no servidor
 Telas: carrinho em gaveta, checkout de uma página (dados, entrega com opções de frete, cupom, Pix ou WhatsApp), página do pedido com QR Code Pix que muda sozinha para "Pagamento confirmado". Testado no navegador nas duas lojas de demonstração.
 
 Pendências: produtos com complementos obrigatórios (massa da pizza) ainda entram no carrinho sem escolher o complemento; identificação do comprador por código e "minha conta" ainda sem tela; frete por raio/bairro não testado.
+
+## Cookies (LGPD) e identificação da loja (F4-FE-06) — 28/11/2026, madrugada
+- Banner de cookies: "Aceitar todos" / "Só essenciais", escolha guardada no aparelho. GA4 e Meta Pixel só carregam depois de "Aceitar todos" (IDs validados antes de entrar na página).
+- Rodapé com razão social, CNPJ, endereço e contato vindos do cadastro da empresa (Decreto 7.962/2013), via `company` em `GET /public/storefront`.
+- Próxima tarefa (sessão agendada das 3:40): complementos no carrinho (massa/borda da pizza) — precisa de colunas novas no carrinho e no pedido de Vendas.
