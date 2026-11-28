@@ -9589,8 +9589,9 @@
     "/api/v1/ecommerce/reviews": {
       "get": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Marketing"
         ],
+        "operationId": "ListProductReviews",
         "parameters": [
           {
             "name": "storefrontId",
@@ -9611,7 +9612,17 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductReviewDto"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -9619,8 +9630,9 @@
     "/api/v1/ecommerce/reviews/{id}/approve": {
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Marketing"
         ],
+        "operationId": "ApproveProductReview",
         "parameters": [
           {
             "name": "id",
@@ -9643,7 +9655,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReviewDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -9651,8 +9680,9 @@
     "/api/v1/ecommerce/reviews/{id}/reject": {
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Marketing"
         ],
+        "operationId": "RejectProductReview",
         "parameters": [
           {
             "name": "id",
@@ -9675,7 +9705,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReviewDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -9683,8 +9730,9 @@
     "/api/v1/ecommerce/abandoned-carts": {
       "get": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Marketing"
         ],
+        "operationId": "ListAbandonedCarts",
         "parameters": [
           {
             "name": "storefrontId",
@@ -9698,7 +9746,17 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AbandonedCartDto"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -9706,7 +9764,7 @@
     "/api/v1/ecommerce/abandoned-carts/process": {
       "post": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Marketing"
         ],
         "requestBody": {
           "content": {
@@ -9728,8 +9786,9 @@
     "/api/v1/ecommerce/leads": {
       "get": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Marketing"
         ],
+        "operationId": "ListShowcaseLeads",
         "parameters": [
           {
             "name": "storefrontId",
@@ -9743,7 +9802,17 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShowcaseLeadDto"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -9751,8 +9820,9 @@
     "/api/v1/ecommerce/leads/{id}/status": {
       "put": {
         "tags": [
-          "Orbe.Api"
+          "Ecommerce - Marketing"
         ],
+        "operationId": "UpdateShowcaseLeadStatus",
         "parameters": [
           {
             "name": "id",
@@ -9776,7 +9846,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowcaseLeadDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -10003,6 +10090,72 @@
   },
   "components": {
     "schemas": {
+      "AbandonedCartDto": {
+        "required": [
+          "cartId",
+          "storefrontId",
+          "customerId",
+          "customerName",
+          "customerEmail",
+          "customerPhone",
+          "subtotal",
+          "total",
+          "itemCount",
+          "updatedAt",
+          "notified1h",
+          "notified24h"
+        ],
+        "type": "object",
+        "properties": {
+          "cartId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "storefrontId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "customerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "subtotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "itemCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notified1h": {
+            "type": "boolean"
+          },
+          "notified24h": {
+            "type": "boolean"
+          }
+        }
+      },
       "AccountTransactionApiRequest": {
         "required": [
           "amount",
@@ -16730,6 +16883,66 @@
           }
         }
       },
+      "ProductReviewDto": {
+        "required": [
+          "id",
+          "storefrontId",
+          "itemId",
+          "customerId",
+          "customerName",
+          "rating",
+          "title",
+          "comment",
+          "status",
+          "createdAt",
+          "moderatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "storefrontId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "rating": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "comment": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "moderatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
       "ProfileDto": {
         "required": [
           "code",
@@ -19794,6 +20007,57 @@
           }
         }
       },
+      "ShowcaseLeadDto": {
+        "required": [
+          "id",
+          "storefrontId",
+          "itemId",
+          "name",
+          "email",
+          "phone",
+          "message",
+          "status",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "storefrontId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "SignupCommand": {
         "required": [
           "businessName",
@@ -21663,6 +21927,9 @@
     },
     {
       "name": "Orbe.Api"
+    },
+    {
+      "name": "Ecommerce - Marketing"
     },
     {
       "name": "Template"

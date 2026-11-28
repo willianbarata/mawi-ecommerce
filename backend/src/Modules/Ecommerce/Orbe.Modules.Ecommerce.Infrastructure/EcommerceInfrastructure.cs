@@ -840,32 +840,32 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         });
 
         // Moderação de Avaliações (F4-BE-07)
-        var adminReviews = app.MapGroup("/ecommerce/reviews").RequirePermission(EcommercePermissions.ReviewsManage);
+        var adminReviews = app.MapGroup("/ecommerce/reviews").WithTags("Ecommerce - Marketing").RequirePermission(EcommercePermissions.ReviewsManage);
         adminReviews.MapGet("", async (Guid storefrontId, ReviewStatus? status, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(new ListAdminReviewsQuery(storefrontId, status), ct);
             return result.ToHttp();
-        });
+        }).WithName("ListProductReviews").Produces<List<ProductReviewDto>>();
 
         adminReviews.MapPost("/{id:guid}/approve", async (Guid id, ModerateReviewRequest? req, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(new ApproveProductReviewCommand(id, req?.Notes), ct);
             return result.ToHttp();
-        });
+        }).WithName("ApproveProductReview").Produces<ProductReviewDto>().ProducesProblem(404);
 
         adminReviews.MapPost("/{id:guid}/reject", async (Guid id, ModerateReviewRequest? req, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(new RejectProductReviewCommand(id, req?.Notes), ct);
             return result.ToHttp();
-        });
+        }).WithName("RejectProductReview").Produces<ProductReviewDto>().ProducesProblem(404);
 
         // Carrinhos Abandonados (F4-BE-08)
-        var adminCarts = app.MapGroup("/ecommerce/abandoned-carts").RequirePermission(EcommercePermissions.LeadsRead);
+        var adminCarts = app.MapGroup("/ecommerce/abandoned-carts").WithTags("Ecommerce - Marketing").RequirePermission(EcommercePermissions.LeadsRead);
         adminCarts.MapGet("", async (Guid storefrontId, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(new ListAbandonedCartsQuery(storefrontId), ct);
             return result.ToHttp();
-        });
+        }).WithName("ListAbandonedCarts").Produces<List<AbandonedCartDto>>();
 
         adminCarts.MapPost("/process", async (ProcessAbandonedCartsCommand cmd, IDispatcher mediator, CancellationToken ct) =>
         {
@@ -874,18 +874,18 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         });
 
         // Leads do Modo Vitrine (F4-BE-10)
-        var adminLeads = app.MapGroup("/ecommerce/leads").RequirePermission(EcommercePermissions.LeadsRead);
+        var adminLeads = app.MapGroup("/ecommerce/leads").WithTags("Ecommerce - Marketing").RequirePermission(EcommercePermissions.LeadsRead);
         adminLeads.MapGet("", async (Guid storefrontId, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(new ListShowcaseLeadsQuery(storefrontId), ct);
             return result.ToHttp();
-        });
+        }).WithName("ListShowcaseLeads").Produces<List<ShowcaseLeadDto>>();
 
         adminLeads.MapPut("/{id:guid}/status", async (Guid id, UpdateLeadStatusRequest req, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(new UpdateShowcaseLeadStatusCommand(id, req.Status), ct);
             return result.ToHttp();
-        });
+        }).WithName("UpdateShowcaseLeadStatus").Produces<ShowcaseLeadDto>().ProducesValidationProblem();
     }
 }
 

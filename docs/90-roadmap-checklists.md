@@ -245,7 +245,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F4-FE-09 Editor de aparência e blocos com pré-visualização celular/desktop. *(painel → Loja virtual → Aparência com pré-visualização celular/computador e contraste WCAG; páginas com blocos ordenáveis; a pré-visualização dos blocos fica na própria loja)*
 - [x] F4-FE-10 Páginas, menus, banners, políticas, SEO, domínio. *(painel → Loja virtual: dados/domínio/WhatsApp/SEO/pixels, banners, páginas, menus do topo e rodapé, políticas com geração dos textos padrão; imagens por endereço — envio de arquivo pendente)*
 - [ ] F4-FE-11 Configuração de frete (inclusive mapa de raio) e de pagamentos online. *(parcial: regras de frete por CEP, bairro, raio, frete grátis e retirada no painel; falta o mapa do raio)*
-- [ ] F4-FE-12 Avaliações, carrinhos abandonados, marketing (pixels/feeds).
+- [ ] F4-FE-12 Avaliações, carrinhos abandonados, marketing (pixels/feeds). *(parcial: painel → Loja virtual → Avaliações, carrinhos e contatos — moderação, carrinhos abandonados com botão de WhatsApp e funil dos contatos da vitrine; pixels ficam em Dados e domínio; falta tela dos feeds e relatórios)*
 
 ### Testes
 - [ ] F4-QA-01 CA-ECO-01..06.

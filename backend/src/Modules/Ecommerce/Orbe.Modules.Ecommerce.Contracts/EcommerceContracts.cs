@@ -134,10 +134,10 @@ public record BackInStockDto(
     bool IsNotified,
     DateTimeOffset CreatedAt);
 
+/// <summary>Carrinho abandonado para o painel. Sem o token da sessão: ele dá acesso ao carrinho do comprador.</summary>
 public record AbandonedCartDto(
     Guid CartId,
     Guid StorefrontId,
-    string SessionToken,
     Guid? CustomerId,
     string? CustomerName,
     string? CustomerEmail,

@@ -22,3 +22,4 @@ export * from './generated/endpoints/storefront-admin/storefront-admin';
 export * from './generated/endpoints/orbe-api/orbe-api';
 export * from './generated/endpoints/ecommerce-public/ecommerce-public';
 export * from './generated/endpoints/ecommerce-shipping/ecommerce-shipping';
+export * from './generated/endpoints/ecommerce-marketing/ecommerce-marketing';

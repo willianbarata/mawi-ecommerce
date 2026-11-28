@@ -149,3 +149,9 @@ Pendências: imagens (logo, banners) são informadas por endereço — falta o e
 ## Frete por CEP na página do produto (F4-FE-03) — 28/11/2026, madrugada
 - Caixa "Calcular frete e prazo" na página do produto: o comprador digita o CEP e vê as opções da loja (nome, prazo, valor ou "Grátis"). É só estimativa para o item; o frete cobrado continua sendo recalculado no checkout com o carrinho inteiro, pelas regras do servidor.
 - Pendente na F4-FE-03: parcelas no cartão (depende do PSP).
+
+## Avaliações, carrinhos abandonados e contatos no painel (F4-FE-12, parcial) — 28/11/2026, madrugada
+- Painel → Loja virtual → **Avaliações, carrinhos e contatos**, com abas conforme a permissão: avaliações (aguardando/aprovadas/recusadas, aprovar ou recusar), carrinhos abandonados (contato, valor, itens, lembretes enviados e botão "Chamar no WhatsApp" que abre a conversa — o lojista é quem envia) e contatos da vitrine com a situação (novo, contatado, virou venda, descartado).
+- Corrigido: a lista de carrinhos abandonados devolvia o **token da sessão do carrinho** de cada comprador (dava para assumir o carrinho dele); removido. A situação do contato aceitava qualquer texto; agora só as 4 do funil (`ecommerce.lead_status_invalid`).
+- Endpoints de avaliações, carrinhos e contatos ganharam nome e tipo no cliente da API.
+- Pendências: tela dos feeds (Google/Meta) e relatórios de marketing; quem tem só `ecommerce.leads.read` (sem `ecommerce.storefront.manage`) ainda não vê o item "Loja virtual" no menu.

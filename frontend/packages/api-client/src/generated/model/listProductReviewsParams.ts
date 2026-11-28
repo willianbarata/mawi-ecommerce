@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type GetApiV1EcommerceAbandonedCartsParams = {
+export type ListProductReviewsParams = {
 storefrontId: string;
+status?: number;
 };

@@ -203,7 +203,6 @@ internal static class EcommerceMapping
     public static AbandonedCartDto ToAbandonedCartDto(Cart c, bool notified1h, bool notified24h) => new(
         c.Id,
         c.StorefrontId,
-        c.SessionToken,
         c.CustomerId,
         c.CustomerName,
         c.CustomerEmail,
@@ -1544,6 +1543,9 @@ public sealed record UpdateShowcaseLeadStatusCommand(Guid Id, string Status) : I
 internal sealed class UpdateShowcaseLeadStatusHandler(
     IShowcaseLeadRepository leads) : ICommandHandler<UpdateShowcaseLeadStatusCommand, ShowcaseLeadDto>
 {
+    /// <summary>Funil do lead da vitrine: novo → contatado → convertido ou descartado.</summary>
+    public static readonly string[] LeadStatuses = ["New", "Contacted", "Converted", "Discarded"];
+
     public async Task<Result<ShowcaseLeadDto>> Handle(UpdateShowcaseLeadStatusCommand cmd, CancellationToken cancellationToken)
     {
         var lead = await leads.GetByIdAsync(cmd.Id, cancellationToken);
@@ -1552,7 +1554,13 @@ internal sealed class UpdateShowcaseLeadStatusHandler(
             return Error.NotFound("ecommerce.lead_not_found", "Lead não encontrado.");
         }
 
-        lead.UpdateStatus(cmd.Status);
+        var status = LeadStatuses.FirstOrDefault(s => string.Equals(s, cmd.Status?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (status is null)
+        {
+            return Error.Validation("ecommerce.lead_status_invalid", "Situação do lead inválida.");
+        }
+
+        lead.UpdateStatus(status);
         await leads.SaveChangesAsync(cancellationToken);
 
         return EcommerceMapping.ToDto(lead);

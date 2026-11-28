@@ -10,6 +10,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined';
+import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined';
 import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined';
 import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
 import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
@@ -66,6 +67,7 @@ export default function LojaPage() {
     { href: '/loja/menus', title: t('sections.menus'), hint: t('sections.menusHint'), icon: <MenuOutlinedIcon /> },
     { href: '/loja/politicas', title: t('sections.policies'), hint: t('sections.policiesHint'), icon: <GavelOutlinedIcon /> },
     { href: '/loja/frete', title: t('sections.shipping'), hint: t('sections.shippingHint'), icon: <LocalShippingOutlinedIcon /> },
+    { href: '/loja/marketing', title: t('sections.marketing'), hint: t('sections.marketingHint'), icon: <CampaignOutlinedIcon /> },
   ];
 
   return (

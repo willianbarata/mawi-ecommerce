@@ -5,7 +5,6 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type GetApiV1EcommerceReviewsParams = {
+export type ListShowcaseLeadsParams = {
 storefrontId: string;
-status?: number;
 };

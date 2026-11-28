@@ -804,6 +804,8 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
 
         var updateLeadRes = await client.PutAsJsonAsync($"/api/v1/ecommerce/leads/{leadDto.Id}/status", new { status = "Contacted" });
         updateLeadRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        // Situação fora do funil (novo, contatado, convertido, descartado) é recusada.
+        (await client.PutAsJsonAsync($"/api/v1/ecommerce/leads/{leadDto.Id}/status", new { status = "<script>" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
         // 5. FEEDS E SEO (F4-BE-09)
         var sitemapRes = await publicClient.GetAsync($"/api/v1/public/ecommerce/sitemap.xml?storefrontId={storefrontId}");
@@ -828,6 +830,8 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
 
         var listCartsRes = await client.GetAsync($"/api/v1/ecommerce/abandoned-carts?storefrontId={storefrontId}");
         listCartsRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        // O painel não recebe o token da sessão do carrinho (daria acesso ao carrinho do comprador).
+        (await listCartsRes.Content.ReadAsStringAsync()).ShouldNotContain("sessionToken");
 
         // 7. EXPIRAÇÃO DE SESSÕES / RESERVAS DE ESTOQUE (F4-BE-06 & RN-ECO-02)
         var expireRes = await client.PostAsync("/api/v1/ecommerce/checkout/expire-sessions", null);
