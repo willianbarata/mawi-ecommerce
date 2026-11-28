@@ -74,6 +74,20 @@ Roteiro para vídeo:
 8. **Acerto**: painel → Cardápio digital → Entregadores → **Acerto**: dinheiro recebido − taxas = saldo a devolver → Fechar acerto.
 9. **Configurações**: Cardápio digital → Configurações (aceite automático, tempos, formas de pagamento, horário), Cardápio por horário, Áreas de entrega (desenho das faixas em volta da pizzaria) e **QR Code** (imprime 4 cartões para mesa/balcão).
 
+## Fiscal em homologação (F6) — as duas empresas
+O seed configura o fiscal **só em homologação** com o **provedor simulado** (nenhuma nota vai para a SEFAZ e nada tem valor fiscal): Simples Nacional, SP, inscrição estadual e certificado **de teste** (o da pizzaria "vence" em 25 dias para mostrar o alerta), presets de regras (Simples + CBS/IBS 2026), NFC-e automática no PDV (e no cardápio, na pizzaria) e notas de teste dos pedidos já concluídos — duas delas **rejeitadas** de propósito porque a porção "Calabresa" e o "Combo Família" estão sem NCM.
+
+Roteiro para vídeo:
+1. Painel → **Fiscal** (faixa azul de homologação) → aba **Notas**: NFC-e autorizadas e rejeitadas. Abra uma rejeitada: "NCM inexistente no item Calabresa" + **O que fazer**. Vá em Catálogo → Calabresa acebolada → Fiscal → NCM `16010000` → salve → volte e clique **Reenviar**: a nota fica "Autorizada" em segundos (mesmo número).
+2. Abra uma autorizada → **Ver DANFE** (com "EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO — SEM VALOR FISCAL") e **Baixar XML** (tpAmb 2, chave de 44 dígitos).
+3. **Emissão automática**: faça uma venda (Vendas → Novo pedido, canal PDV) e receba: a NFC-e aparece sozinha no cartão "Notas fiscais do pedido".
+4. **Cancelar**: numa NFC-e recente, Cancelar com justificativa (15+ letras). Depois de 30 minutos o botão some e a nota mostra que o prazo acabou (orientação de devolução).
+5. **NF-e com CPF/CNPJ e venda mista**: no pedido, **Emitir nota** → NF-e → CPF `111.444.777-35`. Pedido com um serviço gera NF-e + NFS-e ligadas. Na NF-e autorizada, **Carta de correção**.
+6. **Contingência**: Fiscal → Configuração → passo 3 → "Simular SEFAZ fora do ar" → venda no PDV → NFC-e "Contingência" (DANFE com aviso). Desligue e clique **Transmitir contingência**.
+7. **Configuração**: os 4 passos; o passo 4 mostra o checklist completo e o botão de produção **bloqueado** (provedor simulado). Alerta do certificado vencendo em 24/25 dias.
+8. **Regras tributárias**: presets e o **simulador de NCM** (ex.: `22021000`, R$ 100 → CFOP 5102, CSOSN 102, CBS R$ 0,90, IBS R$ 0,10).
+9. **Área do contador**: resumo do mês e **Baixar ZIP com XMLs**; "Enviar resumo ao contador" cai em Configurações → Notificações.
+
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).
 2. **Catálogo**: abrir uma pizza (fotos, complementos, dados fiscais) e uma camiseta (grade de variações).

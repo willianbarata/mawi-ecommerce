@@ -698,6 +698,40 @@ async function seedFoodservice(email, host) {
   console.log(`  • Cardápio digital: http://${host}:3001/cardapio`);
 }
 
+// ---------------------------------------------------------------- Fiscal em homologação (F6)
+
+/**
+ * Fiscal de demonstração: só ambiente de homologação com o provedor SIMULADO (nada vai para a SEFAZ).
+ * Configura regime, IE e certificado fictícios, aplica os presets (Simples + CBS/IBS 2026), liga a NFC-e automática
+ * no PDV e no cardápio e emite notas de teste dos pedidos concluídos. Idempotente.
+ */
+async function seedFiscal(email, { stateRegistration, certificateDays, accountantEmail, autoIssue }) {
+  const api = await loginAs(email);
+  if (!api) return console.log(`  • ${email}: não foi possível entrar — pulando fiscal.`);
+  const probe = await api.call('GET', '/fiscal/config', undefined, { allow: [403, 404] });
+  if (probe.status !== 200) return console.log(`  • ${email}: módulo fiscal indisponível nesta API — pulando.`);
+  const config = probe.data;
+  const expires = new Date(Date.now() + certificateDays * 86_400_000).toISOString();
+  await api.put('/fiscal/config', {
+    establishmentId: null, regime: 'SimplesNacional', stateCode: 'SP', stateRegistration, municipalRegistration: '12345678', municipalServiceCode: '01.07',
+    certificateExpiresAt: expires, certificateSubject: 'CERTIFICADO DE TESTE (homologação)', cscId: '1', cscToken: config.cscTokenLast4 ? null : 'CSC-HOMOLOGACAO-0000',
+    accountantEmail, simulateSefazOutage: false, series: config.series, autoIssue,
+  });
+  await api.post('/fiscal/rules/presets');
+
+  const docs = await api.get('/fiscal/documents?pageSize=1');
+  if (docs.totalCount === 0) {
+    const orders = (await api.get('/sales/orders?pageSize=50')).items.filter((o) => o.status === 'Completed' && o.paymentStatus === 'Paid');
+    let issued = 0;
+    for (const o of orders.slice(0, 6)) {
+      const r = await api.call('POST', `/fiscal/orders/${o.id}/issue`, { type: 'Nfce' }, { allow: [400, 404, 409] });
+      if (r.status === 200) issued++;
+    }
+    console.log(`  • ${email}: ${issued} NFC-e de teste enfileiradas (homologação).`);
+  }
+  console.log(`  • ${email}: fiscal em homologação (certificado de teste vence em ${certificateDays} dias).`);
+}
+
 // ---------------------------------------------------------------- main
 
 const health = await fetch(`${API}/health/ready`).catch(() => null);
@@ -790,4 +824,7 @@ await seedStorefront('demo.modaurbana@orbe.test', {
 });
 console.log('\n🛵 Cardápio digital e delivery');
 await seedFoodservice('demo.pizzaria@orbe.test', 'bellanapoli.localhost');
+console.log('\n🧾 Fiscal (homologação, provedor simulado)');
+await seedFiscal('demo.pizzaria@orbe.test', { stateRegistration: '110042490114', certificateDays: 25, accountantEmail: 'contador.pizzaria@orbe.test', autoIssue: [{ channel: 'Pos', type: 'Nfce' }, { channel: 'Menu', type: 'Nfce' }] });
+await seedFiscal('demo.modaurbana@orbe.test', { stateRegistration: '110042490115', certificateDays: 300, accountantEmail: 'contador.modaurbana@orbe.test', autoIssue: [{ channel: 'Pos', type: 'Nfce' }] });
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');

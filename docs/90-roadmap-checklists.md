@@ -298,26 +298,26 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 ## F6 — Fiscal
 
 ### Backend
-- [ ] F6-BE-01 Porta `IFiscalProvider` + adaptador do provedor escolhido.
-- [ ] F6-BE-02 FiscalConfig por unidade (regime, certificado no provedor, CSC, séries, ambiente).
-- [ ] F6-BE-03 Motor de regras tributárias versionado por vigência (CFOP, CST/CSOSN, ICMS, PIS/COFINS, ISS, **CBS/IBS/IS**) com presets para Simples Nacional.
-- [ ] F6-BE-04 Emissão assíncrona de NFC-e, NF-e e NFS-e com status em tempo real (RN-FIS-01).
-- [ ] F6-BE-05 Cancelamento, carta de correção, inutilização; bloqueios por prazo (CA-FIS-02).
-- [ ] F6-BE-06 Tradução de rejeições com ação sugerida (RN-FIS-02).
-- [ ] F6-BE-07 Emissão automática por canal (RN-FIS-04) e venda mista NF-e + NFS-e (RN-FIS-03).
-- [ ] F6-BE-08 Armazenamento de XML por 5 anos, exportação mensal em ZIP e envio automático ao contador.
-- [ ] F6-BE-09 Contingência de NFC-e (integração com o PDV offline).
-- [ ] F6-BE-10 Alerta de certificado A1 vencendo.
+- [ ] F6-BE-01 Porta `IFiscalProvider` + adaptador do provedor escolhido. *(parcial: porta pronta com o provedor **simulado de homologação** (XML de teste, protocolo, rejeições mais comuns, contingência); o adaptador do provedor real depende da escolha/contratação (ADR) — proibido nesta fase usar provedor pago ou SEFAZ de produção)*
+- [x] F6-BE-02 FiscalConfig por unidade (regime, certificado no provedor, CSC, séries, ambiente). *(token CSC não é guardado — só os 4 últimos; certificado só validade/titular; produção bloqueada pelo checklist RN-FIS-07 e pelo provedor simulado)*
+- [x] F6-BE-03 Motor de regras tributárias versionado por vigência (CFOP, CST/CSOSN, ICMS, PIS/COFINS, ISS, **CBS/IBS/IS**) com presets para Simples Nacional. *(regra vigente na data, do regime e com o NCM mais específico; presets Simples, Presumido e ano-teste 2026 CBS 0,9%/IBS 0,1%; simulador)*
+- [x] F6-BE-04 Emissão assíncrona de NFC-e, NF-e e NFS-e com status em tempo real (RN-FIS-01). *(fila pelo Outbox; numeração com `FOR UPDATE`; chave de acesso de 44 dígitos com DV; evento `document.updated` no canal `fiscal` e a tela consulta a cada poucos segundos)*
+- [x] F6-BE-05 Cancelamento, carta de correção, inutilização; bloqueios por prazo (CA-FIS-02). *(NFC-e 30 min, NF-e 24 h, NFS-e 7 dias; fora do prazo orienta nota de devolução; CC-e só NF-e até 30 dias/20 cartas; inutilização só de números nunca usados)*
+- [x] F6-BE-06 Tradução de rejeições com ação sugerida (RN-FIS-02). *(códigos 108, 204, 207, 208, 237, 301, 539, 610, 778, 806 + genérica; "Reenviar" refaz a nota com o cadastro atual, mesmo número)*
+- [x] F6-BE-07 Emissão automática por canal (RN-FIS-04) e venda mista NF-e + NFS-e (RN-FIS-03). *(pedido pago → nota do tipo configurado para o canal; só depois de a empresa abrir a configuração fiscal; itens do tipo serviço vão para NFS-e ligada à nota de produtos)*
+- [ ] F6-BE-08 Armazenamento de XML por 5 anos, exportação mensal em ZIP e envio automático ao contador. *(parcial: XML guardado no banco (sem expurgo), ZIP mensal com XMLs + resumo CSV e e-mail de resumo ao contador sob demanda; falta mover o XML para o armazenamento de arquivos e o envio mensal agendado com o ZIP anexo)*
+- [ ] F6-BE-09 Contingência de NFC-e (integração com o PDV offline). *(parcial: NFC-e entra em contingência (tpEmis 9) quando a SEFAZ está fora (simulação) e é transmitida depois; integração com o PDV offline fica para a F7)*
+- [x] F6-BE-10 Alerta de certificado A1 vencendo. *(aviso na tela com 30 dias e e-mail ao contador no máximo a cada 7 dias via `POST /fiscal/config/certificate-check`; falta agendar a checagem diária no Worker)*
 
 ### Frontend
-- [ ] F6-FE-01 Assistente de configuração fiscal (homologação → teste → produção, com checklist RN-FIS-07).
-- [ ] F6-FE-02 Lista de documentos fiscais (status, XML, DANFE, reenviar, cancelar, CC-e).
-- [ ] F6-FE-03 Regras tributárias (presets + edição avançada) e ajuda de NCM no cadastro do item.
-- [ ] F6-FE-04 Área do contador (acesso somente leitura + exportações).
+- [x] F6-FE-01 Assistente de configuração fiscal (homologação → teste → produção, com checklist RN-FIS-07). *(painel → Fiscal → Configuração: 4 passos; botão de produção desativado enquanto o provedor for o simulado)*
+- [x] F6-FE-02 Lista de documentos fiscais (status, XML, DANFE, reenviar, cancelar, CC-e). *(painel → Fiscal → Notas e cartão "Notas fiscais do pedido" na tela do pedido; DANFE em HTML para imprimir; inutilização e transmissão de contingência)*
+- [ ] F6-FE-03 Regras tributárias (presets + edição avançada) e ajuda de NCM no cadastro do item. *(parcial: painel → Fiscal → Regras tributárias com presets, edição e simulador por NCM; falta o atalho do simulador dentro da tela do item)*
+- [x] F6-FE-04 Área do contador (acesso somente leitura + exportações). *(papel Contador vê Notas e Área do contador: resumo do mês e ZIP; não emite nem cancela)*
 
 ### Testes
-- [ ] F6-QA-01 CA-FIS-01..02; testes de cálculo de impostos com tabela de casos (Simples, Presumido, CBS/IBS).
-- [ ] F6-QA-02 Testes noturnos contra a homologação do provedor/SEFAZ.
+- [x] F6-QA-01 CA-FIS-01..02; testes de cálculo de impostos com tabela de casos (Simples, Presumido, CBS/IBS). *(`FiscalDomainTests` + `FiscalEndpointTests` + 26 cenários de isolamento)*
+- [ ] F6-QA-02 Testes noturnos contra a homologação do provedor/SEFAZ. *(pendente: depende do provedor real; hoje os testes rodam contra o provedor simulado)*
 
 **Critério de saída:** NFC-e, NF-e e NFS-e autorizadas em homologação para os municípios dos pilotos; um piloto emitindo em produção.
 

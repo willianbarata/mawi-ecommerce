@@ -222,3 +222,15 @@ Decisões (registradas em docs/31 §12): tamanhos = variações; geocodificaçã
 
 Pendências da F5: preço do sabor por tamanho editável na tela; mapa real para desenhar polígonos; cliente SignalR no painel; combos com tela própria; identificação do cliente recorrente com endereço salvo; F5-QA-02 (E2E) e F5-QA-03 (carga); itens de produto/operação (PR/OP) dependem do dono.
 **Não verifiquei no navegador**: o início do servidor de pré-visualização foi recusado nesta execução automática. Conferi pela API nova (:5090) com o domínio da pizzaria: cardápio, tamanhos em ordem, taxas por bairro e por distância e o seed completo.
+
+
+## F6 — Fiscal (somente homologação, provedor simulado) — 28/11/2026 (sessão das 8:50)
+**Backend (módulo novo `Fiscal`)**: configuração por unidade (regime, UF/IE/IM, certificado só validade/titular, CSC sem guardar o token, séries, emissão automática por canal, simulação de SEFAZ fora), produção bloqueada pelo checklist e pelo provedor; regras tributárias versionadas por vigência com CBS/IBS/IS e presets (Simples, Presumido, 2026); emissão assíncrona de NFC-e/NF-e/NFS-e pelo Outbox, numeração com `SELECT ... FOR UPDATE` (xmin explícito), chave de 44 dígitos com DV, venda mista (NFS-e para serviços), rejeição traduzida com ação sugerida e reenvio, cancelamento por prazo (CA-FIS-02), CC-e, inutilização só de números livres, contingência de NFC-e, DANFE em HTML, XML, ZIP mensal + resumo ao contador e alerta de certificado. Vendas ganhou `ISalesFiscalQueries` (pedido para a nota).
+**Painel**: Fiscal → Notas / Configuração (assistente em 4 passos) / Regras tributárias (com simulador de NCM) / Área do contador, e o cartão "Notas fiscais do pedido" na tela do pedido.
+
+Falha encontrada e corrigida (núcleo):
+- **Outbox travava a fila** quando um handler falhava depois de mexer no contexto do banco: o registro da falha tentava salvar de novo a alteração inválida, estourava e a mensagem nunca contava tentativa (ficava sendo reprocessada para sempre na frente das outras). Agora o contexto é limpo antes de registrar a tentativa. Teste: `Outbox_registra_a_falha_mesmo_quando_o_handler_deixa_alteracoes_invalidas`.
+
+Testes: `FiscalDomainTests` (tabela de casos Simples/Presumido/CBS/IBS, vigência, chave de acesso, CA-FIS-02, RN-FIS-07) e `FiscalEndpointTests` (CA-FIS-01 em < 5 s com DANFE, contingência, rejeição 778 + reenvio, venda mista com NF-e/NFS-e, CC-e, cancelamento, inutilização, ZIP e contador somente leitura); 26 cenários novos no isolamento. Backend completo (458 testes da API + 23 de infraestrutura) e frontend passando.
+
+Pendências da F6: adaptador do provedor real (ADR + contratação — fora do escopo desta fase), testes noturnos contra homologação real, XML no armazenamento de arquivos, envio mensal agendado com ZIP anexo, checagem diária do certificado no Worker, simulador de NCM dentro da tela do item, integração da contingência com o PDV offline (F7). **Não verifiquei no navegador** (pré-visualização recusada nesta execução); conferi pela API nova (:5090) com o seed.

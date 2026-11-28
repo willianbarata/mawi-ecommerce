@@ -318,3 +318,14 @@ Cada canal usa um subconjunto (PDV: Draft → Completed direto).
 - Relatórios padrão: vendas por período/canal/item/categoria/vendedor/forma de pagamento/hora do dia · curva ABC · margem por item · clientes que mais compram · clientes inativos · ocupação da agenda · no-shows · produtividade de técnicos · tempo médio de OS · produtos mais vendidos por canal.
 - Exportação CSV/XLSX/PDF; agendamento de envio por e-mail (fase 2).
 - Implementação: *views* SQL por módulo publicadas para leitura (`reports.v_sales_daily`...) + *materialized views* atualizadas por job para os pesados.
+
+
+## Histórico de decisões — Fiscal (2026-11-28, sessão automática F6)
+- Autorizado pelo dono do produto: implementado **somente em homologação** com o provedor **simulado** (`SimulatedFiscalProvider`) atrás de `IFiscalProvider`. Nenhum certificado real, CSC real, SEFAZ de produção ou provedor comercial. A escolha do provedor real continua pendente de ADR.
+- Produção é bloqueada duas vezes: checklist RN-FIS-07 (certificado válido, CSC, IE, uma nota autorizada em homologação) **e** `SupportsProduction = false` do provedor simulado.
+- Token CSC não é armazenado (só os 4 últimos dígitos para conferência); do certificado A1 guardamos só validade e titular.
+- Emissão automática (RN-FIS-04) só acontece depois que a empresa abre a configuração fiscal (evita notas de teste em quem não usa o módulo). Padrão: NFC-e no PDV e no cardápio.
+- Venda mista (RN-FIS-03): itens do tipo Serviço do catálogo vão para NFS-e; os demais para NF-e/NFC-e; as duas notas ficam ligadas.
+- Prazos de cancelamento adotados: NFC-e 30 min, NF-e 24 h, NFS-e 7 dias (varia por município — revisar por cidade quando houver provedor real). CC-e só NF-e, até 30 dias e 20 cartas.
+- Reforma tributária (RN-FIS-06): CBS, IBS e IS são colunas das regras com vigência própria; presets com o ano-teste 2026 (CBS 0,9% e IBS 0,1%).
+- XML guardado no banco por enquanto (sem expurgo); mover para o módulo Arquivos é pendência.
