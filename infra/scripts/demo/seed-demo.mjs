@@ -574,6 +574,130 @@ async function seedStorefront(email, { config, theme, banners, blocks, menu, pol
   console.log(`  • ${config.name}: loja publicada em http://${config.primaryDomain}:3001`);
 }
 
+// ---------------------------------------------------------------- Cardápio digital e delivery (F5)
+
+/** Pedido público pelo domínio da loja (a empresa é resolvida pelo host, como no celular do cliente). */
+async function publicMenuOrder(host, body) {
+  const response = await fetch(`${API}/api/v1/public/menu/orders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Forwarded-Host': host },
+    body: JSON.stringify({ idempotencyKey: randomUUID(), couponCode: null, notes: null, scheduledFor: null, changeFor: null, address: null, ...body }),
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`POST /public/menu/orders → ${response.status}: ${text}`);
+  return JSON.parse(text);
+}
+
+/**
+ * Cardápio digital da pizzaria: horário (sempre aberto para gravar a qualquer hora), áreas de entrega por bairro e raio,
+ * pizza meio a meio com preço por tamanho, almoço executivo só em dias úteis, entregador com app e pedidos no painel.
+ * Idempotente: cada parte só é criada se ainda não existir.
+ */
+async function seedFoodservice(email, host) {
+  const api = await loginAs(email);
+  if (!api) return console.log(`  • ${email}: não foi possível entrar — pulando cardápio.`);
+  const probe = await api.call('GET', '/foodservice/settings', undefined, { allow: [403, 404] });
+  if (probe.status !== 200) return console.log(`  • ${email}: módulo de cardápio indisponível nesta API — pulando.`);
+
+  const allDay = [0, 1, 2, 3, 4, 5, 6].flatMap((day) => [{ day, opens: '00:00', closes: '23:59' }, { day, opens: '23:59', closes: '00:00' }]);
+  await api.put('/foodservice/settings', {
+    acceptanceMode: 'Manual', prepTimeMinMinutes: 25, prepTimeMaxMinutes: 35, deliveryEnabled: true, pickupEnabled: true, minimumOrder: 30,
+    allowScheduling: true, maxScheduleDays: 2, unacceptedAlertMinutes: 3, onlinePixEnabled: true, cashOnDeliveryEnabled: true, cardOnDeliveryEnabled: true,
+    pixOnDeliveryEnabled: true, originLatitude: -23.5614, originLongitude: -46.6559, alertPhone: '11987650001', alertEmail: 'demo.pizzaria@orbe.test', hours: allDay,
+  });
+
+  const items = (await api.get('/catalog/items?pageSize=100')).items;
+  const categories = await api.get('/catalog/categories');
+  const catId = (name) => categories.find((c) => c.name === name)?.id;
+
+  // Pizza meio a meio: tamanhos como variações e sabores com preço por tamanho (regra "pelo mais caro").
+  if (!items.some((i) => i.name === 'Pizza Meio a Meio')) {
+    const img = await uploadPhoto(api, 'Meio a Meio', 25, 'circle');
+    const pizza = await api.post('/catalog/items', {
+      type: 'Product', name: 'Pizza Meio a Meio', sku: 'PZ-MEIO', price: 0, unit: 'UN', categoryId: catId('Pizzas Salgadas'),
+      shortDescription: 'Monte a sua: escolha o tamanho e até 4 sabores. Cobrada pelo sabor mais caro.', trackStock: false, channels: ['menu', 'pos'], images: [img], tags: ['mais pedido', 'novo'],
+      fiscal: { ncm: '19059090', cest: null, cfop: '5102', origin: 0, taxCode: '102', serviceCode: null, cbsIbsClass: null },
+    });
+    const variants = await api.post(`/catalog/items/${pizza}/grid`, { attributes: [{ attribute: 'Tamanho', values: ['Broto (4 fatias)', 'Média (6 fatias)', 'Grande (8 fatias)', 'Família (12 fatias)'] }] });
+    const size = (label) => variants.find((v) => v.label.includes(label)).id;
+    const [broto, media, grande, familia] = [size('Broto'), size('Média'), size('Grande'), size('Família')];
+    const flavor = (name, grandePrice, extra = 0) => ({
+      id: randomUUID(), name, price: money(grandePrice * 0.55 + extra), linkedItemId: null, available: true,
+      variantPrices: [{ variantId: media, price: money(grandePrice * 0.8) }, { variantId: grande, price: grandePrice }, { variantId: familia, price: money(grandePrice * 1.3) }],
+    });
+    const sabores = await api.post('/catalog/modifier-groups', {
+      name: 'Sabores', min: 1, max: 4, allowRepeat: false, pricing: 'Highest', kind: 'PizzaFlavors',
+      variantLimits: [{ variantId: broto, max: 1 }, { variantId: media, max: 2 }, { variantId: grande, max: 3 }, { variantId: familia, max: 4 }],
+      options: [flavor('Margherita', 54.9), flavor('Calabresa', 56.9), flavor('Portuguesa', 62.9), flavor('Quatro Queijos', 66.9), flavor('Frango com Catupiry', 62.9), flavor('Camarão', 79.9), flavor('Vegetariana', 59.9)],
+    });
+    const groups = await api.get('/catalog/modifier-groups');
+    const massa = groups.find((g) => g.name === 'Tipo de massa')?.id;
+    const borda = groups.find((g) => g.name === 'Borda recheada')?.id;
+    await api.put(`/catalog/items/${pizza}`, {
+      type: 'Product', name: 'Pizza Meio a Meio', sku: 'PZ-MEIO', price: 0, unit: 'UN', categoryId: catId('Pizzas Salgadas'),
+      shortDescription: 'Monte a sua: escolha o tamanho e até 4 sabores. Cobrada pelo sabor mais caro.', trackStock: false, channels: ['menu', 'pos'], images: [img], tags: ['mais pedido', 'novo'],
+      modifierGroupIds: [sabores, massa, borda].filter(Boolean), fiscal: { ncm: '19059090', cest: null, cfop: '5102', origin: 0, taxCode: '102', serviceCode: null, cbsIbsClass: null },
+    });
+    console.log('  • Pizza Meio a Meio com 4 tamanhos e 7 sabores.');
+  }
+
+  // Almoço executivo: categoria que só aparece de segunda a sexta, das 11h às 15h (cardápio por horário).
+  if (!categories.some((c) => c.name === 'Almoço executivo')) {
+    const lunch = await api.post('/catalog/categories', { name: 'Almoço executivo', order: 10, isActive: true });
+    for (const [name, price, hue] of [['Executivo de Frango', 29.9, 30], ['Executivo de Picanha', 39.9, 10], ['Executivo Vegetariano', 27.9, 110]]) {
+      const img = await uploadPhoto(api, name, hue, 'square');
+      await api.post('/catalog/items', { type: 'Product', name, price, costPrice: money(price * 0.4), unit: 'UN', categoryId: lunch, shortDescription: 'Arroz, feijão, salada e acompanhamento do dia.', trackStock: false, channels: ['menu', 'pos'], images: [img], tags: name.includes('Vegetariano') ? ['vegano'] : [] });
+    }
+    await api.post('/foodservice/menu-periods', { name: 'Almoço executivo', days: [1, 2, 3, 4, 5], starts: '11:00', ends: '15:00', categoryIds: [lunch], isActive: true });
+    console.log('  • Almoço executivo (segunda a sexta, 11h–15h).');
+  }
+
+  if ((await api.get('/foodservice/delivery-areas')).length === 0) {
+    const areas = [
+      { name: 'Bela Vista e Consolação', kind: 'District', fee: 5, etaMinMinutes: 10, etaMaxMinutes: 20, districts: ['Bela Vista', 'Consolação', 'Cerqueira César'] },
+      { name: 'Até 3 km', kind: 'Radius', fee: 6, etaMinMinutes: 15, etaMaxMinutes: 25, minKm: 0, maxKm: 3 },
+      { name: '3 a 6 km', kind: 'Radius', fee: 9, etaMinMinutes: 20, etaMaxMinutes: 30, minKm: 3, maxKm: 6 },
+      { name: '6 a 10 km', kind: 'Radius', fee: 14, etaMinMinutes: 30, etaMaxMinutes: 45, minKm: 6, maxKm: 10, minimumOrder: 60 },
+    ];
+    for (const [i, a] of areas.entries()) await api.post('/foodservice/delivery-areas', { minimumOrder: null, districts: null, minKm: null, maxKm: null, polygon: null, isActive: true, sortOrder: i, ...a });
+    console.log('  • 4 áreas de entrega (bairros e faixas de 3, 6 e 10 km).');
+  }
+
+  if ((await api.get('/foodservice/couriers')).length === 0) {
+    await addTeam(api, [{ name: 'Marcos Lima', email: 'marcos.entrega@orbe.test', role: 'courier', phone: '11976540003' }]);
+    const members = await api.get('/identity/members');
+    const marcos = members.find((m) => m.email === 'marcos.entrega@orbe.test');
+    await api.post('/foodservice/couriers', { name: 'Marcos Lima', phone: '11976540003', vehicle: 'Moto Honda CG', userId: marcos?.userId ?? null, isActive: true });
+    await api.post('/foodservice/couriers', { name: 'Bruna Alves', phone: '11976540004', vehicle: 'Bicicleta elétrica', userId: null, isActive: true });
+    console.log('  • Entregadores Marcos (com app) e Bruna.');
+  }
+
+  // Pedidos de exemplo no painel (só se o painel ainda estiver vazio).
+  const board = await api.get('/foodservice/orders?scope=day');
+  if (board.length === 0) {
+    const fresh = (await api.get('/catalog/items?pageSize=100')).items;
+    const id = (name) => fresh.find((i) => i.name === name)?.id;
+    const groups = await api.get('/catalog/modifier-groups');
+    const massa = groups.find((g) => g.name === 'Tipo de massa');
+    const borda = groups.find((g) => g.name === 'Borda recheada');
+    const opt = (g, name) => ({ groupId: g.id, optionId: g.options.find((o) => o.name === name).id, quantity: 1 });
+    const calabresa = { itemId: id('Pizza Calabresa'), variantId: null, quantity: 1, notes: 'Sem cebola', modifiers: [opt(massa, 'Tradicional'), opt(borda, 'Catupiry')] };
+    const coca = { itemId: id('Coca-Cola 2L'), variantId: null, quantity: 1, notes: null, modifiers: [] };
+    const margherita = { itemId: id('Pizza Margherita'), variantId: null, quantity: 1, notes: null, modifiers: [opt(massa, 'Fina e crocante')] };
+    const address = { postalCode: '01310-200', street: 'Rua Haddock Lobo', number: '595', complement: 'Apto 82', district: 'Cerqueira César', city: 'São Paulo', state: 'SP', reference: 'Prédio azul' };
+
+    await publicMenuOrder(host, { type: 'Delivery', lines: [calabresa, coca], customer: { name: 'Fernanda Rocha', phone: '11991234567' }, address, paymentMethod: 'CashOnDelivery', changeFor: 150, notes: 'Interfone 82' });
+    const second = await publicMenuOrder(host, { type: 'Pickup', lines: [margherita], customer: { name: 'Paulo Henrique', phone: '11992345678' }, paymentMethod: 'CardOnDelivery' });
+    await publicMenuOrder(host, { type: 'Delivery', lines: [margherita, coca], customer: { name: 'Juliana Costa', phone: '11993456789' }, address: { ...address, street: 'Alameda Santos', number: '1200', complement: null }, paymentMethod: 'OnlinePix' });
+    const list = await api.get('/foodservice/orders');
+    const pickup = list.find((o) => o.number === second.number);
+    if (pickup) await api.post(`/foodservice/orders/${pickup.id}/accept`);
+    console.log('  • 3 pedidos no painel: novo (dinheiro com troco), em preparo (retirada) e aguardando Pix.');
+  }
+
+  console.log(`  • Cardápio digital: http://${host}:3001/cardapio`);
+}
+
 // ---------------------------------------------------------------- main
 
 const health = await fetch(`${API}/health/ready`).catch(() => null);
@@ -664,4 +788,6 @@ await seedStorefront('demo.modaurbana@orbe.test', {
     { name: 'Retirar na loja (Pinheiros)', type: 'StorePickup', price: 0, estimatedDays: 0 },
   ],
 });
+console.log('\n🛵 Cardápio digital e delivery');
+await seedFoodservice('demo.pizzaria@orbe.test', 'bellanapoli.localhost');
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');

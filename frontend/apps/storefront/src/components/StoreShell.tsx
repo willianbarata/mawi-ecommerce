@@ -1,12 +1,14 @@
 'use client';
 
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
 import SearchIcon from '@mui/icons-material/Search';
 import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import AppBar from '@mui/material/AppBar';
 import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Container from '@mui/material/Container';
 import Fab from '@mui/material/Fab';
@@ -32,11 +34,12 @@ interface Props {
   store: StorefrontPublicDto;
   categories: PublicCategoryDto[];
   policies: StorefrontPolicyPublicDto[];
+  hasMenu?: boolean;
   children: ReactNode;
 }
 
 /** Cabeçalho com busca e categorias, rodapé com políticas e botão flutuante do WhatsApp (mobile-first). */
-export function StoreShell({ store, categories, policies, children }: Props) {
+export function StoreShell({ store, categories, policies, hasMenu = false, children }: Props) {
   const header = parseMenu(store.menus.find((m) => m.location === 'Header')?.itemsJson);
   const footer = parseMenu(store.menus.find((m) => m.location === 'Footer')?.itemsJson);
   const topBar = store.banners.find((b) => b.position === 'TopBar');
@@ -71,6 +74,11 @@ export function StoreShell({ store, categories, policies, children }: Props) {
                   </Link>
                 ))}
               </Stack>
+              {hasMenu && (
+                <Button component={NextLink} href="/cardapio" color="inherit" startIcon={<RestaurantMenuIcon />} sx={{ order: { xs: 2, md: 0 }, flexShrink: 0 }}>
+                  {t('menu.title')}
+                </Button>
+              )}
               <IconButton component={NextLink} href="/conta" color="inherit" aria-label={t('account.open')} sx={{ order: { xs: 2, md: 0 }, ml: { xs: 'auto', md: 0 } }}>
                 <PersonOutlineIcon />
               </IconButton>

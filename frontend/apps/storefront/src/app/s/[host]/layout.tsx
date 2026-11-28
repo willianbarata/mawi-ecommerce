@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { StoreShell } from '@/components/StoreShell';
 import { StoreMessage } from '@/components/StoreMessage';
-import { getCategories, getPolicies, getStore } from '@/lib/api';
+import { getCategories, getMenu, getPolicies, getStore } from '@/lib/api';
 import { t } from '@/lib/i18n';
 
 type Params = Promise<{ host: string }>;
@@ -29,10 +29,10 @@ export default async function StoreLayout({ params, children }: { params: Params
     return <StoreMessage title={t('store.maintenance')} description={store.maintenanceMessage ?? t('store.maintenanceDescription')} />;
   }
 
-  const [categories, policies] = await Promise.all([getCategories(host), getPolicies(host)]);
+  const [categories, policies, menu] = await Promise.all([getCategories(host), getPolicies(host), getMenu(host).catch(() => undefined)]);
   return (
     <Suspense>
-      <StoreShell store={store} categories={categories} policies={policies}>
+      <StoreShell store={store} categories={categories} policies={policies} hasMenu={(menu?.categories.length ?? 0) > 0}>
         {children}
       </StoreShell>
     </Suspense>

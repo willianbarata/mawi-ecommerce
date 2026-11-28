@@ -2,6 +2,7 @@ import 'server-only';
 import {
   ApiError,
   configureApiClient,
+  getPublicMenu,
   okData,
   publicCatalogCategories,
   publicCatalogProduct,
@@ -52,3 +53,7 @@ export async function getProducts(host: string, params: PublicCatalogProductsPar
 }
 
 export const getProduct = cache(async (host: string, slugOrId: string) => okData(await orUndefined(publicCatalogProduct(slugOrId, undefined, init(host)))));
+
+/** Cardápio digital (F5): revalida rápido porque pausa da loja e disponibilidade mudam durante o expediente. */
+export const getMenu = cache(async (host: string) =>
+  okData(await orUndefined(getPublicMenu({ headers: { 'X-Forwarded-Host': host }, next: { revalidate: 10, tags: [`menu:${host}`] } }))));
