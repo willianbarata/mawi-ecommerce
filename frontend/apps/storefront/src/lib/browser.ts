@@ -21,3 +21,31 @@ export function cartToken(storefrontId: string): string {
 export function resetCartToken(storefrontId: string): void {
   window.localStorage.removeItem(key(storefrontId));
 }
+
+const buyerKey = (storefrontId: string) => `orbe.buyer.${storefrontId}`;
+
+/** Sessão do comprador identificado por código (token só vale nesta loja). */
+export interface BuyerSession {
+  token: string;
+  customerId: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+}
+
+export function getBuyer(storefrontId: string): BuyerSession | null {
+  try {
+    const raw = window.localStorage.getItem(buyerKey(storefrontId));
+    return raw ? (JSON.parse(raw) as BuyerSession) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setBuyer(storefrontId: string, session: BuyerSession): void {
+  window.localStorage.setItem(buyerKey(storefrontId), JSON.stringify(session));
+}
+
+export function clearBuyer(storefrontId: string): void {
+  window.localStorage.removeItem(buyerKey(storefrontId));
+}

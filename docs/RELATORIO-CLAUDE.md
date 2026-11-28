@@ -111,3 +111,20 @@ Pendências: produtos com complementos obrigatórios (massa da pizza) ainda entr
 - Testes: `CA_FOOD_01_02_complementos_no_carrinho_validados_e_precificados_no_servidor`, `CA_FOOD_02_complemento_indisponivel_depois_de_ir_ao_carrinho_bloqueia_o_checkout` e testes de unidade do seletor na loja. Backend completo e frontend (typecheck, lint, test) passando.
 - Migrações `AddCartItemModifiers` e `AddOrderLineModifiers` (só adicionam coluna com padrão `[]`) já aplicadas no banco local.
 - Pendências: o pedido feito **no painel** (vendas/novo) ainda não tem seletor de complementos; a promoção é calculada sobre o preço base (sem os adicionais). **Não verifiquei no navegador**: a API que está rodando em :5080 é uma cópia antiga publicada por outra sessão e não tive permissão para reiniciá-la nem para subir outra. Para ver as mudanças, reinicie a API a partir do código atual.
+
+## Login do comprador por código e "Minha conta" (F4-FE-05) — 28/11/2026, madrugada
+Problemas encontrados e corrigidos antes das telas:
+
+| Gravidade | Problema | Correção |
+|---|---|---|
+| **Crítico** | A chave que assinava o token do comprador estava **escrita no código-fonte**: quem tivesse o repositório podia forjar um token de qualquer cliente e ver os pedidos dele | Chave derivada de `Jwt:SigningKey` (segredo do servidor) com rótulo próprio; carga em JSON base64url; comparação em tempo constante. Teste prova que o token forjado com a chave antiga é recusado |
+| Alto | Token de uma loja valia na loja de **outra empresa** | O token só vale quando a empresa dele é a mesma da loja da requisição (resolvida pelo domínio) |
+| Médio | Código de login guardado em texto | Só o hash SHA-256 (com o id como sal). Migração `HashBuyerLoginCodes` renomeia a coluna e invalida os códigos antigos |
+| Médio | Pedir códigos sem limite (cada um com 5 tentativas) permitia adivinhar | No máximo 3 códigos por destino a cada 10 minutos (`auth.too_many_codes`) |
+| Baixo | "(11) 98888-7777" e "11988887777" eram destinos diferentes | Telefone normalizado para dígitos; e-mail validado |
+
+Telas: ícone "Minha conta" no topo da loja → `/conta` com login sem senha (e-mail ou WhatsApp → código de 6 dígitos) e lista de pedidos com situação. No checkout, "Já comprou aqui? Entrar" preenche nome, e-mail e celular e passa o carrinho para o comprador.
+
+Testes novos: `F4_BE_04_codigo_de_login_so_em_hash_com_limite_de_tentativas_e_de_envios`, `F4_BE_04_token_do_comprador_forjado_ou_de_outra_loja_nao_abre_a_conta`. Backend completo e frontend (typecheck, lint, test) passando.
+
+Pendências: endereços salvos, edição de dados e consentimentos na conta; detalhe do pedido na conta (hoje só a lista). A migração `HashBuyerLoginCodes` **não foi aplicada no banco local** (só nos testes) — rode `dotnet Orbe.Api.dll migrate` ao subir a API nova. Tokens de comprador emitidos antes desta mudança deixam de valer (o comprador entra de novo).

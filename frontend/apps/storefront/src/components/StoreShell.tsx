@@ -1,5 +1,6 @@
 'use client';
 
+import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import SearchIcon from '@mui/icons-material/Search';
 import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
@@ -70,6 +71,9 @@ export function StoreShell({ store, categories, policies, children }: Props) {
                   </Link>
                 ))}
               </Stack>
+              <IconButton component={NextLink} href="/conta" color="inherit" aria-label={t('account.open')} sx={{ order: { xs: 2, md: 0 }, ml: { xs: 'auto', md: 0 } }}>
+                <PersonOutlineIcon />
+              </IconButton>
               <CartButton />
             </Toolbar>
           </Container>
@@ -188,7 +192,7 @@ function SearchBox() {
 function CartButton() {
   const { count, setOpen } = useCart();
   return (
-    <IconButton color="inherit" aria-label={t('cart.open')} onClick={() => setOpen(true)} sx={{ order: { xs: 2, md: 0 }, ml: { xs: 'auto', md: 0 } }}>
+    <IconButton color="inherit" aria-label={t('cart.open')} onClick={() => setOpen(true)} sx={{ order: { xs: 2, md: 0 } }}>
       <Badge badgeContent={count} color="secondary">
         <ShoppingBagOutlinedIcon />
       </Badge>

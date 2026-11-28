@@ -136,7 +136,7 @@ internal sealed class CustomerLoginCodeConfiguration : IEntityTypeConfiguration<
         b.ToTable("customer_login_codes");
         b.HasKey(x => x.Id);
         b.Property(x => x.StorefrontId).IsRequired();
-        b.Property(x => x.Code).HasMaxLength(10).IsRequired();
+        b.Property(x => x.CodeHash).HasMaxLength(64).IsRequired();
         b.Property(x => x.Channel).HasConversion<string>().HasMaxLength(20).IsRequired();
         b.Property(x => x.Recipient).HasMaxLength(150).IsRequired();
 
@@ -312,6 +312,9 @@ internal sealed class CustomerLoginCodeRepository(EcommerceDbContext db) : ICust
             .OrderByDescending(c => c.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public Task<int> CountSentSinceAsync(Guid storefrontId, string recipient, DateTimeOffset since, CancellationToken cancellationToken) =>
+        db.CustomerLoginCodes.CountAsync(c => c.StorefrontId == storefrontId && c.Recipient == recipient && c.CreatedAt >= since, cancellationToken);
+
     public void Add(CustomerLoginCode code) => db.CustomerLoginCodes.Add(code);
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken) =>
@@ -434,7 +437,7 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         services.AddScoped<IBackInStockSubscriptionRepository, BackInStockSubscriptionRepository>();
         services.AddScoped<IAbandonedCartNotificationRepository, AbandonedCartNotificationRepository>();
         services.AddScoped<IShowcaseLeadRepository, ShowcaseLeadRepository>();
-        services.AddSingleton<IBuyerTokenService, BuyerTokenService>();
+        services.AddScoped<IBuyerTokenService, BuyerTokenService>();
 
         services.AddHandlersFromAssembly(typeof(GetOrCreateCartQuery).Assembly);
     }
@@ -540,13 +543,13 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         {
             var result = await mediator.Send(cmd, ct);
             return result.ToHttp();
-        });
+        }).WithName("PublicBuyerSendCode").Produces<bool>();
 
         pub.MapPost("/auth/verify-code", async (VerifyLoginCodeCommand cmd, IDispatcher mediator, CancellationToken ct) =>
         {
             var result = await mediator.Send(cmd, ct);
             return result.ToHttp();
-        });
+        }).WithName("PublicBuyerVerifyCode").Produces<BuyerAuthDto>();
 
         // Pedidos do comprador
         pub.MapGet("/account/orders", async (
@@ -569,7 +572,7 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
 
             var result = await mediator.Send(new GetBuyerOrdersQuery(buyer.Value.CustomerId), ct);
             return result.ToHttp();
-        });
+        }).WithName("PublicBuyerOrders").Produces<List<BuyerOrderDto>>();
 
         // Checkout
         // Resumo calculado no servidor (itens com promoção, cupom, frete e total).
@@ -886,5 +889,80 @@ internal sealed class EcommerceDbContextDesignFactory : IDesignTimeDbContextFact
             .UseSnakeCaseNamingConvention()
             .Options;
         return new EcommerceDbContext(options, new ServiceCollection().AddOrbeInfrastructure().BuildServiceProvider());
+    }
+}
+
+/// <summary>
+/// Token do comprador: carga JSON em base64url + HMAC-SHA256. A chave é derivada de Jwt:SigningKey
+/// (segredo do servidor, nunca no código) com rótulo próprio, e o token só vale na empresa da loja.
+/// </summary>
+internal sealed class BuyerTokenService(IOptions<JwtOptions> jwt, ITenantContext tenant) : IBuyerTokenService
+{
+    private static readonly TimeSpan Lifetime = TimeSpan.FromDays(30);
+
+    private sealed record Payload(Guid T, Guid C, string N, string? E, string? P, long X);
+
+    private byte[] Key()
+    {
+        var secret = jwt.Value.SigningKey;
+        if (System.Text.Encoding.UTF8.GetByteCount(secret) < 32)
+        {
+            throw new InvalidOperationException("Jwt:SigningKey deve ter pelo menos 32 bytes.");
+        }
+
+        return System.Security.Cryptography.HMACSHA256.HashData(System.Text.Encoding.UTF8.GetBytes(secret), "orbe:ecommerce:buyer-token:v1"u8.ToArray());
+    }
+
+    public string GenerateToken(Guid tenantId, Guid customerId, string name, string? email, string? phone)
+    {
+        var payload = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new Payload(tenantId, customerId, name, email, phone, DateTimeOffset.UtcNow.Add(Lifetime).ToUnixTimeSeconds()));
+        var body = Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(payload);
+        var signature = Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(System.Security.Cryptography.HMACSHA256.HashData(Key(), System.Text.Encoding.ASCII.GetBytes(body)));
+        return $"{body}.{signature}";
+    }
+
+    public (Guid TenantId, Guid CustomerId, string Name, string? Email, string? Phone)? ValidateToken(string token)
+    {
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 2048)
+        {
+            return null;
+        }
+
+        var parts = token.Split('.');
+        if (parts.Length != 2)
+        {
+            return null;
+        }
+
+        try
+        {
+            var expected = System.Security.Cryptography.HMACSHA256.HashData(Key(), System.Text.Encoding.ASCII.GetBytes(parts[0]));
+            if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(expected, Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlDecode(parts[1])))
+            {
+                return null;
+            }
+
+            var p = System.Text.Json.JsonSerializer.Deserialize<Payload>(Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlDecode(parts[0]));
+            if (p is null || DateTimeOffset.UtcNow.ToUnixTimeSeconds() > p.X)
+            {
+                return null;
+            }
+
+            // Token de uma loja não vale em outra (o tenant da requisição vem do host da loja).
+            if (tenant.TenantId is not { } current || current != p.T)
+            {
+                return null;
+            }
+
+            return (p.T, p.C, p.N, p.E, p.P);
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
     }
 }

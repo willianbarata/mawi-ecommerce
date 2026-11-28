@@ -24,6 +24,8 @@ export * from './auditEntryDto';
 export * from './beginMfaSetupRequest';
 export * from './blockInput';
 export * from './brandDto';
+export * from './buyerAuthDto';
+export * from './buyerOrderDto';
 export * from './calendarExceptionDto';
 export * from './cancelApiRequest';
 export * from './cancelRequest';

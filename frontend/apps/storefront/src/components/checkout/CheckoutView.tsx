@@ -20,7 +20,9 @@ import { formatMoney } from '@orbe/utils';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { getBuyer, type BuyerSession } from '@/lib/browser';
 import { t } from '@/lib/i18n';
+import { BuyerLogin } from '../account/BuyerLogin';
 import { useCart } from '../cart/CartProvider';
 
 type Payment = 'pix' | 'whatsapp';
@@ -62,6 +64,25 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const idempotencyKey = useRef(crypto.randomUUID());
+  const [buyer, setBuyerState] = useState<BuyerSession | null>(null);
+  const [showLogin, setShowLogin] = useState(false);
+
+  /** Comprador identificado por código: preenche nome e contato sem apagar o que já foi digitado. */
+  const applyBuyer = (session: BuyerSession) => {
+    setBuyerState(session);
+    setShowLogin(false);
+    setForm((f) => ({
+      ...f,
+      name: f.name || (session.name !== 'Cliente' ? session.name : ''),
+      email: f.email || session.email || '',
+      phone: f.phone || session.phone || '',
+    }));
+  };
+
+  useEffect(() => {
+    const session = getBuyer(cart.storefrontId);
+    if (session) applyBuyer(session);
+  }, [cart.storefrontId]);
 
   const { storefrontId, token } = cart;
   const cep = onlyDigits(form.postalCode);
@@ -177,6 +198,15 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: '1.4fr 1fr' }, alignItems: 'start' }}>
         <Stack spacing={3}>
           <Section title={t('checkout.contact')}>
+            {!buyer &&
+              (showLogin ? (
+                <BuyerLogin onLogin={applyBuyer} />
+              ) : (
+                <Alert severity="info" action={<Button color="inherit" size="small" onClick={() => setShowLogin(true)}>{t('account.verify')}</Button>}>
+                  {t('account.checkoutLogin')}
+                </Alert>
+              ))}
+            {buyer && <Typography color="text.secondary">{t('account.loggedAs', { name: buyer.name })}</Typography>}
             <TextField label={t('checkout.name')} value={form.name} onChange={set('name')} error={missing('name')} autoComplete="name" required fullWidth />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField label={t('checkout.phone')} value={form.phone} onChange={set('phone')} error={missing('phone')} autoComplete="tel" inputMode="tel" required fullWidth />

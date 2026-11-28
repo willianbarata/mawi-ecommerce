@@ -43,6 +43,7 @@ public interface ICheckoutSessionRepository
 public interface ICustomerLoginCodeRepository
 {
     Task<CustomerLoginCode?> FindValidCodeAsync(Guid storefrontId, string recipient, CancellationToken cancellationToken);
+    Task<int> CountSentSinceAsync(Guid storefrontId, string recipient, DateTimeOffset since, CancellationToken cancellationToken);
     void Add(CustomerLoginCode code);
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
@@ -97,65 +98,16 @@ public interface IShowcaseLeadRepository
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Token do comprador da loja (login por código). Assinado com chave derivada da chave do servidor
+/// e válido só na empresa (tenant) da loja que o emitiu.
+/// </summary>
 public interface IBuyerTokenService
 {
     string GenerateToken(Guid tenantId, Guid customerId, string name, string? email, string? phone);
+
+    /// <summary>Nulo se a assinatura não confere, se expirou ou se o token é de outra empresa.</summary>
     (Guid TenantId, Guid CustomerId, string Name, string? Email, string? Phone)? ValidateToken(string token);
-}
-
-// Implementação leve e autocontida de token de comprador com assinatura HMAC-SHA256
-public sealed class BuyerTokenService : IBuyerTokenService
-{
-    private static readonly byte[] SecretKey = Encoding.UTF8.GetBytes("Orbe-Ecommerce-BuyerTokenSecretKey-2026-Modular-HMAC!");
-
-    public string GenerateToken(Guid tenantId, Guid customerId, string name, string? email, string? phone)
-    {
-        var payload = $"{tenantId:N}:{customerId:N}:{name}:{email ?? ""}:{phone ?? ""}:{DateTimeOffset.UtcNow.AddDays(30).ToUnixTimeSeconds()}";
-        var payloadBytes = Encoding.UTF8.GetBytes(payload);
-        var base64Payload = Convert.ToBase64String(payloadBytes);
-
-        using var hmac = new HMACSHA256(SecretKey);
-        var signatureBytes = hmac.ComputeHash(Encoding.UTF8.GetBytes(base64Payload));
-        var base64Sig = Convert.ToBase64String(signatureBytes);
-
-        return $"{base64Payload}.{base64Sig}";
-    }
-
-    public (Guid TenantId, Guid CustomerId, string Name, string? Email, string? Phone)? ValidateToken(string token)
-    {
-        if (string.IsNullOrWhiteSpace(token)) return null;
-        var parts = token.Split('.');
-        if (parts.Length != 2) return null;
-
-        var payloadB64 = parts[0];
-        var sigB64 = parts[1];
-
-        using var hmac = new HMACSHA256(SecretKey);
-        var computedSig = Convert.ToBase64String(hmac.ComputeHash(Encoding.UTF8.GetBytes(payloadB64)));
-        if (!string.Equals(sigB64, computedSig, StringComparison.Ordinal)) return null;
-
-        try
-        {
-            var raw = Encoding.UTF8.GetString(Convert.FromBase64String(payloadB64));
-            var pieces = raw.Split(':');
-            if (pieces.Length != 6) return null;
-
-            var tenantId = Guid.Parse(pieces[0]);
-            var customerId = Guid.Parse(pieces[1]);
-            var name = pieces[2];
-            var email = string.IsNullOrEmpty(pieces[3]) ? null : pieces[3];
-            var phone = string.IsNullOrEmpty(pieces[4]) ? null : pieces[4];
-            var expSec = long.Parse(pieces[5]);
-
-            if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() > expSec) return null;
-
-            return (tenantId, customerId, name, email, phone);
-        }
-        catch
-        {
-            return null;
-        }
-    }
 }
 
 // ==========================================
@@ -775,27 +727,41 @@ public sealed record SendLoginCodeCommand(
 internal sealed class SendLoginCodeHandler(
     ITenantContext tenant,
     ICustomerLoginCodeRepository codes,
-    INotificationsService notifications) : ICommandHandler<SendLoginCodeCommand, bool>
+    INotificationsService notifications,
+    IClock clock) : ICommandHandler<SendLoginCodeCommand, bool>
 {
+    /// <summary>No máximo 3 códigos por destino a cada 10 minutos (cada um com 5 tentativas).</summary>
+    public const int MaxCodesPerWindow = 3;
+
+    public static readonly Error InvalidRecipient = Error.Validation("auth.invalid_recipient", "Informe um e-mail ou celular com DDD válido.");
+    public static readonly Error TooManyCodes = Error.Validation("auth.too_many_codes", "Muitos códigos pedidos. Aguarde alguns minutos e tente de novo.");
+
     public async Task<Result<bool>> Handle(SendLoginCodeCommand cmd, CancellationToken cancellationToken)
     {
         var tenantId = tenant.RequireTenantId();
-        if (!Enum.TryParse<LoginCodeChannel>(cmd.Channel, true, out var channel))
+        var recipient = CustomerLoginCode.NormalizeRecipient(cmd.Recipient);
+        if (recipient is null)
         {
-            channel = LoginCodeChannel.WhatsApp;
+            return InvalidRecipient;
         }
 
-        // Código de uso único: gerador criptográfico (Random.Shared é previsível).
+        var channel = recipient.Contains('@') ? LoginCodeChannel.Email : LoginCodeChannel.WhatsApp;
+        if (await codes.CountSentSinceAsync(cmd.StorefrontId, recipient, clock.UtcNow.AddMinutes(-10), cancellationToken) >= MaxCodesPerWindow)
+        {
+            return TooManyCodes;
+        }
+
+        // Código de uso único: gerador criptográfico (Random.Shared é previsível). Só o hash é gravado.
         var randomCode = System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
-        var loginCode = new CustomerLoginCode(tenantId, cmd.StorefrontId, randomCode, channel, cmd.Recipient);
+        var loginCode = new CustomerLoginCode(tenantId, cmd.StorefrontId, randomCode, channel, recipient);
         codes.Add(loginCode);
         await codes.SaveChangesAsync(cancellationToken);
 
         await notifications.EnqueueAsync(new SendNotificationRequest(
             Channel: channel == LoginCodeChannel.WhatsApp ? "whatsapp" : "email",
-            Recipient: cmd.Recipient,
+            Recipient: recipient,
             Subject: "Seu código de acesso",
-            Body: $"Seu código de acesso para a loja é: {randomCode}. Ele expira em 10 minutos."), cancellationToken);
+            Body: $"Seu código de acesso para a loja é: {randomCode}. Ele expira em 10 minutos. Não compartilhe com ninguém."), cancellationToken);
 
         return true;
     }
@@ -816,7 +782,8 @@ internal sealed class VerifyLoginCodeHandler(
 {
     public async Task<Result<BuyerAuthDto>> Handle(VerifyLoginCodeCommand cmd, CancellationToken cancellationToken)
     {
-        var code = await codes.FindValidCodeAsync(cmd.StorefrontId, cmd.Recipient, cancellationToken);
+        var recipient = CustomerLoginCode.NormalizeRecipient(cmd.Recipient);
+        var code = recipient is null ? null : await codes.FindValidCodeAsync(cmd.StorefrontId, recipient, cancellationToken);
         if (code is null)
         {
             return Error.Validation("auth.code_not_found", "Código de verificação expirado ou inexistente.");
@@ -830,9 +797,9 @@ internal sealed class VerifyLoginCodeHandler(
 
         await codes.SaveChangesAsync(cancellationToken);
 
-        var isEmail = cmd.Recipient.Contains('@');
-        var email = isEmail ? cmd.Recipient.Trim().ToLowerInvariant() : null;
-        var phone = !isEmail ? cmd.Recipient.Trim() : null;
+        var isEmail = recipient!.Contains('@');
+        var email = isEmail ? recipient : null;
+        var phone = !isEmail ? recipient : null;
         var defaultName = isEmail ? email!.Split('@')[0] : "Cliente";
 
         var customerId = await customers.GetOrCreateCustomerAsync(

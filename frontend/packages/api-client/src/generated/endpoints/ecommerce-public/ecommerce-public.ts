@@ -26,6 +26,8 @@ import type {
 import type {
   AddCartItemCommand,
   ApplyCartCouponCommand,
+  BuyerAuthDto,
+  BuyerOrderDto,
   CartDto,
   CheckoutPreviewDto,
   CheckoutPreviewQuery,
@@ -731,19 +733,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type postApiV1PublicEcommerceAuthSendCodeResponse200 = {
-  data: void
+    export type publicBuyerSendCodeResponse200 = {
+  data: boolean
   status: 200
 }
     
-export type postApiV1PublicEcommerceAuthSendCodeResponseSuccess = (postApiV1PublicEcommerceAuthSendCodeResponse200) & {
+export type publicBuyerSendCodeResponseSuccess = (publicBuyerSendCodeResponse200) & {
   headers: Headers;
 };
 ;
 
-export type postApiV1PublicEcommerceAuthSendCodeResponse = (postApiV1PublicEcommerceAuthSendCodeResponseSuccess)
+export type publicBuyerSendCodeResponse = (publicBuyerSendCodeResponseSuccess)
 
-export const getPostApiV1PublicEcommerceAuthSendCodeUrl = () => {
+export const getPublicBuyerSendCodeUrl = () => {
 
 
   
@@ -751,9 +753,9 @@ export const getPostApiV1PublicEcommerceAuthSendCodeUrl = () => {
   return `/api/v1/public/ecommerce/auth/send-code`
 }
 
-export const postApiV1PublicEcommerceAuthSendCode = async (sendLoginCodeCommand: SendLoginCodeCommand, options?: RequestInit): Promise<postApiV1PublicEcommerceAuthSendCodeResponse> => {
+export const publicBuyerSendCode = async (sendLoginCodeCommand: SendLoginCodeCommand, options?: RequestInit): Promise<publicBuyerSendCodeResponse> => {
   
-  return orbeFetch<postApiV1PublicEcommerceAuthSendCodeResponse>(getPostApiV1PublicEcommerceAuthSendCodeUrl(),
+  return orbeFetch<publicBuyerSendCodeResponse>(getPublicBuyerSendCodeUrl(),
   {      
     ...options,
     method: 'POST',
@@ -766,11 +768,11 @@ export const postApiV1PublicEcommerceAuthSendCode = async (sendLoginCodeCommand:
 
 
 
-export const getPostApiV1PublicEcommerceAuthSendCodeMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1PublicEcommerceAuthSendCode>>, TError,{data: SendLoginCodeCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof postApiV1PublicEcommerceAuthSendCode>>, TError,{data: SendLoginCodeCommand}, TContext> => {
+export const getPublicBuyerSendCodeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publicBuyerSendCode>>, TError,{data: SendLoginCodeCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publicBuyerSendCode>>, TError,{data: SendLoginCodeCommand}, TContext> => {
 
-const mutationKey = ['postApiV1PublicEcommerceAuthSendCode'];
+const mutationKey = ['publicBuyerSendCode'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -780,10 +782,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiV1PublicEcommerceAuthSendCode>>, {data: SendLoginCodeCommand}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publicBuyerSendCode>>, {data: SendLoginCodeCommand}> = (props) => {
           const {data} = props ?? {};
 
-          return  postApiV1PublicEcommerceAuthSendCode(data,requestOptions)
+          return  publicBuyerSendCode(data,requestOptions)
         }
 
         
@@ -791,36 +793,36 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PostApiV1PublicEcommerceAuthSendCodeMutationResult = NonNullable<Awaited<ReturnType<typeof postApiV1PublicEcommerceAuthSendCode>>>
-    export type PostApiV1PublicEcommerceAuthSendCodeMutationBody = SendLoginCodeCommand
-    export type PostApiV1PublicEcommerceAuthSendCodeMutationError = unknown
+    export type PublicBuyerSendCodeMutationResult = NonNullable<Awaited<ReturnType<typeof publicBuyerSendCode>>>
+    export type PublicBuyerSendCodeMutationBody = SendLoginCodeCommand
+    export type PublicBuyerSendCodeMutationError = unknown
 
-    export const usePostApiV1PublicEcommerceAuthSendCode = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1PublicEcommerceAuthSendCode>>, TError,{data: SendLoginCodeCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const usePublicBuyerSendCode = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publicBuyerSendCode>>, TError,{data: SendLoginCodeCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof postApiV1PublicEcommerceAuthSendCode>>,
+        Awaited<ReturnType<typeof publicBuyerSendCode>>,
         TError,
         {data: SendLoginCodeCommand},
         TContext
       > => {
 
-      const mutationOptions = getPostApiV1PublicEcommerceAuthSendCodeMutationOptions(options);
+      const mutationOptions = getPublicBuyerSendCodeMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type postApiV1PublicEcommerceAuthVerifyCodeResponse200 = {
-  data: void
+    export type publicBuyerVerifyCodeResponse200 = {
+  data: BuyerAuthDto
   status: 200
 }
     
-export type postApiV1PublicEcommerceAuthVerifyCodeResponseSuccess = (postApiV1PublicEcommerceAuthVerifyCodeResponse200) & {
+export type publicBuyerVerifyCodeResponseSuccess = (publicBuyerVerifyCodeResponse200) & {
   headers: Headers;
 };
 ;
 
-export type postApiV1PublicEcommerceAuthVerifyCodeResponse = (postApiV1PublicEcommerceAuthVerifyCodeResponseSuccess)
+export type publicBuyerVerifyCodeResponse = (publicBuyerVerifyCodeResponseSuccess)
 
-export const getPostApiV1PublicEcommerceAuthVerifyCodeUrl = () => {
+export const getPublicBuyerVerifyCodeUrl = () => {
 
 
   
@@ -828,9 +830,9 @@ export const getPostApiV1PublicEcommerceAuthVerifyCodeUrl = () => {
   return `/api/v1/public/ecommerce/auth/verify-code`
 }
 
-export const postApiV1PublicEcommerceAuthVerifyCode = async (verifyLoginCodeCommand: VerifyLoginCodeCommand, options?: RequestInit): Promise<postApiV1PublicEcommerceAuthVerifyCodeResponse> => {
+export const publicBuyerVerifyCode = async (verifyLoginCodeCommand: VerifyLoginCodeCommand, options?: RequestInit): Promise<publicBuyerVerifyCodeResponse> => {
   
-  return orbeFetch<postApiV1PublicEcommerceAuthVerifyCodeResponse>(getPostApiV1PublicEcommerceAuthVerifyCodeUrl(),
+  return orbeFetch<publicBuyerVerifyCodeResponse>(getPublicBuyerVerifyCodeUrl(),
   {      
     ...options,
     method: 'POST',
@@ -843,11 +845,11 @@ export const postApiV1PublicEcommerceAuthVerifyCode = async (verifyLoginCodeComm
 
 
 
-export const getPostApiV1PublicEcommerceAuthVerifyCodeMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1PublicEcommerceAuthVerifyCode>>, TError,{data: VerifyLoginCodeCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof postApiV1PublicEcommerceAuthVerifyCode>>, TError,{data: VerifyLoginCodeCommand}, TContext> => {
+export const getPublicBuyerVerifyCodeMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publicBuyerVerifyCode>>, TError,{data: VerifyLoginCodeCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publicBuyerVerifyCode>>, TError,{data: VerifyLoginCodeCommand}, TContext> => {
 
-const mutationKey = ['postApiV1PublicEcommerceAuthVerifyCode'];
+const mutationKey = ['publicBuyerVerifyCode'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -857,10 +859,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiV1PublicEcommerceAuthVerifyCode>>, {data: VerifyLoginCodeCommand}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publicBuyerVerifyCode>>, {data: VerifyLoginCodeCommand}> = (props) => {
           const {data} = props ?? {};
 
-          return  postApiV1PublicEcommerceAuthVerifyCode(data,requestOptions)
+          return  publicBuyerVerifyCode(data,requestOptions)
         }
 
         
@@ -868,36 +870,36 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type PostApiV1PublicEcommerceAuthVerifyCodeMutationResult = NonNullable<Awaited<ReturnType<typeof postApiV1PublicEcommerceAuthVerifyCode>>>
-    export type PostApiV1PublicEcommerceAuthVerifyCodeMutationBody = VerifyLoginCodeCommand
-    export type PostApiV1PublicEcommerceAuthVerifyCodeMutationError = unknown
+    export type PublicBuyerVerifyCodeMutationResult = NonNullable<Awaited<ReturnType<typeof publicBuyerVerifyCode>>>
+    export type PublicBuyerVerifyCodeMutationBody = VerifyLoginCodeCommand
+    export type PublicBuyerVerifyCodeMutationError = unknown
 
-    export const usePostApiV1PublicEcommerceAuthVerifyCode = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiV1PublicEcommerceAuthVerifyCode>>, TError,{data: VerifyLoginCodeCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+    export const usePublicBuyerVerifyCode = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publicBuyerVerifyCode>>, TError,{data: VerifyLoginCodeCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof postApiV1PublicEcommerceAuthVerifyCode>>,
+        Awaited<ReturnType<typeof publicBuyerVerifyCode>>,
         TError,
         {data: VerifyLoginCodeCommand},
         TContext
       > => {
 
-      const mutationOptions = getPostApiV1PublicEcommerceAuthVerifyCodeMutationOptions(options);
+      const mutationOptions = getPublicBuyerVerifyCodeMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
-    export type getApiV1PublicEcommerceAccountOrdersResponse200 = {
-  data: void
+    export type publicBuyerOrdersResponse200 = {
+  data: BuyerOrderDto[]
   status: 200
 }
     
-export type getApiV1PublicEcommerceAccountOrdersResponseSuccess = (getApiV1PublicEcommerceAccountOrdersResponse200) & {
+export type publicBuyerOrdersResponseSuccess = (publicBuyerOrdersResponse200) & {
   headers: Headers;
 };
 ;
 
-export type getApiV1PublicEcommerceAccountOrdersResponse = (getApiV1PublicEcommerceAccountOrdersResponseSuccess)
+export type publicBuyerOrdersResponse = (publicBuyerOrdersResponseSuccess)
 
-export const getGetApiV1PublicEcommerceAccountOrdersUrl = () => {
+export const getPublicBuyerOrdersUrl = () => {
 
 
   
@@ -905,9 +907,9 @@ export const getGetApiV1PublicEcommerceAccountOrdersUrl = () => {
   return `/api/v1/public/ecommerce/account/orders`
 }
 
-export const getApiV1PublicEcommerceAccountOrders = async ( options?: RequestInit): Promise<getApiV1PublicEcommerceAccountOrdersResponse> => {
+export const publicBuyerOrders = async ( options?: RequestInit): Promise<publicBuyerOrdersResponse> => {
   
-  return orbeFetch<getApiV1PublicEcommerceAccountOrdersResponse>(getGetApiV1PublicEcommerceAccountOrdersUrl(),
+  return orbeFetch<publicBuyerOrdersResponse>(getPublicBuyerOrdersUrl(),
   {      
     ...options,
     method: 'GET'
@@ -920,66 +922,66 @@ export const getApiV1PublicEcommerceAccountOrders = async ( options?: RequestIni
 
 
 
-export const getGetApiV1PublicEcommerceAccountOrdersQueryKey = () => {
+export const getPublicBuyerOrdersQueryKey = () => {
     return [
     `/api/v1/public/ecommerce/account/orders`
     ] as const;
     }
 
     
-export const getGetApiV1PublicEcommerceAccountOrdersQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export const getPublicBuyerOrdersQueryOptions = <TData = Awaited<ReturnType<typeof publicBuyerOrders>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicBuyerOrders>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetApiV1PublicEcommerceAccountOrdersQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getPublicBuyerOrdersQueryKey();
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>> = ({ signal }) => getApiV1PublicEcommerceAccountOrders({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicBuyerOrders>>> = ({ signal }) => publicBuyerOrders({ signal, ...requestOptions });
 
       
 
       
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicBuyerOrders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetApiV1PublicEcommerceAccountOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>>
-export type GetApiV1PublicEcommerceAccountOrdersQueryError = unknown
+export type PublicBuyerOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof publicBuyerOrders>>>
+export type PublicBuyerOrdersQueryError = unknown
 
 
-export function useGetApiV1PublicEcommerceAccountOrders<TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>, TError = unknown>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>, TError, TData>> & Pick<
+export function usePublicBuyerOrders<TData = Awaited<ReturnType<typeof publicBuyerOrders>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicBuyerOrders>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>,
+          Awaited<ReturnType<typeof publicBuyerOrders>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>
+          Awaited<ReturnType<typeof publicBuyerOrders>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1PublicEcommerceAccountOrders<TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>, TError, TData>> & Pick<
+export function usePublicBuyerOrders<TData = Awaited<ReturnType<typeof publicBuyerOrders>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicBuyerOrders>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>,
+          Awaited<ReturnType<typeof publicBuyerOrders>>,
           TError,
-          Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>
+          Awaited<ReturnType<typeof publicBuyerOrders>>
         > , 'initialData'
       >, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiV1PublicEcommerceAccountOrders<TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function usePublicBuyerOrders<TData = Awaited<ReturnType<typeof publicBuyerOrders>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicBuyerOrders>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
-export function useGetApiV1PublicEcommerceAccountOrders<TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceAccountOrders>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+export function usePublicBuyerOrders<TData = Awaited<ReturnType<typeof publicBuyerOrders>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicBuyerOrders>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetApiV1PublicEcommerceAccountOrdersQueryOptions(options)
+  const queryOptions = getPublicBuyerOrdersQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -371,7 +371,7 @@ public sealed class CustomerLoginCode : AggregateRoot<Guid>
         : base(Ids.New(), tenantId)
     {
         StorefrontId = storefrontId;
-        Code = code.Trim();
+        CodeHash = Hash(Id, code);
         Channel = channel;
         Recipient = recipient.Trim().ToLowerInvariant();
         CustomerId = customerId;
@@ -382,7 +382,8 @@ public sealed class CustomerLoginCode : AggregateRoot<Guid>
     }
 
     public Guid StorefrontId { get; private set; }
-    public string Code { get; private set; } = string.Empty;
+    /// <summary>Só o hash (SHA-256 com o id como sal): o código em si nunca fica no banco.</summary>
+    public string CodeHash { get; private set; } = string.Empty;
     public LoginCodeChannel Channel { get; private set; }
     public string Recipient { get; private set; } = string.Empty;
     public Guid? CustomerId { get; private set; }
@@ -391,23 +392,44 @@ public sealed class CustomerLoginCode : AggregateRoot<Guid>
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset ExpiresAt { get; private set; }
 
+    public const int MaxAttempts = 5;
+
     public bool Verify(string inputCode)
     {
         if (IsUsed || DateTimeOffset.UtcNow > ExpiresAt)
             return false;
 
         Attempts++;
-        if (Attempts > 5)
+        if (Attempts > MaxAttempts)
             return false;
 
-        // Comparação em tempo constante (não revela quantos dígitos acertou).
-        if (System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(System.Text.Encoding.UTF8.GetBytes(Code), System.Text.Encoding.UTF8.GetBytes(inputCode.Trim())))
+        // Comparação em tempo constante dos hashes (não revela quantos dígitos acertou).
+        if (System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                System.Text.Encoding.ASCII.GetBytes(CodeHash),
+                System.Text.Encoding.ASCII.GetBytes(Hash(Id, inputCode ?? string.Empty))))
         {
             IsUsed = true;
             return true;
         }
 
         return false;
+    }
+
+    public static string Hash(Guid salt, string code) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{salt:N}:{code.Trim()}")));
+
+    /// <summary>E-mail em minúsculas; telefone só com dígitos (o mesmo destino com ou sem máscara).</summary>
+    public static string? NormalizeRecipient(string? recipient)
+    {
+        var value = recipient?.Trim() ?? string.Empty;
+        if (value.Contains('@'))
+        {
+            var email = value.ToLowerInvariant();
+            return System.Net.Mail.MailAddress.TryCreate(email, out var parsed) && parsed.Address == email && email.Length <= 150 ? email : null;
+        }
+
+        var digits = new string(value.Where(char.IsDigit).ToArray());
+        return digits.Length is >= 10 and <= 13 ? digits : null;
     }
 }
 

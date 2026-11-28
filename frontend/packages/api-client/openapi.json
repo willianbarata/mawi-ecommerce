@@ -8649,6 +8649,7 @@
         "tags": [
           "Ecommerce - Public"
         ],
+        "operationId": "PublicBuyerSendCode",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8661,7 +8662,14 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
           }
         }
       }
@@ -8671,6 +8679,7 @@
         "tags": [
           "Ecommerce - Public"
         ],
+        "operationId": "PublicBuyerVerifyCode",
         "requestBody": {
           "content": {
             "application/json": {
@@ -8683,7 +8692,14 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuyerAuthDto"
+                }
+              }
+            }
           }
         }
       }
@@ -8693,9 +8709,20 @@
         "tags": [
           "Ecommerce - Public"
         ],
+        "operationId": "PublicBuyerOrders",
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BuyerOrderDto"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -10179,6 +10206,76 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "BuyerAuthDto": {
+        "required": [
+          "token",
+          "customerId",
+          "name",
+          "email",
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "BuyerOrderDto": {
+        "required": [
+          "id",
+          "number",
+          "channel",
+          "status",
+          "total",
+          "createdAt",
+          "trackingCode"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "channel": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "trackingCode": {
+            "type": "string",
+            "nullable": true
           }
         }
       },

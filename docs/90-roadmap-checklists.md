@@ -235,8 +235,8 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F4-FE-01 Renderização do tema e dos blocos (home, páginas).
 - [ ] F4-FE-02 Categoria/busca com filtros (bottom sheet no celular) e autocompletar. *(parcial: categoria, busca e paginação prontas; faltam filtros e autocompletar)*
 - [ ] F4-FE-03 Página de produto (galeria, variações, preço/parcelas/Pix, frete por CEP, JSON-LD). *(parcial: galeria, grade com disponibilidade, preço com promoção, JSON-LD, adicionar ao carrinho e compra pelo WhatsApp; complementos (massa/borda/adicionais) com mín/máx validados e precificados no servidor; faltam parcelas e frete por CEP na própria página)*
-- [x] F4-FE-04 Carrinho em drawer e checkout de uma página (identificação, entrega, pagamento, revisão). *(valores sempre calculados no servidor; identificação por código ainda não está na tela)*
-- [ ] F4-FE-05 Obrigado/acompanhamento em tempo real; minha conta (pedidos, endereços, dados, consentimentos). *(parcial: obrigado com QR Code Pix e confirmação automática do pagamento; falta "minha conta")*
+- [x] F4-FE-04 Carrinho em drawer e checkout de uma página (identificação, entrega, pagamento, revisão). *(valores sempre calculados no servidor; identificação por código no checkout preenche nome e contato)*
+- [ ] F4-FE-05 Obrigado/acompanhamento em tempo real; minha conta (pedidos, endereços, dados, consentimentos). *(parcial: obrigado com QR Code Pix e confirmação automática; "Minha conta" com login por código e pedidos; faltam endereços, dados e consentimentos na conta)*
 - [x] F4-FE-06 Banner de cookies (LGPD) e páginas de políticas; rodapé com CNPJ. *(rodapé com razão social, CNPJ, endereço e contato — Decreto 7.962/2013)*
 - [ ] F4-FE-07 Pixels (Meta, GA4, Google Ads, TikTok) com eventos de e-commerce. *(parcial: GA4 e Meta Pixel só carregam após "Aceitar todos"; faltam eventos de e-commerce, Google Ads e TikTok)*
 - [ ] F4-FE-08 Busca "Meu veículo" (P02).

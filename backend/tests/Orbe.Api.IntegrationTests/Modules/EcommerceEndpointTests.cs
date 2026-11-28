@@ -18,6 +18,17 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
 {
     private static readonly JsonSerializerOptions JsonOpts = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Código de login lido da mensagem enfileirada para o comprador (WhatsApp/e-mail).</summary>
+    private async Task<string> LastLoginCodeAsync(Guid tenantId, string recipient)
+    {
+        using var scope = fixture.Factory.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<Orbe.Application.Abstractions.ITenantContextSetter>().SetTenant(tenantId);
+        var db = scope.ServiceProvider.GetRequiredService<Orbe.Modules.Notifications.Infrastructure.NotificationsDbContext>();
+        var bodies = await db.Messages.Where(m => m.Recipient == recipient && m.Subject == "Seu código de acesso").Select(m => new { m.Id, m.Body }).ToListAsync();
+        var body = bodies.OrderByDescending(m => m.Id.ToString("N"), StringComparer.Ordinal).First().Body;
+        return System.Text.RegularExpressions.Regex.Match(body, @"\b\d{6}\b").Value;
+    }
+
     [Fact]
     public async Task Ecommerce_fluxo_completo_carrinho_frete_login_sem_senha_e_checkout()
     {
@@ -198,20 +209,8 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
         var sendCodeRes = await publicClient.PostAsJsonAsync("/api/v1/public/ecommerce/auth/send-code", sendCodeReq);
         sendCodeRes.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-        // Obter código do banco para o teste
-        string generatedCode;
-        using (var scope = fixture.Factory.Services.CreateScope())
-        {
-            // Leitura direta no banco precisa do tenant no contexto (RLS estrito).
-            scope.ServiceProvider.GetRequiredService<Orbe.Application.Abstractions.ITenantContextSetter>().SetTenant(tenantId);
-            var db = scope.ServiceProvider.GetRequiredService<EcommerceDbContext>();
-            var loginCode = await db.CustomerLoginCodes
-                .IgnoreQueryFilters()
-                .Where(c => c.StorefrontId == storefrontId && c.Recipient == buyerEmail)
-                .OrderByDescending(c => c.CreatedAt)
-                .FirstAsync();
-            generatedCode = loginCode.Code;
-        }
+        // O código só existe na mensagem enviada ao comprador (no banco fica apenas o hash).
+        var generatedCode = await LastLoginCodeAsync(tenantId, buyerEmail);
 
         // Verificar código e vincular carrinho
         var verifyCodeReq = new
@@ -399,6 +398,108 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task F4_BE_04_codigo_de_login_so_em_hash_com_limite_de_tentativas_e_de_envios()
+    {
+        var tenantId = Guid.CreateVersion7();
+        var client = fixture.Factory.ClientFor(tenantId, "*");
+        var domain = $"loja-login-{Guid.NewGuid():N}.orbe.test";
+        var sf = await client.PutAsJsonAsync("/api/v1/storefront", new { name = "Login", type = "Ecommerce", primaryDomain = domain });
+        var storefrontId = Guid.Parse((await sf.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!);
+        await client.PostAsync("/api/v1/storefront/publish", null);
+        var pub = fixture.Factory.CreateClient();
+        pub.DefaultRequestHeaders.Host = domain;
+
+        Task<HttpResponseMessage> Send(string recipient) => pub.PostAsJsonAsync("/api/v1/public/ecommerce/auth/send-code", new { storefrontId, recipient, channel = "WhatsApp" });
+        Task<HttpResponseMessage> Verify(string recipient, string code) => pub.PostAsJsonAsync("/api/v1/public/ecommerce/auth/verify-code", new { storefrontId, recipient, code });
+
+        (await Send("abc")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        // Telefone com ou sem máscara é o mesmo destino.
+        (await Send("(11) 98888-7777")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var code = await LastLoginCodeAsync(tenantId, "11988887777");
+        code.Length.ShouldBe(6);
+
+        using (var scope = fixture.Factory.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<Orbe.Application.Abstractions.ITenantContextSetter>().SetTenant(tenantId);
+            var db = scope.ServiceProvider.GetRequiredService<EcommerceDbContext>();
+            var row = await db.CustomerLoginCodes.SingleAsync(c => c.StorefrontId == storefrontId);
+            row.CodeHash.Length.ShouldBe(64);
+            row.CodeHash.ShouldNotContain(code);
+            var raw = await db.Database.SqlQueryRaw<string>("SELECT code_hash AS \"Value\" FROM ecommerce.customer_login_codes WHERE id = {0}", row.Id).SingleAsync();
+            raw.ShouldNotBe(code);
+        }
+
+        // 5 tentativas erradas esgotam o código: nem o certo vale depois.
+        var wrong = code == "000000" ? "111111" : "000000";
+        for (var i = 0; i < 5; i++)
+        {
+            (await Verify("11988887777", wrong)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        }
+
+        (await Verify("11988887777", code)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        // Novo código funciona uma única vez.
+        (await Send("11988887777")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var second = await LastLoginCodeAsync(tenantId, "11988887777");
+        var ok = await Verify("11 98888 7777", second);
+        ok.StatusCode.ShouldBe(HttpStatusCode.OK, await ok.Content.ReadAsStringAsync());
+        (await Verify("11988887777", second)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        // No máximo 3 códigos por destino a cada 10 minutos.
+        (await Send("11988887777")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var blocked = await Send("11988887777");
+        blocked.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await blocked.Content.ReadAsStringAsync()).ShouldContain("auth.too_many_codes");
+    }
+
+    [Fact]
+    public async Task F4_BE_04_token_do_comprador_forjado_ou_de_outra_loja_nao_abre_a_conta()
+    {
+        var tenantA = Guid.CreateVersion7();
+        var tenantB = Guid.CreateVersion7();
+        var domainA = $"loja-a-{Guid.NewGuid():N}.orbe.test";
+        var domainB = $"loja-b-{Guid.NewGuid():N}.orbe.test";
+        Guid storeA = Guid.Empty;
+        foreach (var (tenant, domain) in new[] { (tenantA, domainA), (tenantB, domainB) })
+        {
+            var admin = fixture.Factory.ClientFor(tenant, "*");
+            var sf = await admin.PutAsJsonAsync("/api/v1/storefront", new { name = "Loja", type = "Ecommerce", primaryDomain = domain });
+            var id = Guid.Parse((await sf.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!);
+            if (tenant == tenantA) storeA = id;
+            await admin.PostAsync("/api/v1/storefront/publish", null);
+        }
+
+        var pubA = fixture.Factory.CreateClient();
+        pubA.DefaultRequestHeaders.Host = domainA;
+        (await pubA.PostAsJsonAsync("/api/v1/public/ecommerce/auth/send-code", new { storefrontId = storeA, recipient = "ana@teste.com", channel = "Email" })).EnsureSuccessStatusCode();
+        var code = await LastLoginCodeAsync(tenantA, "ana@teste.com");
+        var auth = (await (await pubA.PostAsJsonAsync("/api/v1/public/ecommerce/auth/verify-code", new { storefrontId = storeA, recipient = "ana@teste.com", code })).Content.ReadFromJsonAsync<BuyerAuthDto>(JsonOpts))!;
+
+        async Task<HttpStatusCode> Orders(string host, string token)
+        {
+            var c = fixture.Factory.CreateClient();
+            c.DefaultRequestHeaders.Host = host;
+            c.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            return (await c.GetAsync("/api/v1/public/ecommerce/account/orders")).StatusCode;
+        }
+
+        (await Orders(domainA, auth.Token)).ShouldBe(HttpStatusCode.OK);
+        // O mesmo token na loja de outra empresa não vale.
+        (await Orders(domainB, auth.Token)).ShouldBe(HttpStatusCode.Unauthorized);
+
+        // Token no formato antigo assinado com a chave que estava no código-fonte não vale mais.
+        var payload = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{tenantA:N}:{auth.CustomerId:N}:Ana::::{DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeSeconds()}"));
+        using var hmac = new System.Security.Cryptography.HMACSHA256(System.Text.Encoding.UTF8.GetBytes("Orbe-Ecommerce-BuyerTokenSecretKey-2026-Modular-HMAC!"));
+        var forged = $"{payload}.{Convert.ToBase64String(hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(payload)))}";
+        (await Orders(domainA, forged)).ShouldBe(HttpStatusCode.Unauthorized);
+
+        // Token adulterado (outro cliente na carga) não vale.
+        var parts = auth.Token.Split('.');
+        (await Orders(domainA, $"{parts[0]}x.{parts[1]}")).ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task CA_FOOD_01_02_complementos_no_carrinho_validados_e_precificados_no_servidor()
     {
         var client = fixture.Factory.ClientFor(Guid.CreateVersion7(), "*");
@@ -572,19 +673,7 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
             channel = "Email"
         });
 
-        string code;
-        using (var scope = fixture.Factory.Services.CreateScope())
-        {
-            // Leitura direta no banco precisa do tenant no contexto (RLS estrito).
-            scope.ServiceProvider.GetRequiredService<Orbe.Application.Abstractions.ITenantContextSetter>().SetTenant(tenantId);
-            var db = scope.ServiceProvider.GetRequiredService<EcommerceDbContext>();
-            var loginCode = await db.CustomerLoginCodes
-                .IgnoreQueryFilters()
-                .Where(c => c.StorefrontId == storefrontId && c.Recipient == buyerEmail)
-                .OrderByDescending(c => c.CreatedAt)
-                .FirstAsync();
-            code = loginCode.Code;
-        }
+        var code = await LastLoginCodeAsync(tenantId, buyerEmail);
 
         var verifyRes = await publicClient.PostAsJsonAsync("/api/v1/public/ecommerce/auth/verify-code", new
         {
