@@ -292,4 +292,17 @@ internal sealed class CatalogMenuService(ICatalogRepository repository, ItemImag
             .ToList();
         return new CatalogMenu(categories, menuItems);
     }
+
+    public async Task<IReadOnlyList<PosCatalogItem>> GetPosCatalogAsync(CancellationToken cancellationToken)
+    {
+        var page = await repository.SearchAsync(new ItemSearchFilter(null, null, null, ItemStatus.Active, SalesChannels.Pos, null, null, null), new PageRequest(1, PageRequest.MaxPageSize), cancellationToken);
+        var items = (await repository.GetItemsAsync(page.Items.Where(i => i.Type != ItemType.Ingredient).Select(i => i.Id), cancellationToken))
+            .Where(i => i.Status == ItemStatus.Active && i.Channels.Contains(SalesChannels.Pos)).ToList();
+        var keys = items.SelectMany(i => new[] { (i.Id, (Guid?)null) }.Concat(i.Variants.Where(v => v.IsActive).Select(v => (i.Id, (Guid?)v.Id)))).ToList();
+        var prices = await pricing.PriceAsync(keys, SalesChannels.Pos, cancellationToken);
+        decimal Price(Guid item, Guid? variant, decimal fallback) => prices.TryGetValue((item, variant), out var q) ? q.Price - q.Discount : fallback;
+        return items.OrderBy(i => i.Name).Select(i => new PosCatalogItem(
+            i.Id, i.Name, i.Sku, i.Barcodes, i.Unit, i.Fractional, i.Type.ToString(), Price(i.Id, null, i.Price), i.TrackStock,
+            i.Variants.Where(v => v.IsActive).Select(v => new PosCatalogVariant(v.Id, v.Label, v.Sku, v.Barcode, Price(i.Id, v.Id, i.PriceOf(v.Id)))).ToList())).ToList();
+    }
 }

@@ -122,3 +122,31 @@ public interface ISalesFiscalQueries
 {
     Task<FiscalOrderSnapshot?> GetOrderAsync(Guid orderId, CancellationToken cancellationToken);
 }
+
+// ---------- PDV (F7): venda de balcão completa numa chamada ----------
+
+public sealed record PosSaleLineRequest(Guid ItemId, Guid? VariantId, decimal Quantity, string? Notes = null);
+
+public sealed record PosPaymentRequest(string Method, decimal Amount, decimal? Received = null, string? Reference = null);
+
+public sealed record PosSaleRequest(
+    IReadOnlyList<PosSaleLineRequest> Lines,
+    IReadOnlyList<PosPaymentRequest> Payments,
+    Guid? CustomerId,
+    string? CustomerName,
+    decimal? DiscountAmount,
+    decimal? DiscountPercent,
+    string? DiscountReason,
+    bool SupervisorApproved);
+
+public sealed record PosSaleResult(Guid OrderId, long Number, decimal Total, decimal Change, IReadOnlyList<string> PaymentMethods);
+
+public sealed record PosPreviewResult(decimal Subtotal, decimal Discount, decimal Total);
+
+/// <summary>Venda do caixa (canal PDV): preço, promoções e desconto calculados aqui; pagamentos precisam fechar o total (RN-POS-03).</summary>
+public interface ISalesPosService
+{
+    Task<SharedKernel.Results.Result<PosSaleResult>> CreateSaleAsync(PosSaleRequest request, CancellationToken cancellationToken);
+
+    Task<SharedKernel.Results.Result> CancelSaleAsync(Guid orderId, string reason, bool supervisor, CancellationToken cancellationToken);
+}

@@ -15,5 +15,5 @@ public sealed class CurrentUser(IHttpContextAccessor accessor) : ICurrentUser
             : null;
 
     public bool HasPermission(string permission) =>
-        Principal?.Claims.Any(c => c.Type == OrbeClaims.Permission && (c.Value == permission || c.Value == OrbeClaims.AllPermissions)) == true;
+        Principal?.Claims.Any(c => c.Type == OrbeClaims.Permission && PermissionMatch.Grants(c.Value, permission)) == true;
 }

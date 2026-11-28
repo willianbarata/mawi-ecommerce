@@ -55,6 +55,9 @@ public interface IFinanceService
 
     /// <summary>Cancelamento de venda cancela conta a receber vinculada ou estorna recebimento.</summary>
     Task<Result> CancelSaleAsync(Guid orderId, string reason, CancellationToken cancellationToken);
+
+    /// <summary>CA-POS-04: diferença do fechamento do caixa (negativa = falta, "quebra de caixa"; positiva = sobra).</summary>
+    Task<Result> RegisterCashDifferenceAsync(Guid sessionId, decimal difference, string description, DateTimeOffset at, CancellationToken cancellationToken);
 }
 
 public sealed record ReceivableCreatedIntegrationEvent(

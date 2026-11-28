@@ -45,3 +45,11 @@ public interface IIdentityModule
 }
 
 public sealed record UserJoinedTenantIntegrationEvent(Guid TenantId, Guid UserId, string Name, bool IsOwner) : IntegrationEvent(TenantId);
+
+public sealed record SupervisorApproval(Guid SupervisorUserId, string Permission);
+
+/// <summary>Confere o token de autorização do supervisor (PIN — RN-IAM-04) emitido por POST /identity/step-up.</summary>
+public interface ISupervisorApprovals
+{
+    SupervisorApproval? Verify(string? token, string permission);
+}

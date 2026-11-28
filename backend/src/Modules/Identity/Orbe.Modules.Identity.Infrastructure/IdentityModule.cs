@@ -35,6 +35,7 @@ public sealed class IdentityModule : IModule, IModuleMigrator
         services.AddScoped<IIdentityRepository, IdentityRepository>();
         services.AddSingleton<IPasswordHasher, AspNetPasswordHasher>();
         services.AddScoped<ITokenIssuer, JwtTokenIssuer>();
+        services.AddScoped<ISupervisorApprovals, SupervisorApprovals>();
         services.AddScoped<SessionIssuer>();
         services.AddScoped<IIdentityModule, IdentityModuleApi>();
         services.AddHandlersFromAssembly(typeof(SessionIssuer).Assembly);

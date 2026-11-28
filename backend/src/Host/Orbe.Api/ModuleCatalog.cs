@@ -12,6 +12,7 @@ using Orbe.Modules.Notifications.Infrastructure;
 using Orbe.Modules.Organization.Infrastructure;
 using Orbe.Modules.Payments.Infrastructure;
 using Orbe.Modules.Platform.Infrastructure;
+using Orbe.Modules.Pos.Infrastructure;
 using Orbe.Modules.Sales.Infrastructure;
 using Orbe.Modules.Storefront.Infrastructure;
 using Orbe.Modules.Template.Infrastructure;
@@ -40,6 +41,7 @@ public static class ModuleCatalog
         new StorefrontModule(),
         new EcommerceModule(),
         new FoodserviceModule(),
+        new PosModule(),
         new TemplateModule(),
     ];
 }

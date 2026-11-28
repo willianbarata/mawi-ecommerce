@@ -11,9 +11,7 @@ public sealed class PermissionHandler : AuthorizationHandler<PermissionRequireme
 {
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, PermissionRequirement requirement)
     {
-        if (context.User.Claims.Any(c =>
-                c.Type == OrbeClaims.Permission &&
-                (c.Value == requirement.Permission || c.Value == OrbeClaims.AllPermissions)))
+        if (context.User.Claims.Any(c => c.Type == OrbeClaims.Permission && PermissionMatch.Grants(c.Value, requirement.Permission)))
         {
             context.Succeed(requirement);
         }

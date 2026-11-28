@@ -82,6 +82,34 @@ public sealed class FinanceService(
         return Result.Success();
     }
 
+    public async Task<Result> RegisterCashDifferenceAsync(Guid sessionId, decimal difference, string description, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        if (difference == 0)
+        {
+            return Result.Success();
+        }
+
+        var account = await accountRepo.GetByTypeAsync(FinancialAccountType.CashBox, cancellationToken) ?? await accountRepo.GetDefaultAsync(cancellationToken);
+        if (account is null)
+        {
+            account = new FinancialAccount(tenant.RequireTenantId(), establishmentId: null, name: "Caixa Geral", type: FinancialAccountType.CashBox, initialBalance: 0, isDefault: true);
+            accountRepo.Add(account);
+            await accountRepo.SaveChangesAsync(cancellationToken);
+        }
+
+        var tx = difference < 0
+            ? account.Withdraw(-difference, description, at, categoryId: null, originType: "cash_shortage", originId: sessionId)
+            : account.Deposit(difference, description, at, categoryId: null, originType: "cash_overage", originId: sessionId);
+        if (tx.IsFailure)
+        {
+            return tx.Error;
+        }
+
+        txRepo.Add(tx.Value);
+        await accountRepo.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+
     public async Task<Result> RegisterSaleOnAccountAsync(
         Guid orderId,
         long orderNumber,

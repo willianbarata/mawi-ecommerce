@@ -136,4 +136,11 @@ public sealed record CatalogMenu(IReadOnlyList<MenuCategorySnapshot> Categories,
 public interface ICatalogMenu
 {
     Task<CatalogMenu> GetMenuAsync(string channel, CancellationToken cancellationToken);
+
+    /// <summary>F7-BE-03: itens do PDV (canal "pos") com códigos de barras, SKU, unidade e preço do canal, para o cache offline.</summary>
+    Task<IReadOnlyList<PosCatalogItem>> GetPosCatalogAsync(CancellationToken cancellationToken);
 }
+
+public sealed record PosCatalogVariant(Guid Id, string Label, string? Sku, string? Barcode, decimal Price);
+
+public sealed record PosCatalogItem(Guid Id, string Name, string? Sku, IReadOnlyList<string> Barcodes, string Unit, bool Fractional, string Type, decimal Price, bool TrackStock, IReadOnlyList<PosCatalogVariant> Variants);
