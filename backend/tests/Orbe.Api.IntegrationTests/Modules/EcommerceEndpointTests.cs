@@ -180,6 +180,8 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
         string generatedCode;
         using (var scope = fixture.Factory.Services.CreateScope())
         {
+            // Leitura direta no banco precisa do tenant no contexto (RLS estrito).
+            scope.ServiceProvider.GetRequiredService<Orbe.Application.Abstractions.ITenantContextSetter>().SetTenant(tenantId);
             var db = scope.ServiceProvider.GetRequiredService<EcommerceDbContext>();
             var loginCode = await db.CustomerLoginCodes
                 .IgnoreQueryFilters()
@@ -371,6 +373,8 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
         string code;
         using (var scope = fixture.Factory.Services.CreateScope())
         {
+            // Leitura direta no banco precisa do tenant no contexto (RLS estrito).
+            scope.ServiceProvider.GetRequiredService<Orbe.Application.Abstractions.ITenantContextSetter>().SetTenant(tenantId);
             var db = scope.ServiceProvider.GetRequiredService<EcommerceDbContext>();
             var loginCode = await db.CustomerLoginCodes
                 .IgnoreQueryFilters()

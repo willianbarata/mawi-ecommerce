@@ -18,6 +18,18 @@ public interface IStorefrontRepository
     Task SaveChangesAsync(CancellationToken ct = default);
 }
 
+/// <summary>Índice global de domínios (ADR-008). Único ponto de leitura entre empresas da vitrine.</summary>
+public interface IStorefrontDomainIndex
+{
+    Task<Guid?> FindTenantAsync(string host, CancellationToken ct = default);
+
+    /// <summary>true = o domínio já pertence a outra vitrine (de qualquer empresa).</summary>
+    Task<bool> IsTakenAsync(string host, Guid exceptStorefrontId, CancellationToken ct = default);
+
+    /// <summary>Atualiza os domínios da vitrine no índice (grava junto com a vitrine).</summary>
+    Task SyncAsync(Domain.Storefront storefront, CancellationToken ct = default);
+}
+
 public interface IStorefrontThemeRepository
 {
     Task<StorefrontTheme?> GetByStorefrontIdAsync(Guid storefrontId, CancellationToken ct = default);
@@ -350,7 +362,8 @@ public record SaveStorefrontConfigRequest(
 public sealed class SaveStorefrontConfigCommandHandler(
     IStorefrontRepository storefrontRepo,
     ITenantContext tenant,
-    IStorefrontCacheService cache)
+    IStorefrontCacheService cache,
+    IStorefrontDomainIndex domains)
 {
     public async Task<Result<Domain.Storefront>> HandleAsync(SaveStorefrontConfigRequest request, CancellationToken ct = default)
     {
@@ -387,6 +400,16 @@ public sealed class SaveStorefrontConfigCommandHandler(
             storefront.UpdateMarketing(request.MetaPixelId, request.GoogleAnalyticsId, request.GoogleAdsId, request.TikTokPixelId);
         }
 
+        // Domínio é único na plataforma: não pode apontar para a vitrine de outra empresa.
+        foreach (var host in new[] { storefront.PrimaryDomain, storefront.CustomDomain }.Where(h => !string.IsNullOrWhiteSpace(h)))
+        {
+            if (await domains.IsTakenAsync(host!, storefront.Id, ct))
+            {
+                return Error.Conflict("storefront.domain_taken", $"O domínio {host} já está em uso por outra loja.");
+            }
+        }
+
+        await domains.SyncAsync(storefront, ct);
         await storefrontRepo.SaveChangesAsync(ct);
         await cache.InvalidateStorefrontAsync(storefront.Id, storefront.PrimaryDomain, storefront.CustomDomain, ct);
 

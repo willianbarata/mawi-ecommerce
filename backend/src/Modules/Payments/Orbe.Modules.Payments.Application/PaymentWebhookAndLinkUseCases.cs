@@ -24,6 +24,9 @@ public interface IPaymentLinkRepository
 
     Task<PaymentLink?> GetBySlugAsync(string slug, CancellationToken cancellationToken);
 
+    /// <summary>Empresa dona do link (índice global): usado antes de existir tenant no contexto.</summary>
+    Task<Guid?> FindTenantBySlugAsync(string slug, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<PaymentLink>> ListByOrderAsync(Guid orderId, CancellationToken cancellationToken);
 
     void Add(PaymentLink link);

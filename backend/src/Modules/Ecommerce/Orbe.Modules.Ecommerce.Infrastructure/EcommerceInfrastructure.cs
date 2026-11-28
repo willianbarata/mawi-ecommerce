@@ -843,3 +843,16 @@ public sealed record UpdateShippingRuleRequest(
     decimal? MinOrderAmount,
     decimal? AdditionalPerKm,
     bool IsActive);
+
+/// <summary>Usado só pelas ferramentas do EF (dotnet ef migrations).</summary>
+internal sealed class EcommerceDbContextDesignFactory : IDesignTimeDbContextFactory<EcommerceDbContext>
+{
+    public EcommerceDbContext CreateDbContext(string[] args)
+    {
+        var options = new DbContextOptionsBuilder<EcommerceDbContext>()
+            .UseNpgsql("Host=localhost;Database=orbe", o => o.MigrationsHistoryTable("__ef_migrations_history", EcommerceModuleInfo.Schema))
+            .UseSnakeCaseNamingConvention()
+            .Options;
+        return new EcommerceDbContext(options, new ServiceCollection().AddOrbeInfrastructure().BuildServiceProvider());
+    }
+}

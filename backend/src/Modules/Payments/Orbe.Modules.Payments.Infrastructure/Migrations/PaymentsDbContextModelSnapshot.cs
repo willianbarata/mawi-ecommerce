@@ -407,6 +407,23 @@ namespace Orbe.Modules.Payments.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Orbe.Modules.Payments.Domain.PaymentLinkSlug", b =>
+                {
+                    b.Property<string>("Slug")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("slug");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Slug")
+                        .HasName("pk_payment_link_slugs");
+
+                    b.ToTable("payment_link_slugs", "payments");
+                });
+
             modelBuilder.Entity("Orbe.Modules.Payments.Domain.PaymentWebhookInbox", b =>
                 {
                     b.Property<Guid>("Id")

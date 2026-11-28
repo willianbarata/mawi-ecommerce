@@ -638,7 +638,8 @@ internal sealed class SendLoginCodeHandler(
             channel = LoginCodeChannel.WhatsApp;
         }
 
-        var randomCode = Random.Shared.Next(100000, 999999).ToString();
+        // Código de uso único: gerador criptográfico (Random.Shared é previsível).
+        var randomCode = System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
         var loginCode = new CustomerLoginCode(tenantId, cmd.StorefrontId, randomCode, channel, cmd.Recipient);
         codes.Add(loginCode);
         await codes.SaveChangesAsync(cancellationToken);

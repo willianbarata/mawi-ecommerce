@@ -722,3 +722,29 @@ Disponibilizamos métodos rápidos, práticos e 100% seguros:
         };
     }
 }
+
+/// <summary>
+/// Índice global "domínio → empresa/vitrine" (sem RLS, ADR-008): resolve o tenant de uma requisição
+/// pública pelo host antes de existir tenant no contexto. Guarda só o domínio e os ids — nenhum dado de negócio.
+/// O domínio é único na plataforma: duas empresas não podem responder pelo mesmo endereço.
+/// </summary>
+[Orbe.SharedKernel.Domain.TenantExempt]
+public sealed class StorefrontDomainEntry
+{
+    private StorefrontDomainEntry()
+    {
+    }
+
+    public StorefrontDomainEntry(string host, Guid tenantId, Guid storefrontId)
+    {
+        Host = host;
+        TenantId = tenantId;
+        StorefrontId = storefrontId;
+    }
+
+    public string Host { get; private set; } = string.Empty;
+
+    public Guid TenantId { get; private set; }
+
+    public Guid StorefrontId { get; private set; }
+}

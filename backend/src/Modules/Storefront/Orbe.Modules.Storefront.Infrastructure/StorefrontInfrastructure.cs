@@ -45,6 +45,47 @@ public sealed class StorefrontDbContext(DbContextOptions<StorefrontDbContext> op
     public DbSet<StorefrontBanner> Banners => Set<StorefrontBanner>();
     public DbSet<StorefrontRedirect> Redirects => Set<StorefrontRedirect>();
     public DbSet<StorefrontPolicy> Policies => Set<StorefrontPolicy>();
+
+    /// <summary>Índice global de domínios (sem RLS — ADR-008).</summary>
+    public DbSet<StorefrontDomainEntry> DomainIndex => Set<StorefrontDomainEntry>();
+}
+
+internal sealed class StorefrontDomainEntryConfiguration : IEntityTypeConfiguration<StorefrontDomainEntry>
+{
+    public void Configure(EntityTypeBuilder<StorefrontDomainEntry> b)
+    {
+        b.ToTable("storefront_domains");
+        b.HasKey(x => x.Host);
+        b.Property(x => x.Host).HasMaxLength(150);
+        b.HasIndex(x => x.StorefrontId);
+    }
+}
+
+internal sealed class StorefrontDomainIndex(StorefrontDbContext db) : IStorefrontDomainIndex
+{
+    public async Task<Guid?> FindTenantAsync(string host, CancellationToken ct = default)
+    {
+        var clean = Domain.Storefront.NormalizeDomain(host);
+        return await db.DomainIndex.AsNoTracking().Where(x => x.Host == clean).Select(x => (Guid?)x.TenantId).FirstOrDefaultAsync(ct);
+    }
+
+    public Task<bool> IsTakenAsync(string host, Guid exceptStorefrontId, CancellationToken ct = default)
+    {
+        var clean = Domain.Storefront.NormalizeDomain(host);
+        return db.DomainIndex.AnyAsync(x => x.Host == clean && x.StorefrontId != exceptStorefrontId, ct);
+    }
+
+    public async Task SyncAsync(Domain.Storefront storefront, CancellationToken ct = default)
+    {
+        var wanted = new[] { storefront.PrimaryDomain, storefront.CustomDomain }
+            .Where(h => !string.IsNullOrWhiteSpace(h)).Select(h => Domain.Storefront.NormalizeDomain(h!)).Distinct().ToList();
+        var current = await db.DomainIndex.Where(x => x.StorefrontId == storefront.Id).ToListAsync(ct);
+        db.DomainIndex.RemoveRange(current.Where(x => !wanted.Contains(x.Host)));
+        foreach (var host in wanted.Where(h => current.All(x => x.Host != h)))
+        {
+            db.DomainIndex.Add(new StorefrontDomainEntry(host, storefront.TenantId, storefront.Id));
+        }
+    }
 }
 
 internal sealed class StorefrontConfiguration : IEntityTypeConfiguration<Domain.Storefront>
@@ -469,6 +510,7 @@ public sealed class StorefrontModule : IModule, IModuleMigrator
 
         services.AddSingleton<IStorefrontCacheService, StorefrontDistributedCacheService>();
         services.AddScoped<IStorefrontHostResolver, StorefrontHostResolver>();
+        services.AddScoped<IStorefrontDomainIndex, StorefrontDomainIndex>();
         services.AddScoped<ITenantHostResolver, StorefrontTenantHostResolver>();
 
         // Use Cases - Public
@@ -732,15 +774,18 @@ public sealed class StorefrontModule : IModule, IModuleMigrator
     }
 }
 
+/// <summary>
+/// Resolve o tenant de requisições públicas pelo host usando só o índice global de domínios
+/// (sem ler dados de outras empresas). Depois disso o RLS estrito vale normalmente.
+/// </summary>
 internal sealed class StorefrontTenantHostResolver(
-    IStorefrontHostResolver resolver,
+    IStorefrontDomainIndex domains,
     IServiceProvider serviceProvider) : ITenantHostResolver
 {
     public async Task<Guid?> ResolveAsync(string host, CancellationToken cancellationToken = default)
     {
-        var res = await resolver.ResolveByHostAsync(host, cancellationToken);
-        if (res is not null)
-            return res.TenantId;
+        if (!string.IsNullOrWhiteSpace(host) && await domains.FindTenantAsync(host, cancellationToken) is { } tenantId)
+            return tenantId;
 
         var otherResolvers = serviceProvider.GetServices<ITenantHostResolver>();
         foreach (var other in otherResolvers)

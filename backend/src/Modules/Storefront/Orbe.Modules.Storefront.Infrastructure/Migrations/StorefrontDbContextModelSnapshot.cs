@@ -419,6 +419,30 @@ namespace Orbe.Modules.Storefront.Infrastructure.Migrations
                     b.ToTable("blocks", "storefront");
                 });
 
+            modelBuilder.Entity("Orbe.Modules.Storefront.Domain.StorefrontDomainEntry", b =>
+                {
+                    b.Property<string>("Host")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("host");
+
+                    b.Property<Guid>("StorefrontId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("storefront_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Host")
+                        .HasName("pk_storefront_domains");
+
+                    b.HasIndex("StorefrontId")
+                        .HasDatabaseName("ix_storefront_domains_storefront_id");
+
+                    b.ToTable("storefront_domains", "storefront");
+                });
+
             modelBuilder.Entity("Orbe.Modules.Storefront.Domain.StorefrontMenu", b =>
                 {
                     b.Property<Guid>("Id")

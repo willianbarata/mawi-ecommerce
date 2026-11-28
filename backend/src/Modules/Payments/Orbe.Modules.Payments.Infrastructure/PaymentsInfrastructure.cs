@@ -33,6 +33,9 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
 
     public DbSet<PaymentLink> PaymentLinks => Set<PaymentLink>();
 
+    /// <summary>Índice global slug → empresa (sem RLS — ADR-008).</summary>
+    public DbSet<PaymentLinkSlug> LinkSlugs => Set<PaymentLinkSlug>();
+
     public DbSet<PaymentChannelConfig> ChannelConfigs => Set<PaymentChannelConfig>();
 }
 
@@ -144,15 +147,33 @@ internal sealed class PaymentLinkRepository(PaymentsDbContext db) : IPaymentLink
     public Task<PaymentLink?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         db.PaymentLinks.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
 
+    // Tenant já definido pelo índice de slugs: a consulta respeita o filtro e o RLS normalmente.
     public Task<PaymentLink?> GetBySlugAsync(string slug, CancellationToken cancellationToken) =>
-        db.PaymentLinks.IgnoreQueryFilters().SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken);
+        db.PaymentLinks.SingleOrDefaultAsync(x => x.Slug == slug, cancellationToken);
+
+    public async Task<Guid?> FindTenantBySlugAsync(string slug, CancellationToken cancellationToken) =>
+        await db.LinkSlugs.AsNoTracking().Where(x => x.Slug == slug).Select(x => (Guid?)x.TenantId).FirstOrDefaultAsync(cancellationToken);
 
     public async Task<IReadOnlyList<PaymentLink>> ListByOrderAsync(Guid orderId, CancellationToken cancellationToken) =>
         await db.PaymentLinks.Where(x => x.OrderId == orderId).OrderByDescending(x => x.CreatedAt).ToListAsync(cancellationToken);
 
-    public void Add(PaymentLink link) => db.PaymentLinks.Add(link);
+    public void Add(PaymentLink link)
+    {
+        db.PaymentLinks.Add(link);
+        db.LinkSlugs.Add(new PaymentLinkSlug(link.Slug, link.TenantId));
+    }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
+
+internal sealed class PaymentLinkSlugConfiguration : IEntityTypeConfiguration<PaymentLinkSlug>
+{
+    public void Configure(EntityTypeBuilder<PaymentLinkSlug> b)
+    {
+        b.ToTable("payment_link_slugs");
+        b.HasKey(x => x.Slug);
+        b.Property(x => x.Slug).HasMaxLength(40);
+    }
 }
 
 internal sealed class PaymentChannelConfigRepository(PaymentsDbContext db) : IPaymentChannelConfigRepository
@@ -289,7 +310,9 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
         var w = api.MapGroup("/payments/webhooks").WithTags("Payments");
         w.MapPost("/simulated", async (SimulatedWebhookRequest body, IDispatcher d, CancellationToken ct) =>
             (await d.Send(new ProcessSimulatedWebhookCommand("simulated", body.EventId, body.EventType, body.ChargeId, body.Signature), ct)).ToHttp())
-            .AllowAnonymous()
+            // PSP de testes: exige login com permissão (sem assinatura real, não pode ficar aberto).
+            // O webhook do PSP real virá com HMAC e índice global cobrança → empresa.
+            .RequirePermission(PaymentsPermissions.ChargesWrite)
             .Produces<ProcessWebhookResult>()
             .WithName("ProcessSimulatedWebhook");
 
@@ -308,8 +331,17 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
             .Produces<PaymentLinkDto>()
             .WithName("CreatePaymentLink");
 
-        l.MapGet("/by-slug/{slug}", async (string slug, IDispatcher d, CancellationToken ct) =>
-            (await d.Send(new GetPaymentLinkBySlugQuery(slug), ct)).ToHttp())
+        // Público (cliente sem login): o tenant vem só do índice de slugs; depois o RLS estrito vale.
+        l.MapGet("/by-slug/{slug}", async (string slug, IPaymentLinkRepository links, Orbe.Application.Abstractions.ITenantContextSetter tenantSetter, IDispatcher d, CancellationToken ct) =>
+            {
+                if (await links.FindTenantBySlugAsync(slug, ct) is not { } tenantId)
+                {
+                    return ResultExtensions.Problem(Orbe.SharedKernel.Results.Error.NotFound("payments.link_not_found", "Link de pagamento não encontrado."));
+                }
+
+                tenantSetter.SetTenant(tenantId);
+                return (await d.Send(new GetPaymentLinkBySlugQuery(slug), ct)).ToHttp();
+            })
             .AllowAnonymous()
             .Produces<PaymentLinkDto>()
             .WithName("GetPaymentLinkBySlug");

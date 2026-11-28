@@ -856,8 +856,9 @@ public sealed class TenantIsolationSuite(ApiFixture fixture)
     public async Task Toda_tabela_com_tenant_id_tem_rls_forcado()
     {
         // Tabelas com tenant_id que são globais por desenho (revisar ao adicionar):
-        // infraestrutura (outbox, idempotência) e índices de login do Identity, lidos antes de existir tenant.
-        string[] infrastructureTables = ["outbox_messages", "idempotency_records", "user_tenants", "refresh_tokens"];
+        // infraestrutura (outbox, idempotência), índices de login do Identity e índices públicos (domínio da loja,
+        // slug do link de pagamento) — só chaves e ids, lidos antes de existir tenant (ADR-008).
+        string[] infrastructureTables = ["outbox_messages", "idempotency_records", "user_tenants", "refresh_tokens", "storefront_domains", "payment_link_slugs"];
         var connectionString = fixture.Factory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Orbe.Infrastructure.Persistence.DatabaseOptions>>().Value.ConnectionString;
 
         await using var connection = new NpgsqlConnection(connectionString);
@@ -883,5 +884,28 @@ public sealed class TenantIsolationSuite(ApiFixture fixture)
         business.ShouldNotBeEmpty();
         var unprotected = business.Where(t => !t.Rls || !t.Forced).Select(t => t.Name).ToList();
         unprotected.ShouldBeEmpty("Tabelas sem RLS forçado: " + string.Join(", ", unprotected));
+
+        // A política precisa ser a estrita: nada de "OR tenant vazio/nulo", que libera todas as empresas
+        // para requisições anônimas e jobs sem tenant (incidente corrigido em RestoreStrictTenantRls).
+        await using var policies = connection.CreateCommand();
+        policies.CommandText = """
+            SELECT schemaname || '.' || tablename, policyname, coalesce(qual, ''), coalesce(with_check, '')
+            FROM pg_policies
+            WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
+            """;
+        var weak = new List<string>();
+        await using (var reader = await policies.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync())
+            {
+                var expression = (reader.GetString(2) + " " + reader.GetString(3)).ToLowerInvariant();
+                if (expression.Contains(" or ", StringComparison.Ordinal) || expression.Contains("is null", StringComparison.Ordinal))
+                {
+                    weak.Add($"{reader.GetString(0)} ({reader.GetString(1)})");
+                }
+            }
+        }
+
+        weak.ShouldBeEmpty("Políticas de RLS que liberam linhas sem tenant: " + string.Join(", ", weak));
     }
 }

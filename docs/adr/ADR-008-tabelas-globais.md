@@ -17,6 +17,13 @@ São globais (marcadas com `[TenantExempt]`, sem filtro global nem RLS):
 | `identity.user_tenants` | Índice de login "usuário → tenants" |
 | `identity.refresh_tokens` | A renovação de sessão ocorre antes do tenant |
 | `*.outbox_messages`, `*.outbox_consumers`, `infra.idempotency_records` | Infraestrutura (o processador restaura o tenant de cada mensagem) |
+| `storefront.storefront_domains` | Índice "domínio → empresa/vitrine" para requisições públicas (resolve o tenant pelo host). Só domínio e ids; domínio único na plataforma |
+| `payments.payment_link_slugs` | Índice "slug do link de pagamento → empresa" para o cliente abrir o link sem login. Só slug e id da empresa |
+
+## Regra (incidente de 27/11/2026)
+Políticas de RLS nunca podem liberar linhas quando não há tenant (`OR current_setting(...) = ''`, `IS NULL`).
+Leituras públicas resolvem o tenant por um **índice global mínimo** (acima) e depois consultam com o RLS estrito.
+O teste `Toda_tabela_com_tenant_id_tem_rls_forcado` reprova políticas com `OR`/`IS NULL`.
 
 Regras de compensação:
 1. Endpoints de tenant que leem tabelas da plataforma **sempre** filtram pelo tenant do token (`ITenantContext`) — nunca por parâmetro do cliente.

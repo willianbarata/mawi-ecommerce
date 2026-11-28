@@ -367,7 +367,8 @@ public sealed class CustomerLoginCode : AggregateRoot<Guid>
         if (Attempts > 5)
             return false;
 
-        if (string.Equals(Code, inputCode.Trim(), StringComparison.Ordinal))
+        // Comparação em tempo constante (não revela quantos dígitos acertou).
+        if (System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(System.Text.Encoding.UTF8.GetBytes(Code), System.Text.Encoding.UTF8.GetBytes(inputCode.Trim())))
         {
             IsUsed = true;
             return true;

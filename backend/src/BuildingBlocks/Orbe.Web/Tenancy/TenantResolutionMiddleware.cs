@@ -28,7 +28,11 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
         }
         else if (context.Request.Path.StartsWithSegments(PublicPrefix))
         {
-            var tenantId = await hostResolver.ResolveAsync(context.Request.Host.Host, context.RequestAborted);
+            // Atrás de proxy/CDN (Cloudflare, Caddy) o domínio da loja chega em X-Forwarded-Host.
+            // O Host também vem do cliente: considerar o cabeçalho não muda o nível de confiança.
+            var forwarded = context.Request.Headers["X-Forwarded-Host"].ToString().Split(',')[0].Trim();
+            var host = string.IsNullOrEmpty(forwarded) ? context.Request.Host.Host : forwarded.Split(':')[0];
+            var tenantId = await hostResolver.ResolveAsync(host, context.RequestAborted);
             if (tenantId.HasValue)
             {
                 setter.SetTenant(tenantId.Value);

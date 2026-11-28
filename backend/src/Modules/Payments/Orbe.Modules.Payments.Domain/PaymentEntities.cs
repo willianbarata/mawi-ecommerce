@@ -293,3 +293,25 @@ public sealed class PaymentChannelConfig : AggregateRoot<Guid>
             isActive: true);
     }
 }
+
+/// <summary>
+/// Índice global "slug do link → empresa" (sem RLS, ADR-008): o cliente abre o link sem login e o tenant
+/// é descoberto só por aqui. Guarda apenas o slug e o id da empresa — nenhum dado do link.
+/// </summary>
+[Orbe.SharedKernel.Domain.TenantExempt]
+public sealed class PaymentLinkSlug
+{
+    private PaymentLinkSlug()
+    {
+    }
+
+    public PaymentLinkSlug(string slug, Guid tenantId)
+    {
+        Slug = slug;
+        TenantId = tenantId;
+    }
+
+    public string Slug { get; private set; } = string.Empty;
+
+    public Guid TenantId { get; private set; }
+}
