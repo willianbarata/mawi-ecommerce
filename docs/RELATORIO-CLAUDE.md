@@ -160,3 +160,47 @@ Pendências: imagens (logo, banners) são informadas por endereço — falta o e
 - GA4 e Meta Pixel recebem: ver produto, adicionar ao carrinho, iniciar checkout e compra (a compra conta **uma vez por pedido** e só quando o pagamento é confirmado). Só disparam com "Aceitar todos" no banner de cookies e não levam dados pessoais do comprador (só produto, quantidade e valores).
 - Testes de unidade cobrem o bloqueio sem consentimento e o formato de cada pixel.
 - Pendentes: Google Ads e TikTok (os IDs já são cadastrados no painel, falta carregar os scripts).
+
+---
+
+## Resumo da madrugada de 28/11/2026 (sessão agendada das 3:40) — para ler de manhã
+
+### O que ficou pronto (9 commits locais, nada enviado ao GitHub)
+1. **Complementos no carrinho** (pizza: massa obrigatória, borda, adicionais): escolha na página do produto respeitando mín/máx/repetição; botão bloqueado até escolher a massa; carrinho guarda as opções; checkout e pedido em Vendas validam e cobram os complementos **no servidor** com o preço atual do catálogo; pedido mostra as opções.
+2. **Cookies LGPD e CNPJ no rodapé**: já estavam prontos da sessão anterior (conferido).
+3. **Login do comprador por código e "Minha conta"** (`/conta`): pedidos do comprador; login opcional no checkout preenche os dados. Código guardado só como hash, limite de tentativas e de envios.
+4. **Isolamento das rotas públicas**: suíte nova cobrindo as 32 rotas `/public/*` entre duas empresas, com teste que falha se surgir rota pública sem cenário.
+5. **Painel → Loja virtual**: dados/domínio/WhatsApp/SEO/pixels, aparência com pré-visualização celular/computador, banners, páginas e blocos, menus, políticas (com geração dos textos padrão), frete, e avaliações/carrinhos abandonados/contatos.
+6. Extras da F4: frete por CEP na página do produto; eventos de e-commerce do GA4/Meta só com consentimento.
+
+### Falhas de segurança encontradas e corrigidas
+- **Crítico:** a chave do token do comprador estava no código-fonte (dava para forjar acesso aos pedidos de qualquer comprador) e o token valia na loja de outra empresa.
+- Rotas públicas aceitavam o `storefrontId` de outra loja vindo do navegador (agora: só a loja do domínio).
+- A lista de carrinhos abandonados expunha o token da sessão do carrinho do comprador.
+- Excluir página/menu/banner não limpava o cache (seguia no ar).
+- Com o mesmo produto duas vezes no carrinho (pizzas com massas diferentes) o checkout dava erro 500.
+
+### Testes
+Backend completo passando (376 testes de integração da API + unitários e arquitetura). Frontend: typecheck, lint e testes de loja, painel, i18n e cliente da API passando.
+
+### Como testar nas lojas de demonstração
+**Antes:** a API que estava rodando em :5080 é uma cópia antiga publicada por outra sessão (eu não tive permissão para reiniciá-la nem para subir servidores). Pare essa API e suba a do código atual, aplicando as migrações primeiro:
+```powershell
+cd C:\dev\ecommerce\Ecommerce\backend\src\Host\Orbe.Api; dotnet run -- migrate
+```
+```powershell
+cd C:\dev\ecommerce\Ecommerce\backend\src\Host\Orbe.Api; $env:ASPNETCORE_URLS='http://localhost:5080'; dotnet run
+```
+(As migrações `AddCartItemModifiers` e `AddOrderLineModifiers` já estão no banco local; falta `HashBuyerLoginCodes`. Logins de comprador antigos deixam de valer.) A loja (:3001) e o painel (:3000) rodam em modo dev e pegam o código novo sozinhos.
+
+- **Pizza com complementos:** http://bellanapoli.localhost:3001 → abra uma pizza → "Adicionar" fica bloqueado até escolher a massa; escolha borda e adicionais e veja o preço mudar; no carrinho aparecem as opções; finalize com Pix e confira o pedido no painel.
+- **Minha conta:** ícone de pessoa no topo da loja → e-mail ou celular → o código chega na fila de notificações (sem WhatsApp real ainda, veja em Configurações → Notificações no painel) → lista de pedidos.
+- **Frete na página do produto:** http://modaurbana.localhost:3001 → produto → "Calcular frete e prazo".
+- **Painel:** http://localhost:3000 (logins no `infra/scripts/demo/README.md`) → menu **Loja virtual** → teste aparência (alternar celular/computador), banners, páginas, menus, políticas, frete e "Avaliações, carrinhos e contatos".
+
+### Pendências
+- **Nada foi verificado no navegador** nesta sessão (sem permissão para subir servidores): vale uma passada visual nas telas novas.
+- Pedido feito no painel (vendas/novo) ainda sem seletor de complementos; promoção calculada sobre o preço sem os adicionais.
+- Imagens de logo/banner por endereço (falta o envio de arquivo); mapa do raio de entrega; editor visual dos blocos.
+- Conta do comprador sem endereços salvos, edição de dados e consentimentos.
+- Google Ads e TikTok; parcelas no cartão (dependem do PSP); filtros e autocompletar da busca (F4-FE-02); E2E da compra com Pix no celular (F4-QA-04).
