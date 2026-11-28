@@ -125,6 +125,28 @@ public sealed class ModifierGroupTests
     }
 
     [Fact]
+    public void F5_BE_03_CA_FOOD_01_sabor_com_preco_e_limite_por_tamanho()
+    {
+        var broto = Guid.CreateVersion7();
+        var grande = Guid.CreateVersion7();
+        var calabresa = new Modifier(Guid.CreateVersion7(), "Calabresa", 35m, null, true, [new(grande, 50m)]);
+        var camarao = new Modifier(Guid.CreateVersion7(), "Camarão", 45m, null, true, [new(grande, 70m)]);
+        var portuguesa = new Modifier(Guid.CreateVersion7(), "Portuguesa", 40m, null, true, [new(grande, 60m)]);
+        var flavors = ModifierGroup.Create(Tenant, "Sabores", 1, 4, false, ModifierPricing.Highest, [calabresa, camarao, portuguesa]).Value;
+        flavors.Configure(ModifierGroupKind.PizzaFlavors, [new(broto, 1), new(grande, 3)]).IsSuccess.ShouldBeTrue();
+
+        // Grande meio Calabresa (R$ 50) / meio Camarão (R$ 70) pelo maior = R$ 70.
+        flavors.Price([(calabresa.Id, 1), (camarao.Id, 1)], grande).Value.ShouldBe(70m);
+        // Broto aceita só 1 sabor e usa o preço base do sabor.
+        flavors.Price([(calabresa.Id, 1), (camarao.Id, 1)], broto).IsFailure.ShouldBeTrue();
+        flavors.Price([(camarao.Id, 1)], broto).Value.ShouldBe(45m);
+        // Grande até 3 sabores; sem tamanho vale o máximo do grupo (4).
+        flavors.Price([(calabresa.Id, 1), (camarao.Id, 1), (portuguesa.Id, 1)], grande).Value.ShouldBe(70m);
+        // Pizza nunca passa de 4 sabores.
+        flavors.Configure(ModifierGroupKind.PizzaFlavors, [new(grande, 5)]).IsFailure.ShouldBeTrue();
+    }
+
+    [Fact]
     public void Media_dos_sabores()
     {
         var a = new Modifier(Guid.CreateVersion7(), "A", 50m, null, true);

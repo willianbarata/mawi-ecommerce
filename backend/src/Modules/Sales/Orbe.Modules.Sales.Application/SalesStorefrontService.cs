@@ -29,7 +29,12 @@ internal sealed class SalesStorefrontService(
             return SalesErrors.Empty;
         }
 
-        var order = Order.Create(tenantId, SalesChannel.Ecommerce, ServiceType.Delivery, tenant.EstablishmentId, null, clock.UtcNow);
+        // Cardápio digital (F5-BE-06) usa o canal "menu": preço/promoção/cupom do canal e retirada ou entrega.
+        var isMenu = string.Equals(r.Channel, SalesChannels.Menu, StringComparison.OrdinalIgnoreCase);
+        var channel = isMenu ? SalesChannel.Menu : SalesChannel.Ecommerce;
+        var priceChannel = isMenu ? SalesChannels.Menu : SalesChannels.Ecommerce;
+        var serviceType = string.Equals(r.ServiceType, "pickup", StringComparison.OrdinalIgnoreCase) ? ServiceType.Pickup : ServiceType.Delivery;
+        var order = Order.Create(tenantId, channel, serviceType, tenant.EstablishmentId, null, clock.UtcNow);
 
         DeliveryInfo? delivery = null;
         if (!string.IsNullOrWhiteSpace(r.DeliveryAddressZipCode))
@@ -53,7 +58,7 @@ internal sealed class SalesStorefrontService(
         }
 
         var quote = await pricing.QuoteAsync(
-            new PriceRequest(r.Lines.Select(l => new PriceRequestLine(l.ItemId, l.VariantId, l.Quantity)).ToList(), SalesChannels.Ecommerce, tenant.EstablishmentId, r.CustomerId, null, clock.UtcNow),
+            new PriceRequest(r.Lines.Select(l => new PriceRequestLine(l.ItemId, l.VariantId, l.Quantity)).ToList(), priceChannel, tenant.EstablishmentId, r.CustomerId, null, clock.UtcNow),
             cancellationToken);
         var drafts = new List<OrderLineDraft>();
         for (var i = 0; i < r.Lines.Count; i++)
@@ -64,7 +69,7 @@ internal sealed class SalesStorefrontService(
             var kit = snap.KitComponents?.Select(k => new OrderKitComponent(k.ItemId, k.Quantity));
 
             // CA-FOOD-01/02: complementos validados e precificados de novo aqui com os preços atuais do catálogo.
-            var modifiers = await catalog.PriceModifiersAsync(l.ItemId, (l.Modifiers ?? []).Select(m => new ModifierChoice(m.GroupId, m.OptionId, m.Quantity)).ToList(), cancellationToken);
+            var modifiers = await catalog.PriceModifiersAsync(l.ItemId, l.VariantId, (l.Modifiers ?? []).Select(m => new ModifierChoice(m.GroupId, m.OptionId, m.Quantity)).ToList(), cancellationToken);
             if (modifiers.IsFailure)
             {
                 return modifiers.Error;
@@ -77,7 +82,7 @@ internal sealed class SalesStorefrontService(
         var steps = new List<Result>
         {
             order.SetCustomer(r.CustomerId, r.CustomerName, r.CustomerPhone),
-            order.SetDetails(ServiceType.Delivery, r.Notes, delivery, null),
+            order.SetDetails(serviceType, r.Notes, serviceType == ServiceType.Pickup ? null : delivery, r.ScheduledFor),
             order.ReplaceLines(drafts),
             order.SetFees(r.ShippingAmount > 0 ? [new OrderFee(FeeKind.Delivery, decimal.Round(r.ShippingAmount, 2), r.ShippingMethod ?? "Frete")] : []),
         };
@@ -89,7 +94,7 @@ internal sealed class SalesStorefrontService(
 
         if (!string.IsNullOrWhiteSpace(r.CouponCode))
         {
-            var evaluated = await coupons.EvaluateAsync(r.CouponCode, order.Subtotal - order.PromotionDiscounts, SalesChannels.Ecommerce, r.CustomerId, order.Id, cancellationToken);
+            var evaluated = await coupons.EvaluateAsync(r.CouponCode, order.Subtotal - order.PromotionDiscounts, priceChannel, r.CustomerId, order.Id, cancellationToken);
             if (evaluated.IsFailure)
             {
                 return evaluated.Error;
@@ -129,9 +134,12 @@ internal sealed class SalesStorefrontService(
         return result;
     }
 
-    public async Task<Result<StorefrontCouponResult>> EvaluateCouponAsync(string code, decimal itemsValue, Guid? customerId, CancellationToken cancellationToken)
+    public Task<Result<StorefrontCouponResult>> EvaluateCouponAsync(string code, decimal itemsValue, Guid? customerId, CancellationToken cancellationToken) =>
+        EvaluateCouponAsync(code, itemsValue, customerId, SalesChannels.Ecommerce, cancellationToken);
+
+    public async Task<Result<StorefrontCouponResult>> EvaluateCouponAsync(string code, decimal itemsValue, Guid? customerId, string channel, CancellationToken cancellationToken)
     {
-        var evaluated = await coupons.EvaluateAsync(code, itemsValue, SalesChannels.Ecommerce, customerId, null, cancellationToken);
+        var evaluated = await coupons.EvaluateAsync(code, itemsValue, channel, customerId, null, cancellationToken);
         if (evaluated.IsFailure)
         {
             return evaluated.Error;
@@ -167,6 +175,34 @@ internal sealed class SalesStorefrontService(
             await stock.ReleaseAsync(order, cancellationToken);
         }
 
+        return Result.Success();
+    }
+
+    public async Task<Result> AdvanceOrderAsync(Guid orderId, string status, string? note, CancellationToken cancellationToken)
+    {
+        var order = await repository.GetAsync(orderId, cancellationToken);
+        if (order is null)
+        {
+            return SalesErrors.NotFound;
+        }
+
+        if (!Enum.TryParse<OrderStatus>(status, true, out var target))
+        {
+            return SalesErrors.InvalidTransition(order.Status, OrderStatus.Draft);
+        }
+
+        if (order.Status >= target)
+        {
+            return Result.Success();
+        }
+
+        var advanced = order.Advance(target, clock.UtcNow, null, note);
+        if (advanced.IsFailure)
+        {
+            return advanced;
+        }
+
+        await repository.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
 

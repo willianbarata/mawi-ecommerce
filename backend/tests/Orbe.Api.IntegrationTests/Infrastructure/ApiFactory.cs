@@ -59,6 +59,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<FakeDnsVerifier>();
             services.AddSingleton<Orbe.Modules.Platform.Application.Tenants.IDnsVerifier>(sp => sp.GetRequiredService<FakeDnsVerifier>());
             services.AddSingleton<Orbe.Modules.Organization.Application.IBrazilLookup, FakeBrazilLookup>();
+            services.AddSingleton<Orbe.Modules.Foodservice.Application.IGeocoder, FakeGeocoder>();
         });
     }
 
@@ -138,6 +139,21 @@ public sealed class FakeDnsVerifier : Orbe.Modules.Platform.Application.Tenants.
 
     public Task<bool> HasTxtRecordAsync(string name, string expectedValue, CancellationToken cancellationToken) =>
         Task.FromResult(_records.TryGetValue(name, out var value) && value == expectedValue);
+}
+
+/// <summary>Geocodificação de teste: CEP "04200xxx" fica a 4,2 km ao norte da unidade; "0100xxxx" a 1 km; demais, a 20 km.</summary>
+public sealed class FakeGeocoder : Orbe.Modules.Foodservice.Application.IGeocoder
+{
+    public Task<Orbe.Modules.Foodservice.Domain.GeoPoint?> GeocodeAsync(Orbe.Modules.Foodservice.Domain.FoodAddress address, Orbe.Modules.Foodservice.Domain.GeoPoint? origin, CancellationToken cancellationToken)
+    {
+        if (origin is null)
+        {
+            return Task.FromResult<Orbe.Modules.Foodservice.Domain.GeoPoint?>(null);
+        }
+
+        var km = address.PostalCode.StartsWith("04200", StringComparison.Ordinal) ? 4.2 : address.PostalCode.StartsWith("0100", StringComparison.Ordinal) ? 1.0 : 20.0;
+        return Task.FromResult<Orbe.Modules.Foodservice.Domain.GeoPoint?>(origin.Offset(km, 0));
+    }
 }
 
 /// <summary>Consultas de CNPJ/CEP sem internet.</summary>

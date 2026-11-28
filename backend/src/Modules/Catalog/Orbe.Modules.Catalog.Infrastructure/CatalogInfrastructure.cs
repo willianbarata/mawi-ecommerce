@@ -67,6 +67,8 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options,
         modelBuilder.Ignore<PriceChange>();
         modelBuilder.Ignore<KitComponent>();
         modelBuilder.Ignore<Modifier>();
+        modelBuilder.Ignore<ModifierVariantPrice>();
+        modelBuilder.Ignore<ModifierVariantLimit>();
         modelBuilder.Ignore<PriceListEntry>();
     }
 }
@@ -199,6 +201,9 @@ internal sealed class ModifierGroupConfiguration : IEntityTypeConfiguration<Modi
         b.Property(x => x.Pricing).HasConversion<string>().HasMaxLength(20);
         b.Property<List<Modifier>>("_options").HasColumnName("options").HasJsonConversion();
         b.Ignore(x => x.Options);
+        b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+        b.Ignore(x => x.VariantLimits);
+        b.Property<List<ModifierVariantLimit>>("_sizeLimits").HasColumnName("variant_limits").HasJsonConversion();
         b.Ignore(x => x.Required);
     }
 }
@@ -334,6 +339,7 @@ public sealed class CatalogModule : IModule, IModuleMigrator
         services.AddScoped<IPricingRepository, PricingRepository>();
         services.AddScoped<ItemImageResolver>();
         services.AddScoped<PublicPricing>();
+        services.AddScoped<ICatalogMenu, CatalogMenuService>();
         services.AddSingleton<ILabelRenderer, LabelRenderer>();
         services.AddScoped<IPricingService, PricingService>();
         services.AddScoped<ICatalogQueries>(sp => ActivatorUtilities.CreateInstance<CatalogQueriesAdapter>(sp));
@@ -499,7 +505,10 @@ internal sealed class CatalogQueriesAdapter(ICatalogRepository repository) : ICa
         }).ToList();
     }
 
-    public async Task<Orbe.SharedKernel.Results.Result<PricedModifiers>> PriceModifiersAsync(Guid itemId, IReadOnlyList<ModifierChoice> choices, CancellationToken cancellationToken)
+    public Task<Orbe.SharedKernel.Results.Result<PricedModifiers>> PriceModifiersAsync(Guid itemId, IReadOnlyList<ModifierChoice> choices, CancellationToken cancellationToken) =>
+        PriceModifiersAsync(itemId, null, choices, cancellationToken);
+
+    public async Task<Orbe.SharedKernel.Results.Result<PricedModifiers>> PriceModifiersAsync(Guid itemId, Guid? variantId, IReadOnlyList<ModifierChoice> choices, CancellationToken cancellationToken)
     {
         var item = (await repository.GetItemsAsync([itemId], cancellationToken)).FirstOrDefault();
         if (item is null)
@@ -526,7 +535,7 @@ internal sealed class CatalogQueriesAdapter(ICatalogRepository repository) : ICa
                 .GroupBy(c => c.OptionId)
                 .Select(g => (g.Key, g.Sum(c => c.Quantity)))
                 .ToList();
-            var price = group.Price(selection);
+            var price = group.Price(selection, variantId);
             if (price.IsFailure)
             {
                 return price.Error;

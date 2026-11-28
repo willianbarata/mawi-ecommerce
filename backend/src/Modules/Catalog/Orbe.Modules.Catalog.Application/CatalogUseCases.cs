@@ -671,9 +671,9 @@ internal sealed class CreateBrandHandler(ITenantContext tenant, ICatalogReposito
     }
 }
 
-public sealed record ModifierDto(Guid Id, string Name, decimal Price, Guid? LinkedItemId, bool Available);
+public sealed record ModifierDto(Guid Id, string Name, decimal Price, Guid? LinkedItemId, bool Available, IReadOnlyList<ModifierVariantPrice>? VariantPrices = null);
 
-public sealed record ModifierGroupDto(Guid Id, string Name, int Min, int Max, bool AllowRepeat, string Pricing, IReadOnlyList<ModifierDto> Options);
+public sealed record ModifierGroupDto(Guid Id, string Name, int Min, int Max, bool AllowRepeat, string Pricing, IReadOnlyList<ModifierDto> Options, string Kind = "Standard", IReadOnlyList<ModifierVariantLimit>? VariantLimits = null);
 
 public sealed record ListModifierGroupsQuery : IQuery<IReadOnlyList<ModifierGroupDto>>;
 
@@ -683,20 +683,21 @@ internal sealed class ListModifierGroupsHandler(ICatalogRepository repository) :
     {
         IReadOnlyList<ModifierGroupDto> list = (await repository.GetModifierGroupsAsync(cancellationToken))
             .OrderBy(g => g.Name)
-            .Select(g => new ModifierGroupDto(g.Id, g.Name, g.Min, g.Max, g.AllowRepeat, g.Pricing.ToString(), g.Options.Select(o => new ModifierDto(o.Id, o.Name, o.Price, o.LinkedItemId, o.Available)).ToList()))
+            .Select(g => new ModifierGroupDto(g.Id, g.Name, g.Min, g.Max, g.AllowRepeat, g.Pricing.ToString(), g.Options.Select(o => new ModifierDto(o.Id, o.Name, o.Price, o.LinkedItemId, o.Available, o.VariantPrices)).ToList(), g.Kind.ToString(), g.VariantLimits))
             .ToList();
         return Result.Success(list);
     }
 }
 
-public sealed record SaveModifierGroupCommand(Guid? Id, string Name, int Min, int Max, bool AllowRepeat, string Pricing, IReadOnlyList<ModifierDto> Options) : ICommand<Guid>;
+public sealed record SaveModifierGroupCommand(Guid? Id, string Name, int Min, int Max, bool AllowRepeat, string Pricing, IReadOnlyList<ModifierDto> Options, string? Kind = null, IReadOnlyList<ModifierVariantLimit>? VariantLimits = null) : ICommand<Guid>;
 
 internal sealed class SaveModifierGroupHandler(ITenantContext tenant, ICatalogRepository repository) : ICommandHandler<SaveModifierGroupCommand, Guid>
 {
     public async Task<Result<Guid>> Handle(SaveModifierGroupCommand r, CancellationToken cancellationToken)
     {
         var pricing = Enum.TryParse<ModifierPricing>(r.Pricing, true, out var p) ? p : ModifierPricing.Sum;
-        var options = r.Options.Select(o => new Modifier(o.Id, o.Name, o.Price, o.LinkedItemId, o.Available));
+        var options = r.Options.Select(o => new Modifier(o.Id, o.Name, o.Price, o.LinkedItemId, o.Available, o.VariantPrices is { Count: > 0 } vp ? vp : null));
+        var kind = Enum.TryParse<ModifierGroupKind>(r.Kind, true, out var k) ? k : ModifierGroupKind.Standard;
         if (r.Id is { } id)
         {
             var group = await repository.GetModifierGroupAsync(id, cancellationToken);
@@ -711,6 +712,12 @@ internal sealed class SaveModifierGroupHandler(ITenantContext tenant, ICatalogRe
                 return updated.Error;
             }
 
+            var configured = group.Configure(kind, r.VariantLimits);
+            if (configured.IsFailure)
+            {
+                return configured.Error;
+            }
+
             await repository.SaveChangesAsync(cancellationToken);
             return group.Id;
         }
@@ -719,6 +726,12 @@ internal sealed class SaveModifierGroupHandler(ITenantContext tenant, ICatalogRe
         if (created.IsFailure)
         {
             return created.Error;
+        }
+
+        var setup = created.Value.Configure(kind, r.VariantLimits);
+        if (setup.IsFailure)
+        {
+            return setup.Error;
         }
 
         repository.AddModifierGroup(created.Value);

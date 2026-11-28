@@ -31,9 +31,9 @@ public sealed record PublicProductCardDto(
 
 public sealed record PublicVariantDto(Guid Id, string Label, IReadOnlyDictionary<string, string> Attributes, decimal Price, bool Available);
 
-public sealed record PublicModifierOptionDto(Guid Id, string Name, decimal Price, bool Available);
+public sealed record PublicModifierOptionDto(Guid Id, string Name, decimal Price, bool Available, IReadOnlyList<ModifierVariantPrice>? VariantPrices = null);
 
-public sealed record PublicModifierGroupDto(Guid Id, string Name, int Min, int Max, bool AllowRepeat, string Pricing, IReadOnlyList<PublicModifierOptionDto> Options);
+public sealed record PublicModifierGroupDto(Guid Id, string Name, int Min, int Max, bool AllowRepeat, string Pricing, IReadOnlyList<PublicModifierOptionDto> Options, string Kind = "Standard", IReadOnlyList<ModifierVariantLimit>? VariantLimits = null);
 
 public sealed record PublicProductDto(
     Guid Id,
@@ -54,6 +54,12 @@ public sealed record PublicProductDto(
     IReadOnlyList<PublicVariantDto> Variants,
     IReadOnlyList<PublicModifierGroupDto> ModifierGroups,
     IReadOnlyList<string> Tags);
+
+internal static class PublicModifiers
+{
+    public static PublicModifierGroupDto ToDto(ModifierGroup g) =>
+        new(g.Id, g.Name, g.Min, g.Max, g.AllowRepeat, g.Pricing.ToString(), g.Options.Select(o => new PublicModifierOptionDto(o.Id, o.Name, o.Price, o.Available, o.VariantPrices)).ToList(), g.Kind.ToString(), g.VariantLimits.Count > 0 ? g.VariantLimits : null);
+}
 
 public static class PublicCatalogErrors
 {
@@ -228,7 +234,7 @@ internal sealed class PublicProductHandler(ITenantContext tenant, ICatalogReposi
         {
             var all = (await repository.GetModifierGroupsAsync(cancellationToken)).ToDictionary(g => g.Id);
             groups = item.ModifierGroupIds.Where(all.ContainsKey).Select(gid => all[gid])
-                .Select(g => new PublicModifierGroupDto(g.Id, g.Name, g.Min, g.Max, g.AllowRepeat, g.Pricing.ToString(), g.Options.Select(o => new PublicModifierOptionDto(o.Id, o.Name, o.Price, o.Available)).ToList()))
+                .Select(PublicModifiers.ToDto)
                 .ToList();
         }
 
@@ -236,5 +242,48 @@ internal sealed class PublicProductHandler(ITenantContext tenant, ICatalogReposi
         return new PublicProductDto(
             item.Id, item.Slug, item.Name, item.ShortDescription, item.Description, item.Unit, item.Fractional, price, before, q.Promotion, available,
             item.CategoryId, categoryName, item.Images.Where(gallery.ContainsKey).Select(x => gallery[x]).ToList(), options, publicVariants, groups, item.Tags);
+    }
+}
+
+/// <summary>F5-BE-02: cardápio completo do canal (categorias e itens com tamanhos e complementos) para o módulo de cardápio digital.</summary>
+internal sealed class CatalogMenuService(ICatalogRepository repository, ItemImageResolver images, PublicPricing pricing) : ICatalogMenu
+{
+    public async Task<CatalogMenu> GetMenuAsync(string channel, CancellationToken cancellationToken)
+    {
+        var page = await repository.SearchAsync(new ItemSearchFilter(null, null, null, ItemStatus.Active, channel, null, null, null), new PageRequest(1, PageRequest.MaxPageSize), cancellationToken);
+        var ids = page.Items.Where(i => i.Type != ItemType.Ingredient).Select(i => i.Id).ToList();
+        var items = (await repository.GetItemsAsync(ids, cancellationToken)).Where(i => i.Status == ItemStatus.Active && i.Channels.Contains(channel)).ToList();
+
+        var keys = items.SelectMany(i => new[] { (i.Id, (Guid?)null) }.Concat(i.Variants.Where(v => v.IsActive).Select(v => (i.Id, (Guid?)v.Id)))).ToList();
+        var prices = await pricing.PriceAsync(keys, channel, cancellationToken);
+        var stockKeys = items.Where(i => i.TrackStock).SelectMany(i => i.Variants.Any(v => v.IsActive) ? i.Variants.Where(v => v.IsActive).Select(v => (i.Id, (Guid?)v.Id)) : [(i.Id, (Guid?)null)]).ToList();
+        var stock = await pricing.AvailableAsync(stockKeys, cancellationToken);
+        var cover = await images.ResolveAsync(items.Select(i => i.Images.FirstOrDefault()).OfType<string>(), cancellationToken);
+        var groups = (await repository.GetModifierGroupsAsync(cancellationToken)).ToDictionary(g => g.Id);
+
+        var menuItems = items.Select(i =>
+        {
+            var (price, before) = PublicPricing.Display(i.Price, i.CompareAtPrice, prices.TryGetValue((i.Id, null), out var q) ? q : null);
+            var variants = i.Variants.Where(v => v.IsActive).Select(v =>
+            {
+                var (vp, _) = PublicPricing.Display(i.PriceOf(v.Id), null, prices.TryGetValue((i.Id, v.Id), out var vq) ? vq : null);
+                return new MenuVariant(v.Id, v.Label, vp, !i.TrackStock || stock.GetValueOrDefault((i.Id, v.Id)) > 0);
+            }).ToList();
+            var available = !i.TrackStock || (variants.Count > 0 ? variants.Any(v => v.Available) : stock.GetValueOrDefault((i.Id, null)) > 0);
+            var image = i.Images.FirstOrDefault() is { } refId && cover.TryGetValue(refId, out var img) ? img : null;
+            var modifierGroups = i.ModifierGroupIds.Where(groups.ContainsKey).Select(gid => groups[gid]).Select(g => new MenuModifierGroup(
+                g.Id, g.Name, g.Min, g.Max, g.AllowRepeat, g.Pricing.ToString(), g.Kind.ToString(),
+                g.Options.Select(o => new MenuModifierOption(o.Id, o.Name, o.Price, o.Available, o.VariantPrices?.Select(p => new MenuVariantPrice(p.VariantId, p.Price)).ToList())).ToList(),
+                g.VariantLimits.Count > 0 ? g.VariantLimits.Select(l => new MenuVariantLimit(l.VariantId, l.Max)).ToList() : null)).ToList();
+            return new MenuItemSnapshot(i.Id, i.Slug, i.Name, i.ShortDescription ?? i.Description, i.CategoryId, price, before, q.Promotion, image?.Thumb, image?.Medium, available, i.Tags, variants, modifierGroups);
+        }).OrderBy(i => i.Name).ToList();
+
+        var used = menuItems.Where(i => i.CategoryId is not null).Select(i => i.CategoryId!.Value).ToHashSet();
+        var categories = (await repository.GetCategoriesAsync(cancellationToken))
+            .Where(c => c.IsActive && used.Contains(c.Id))
+            .OrderBy(c => c.Order).ThenBy(c => c.Name)
+            .Select(c => new MenuCategorySnapshot(c.Id, c.Name, c.Slug, c.Order))
+            .ToList();
+        return new CatalogMenu(categories, menuItems);
     }
 }

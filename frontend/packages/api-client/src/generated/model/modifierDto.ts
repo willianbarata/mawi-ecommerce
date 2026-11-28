@@ -4,6 +4,7 @@
  * Orbe.Api | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { ModifierVariantPrice } from './modifierVariantPrice';
 
 export interface ModifierDto {
   id: string;
@@ -12,4 +13,6 @@ export interface ModifierDto {
   /** @nullable */
   linkedItemId: string | null;
   available: boolean;
+  /** @nullable */
+  variantPrices?: ModifierVariantPrice[] | null;
 }

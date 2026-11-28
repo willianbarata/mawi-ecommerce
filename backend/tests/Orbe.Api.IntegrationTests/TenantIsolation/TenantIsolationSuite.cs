@@ -40,7 +40,7 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments, .. Coupons, .. PublicCatalog, .. Finance, .. Notifications, .. Storefront];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments, .. Coupons, .. PublicCatalog, .. Finance, .. Notifications, .. Storefront, .. FoodserviceIsolationScenarios.All];
 
     private const string Ord = "/api/v1/sales/orders";
 
@@ -875,7 +875,7 @@ public sealed class TenantIsolationSuite(ApiFixture fixture)
         // Tabelas com tenant_id que são globais por desenho (revisar ao adicionar):
         // infraestrutura (outbox, idempotência), índices de login do Identity e índices públicos (domínio da loja,
         // slug do link de pagamento) — só chaves e ids, lidos antes de existir tenant (ADR-008).
-        string[] infrastructureTables = ["outbox_messages", "idempotency_records", "user_tenants", "refresh_tokens", "storefront_domains", "payment_link_slugs"];
+        string[] infrastructureTables = ["outbox_messages", "idempotency_records", "user_tenants", "refresh_tokens", "storefront_domains", "payment_link_slugs", "pending_acceptances"];
         var connectionString = fixture.Factory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Orbe.Infrastructure.Persistence.DatabaseOptions>>().Value.ConnectionString;
 
         await using var connection = new NpgsqlConnection(connectionString);

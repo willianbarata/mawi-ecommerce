@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { PublicModifierOptionDto } from './publicModifierOptionDto';
+import type { ModifierVariantLimit } from './modifierVariantLimit';
 
 export interface PublicModifierGroupDto {
   id: string;
@@ -14,4 +15,7 @@ export interface PublicModifierGroupDto {
   allowRepeat: boolean;
   pricing: string;
   options: PublicModifierOptionDto[];
+  kind?: string;
+  /** @nullable */
+  variantLimits?: ModifierVariantLimit[] | null;
 }

@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { ModifierDto } from './modifierDto';
+import type { ModifierVariantLimit } from './modifierVariantLimit';
 
 export interface SaveModifierGroupCommand {
   /** @nullable */
@@ -15,4 +16,8 @@ export interface SaveModifierGroupCommand {
   allowRepeat: boolean;
   pricing: string;
   options: ModifierDto[];
+  /** @nullable */
+  kind?: string | null;
+  /** @nullable */
+  variantLimits?: ModifierVariantLimit[] | null;
 }

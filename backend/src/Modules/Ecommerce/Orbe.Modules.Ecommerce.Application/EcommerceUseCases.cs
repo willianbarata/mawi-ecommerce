@@ -277,7 +277,7 @@ internal sealed class AddCartItemHandler(
         }
 
         // CA-FOOD-02: grupos obrigatórios (massa da pizza) e limites validados antes de entrar no carrinho.
-        var modifiers = await catalog.PriceModifiersAsync(item.ItemId, CheckoutCalculator.Choices(cmd.Modifiers), cancellationToken);
+        var modifiers = await catalog.PriceModifiersAsync(item.ItemId, cmd.VariantId, CheckoutCalculator.Choices(cmd.Modifiers), cancellationToken);
         if (modifiers.IsFailure)
         {
             return modifiers.Error;
@@ -527,7 +527,7 @@ public sealed class CheckoutCalculator(
             var q = index < quote.Lines.Count && quote.Lines[index].ItemId == item.ItemId && quote.Lines[index].VariantId == item.VariantId ? quote.Lines[index] : null;
 
             // Complementos repetem a validação e o preço atual do catálogo (o valor gravado no carrinho é só exibição).
-            var modifiers = await catalog.PriceModifiersAsync(item.ItemId, item.Modifiers.Select(m => new ModifierChoice(m.GroupId, m.OptionId, m.Quantity)).ToList(), cancellationToken);
+            var modifiers = await catalog.PriceModifiersAsync(item.ItemId, item.VariantId, item.Modifiers.Select(m => new ModifierChoice(m.GroupId, m.OptionId, m.Quantity)).ToList(), cancellationToken);
             if (modifiers.IsFailure)
             {
                 return Error.Validation("ecommerce.item_options_invalid", $"Revise as opções de \"{snap.Name}\": {modifiers.Error.Message}");

@@ -408,6 +408,12 @@ namespace Orbe.Modules.Catalog.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("allow_repeat");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
                     b.Property<int>("Max")
                         .HasColumnType("integer")
                         .HasColumnName("max");
@@ -436,6 +442,11 @@ namespace Orbe.Modules.Catalog.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("options");
+
+                    b.Property<string>("_sizeLimits")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("variant_limits");
 
                     b.Property<DateTimeOffset>("created_at")
                         .HasColumnType("timestamp with time zone")

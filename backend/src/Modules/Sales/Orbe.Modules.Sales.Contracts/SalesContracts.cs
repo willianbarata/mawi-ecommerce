@@ -66,7 +66,9 @@ public sealed record CreateOrderFromStorefrontRequest(
     string? DeliveryAddressCity,
     string? DeliveryAddressState,
     string? CouponCode,
-    string? Notes);
+    string? Notes,
+    string? ServiceType = null,
+    DateTimeOffset? ScheduledFor = null);
 
 public sealed record StorefrontOrderSummary(
     Guid OrderId,
@@ -83,5 +85,11 @@ public interface ISalesStorefrontService
     Task<SharedKernel.Results.Result<StorefrontCouponResult>> EvaluateCouponAsync(string code, decimal itemsValue, Guid? customerId, CancellationToken cancellationToken);
     Task<IReadOnlyList<StorefrontOrderSummary>> GetOrdersByCustomerAsync(Guid customerId, CancellationToken cancellationToken);
     Task<SharedKernel.Results.Result> CancelOrderAsync(Guid orderId, string reason, CancellationToken cancellationToken);
+
+    /// <summary>Avança o pedido no fluxo (Confirmed, InPreparation, Ready, Dispatched, Delivered, Completed) — painel de pedidos do cardápio.</summary>
+    Task<SharedKernel.Results.Result> AdvanceOrderAsync(Guid orderId, string status, string? note, CancellationToken cancellationToken);
+
+    /// <summary>Valida o cupom num canal específico (ex.: "menu" para o cardápio digital).</summary>
+    Task<SharedKernel.Results.Result<StorefrontCouponResult>> EvaluateCouponAsync(string code, decimal itemsValue, Guid? customerId, string channel, CancellationToken cancellationToken);
     Task<bool> HasCustomerPurchasedItemAsync(Guid customerId, Guid itemId, CancellationToken cancellationToken);
 }

@@ -594,12 +594,34 @@ public enum ModifierPricing
     Average = 2,
 }
 
-public sealed record Modifier(Guid Id, string Name, decimal Price, Guid? LinkedItemId, bool Available);
+/// <summary>Preço do complemento numa variação (pizza: o sabor custa diferente na broto e na família).</summary>
+public sealed record ModifierVariantPrice(Guid VariantId, decimal Price);
+
+/// <summary>Quantidade máxima de escolhas do grupo numa variação (pizza broto: 1 sabor; família: até 4).</summary>
+public sealed record ModifierVariantLimit(Guid VariantId, int Max);
+
+public enum ModifierGroupKind
+{
+    Standard = 0,
+
+    /// <summary>Sabores de pizza (F5-BE-03): até 4 por pizza, exibidos como frações.</summary>
+    PizzaFlavors = 1,
+}
+
+public sealed record Modifier(Guid Id, string Name, decimal Price, Guid? LinkedItemId, bool Available, IReadOnlyList<ModifierVariantPrice>? VariantPrices = null)
+{
+    public decimal PriceFor(Guid? variantId) =>
+        variantId is { } v && VariantPrices?.FirstOrDefault(p => p.VariantId == v) is { } vp ? vp.Price : Price;
+}
 
 /// <summary>Grupo de complementos (docs/20 §20.4 e docs/31): "Escolha a borda", "Sabores", "Adicionais".</summary>
 public sealed class ModifierGroup : AggregateRoot<Guid>
 {
+    public const int MaxPizzaFlavors = 4;
+
     private List<Modifier> _options = [];
+
+    private List<ModifierVariantLimit> _sizeLimits = [];
 
     private ModifierGroup()
     {
@@ -620,7 +642,30 @@ public sealed class ModifierGroup : AggregateRoot<Guid>
 
     public IReadOnlyList<Modifier> Options => _options;
 
+    public ModifierGroupKind Kind { get; private set; }
+
+    public IReadOnlyList<ModifierVariantLimit> VariantLimits => _sizeLimits;
+
     public bool Required => Min > 0;
+
+    /// <summary>Máximo de escolhas na variação (tamanho) — o do grupo quando não há limite próprio.</summary>
+    public int MaxFor(Guid? variantId) =>
+        variantId is { } v && _sizeLimits.FirstOrDefault(l => l.VariantId == v) is { } limit ? limit.Max : Max;
+
+    /// <summary>F5-BE-03: tipo do grupo (sabores de pizza) e limites por tamanho.</summary>
+    public Result Configure(ModifierGroupKind kind, IEnumerable<ModifierVariantLimit>? variantLimits)
+    {
+        var limits = (variantLimits ?? []).GroupBy(l => l.VariantId).Select(g => g.Last()).ToList();
+        var ceiling = kind == ModifierGroupKind.PizzaFlavors ? MaxPizzaFlavors : int.MaxValue;
+        if (Max > ceiling || limits.Any(l => l.Max < Math.Max(1, Min) || l.Max > ceiling))
+        {
+            return CatalogErrors.InvalidModifierGroup;
+        }
+
+        Kind = kind;
+        _sizeLimits = limits;
+        return Result.Success();
+    }
 
     public static Result<ModifierGroup> Create(Guid tenantId, string name, int min, int max, bool allowRepeat, ModifierPricing pricing, IEnumerable<Modifier> options)
     {
@@ -637,7 +682,7 @@ public sealed class ModifierGroup : AggregateRoot<Guid>
     public Result Update(string name, int min, int max, bool allowRepeat, ModifierPricing pricing, IEnumerable<Modifier> options)
     {
         var list = options.Select(o => o with { Id = o.Id == Guid.Empty ? Ids.New() : o.Id, Name = o.Name.Trim() }).ToList();
-        if (min < 0 || max < 1 || min > max || list.Count == 0 || list.Any(o => o.Price < 0 || string.IsNullOrWhiteSpace(o.Name)))
+        if (min < 0 || max < 1 || min > max || list.Count == 0 || list.Any(o => o.Price < 0 || string.IsNullOrWhiteSpace(o.Name) || (o.VariantPrices ?? []).Any(v => v.Price < 0)))
         {
             return CatalogErrors.InvalidModifierGroup;
         }
@@ -655,12 +700,13 @@ public sealed class ModifierGroup : AggregateRoot<Guid>
     /// CA-FOOD-02: valida a escolha (mín/máx, repetição, disponibilidade) e calcula o acréscimo de preço
     /// conforme a regra do grupo (CA-FOOD-01: pizza meio a meio pelo maior).
     /// </summary>
-    public Result<decimal> Price(IReadOnlyList<(Guid OptionId, int Quantity)> selection)
+    public Result<decimal> Price(IReadOnlyList<(Guid OptionId, int Quantity)> selection, Guid? variantId = null)
     {
         var total = selection.Sum(s => s.Quantity);
-        if (total < Min || total > Max || selection.Any(s => s.Quantity < 1) || (!AllowRepeat && selection.Any(s => s.Quantity > 1)))
+        var max = MaxFor(variantId);
+        if (total < Min || total > max || selection.Any(s => s.Quantity < 1) || (!AllowRepeat && selection.Any(s => s.Quantity > 1)))
         {
-            return CatalogErrors.InvalidSelection(Name, Min, Max);
+            return CatalogErrors.InvalidSelection(Name, Min, max);
         }
 
         var chosen = new List<decimal>();
@@ -672,7 +718,7 @@ public sealed class ModifierGroup : AggregateRoot<Guid>
                 return CatalogErrors.OptionUnavailable;
             }
 
-            chosen.AddRange(Enumerable.Repeat(option.Price, quantity));
+            chosen.AddRange(Enumerable.Repeat(option.PriceFor(variantId), quantity));
         }
 
         if (chosen.Count == 0)

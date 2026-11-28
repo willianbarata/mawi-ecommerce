@@ -4,10 +4,13 @@
  * Orbe.Api | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { ModifierVariantPrice } from './modifierVariantPrice';
 
 export interface PublicModifierOptionDto {
   id: string;
   name: string;
   price: number;
   available: boolean;
+  /** @nullable */
+  variantPrices?: ModifierVariantPrice[] | null;
 }

@@ -25,7 +25,9 @@ public sealed record PublicWorld(
     Guid CheckoutA,
     string BuyerTokenA,
     Guid ShippingRuleA,
-    HttpClient AdminA);
+    HttpClient AdminA,
+    Guid FoodItemA,
+    string FoodTokenA);
 
 public sealed record PublicIsolationScenario(string Method, string RoutePattern, Func<PublicWorld, HttpClient, Func<string, HttpClient>, Task> ActAndAssert);
 
@@ -34,6 +36,7 @@ public static class PublicIsolationScenarios
     private const string Eco = "/api/v1/public/ecommerce";
     private const string Sf = "/api/v1/public/storefront";
     private const string Cat = "/api/v1/public/catalog";
+    private const string Menu = "/api/v1/public/menu";
 
     /// <summary>Texto presente em todos os dados da empresa A: nenhuma resposta na loja B pode contê-lo.</summary>
     public const string Secret = "Segredo";
@@ -224,6 +227,28 @@ public static class PublicIsolationScenarios
         new("GET", $"{Cat}/categories", async (_, b, _) => await Blocked(await b.GetAsync($"{Cat}/categories"), HttpStatusCode.OK)),
         new("GET", $"{Cat}/products", async (_, b, _) => await Blocked(await b.GetAsync($"{Cat}/products?q=segredo"), HttpStatusCode.OK)),
         new("GET", $"{Cat}/products/{{slugOrId}}", async (w, b, _) => await Blocked(await b.GetAsync($"{Cat}/products/{w.ItemA}"), HttpStatusCode.NotFound)),
+
+        // Cardápio digital e delivery (F5): empresa resolvida pelo domínio
+        new("GET", $"{Menu}/", async (_, b, _) => await Blocked(await b.GetAsync($"{Menu}"), HttpStatusCode.OK)),
+        new("POST", $"{Menu}/orders/preview", async (w, b, _) =>
+            await Blocked(await b.PostAsJsonAsync($"{Menu}/orders/preview", new { type = "Pickup", lines = new[] { new { itemId = w.FoodItemA, quantity = 1m } } }), HttpStatusCode.BadRequest)),
+        new("POST", $"{Menu}/orders", async (w, b, _) =>
+        {
+            var body = new { type = "Pickup", lines = new[] { new { itemId = w.FoodItemA, quantity = 1m } }, customer = new { name = "Invasor", phone = "11900000000" }, paymentMethod = "CardOnDelivery", idempotencyKey = $"k-{Guid.NewGuid():N}" };
+            await Blocked(await b.PostAsJsonAsync($"{Menu}/orders", body), HttpStatusCode.BadRequest);
+            (await w.AdminA.GetStringAsync("/api/v1/foodservice/orders?scope=day")).ShouldNotContain("Invasor");
+        }),
+        new("GET", $"{Menu}/orders/{{token}}", async (w, b, anon) =>
+        {
+            await Blocked(await b.GetAsync($"{Menu}/orders/{w.FoodTokenA}"), HttpStatusCode.NotFound);
+            (await anon(w.HostA).GetAsync($"{Menu}/orders/{w.FoodTokenA}")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }),
+        new("POST", "/api/v1/public/delivery/fee", async (_, b, _) =>
+        {
+            var r = await b.PostAsJsonAsync("/api/v1/public/delivery/fee", new { address = new { postalCode = "01001-000", street = "Rua", number = "1", district = "Bairro Segredo", city = "São Paulo", state = "SP" } });
+            await Blocked(r, HttpStatusCode.OK);
+            (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("deliverable").GetBoolean().ShouldBeFalse();
+        }),
     ];
 
     /// <summary>Rotas públicas sem dados de empresa (cadastro de novas empresas e catálogo de planos/segmentos).</summary>
@@ -373,7 +398,15 @@ public sealed class PublicStoreIsolationSuite(ApiFixture fixture)
             (await pubA.PostAsJsonAsync("/api/v1/public/ecommerce/cart/items", new { storefrontId = storeA, sessionToken = cartSession, itemId = itemA, quantity = 1m })).EnsureSuccessStatusCode();
             (await pubA.PostAsJsonAsync("/api/v1/public/ecommerce/cart/coupon", new { storefrontId = storeA, sessionToken = cartSession, couponCode = "SEGREDOA" })).EnsureSuccessStatusCode();
 
-            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a);
+            // Cardápio digital do A: item do canal "menu", área por bairro e um pedido com link de acompanhamento.
+            (await a.PutAsJsonAsync("/api/v1/foodservice/settings", Orbe.Api.IntegrationTests.Modules.FoodSetup.Settings())).EnsureSuccessStatusCode();
+            var foodItem = await (await a.PostAsJsonAsync("/api/v1/catalog/items", new { type = "Product", name = "Pizza Segredo A", price = 30m, unit = "UN", trackStock = false, channels = new[] { "menu" } })).Content.ReadFromJsonAsync<Guid>();
+            (await a.PostAsJsonAsync("/api/v1/foodservice/delivery-areas", new { name = "Área Segredo", kind = "District", fee = 1m, etaMinMinutes = 5, etaMaxMinutes = 10, districts = new[] { "Bairro Segredo" }, isActive = true, sortOrder = 0 })).EnsureSuccessStatusCode();
+            var foodOrder = await pubA.PostAsJsonAsync("/api/v1/public/menu/orders", new { type = "Pickup", lines = new[] { new { itemId = foodItem, quantity = 1m } }, customer = new { name = "Cliente Segredo A", phone = "11977776666" }, paymentMethod = "CardOnDelivery", idempotencyKey = $"k-{Guid.NewGuid():N}" });
+            foodOrder.IsSuccessStatusCode.ShouldBeTrue(await foodOrder.Content.ReadAsStringAsync());
+            var foodToken = (await foodOrder.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
+
+            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken);
             return world;
         }
         finally

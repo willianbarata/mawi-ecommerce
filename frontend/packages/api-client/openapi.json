@@ -1687,6 +1687,46 @@
         }
       }
     },
+    "/api/v1/public/delivery/fee": {
+      "post": {
+        "tags": [
+          "Foodservice - Public"
+        ],
+        "operationId": "QuoteDeliveryFee",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteDeliveryFeeQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryQuoteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/files/uploads": {
       "post": {
         "tags": [
@@ -9868,6 +9908,1269 @@
         }
       }
     },
+    "/api/v1/public/menu": {
+      "get": {
+        "tags": [
+          "Foodservice - Public"
+        ],
+        "operationId": "GetPublicMenu",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicMenuDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/menu/orders/preview": {
+      "post": {
+        "tags": [
+          "Foodservice - Public"
+        ],
+        "operationId": "PreviewMenuOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewMenuOrderQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuOrderPreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/menu/orders": {
+      "post": {
+        "tags": [
+          "Foodservice - Public"
+        ],
+        "operationId": "PlaceMenuOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceMenuOrderCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuOrderPlacedDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/menu/orders/{token}": {
+      "get": {
+        "tags": [
+          "Foodservice - Public"
+        ],
+        "operationId": "GetPublicMenuOrder",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicOrderTrackingDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/settings": {
+      "get": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "GetFoodserviceSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodserviceSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "SaveFoodserviceSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveFoodserviceSettingsCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodserviceSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/operation": {
+      "get": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "GetFoodserviceOperation",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodserviceSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "SetFoodserviceOperation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFoodserviceOperationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodserviceSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/menu-periods": {
+      "get": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "ListMenuPeriods",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MenuPeriodDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "CreateMenuPeriod",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMenuPeriodCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuPeriodDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/menu-periods/{id}": {
+      "put": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "UpdateMenuPeriod",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMenuPeriodCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenuPeriodDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "DeleteMenuPeriod",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/delivery-areas": {
+      "get": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "ListDeliveryAreas",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeliveryAreaDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "CreateDeliveryArea",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDeliveryAreaCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryAreaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/delivery-areas/{id}": {
+      "put": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "UpdateDeliveryArea",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDeliveryAreaCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveryAreaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "DeleteDeliveryArea",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/couriers": {
+      "get": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "ListCouriers",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CourierDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "CreateCourier",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCourierCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/couriers/{id}": {
+      "put": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "UpdateCourier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveCourierCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/couriers/{id}/settlement": {
+      "get": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "GetCourierSettlementPreview",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierSettlementPreviewDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/couriers/{id}/settle": {
+      "post": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "SettleCourier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettleCourierRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierSettlementDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/courier-settlements": {
+      "get": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "ListCourierSettlements",
+        "parameters": [
+          {
+            "name": "courierId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CourierSettlementDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/orders": {
+      "get": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "ListFoodOrders",
+        "parameters": [
+          {
+            "name": "scope",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FoodOrderDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/orders/{id}": {
+      "get": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "GetFoodOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodOrderDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/orders/{id}/accept": {
+      "post": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "AcceptFoodOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/orders/{id}/ready": {
+      "post": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "MarkFoodOrderReady",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/orders/{id}/dispatch": {
+      "post": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "DispatchFoodOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/orders/{id}/complete": {
+      "post": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "CompleteFoodOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/orders/{id}/reject": {
+      "post": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "RejectFoodOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoodOrderReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/orders/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "CancelFoodOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoodOrderReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/orders/{id}/assign-courier": {
+      "post": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "AssignFoodOrderCourier",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignCourierRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/my-deliveries/me": {
+      "get": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "GetMyCourierProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourierDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/my-deliveries": {
+      "get": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "ListMyDeliveries",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FoodOrderDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/my-deliveries/{id}/dispatch": {
+      "post": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "DispatchMyDelivery",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodOrderDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/my-deliveries/{id}/complete": {
+      "post": {
+        "tags": [
+          "Foodservice"
+        ],
+        "operationId": "CompleteMyDelivery",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoodOrderDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/template/items": {
       "get": {
         "tags": [
@@ -10612,6 +11915,18 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "AssignCourierRequest": {
+        "required": [
+          "courierId"
+        ],
+        "type": "object",
+        "properties": {
+          "courierId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -11909,6 +13224,135 @@
           }
         }
       },
+      "CourierDto": {
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "vehicle",
+          "userId",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "vehicle": {
+            "type": "string",
+            "nullable": true
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CourierSettlementDto": {
+        "required": [
+          "id",
+          "courierId",
+          "courierName",
+          "settledAt",
+          "deliveries",
+          "feesTotal",
+          "cashCollected",
+          "balance",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "courierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "courierName": {
+            "type": "string"
+          },
+          "settledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deliveries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "feesTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "cashCollected": {
+            "type": "number",
+            "format": "double"
+          },
+          "balance": {
+            "type": "number",
+            "format": "double"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CourierSettlementPreviewDto": {
+        "required": [
+          "courierId",
+          "courierName",
+          "deliveries",
+          "feesTotal",
+          "cashCollected",
+          "balance",
+          "orders"
+        ],
+        "type": "object",
+        "properties": {
+          "courierId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "courierName": {
+            "type": "string"
+          },
+          "deliveries": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "feesTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "cashCollected": {
+            "type": "number",
+            "format": "double"
+          },
+          "balance": {
+            "type": "number",
+            "format": "double"
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodOrderDto"
+            }
+          }
+        }
+      },
       "CreateAccountApiRequest": {
         "required": [
           "establishmentId",
@@ -12798,6 +14242,82 @@
           }
         }
       },
+      "DeliveryAreaDto": {
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "fee",
+          "minimumOrder",
+          "etaMinMinutes",
+          "etaMaxMinutes",
+          "districts",
+          "minKm",
+          "maxKm",
+          "polygon",
+          "isActive",
+          "sortOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "fee": {
+            "type": "number",
+            "format": "double"
+          },
+          "minimumOrder": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "etaMinMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "etaMaxMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "districts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "minKm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "maxKm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "polygon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeoPointDto"
+            }
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "DeliveryDto": {
         "required": [
           "zipCode",
@@ -12881,6 +14401,93 @@
           }
         },
         "default": null,
+        "nullable": true
+      },
+      "DeliveryQuoteDto": {
+        "required": [
+          "deliverable",
+          "areaName",
+          "fee",
+          "minimumOrder",
+          "etaMinMinutes",
+          "etaMaxMinutes",
+          "distanceKm"
+        ],
+        "type": "object",
+        "properties": {
+          "deliverable": {
+            "type": "boolean"
+          },
+          "areaName": {
+            "type": "string",
+            "nullable": true
+          },
+          "fee": {
+            "type": "number",
+            "format": "double"
+          },
+          "minimumOrder": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "etaMinMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "etaMaxMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "distanceKm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        }
+      },
+      "DeliveryQuoteDto2": {
+        "required": [
+          "deliverable",
+          "areaName",
+          "fee",
+          "minimumOrder",
+          "etaMinMinutes",
+          "etaMaxMinutes",
+          "distanceKm"
+        ],
+        "type": "object",
+        "properties": {
+          "deliverable": {
+            "type": "boolean"
+          },
+          "areaName": {
+            "type": "string",
+            "nullable": true
+          },
+          "fee": {
+            "type": "number",
+            "format": "double"
+          },
+          "minimumOrder": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "etaMinMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "etaMaxMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "distanceKm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
         "nullable": true
       },
       "DisableMfaRequest": {
@@ -13748,6 +15355,402 @@
           }
         }
       },
+      "FoodAddressDto": {
+        "required": [
+          "postalCode",
+          "street",
+          "number",
+          "complement",
+          "district",
+          "city",
+          "state",
+          "reference"
+        ],
+        "type": "object",
+        "properties": {
+          "postalCode": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "complement": {
+            "type": "string",
+            "nullable": true
+          },
+          "district": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "nullable": true
+      },
+      "FoodOrderDto": {
+        "required": [
+          "id",
+          "orderId",
+          "number",
+          "type",
+          "status",
+          "paymentMethod",
+          "changeFor",
+          "paid",
+          "customerName",
+          "customerPhone",
+          "address",
+          "areaName",
+          "lines",
+          "itemsTotal",
+          "deliveryFee",
+          "discount",
+          "total",
+          "notes",
+          "scheduledFor",
+          "etaMinMinutes",
+          "etaMaxMinutes",
+          "placedAt",
+          "receivedAt",
+          "acceptedAt",
+          "readyAt",
+          "dispatchedAt",
+          "completedAt",
+          "courierId",
+          "courierName",
+          "cancelReason",
+          "late",
+          "trackingToken",
+          "history",
+          "chargeId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "changeFor": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "paid": {
+            "type": "boolean"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "address": {
+            "$ref": "#/components/schemas/FoodAddressDto"
+          },
+          "areaName": {
+            "type": "string",
+            "nullable": true
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodOrderLineDto"
+            }
+          },
+          "itemsTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "deliveryFee": {
+            "type": "number",
+            "format": "double"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "scheduledFor": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "etaMinMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "etaMaxMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "readyAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "dispatchedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "courierId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "courierName": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "trackingToken": {
+            "type": "string"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodOrderStatusChangeDto"
+            }
+          },
+          "chargeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "FoodOrderLineDto": {
+        "required": [
+          "name",
+          "quantity",
+          "options",
+          "notes",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "options": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "FoodOrderReasonRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "FoodOrderStatusChangeDto": {
+        "required": [
+          "status",
+          "at",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "FoodserviceSettingsDto": {
+        "required": [
+          "acceptanceMode",
+          "prepTimeMinMinutes",
+          "prepTimeMaxMinutes",
+          "storePaused",
+          "deliveryPaused",
+          "pauseMessage",
+          "deliveryEnabled",
+          "pickupEnabled",
+          "minimumOrder",
+          "allowScheduling",
+          "maxScheduleDays",
+          "unacceptedAlertMinutes",
+          "onlinePixEnabled",
+          "cashOnDeliveryEnabled",
+          "cardOnDeliveryEnabled",
+          "pixOnDeliveryEnabled",
+          "originLatitude",
+          "originLongitude",
+          "alertPhone",
+          "alertEmail",
+          "hours",
+          "isOpenNow"
+        ],
+        "type": "object",
+        "properties": {
+          "acceptanceMode": {
+            "type": "string"
+          },
+          "prepTimeMinMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "prepTimeMaxMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "storePaused": {
+            "type": "boolean"
+          },
+          "deliveryPaused": {
+            "type": "boolean"
+          },
+          "pauseMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveryEnabled": {
+            "type": "boolean"
+          },
+          "pickupEnabled": {
+            "type": "boolean"
+          },
+          "minimumOrder": {
+            "type": "number",
+            "format": "double"
+          },
+          "allowScheduling": {
+            "type": "boolean"
+          },
+          "maxScheduleDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unacceptedAlertMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "onlinePixEnabled": {
+            "type": "boolean"
+          },
+          "cashOnDeliveryEnabled": {
+            "type": "boolean"
+          },
+          "cardOnDeliveryEnabled": {
+            "type": "boolean"
+          },
+          "pixOnDeliveryEnabled": {
+            "type": "boolean"
+          },
+          "originLatitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "originLongitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "alertPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "alertEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningHoursDto"
+            }
+          },
+          "isOpenNow": {
+            "type": "boolean"
+          }
+        }
+      },
       "GenerateDefaultPoliciesRequest": {
         "required": [
           "companyName"
@@ -13766,6 +15769,23 @@
             "type": "string",
             "default": null,
             "nullable": true
+          }
+        }
+      },
+      "GeoPointDto": {
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -14560,6 +16580,398 @@
           }
         }
       },
+      "MenuAddressRequest": {
+        "required": [
+          "postalCode",
+          "street",
+          "number",
+          "complement",
+          "district",
+          "city",
+          "state",
+          "reference"
+        ],
+        "type": "object",
+        "properties": {
+          "postalCode": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "complement": {
+            "type": "string",
+            "nullable": true
+          },
+          "district": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "MenuAddressRequest2": {
+        "required": [
+          "postalCode",
+          "street",
+          "number",
+          "complement",
+          "district",
+          "city",
+          "state",
+          "reference"
+        ],
+        "type": "object",
+        "properties": {
+          "postalCode": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "complement": {
+            "type": "string",
+            "nullable": true
+          },
+          "district": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "nullable": true
+      },
+      "MenuCustomerRequest": {
+        "required": [
+          "name",
+          "phone",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "MenuModifierChoiceDto": {
+        "required": [
+          "groupId",
+          "optionId",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "optionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "MenuOrderLineRequest": {
+        "required": [
+          "itemId",
+          "variantId",
+          "quantity",
+          "notes",
+          "modifiers"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuModifierChoiceDto"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "MenuOrderPlacedDto": {
+        "required": [
+          "token",
+          "number",
+          "status",
+          "total",
+          "paymentMethod",
+          "pixCode"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "pixCode": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "MenuOrderPreviewDto": {
+        "required": [
+          "lines",
+          "itemsTotal",
+          "couponCode",
+          "discount",
+          "couponError",
+          "deliveryFee",
+          "delivery",
+          "minimumOrder",
+          "belowMinimum",
+          "etaMinMinutes",
+          "etaMaxMinutes",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuOrderPreviewLineDto"
+            }
+          },
+          "itemsTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "couponCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "couponError": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveryFee": {
+            "type": "number",
+            "format": "double"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/DeliveryQuoteDto2"
+          },
+          "minimumOrder": {
+            "type": "number",
+            "format": "double"
+          },
+          "belowMinimum": {
+            "type": "boolean"
+          },
+          "etaMinMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "etaMaxMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "MenuOrderPreviewLineDto": {
+        "required": [
+          "itemId",
+          "variantId",
+          "name",
+          "quantity",
+          "unitPrice",
+          "discount",
+          "total",
+          "options",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "options": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "MenuPeriodDto": {
+        "required": [
+          "id",
+          "name",
+          "days",
+          "starts",
+          "ends",
+          "categoryIds",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "starts": {
+            "type": "string"
+          },
+          "ends": {
+            "type": "string"
+          },
+          "categoryIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MenuVariantLimit": {
+        "required": [
+          "variantId",
+          "max"
+        ],
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "MenuVariantPrice": {
+        "required": [
+          "variantId",
+          "price"
+        ],
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "MergeCustomersCommand": {
         "required": [
           "keepId",
@@ -14641,6 +17053,14 @@
           },
           "available": {
             "type": "boolean"
+          },
+          "variantPrices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModifierVariantPrice"
+            },
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -14682,6 +17102,52 @@
             "items": {
               "$ref": "#/components/schemas/ModifierDto"
             }
+          },
+          "kind": {
+            "type": "string",
+            "default": "Standard"
+          },
+          "variantLimits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModifierVariantLimit"
+            },
+            "default": null,
+            "nullable": true
+          }
+        }
+      },
+      "ModifierVariantLimit": {
+        "required": [
+          "variantId",
+          "max"
+        ],
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ModifierVariantPrice": {
+        "required": [
+          "variantId",
+          "price"
+        ],
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -14917,6 +17383,26 @@
             },
             "default": null,
             "nullable": true
+          }
+        }
+      },
+      "OpeningHoursDto": {
+        "required": [
+          "day",
+          "opens",
+          "closes"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "opens": {
+            "type": "string"
+          },
+          "closes": {
+            "type": "string"
           }
         }
       },
@@ -16359,6 +18845,63 @@
           }
         }
       },
+      "PlaceMenuOrderCommand": {
+        "required": [
+          "type",
+          "lines",
+          "customer",
+          "address",
+          "paymentMethod",
+          "changeFor",
+          "couponCode",
+          "notes",
+          "scheduledFor",
+          "idempotencyKey"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuOrderLineRequest"
+            }
+          },
+          "customer": {
+            "$ref": "#/components/schemas/MenuCustomerRequest"
+          },
+          "address": {
+            "$ref": "#/components/schemas/MenuAddressRequest2"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "changeFor": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "couponCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "scheduledFor": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "PlanDto": {
         "required": [
           "code",
@@ -16453,6 +18996,39 @@
               "type": "string"
             },
             "default": null,
+            "nullable": true
+          }
+        }
+      },
+      "PreviewMenuOrderQuery": {
+        "required": [
+          "type",
+          "lines",
+          "address",
+          "couponCode",
+          "scheduledFor"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuOrderLineRequest"
+            }
+          },
+          "address": {
+            "$ref": "#/components/schemas/MenuAddressRequest2"
+          },
+          "couponCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "scheduledFor": {
+            "type": "string",
+            "format": "date-time",
             "nullable": true
           }
         }
@@ -17109,6 +19685,295 @@
           }
         }
       },
+      "PublicMenuCategoryDto": {
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicMenuItemDto"
+            }
+          }
+        }
+      },
+      "PublicMenuDto": {
+        "required": [
+          "isOpen",
+          "storePaused",
+          "pauseMessage",
+          "deliveryAvailable",
+          "pickupAvailable",
+          "prepTimeMinMinutes",
+          "prepTimeMaxMinutes",
+          "minimumOrder",
+          "allowScheduling",
+          "maxScheduleDays",
+          "paymentMethods",
+          "hours",
+          "categories"
+        ],
+        "type": "object",
+        "properties": {
+          "isOpen": {
+            "type": "boolean"
+          },
+          "storePaused": {
+            "type": "boolean"
+          },
+          "pauseMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "deliveryAvailable": {
+            "type": "boolean"
+          },
+          "pickupAvailable": {
+            "type": "boolean"
+          },
+          "prepTimeMinMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "prepTimeMaxMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minimumOrder": {
+            "type": "number",
+            "format": "double"
+          },
+          "allowScheduling": {
+            "type": "boolean"
+          },
+          "maxScheduleDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "paymentMethods": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningHoursDto"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicMenuCategoryDto"
+            }
+          }
+        }
+      },
+      "PublicMenuGroupDto": {
+        "required": [
+          "id",
+          "name",
+          "min",
+          "max",
+          "allowRepeat",
+          "pricing",
+          "kind",
+          "options",
+          "variantLimits"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "min": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "allowRepeat": {
+            "type": "boolean"
+          },
+          "pricing": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicMenuOptionDto"
+            }
+          },
+          "variantLimits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuVariantLimit"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "PublicMenuItemDto": {
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "price",
+          "compareAtPrice",
+          "promotionName",
+          "thumb",
+          "medium",
+          "available",
+          "tags",
+          "variants",
+          "modifierGroups"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "compareAtPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "promotionName": {
+            "type": "string",
+            "nullable": true
+          },
+          "thumb": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "medium": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicMenuVariantDto"
+            }
+          },
+          "modifierGroups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicMenuGroupDto"
+            }
+          }
+        }
+      },
+      "PublicMenuOptionDto": {
+        "required": [
+          "id",
+          "name",
+          "price",
+          "available",
+          "variantPrices"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "variantPrices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MenuVariantPrice"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "PublicMenuVariantDto": {
+        "required": [
+          "id",
+          "label",
+          "price",
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "available": {
+            "type": "boolean"
+          }
+        }
+      },
       "PublicModifierGroupDto": {
         "required": [
           "id",
@@ -17147,6 +20012,18 @@
             "items": {
               "$ref": "#/components/schemas/PublicModifierOptionDto"
             }
+          },
+          "kind": {
+            "type": "string",
+            "default": "Standard"
+          },
+          "variantLimits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModifierVariantLimit"
+            },
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -17172,6 +20049,120 @@
           },
           "available": {
             "type": "boolean"
+          },
+          "variantPrices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModifierVariantPrice"
+            },
+            "default": null,
+            "nullable": true
+          }
+        }
+      },
+      "PublicOrderTrackingDto": {
+        "required": [
+          "number",
+          "type",
+          "status",
+          "paymentMethod",
+          "paid",
+          "changeFor",
+          "pixCode",
+          "lines",
+          "itemsTotal",
+          "deliveryFee",
+          "discount",
+          "total",
+          "placedAt",
+          "scheduledFor",
+          "estimatedFrom",
+          "estimatedTo",
+          "courierName",
+          "cancelReason",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "paid": {
+            "type": "boolean"
+          },
+          "changeFor": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "pixCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodOrderLineDto"
+            }
+          },
+          "itemsTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "deliveryFee": {
+            "type": "number",
+            "format": "double"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scheduledFor": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "estimatedFrom": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "estimatedTo": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "courierName": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoodOrderStatusChangeDto"
+            }
           }
         }
       },
@@ -17383,6 +20374,17 @@
           },
           "available": {
             "type": "boolean"
+          }
+        }
+      },
+      "QuoteDeliveryFeeQuery": {
+        "required": [
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/MenuAddressRequest"
           }
         }
       },
@@ -18241,6 +21243,42 @@
           }
         }
       },
+      "SaveCourierCommand": {
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "vehicle",
+          "userId",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "vehicle": {
+            "type": "string",
+            "nullable": true
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
       "SaveCustomerCommand": {
         "required": [
           "id",
@@ -18394,6 +21432,85 @@
           }
         }
       },
+      "SaveDeliveryAreaCommand": {
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "fee",
+          "minimumOrder",
+          "etaMinMinutes",
+          "etaMaxMinutes",
+          "districts",
+          "minKm",
+          "maxKm",
+          "polygon",
+          "isActive",
+          "sortOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "fee": {
+            "type": "number",
+            "format": "double"
+          },
+          "minimumOrder": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "etaMinMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "etaMaxMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "districts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "minKm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "maxKm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "polygon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeoPointDto"
+            },
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "SaveEstablishmentRequest": {
         "required": [
           "name",
@@ -18436,6 +21553,99 @@
           "email": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "SaveFoodserviceSettingsCommand": {
+        "required": [
+          "acceptanceMode",
+          "prepTimeMinMinutes",
+          "prepTimeMaxMinutes",
+          "deliveryEnabled",
+          "pickupEnabled",
+          "minimumOrder",
+          "allowScheduling",
+          "maxScheduleDays",
+          "unacceptedAlertMinutes",
+          "onlinePixEnabled",
+          "cashOnDeliveryEnabled",
+          "cardOnDeliveryEnabled",
+          "pixOnDeliveryEnabled",
+          "originLatitude",
+          "originLongitude",
+          "alertPhone",
+          "alertEmail",
+          "hours"
+        ],
+        "type": "object",
+        "properties": {
+          "acceptanceMode": {
+            "type": "string"
+          },
+          "prepTimeMinMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "prepTimeMaxMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deliveryEnabled": {
+            "type": "boolean"
+          },
+          "pickupEnabled": {
+            "type": "boolean"
+          },
+          "minimumOrder": {
+            "type": "number",
+            "format": "double"
+          },
+          "allowScheduling": {
+            "type": "boolean"
+          },
+          "maxScheduleDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unacceptedAlertMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "onlinePixEnabled": {
+            "type": "boolean"
+          },
+          "cashOnDeliveryEnabled": {
+            "type": "boolean"
+          },
+          "cardOnDeliveryEnabled": {
+            "type": "boolean"
+          },
+          "pixOnDeliveryEnabled": {
+            "type": "boolean"
+          },
+          "originLatitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "originLongitude": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "alertPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "alertEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpeningHoursDto"
+            }
           }
         }
       },
@@ -18642,6 +21852,51 @@
           }
         }
       },
+      "SaveMenuPeriodCommand": {
+        "required": [
+          "id",
+          "name",
+          "days",
+          "starts",
+          "ends",
+          "categoryIds",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "starts": {
+            "type": "string"
+          },
+          "ends": {
+            "type": "string"
+          },
+          "categoryIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
       "SaveModifierGroupCommand": {
         "required": [
           "id",
@@ -18681,6 +21936,19 @@
             "items": {
               "$ref": "#/components/schemas/ModifierDto"
             }
+          },
+          "kind": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "variantLimits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModifierVariantLimit"
+            },
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -19797,6 +23065,38 @@
           }
         }
       },
+      "SetFoodserviceOperationCommand": {
+        "required": [
+          "storePaused",
+          "deliveryPaused",
+          "pauseMessage",
+          "prepTimeMinMinutes",
+          "prepTimeMaxMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "storePaused": {
+            "type": "boolean"
+          },
+          "deliveryPaused": {
+            "type": "boolean"
+          },
+          "pauseMessage": {
+            "type": "string",
+            "nullable": true
+          },
+          "prepTimeMinMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "prepTimeMaxMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        }
+      },
       "SetPinRequest": {
         "required": [
           "currentPassword",
@@ -19900,6 +23200,19 @@
             }
           }
         }
+      },
+      "SettleCourierRequest": {
+        "required": [
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "nullable": true
       },
       "ShippingQuoteDto": {
         "required": [
@@ -21893,6 +25206,9 @@
       "name": "Sales"
     },
     {
+      "name": "Foodservice - Public"
+    },
+    {
       "name": "Files"
     },
     {
@@ -21930,6 +25246,9 @@
     },
     {
       "name": "Ecommerce - Marketing"
+    },
+    {
+      "name": "Foodservice"
     },
     {
       "name": "Template"

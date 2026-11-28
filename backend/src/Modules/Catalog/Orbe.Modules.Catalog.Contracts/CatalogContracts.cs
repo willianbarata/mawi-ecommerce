@@ -53,6 +53,9 @@ public interface ICatalogQueries
     /// disponibilidade, grupos obrigatórios) e calcula o acréscimo por unidade com os preços atuais do catálogo.
     /// </summary>
     Task<Orbe.SharedKernel.Results.Result<PricedModifiers>> PriceModifiersAsync(Guid itemId, IReadOnlyList<ModifierChoice> choices, CancellationToken cancellationToken);
+
+    /// <summary>F5-BE-03: igual ao anterior, com o preço e o limite de escolhas da variação (tamanho da pizza).</summary>
+    Task<Orbe.SharedKernel.Results.Result<PricedModifiers>> PriceModifiersAsync(Guid itemId, Guid? variantId, IReadOnlyList<ModifierChoice> choices, CancellationToken cancellationToken);
 }
 
 /// <summary>Complemento escolhido pelo comprador: só referências e quantidade — preço sempre do catálogo.</summary>
@@ -95,4 +98,42 @@ public sealed record PriceQuote(IReadOnlyList<PricedLineResult> Lines, decimal S
 public interface IPricingService
 {
     Task<PriceQuote> QuoteAsync(PriceRequest request, CancellationToken cancellationToken);
+}
+
+// ---------- Cardápio digital (F5-BE-02): catálogo do canal "menu" numa chamada ----------
+
+public sealed record MenuCategorySnapshot(Guid Id, string Name, string Slug, int Order);
+
+public sealed record MenuVariantPrice(Guid VariantId, decimal Price);
+
+public sealed record MenuVariantLimit(Guid VariantId, int Max);
+
+public sealed record MenuModifierOption(Guid Id, string Name, decimal Price, bool Available, IReadOnlyList<MenuVariantPrice>? VariantPrices);
+
+public sealed record MenuModifierGroup(Guid Id, string Name, int Min, int Max, bool AllowRepeat, string Pricing, string Kind, IReadOnlyList<MenuModifierOption> Options, IReadOnlyList<MenuVariantLimit>? VariantLimits);
+
+public sealed record MenuVariant(Guid Id, string Label, decimal Price, bool Available);
+
+public sealed record MenuItemSnapshot(
+    Guid Id,
+    string Slug,
+    string Name,
+    string? Description,
+    Guid? CategoryId,
+    decimal Price,
+    decimal? CompareAtPrice,
+    string? PromotionName,
+    Uri? Thumb,
+    Uri? Medium,
+    bool Available,
+    IReadOnlyList<string> Tags,
+    IReadOnlyList<MenuVariant> Variants,
+    IReadOnlyList<MenuModifierGroup> ModifierGroups);
+
+public sealed record CatalogMenu(IReadOnlyList<MenuCategorySnapshot> Categories, IReadOnlyList<MenuItemSnapshot> Items);
+
+/// <summary>Itens ativos do canal com preço efetivo, disponibilidade, tamanhos e complementos (sem custo nem dados fiscais).</summary>
+public interface ICatalogMenu
+{
+    Task<CatalogMenu> GetMenuAsync(string channel, CancellationToken cancellationToken);
 }
