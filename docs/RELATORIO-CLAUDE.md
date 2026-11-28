@@ -204,3 +204,21 @@ cd C:\dev\ecommerce\Ecommerce\backend\src\Host\Orbe.Api; $env:ASPNETCORE_URLS='h
 - Imagens de logo/banner por endereço (falta o envio de arquivo); mapa do raio de entrega; editor visual dos blocos.
 - Conta do comprador sem endereços salvos, edição de dados e consentimentos.
 - Google Ads e TikTok; parcelas no cartão (dependem do PSP); filtros e autocompletar da busca (F4-FE-02); E2E da compra com Pix no celular (F4-QA-04).
+
+
+## F5 — Cardápio digital, delivery e painel de pedidos — 28/11/2026 (sessão agendada das 8:50)
+**Backend (módulo novo `Foodservice`)**: configurações (aceite manual/automático, tempo de preparo, pausa da loja/entrega, pedido mínimo, horário por dia), cardápio por horário (categorias só aparecem e só podem ser pedidas no período), áreas de entrega por bairro, faixa de raio e polígono com taxa/tempo/mínimo calculados no servidor, pedido do cardápio (Pix online ou pagamento na entrega com troco, retirada ou entrega, agendamento, idempotente) que cria o pedido de Vendas no canal **Menu**, painel de pedidos (aceitar, recusar com motivo, pronto, entregador, saiu, entregue — cada passo também avança o pedido de Vendas; pagamento na entrega é lançado ao concluir), acompanhamento público por link secreto, entregadores com app próprio e acerto (dinheiro recebido − taxas), alerta de pedido sem aceite (índice global `pending_acceptances` no padrão da ADR-008 + aviso por WhatsApp/e-mail) e eventos `order.new/updated/unaccepted` no hub.
+**Catálogo**: sabores de pizza com preço e nº máximo de sabores **por tamanho** (variação), tipo de grupo `PizzaFlavors` (teto de 4) e contrato `ICatalogMenu` (cardápio inteiro numa chamada, cache de 60 s).
+**Loja**: `/cardapio` com abas que acompanham a rolagem, busca, selos, produto com tamanho → pizza desenhada em frações → complementos → observação; sacola no aparelho; checkout com resumo/taxa sempre do servidor; acompanhamento que atualiza sozinho. Link "Cardápio" no topo da loja quando há itens no canal.
+**Painel**: Painel de pedidos (kanban com alarme sonoro gerado no navegador, atraso destacado, comanda de 80 mm pelo navegador, entregador, pausar loja/entrega, simular Pix de teste), Cardápio digital (configurações, horários, áreas com desenho das faixas, entregadores e acerto, QR Code com folha para imprimir), Minhas entregas (entregador).
+
+Falhas encontradas e corrigidas:
+- **Editor de complementos apagava a configuração de pizza** ao salvar (o rascunho não levava tipo nem limites por tamanho) — corrigido.
+- O pedido criado pela loja ignorava o canal informado e era sempre "Ecommerce" (preço/cupom do canal errado para o cardápio) — Vendas agora respeita o canal "menu" e o tipo retirada/entrega.
+
+Testes: `FoodserviceEndpointTests` (CA_FOOD_01, 02, 03, 06 e F5_BE_01/02/06/07/08), 33 cenários novos na suíte de isolamento entre empresas + 5 rotas públicas na suíte da loja, unidade no catálogo (`F5_BE_03_CA_FOOD_01...`), na loja (`menu.test.ts`) e no painel (`board.test.ts`). Backend completo e frontend (typecheck, lint, test) passando.
+
+Decisões (registradas em docs/31 §12): tamanhos = variações; geocodificação **simulada** atrás de `IGeocoder`; acompanhamento e painel por consulta periódica (o hub exige login e o token do painel fica em cookie httpOnly).
+
+Pendências da F5: preço do sabor por tamanho editável na tela; mapa real para desenhar polígonos; cliente SignalR no painel; combos com tela própria; identificação do cliente recorrente com endereço salvo; F5-QA-02 (E2E) e F5-QA-03 (carga); itens de produto/operação (PR/OP) dependem do dono.
+**Não verifiquei no navegador**: o início do servidor de pré-visualização foi recusado nesta execução automática. Conferi pela API nova (:5090) com o domínio da pizzaria: cardápio, tamanhos em ordem, taxas por bairro e por distância e o seed completo.

@@ -271,16 +271,16 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F5-BE-09 Acompanhamento público em tempo real. *(`GET /public/menu/orders/{token}` com linha do tempo e previsão; a tela consulta a cada poucos segundos — o hub exige login)*
 
 ### Frontend
-- [ ] F5-FE-01 Cardápio público (abas de categoria com *scroll spy*, busca, selos, bottom sheet do produto).
-- [ ] F5-FE-02 `ModifierGroupPicker`, `PizzaBuilder` (visual da pizza dividida), monte o seu.
-- [ ] F5-FE-03 Carrinho, checkout de delivery/retirada, agendamento de pedido, acompanhamento.
-- [ ] F5-FE-04 **Painel de pedidos** (kanban com som contínuo, aceitar/recusar, tempo, imprimir via navegador como solução provisória, atribuir entregador).
-- [ ] F5-FE-05 Backoffice: cardápio (itens, complementos, tamanhos, horários), áreas de entrega no mapa, entregadores.
-- [ ] F5-FE-06 App do entregador (PWA): lista, rota, saí/entreguei, recebido.
-- [ ] F5-FE-07 Gerador de QR Code e material para imprimir (mesa, balcão, panfleto).
+- [x] F5-FE-01 Cardápio público (abas de categoria com *scroll spy*, busca, selos, bottom sheet do produto). *(loja → `/cardapio`; produto abre em tela cheia no celular e janela no computador; selos pelas tags do catálogo)*
+- [x] F5-FE-02 `ModifierGroupPicker`, `PizzaBuilder` (visual da pizza dividida), monte o seu. *(tamanho → sabores com a pizza desenhada em frações → massa/borda/adicionais; preço e limite do tamanho)*
+- [x] F5-FE-03 Carrinho, checkout de delivery/retirada, agendamento de pedido, acompanhamento. *(sacola no aparelho; resumo e taxa sempre do servidor; Pix com QR, dinheiro com troco, cartão/Pix na entrega; `/cardapio/pedido/{token}` atualiza a cada 5 s)*
+- [x] F5-FE-04 **Painel de pedidos** (kanban com som contínuo, aceitar/recusar, tempo, imprimir via navegador como solução provisória, atribuir entregador). *(painel → Painel de pedidos; atualiza a cada 3 s — o hub SignalR já publica os eventos, falta o cliente no navegador; alarme gerado pelo navegador após "Ativar som"; pausar loja/entrega; simular Pix pago no ambiente de teste)*
+- [ ] F5-FE-05 Backoffice: cardápio (itens, complementos, tamanhos, horários), áreas de entrega no mapa, entregadores. *(parcial: painel → Cardápio digital com configurações, horário de funcionamento, cardápio por horário, áreas (bairro/raio/polígono) com desenho das faixas, entregadores e acerto; complementos marcam "sabores de pizza"; falta editar na tela o preço do sabor por tamanho e o limite por tamanho (hoje pela API/seed) e desenhar o polígono num mapa real)*
+- [x] F5-FE-06 App do entregador (PWA): lista, rota, saí/entreguei, recebido. *(painel → Minhas entregas para o papel Entregador: rota no Google Maps, ligar, "Saí"/"Entreguei" e o valor a receber com troco)*
+- [x] F5-FE-07 Gerador de QR Code e material para imprimir (mesa, balcão, panfleto). *(painel → Cardápio digital → QR Code: folha com 4 cartões para recortar; QR de mesa exclusivo fica para a F8)*
 
 ### Testes
-- [ ] F5-QA-01 CA-FOOD-01, 02, 03 (sem impressão), 06.
+- [x] F5-QA-01 CA-FOOD-01, 02, 03 (sem impressão), 06. *(`FoodserviceEndpointTests`: CA_FOOD_01/02/03/06 + configurações, períodos, troco, idempotência, acerto, alerta e app do entregador; unidade no catálogo e na loja; isolamento de todas as rotas novas)*
 - [ ] F5-QA-02 E2E fluxo 4 (sem KDS).
 - [ ] F5-QA-03 Teste de carga do cardápio público (pico de sexta à noite: 500 usuários simultâneos por tenant).
 

@@ -17,7 +17,7 @@ Painel: http://localhost:3000/login
 
 | Empresa | Perfil | Login do proprietário | Equipe (mesma senha) |
 |---|---|---|---|
-| **Pizzaria Bella Napoli** | Alimentação | `demo.pizzaria@orbe.test` | `carla.caixa@orbe.test` (caixa), `rafael.garcom@orbe.test` (garçom), `lucia.cozinha@orbe.test` (cozinha) |
+| **Pizzaria Bella Napoli** | Alimentação | `demo.pizzaria@orbe.test` | `carla.caixa@orbe.test` (caixa), `rafael.garcom@orbe.test` (garçom), `lucia.cozinha@orbe.test` (cozinha), `marcos.entrega@orbe.test` (entregador) |
 | **Moda Urbana Store** | Varejo | `demo.modaurbana@orbe.test` | `thiago.vendas@orbe.test` (atendente), `patricia.caixa@orbe.test` (caixa), `lucas.estoque@orbe.test` (gerente) |
 
 ## Lojas virtuais (vitrine pública)
@@ -57,6 +57,22 @@ Frete de demonstração: Pizzaria — retirada no balcão (grátis) e entrega na
 ### Cupons
 - Pizzaria: `PRIMEIRAPIZZA` (15% na 1ª compra, até R$ 20), `FRETEGRATIS` (acima de R$ 80) e `NAPOLI10` (R$ 10 acima de R$ 60, 100 usos).
 - Loja: `BEMVINDO10` (10% na 1ª compra) e `BLACKFRIDAY` (20% até R$ 100, acima de R$ 150).
+
+## Cardápio digital e delivery (F5) — Pizzaria Bella Napoli
+O seed cria: horário aberto o dia todo (para gravar a qualquer hora), pedido mínimo de R$ 30, aceite manual, Pix online, dinheiro (com troco), cartão e Pix na entrega, agendamento até 2 dias; a **Pizza Meio a Meio** com 4 tamanhos (broto 1 sabor, média 2, grande 3, família 4) e 7 sabores com preço por tamanho, cobrada pelo sabor mais caro; a categoria **Almoço executivo** que só aparece de segunda a sexta, das 11h às 15h; 4 áreas de entrega (bairros Bela Vista/Consolação/Cerqueira César R$ 5; até 3 km R$ 6; 3–6 km R$ 9; 6–10 km R$ 14 com mínimo de R$ 60); os entregadores Marcos (com login `marcos.entrega@orbe.test`, papel Entregador) e Bruna; e 3 pedidos no painel (novo em dinheiro com troco, retirada em preparo e um aguardando Pix).
+
+> A distância para as faixas por raio é **simulada** (sem serviço de mapas): o mesmo CEP + número sempre cai no mesmo ponto, a até ~8 km da pizzaria. Bairro cadastrado vale antes do raio.
+
+Roteiro para vídeo:
+1. **Cardápio no celular**: http://bellanapoli.localhost:3001/cardapio (ou o botão "Cardápio" no topo da loja). Mostre as abas que acompanham a rolagem, a busca e os selos ("Mais pedido", "Vegano").
+2. **Pizza meio a meio**: abra "Pizza Meio a Meio" → escolha **Grande** → marque Calabresa e Camarão: o desenho divide a pizza e o preço é o do sabor mais caro; tente um 4º sabor (bloqueado na grande) e troque para **Família** (libera 4). Escolha a massa (obrigatória) e a borda.
+3. **Checkout**: "Ver sacola" → Entrega → CEP `01310-200`, número, bairro "Bela Vista" (taxa R$ 5) ou outro bairro (taxa pela distância) → Dinheiro na entrega com troco para R$ 200 → "Fazer pedido". A página de acompanhamento abre e se atualiza sozinha.
+4. **Painel de pedidos**: http://localhost:3000/pedidos (login do proprietário). Clique **Ativar som de novos pedidos**: o alarme toca enquanto houver pedido em "Novos". Aceitar → Pronto → escolher o entregador → Saiu para entrega → Entregue. **Imprimir** abre a comanda de 80 mm. Na página do cliente a linha do tempo acompanha cada passo.
+5. **Pix**: faça um pedido com "Pix agora": ele fica em "Aguardando Pix" (faixa acima do quadro) e só entra em "Novos" depois do pagamento — clique em **Simular Pix pago (teste)**.
+6. **Recusar/pausar**: Recusar com motivo (o cliente vê o motivo); **Pausar loja** e veja o cardápio avisar que os pedidos estão pausados.
+7. **Entregador**: entre com `marcos.entrega@orbe.test` → **Minhas entregas** → Abrir no mapa / Saí / Entreguei (mostra quanto receber e o troco).
+8. **Acerto**: painel → Cardápio digital → Entregadores → **Acerto**: dinheiro recebido − taxas = saldo a devolver → Fechar acerto.
+9. **Configurações**: Cardápio digital → Configurações (aceite automático, tempos, formas de pagamento, horário), Cardápio por horário, Áreas de entrega (desenho das faixas em volta da pizzaria) e **QR Code** (imprime 4 cartões para mesa/balcão).
 
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).
