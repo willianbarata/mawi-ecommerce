@@ -1,0 +1,20 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "storefront-5090",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["frontend/apps/storefront/node_modules/next/dist/bin/next", "dev", "frontend/apps/storefront", "--port", "3002"],
+      "env": { "ORBE_API_URL": "http://localhost:5090" },
+      "port": 3002,
+      "url": "http://bellanapoli.localhost:3002"
+    },
+    {
+      "name": "backoffice-5090",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["frontend/apps/backoffice/node_modules/next/dist/bin/next", "dev", "frontend/apps/backoffice", "--port", "3003"],
+      "env": { "ORBE_API_URL": "http://localhost:5090" },
+      "port": 3003
+    }
+  ]
+}

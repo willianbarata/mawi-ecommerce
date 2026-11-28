@@ -264,11 +264,17 @@ internal sealed class CatalogMenuService(ICatalogRepository repository, ItemImag
         var menuItems = items.Select(i =>
         {
             var (price, before) = PublicPricing.Display(i.Price, i.CompareAtPrice, prices.TryGetValue((i.Id, null), out var q) ? q : null);
-            var variants = i.Variants.Where(v => v.IsActive).Select(v =>
-            {
-                var (vp, _) = PublicPricing.Display(i.PriceOf(v.Id), null, prices.TryGetValue((i.Id, v.Id), out var vq) ? vq : null);
-                return new MenuVariant(v.Id, v.Label, vp, !i.TrackStock || stock.GetValueOrDefault((i.Id, v.Id)) > 0);
-            }).ToList();
+            // Tamanhos do menor para o maior: preço do tamanho e, na pizza, o preço/limite de sabores do tamanho.
+            var flavorGroup = i.ModifierGroupIds.Where(groups.ContainsKey).Select(gid => groups[gid]).FirstOrDefault(g => g.Kind == ModifierGroupKind.PizzaFlavors);
+            var variants = i.Variants.Where(v => v.IsActive)
+                .OrderBy(v => i.PriceOf(v.Id))
+                .ThenBy(v => flavorGroup?.MaxFor(v.Id) ?? 0)
+                .ThenBy(v => flavorGroup?.Options.Select(o => o.PriceFor(v.Id)).DefaultIfEmpty(0m).Min() ?? 0m)
+                .Select(v =>
+                {
+                    var (vp, _) = PublicPricing.Display(i.PriceOf(v.Id), null, prices.TryGetValue((i.Id, v.Id), out var vq) ? vq : null);
+                    return new MenuVariant(v.Id, v.Label, vp, !i.TrackStock || stock.GetValueOrDefault((i.Id, v.Id)) > 0);
+                }).ToList();
             var available = !i.TrackStock || (variants.Count > 0 ? variants.Any(v => v.Available) : stock.GetValueOrDefault((i.Id, null)) > 0);
             var image = i.Images.FirstOrDefault() is { } refId && cover.TryGetValue(refId, out var img) ? img : null;
             var modifierGroups = i.ModifierGroupIds.Where(groups.ContainsKey).Select(gid => groups[gid]).Select(g => new MenuModifierGroup(

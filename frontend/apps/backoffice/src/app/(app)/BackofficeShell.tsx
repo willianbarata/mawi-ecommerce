@@ -21,6 +21,9 @@ import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import PointOfSaleIcon from '@mui/icons-material/PointOfSale';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
+import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import TwoWheelerIcon from '@mui/icons-material/TwoWheeler';
 import { okData, useGetMeContext } from '@orbe/api-client';
 import { AppShell, OfflineBanner, type NavItem } from '@orbe/ui';
 import { useTranslations } from 'next-intl';
@@ -56,6 +59,15 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
       : []),
     ...(can(permissions, 'finance.accounts.read')
       ? [{ key: 'financeiro', label: t('nav.finance'), href: '/financeiro', icon: <PaymentsOutlinedIcon />, group: 'Operação' }]
+      : []),
+    ...(can(permissions, 'foodservice.orders.read')
+      ? [{ key: 'pedidos', label: t('food.board'), href: '/pedidos', icon: <ReceiptLongOutlinedIcon />, primary: true, group: 'Operação' }]
+      : []),
+    ...(['foodservice.settings.manage', 'foodservice.menu.manage', 'foodservice.delivery.manage'].some((p) => can(permissions, p))
+      ? [{ key: 'cardapio-digital', label: t('food.settings'), href: '/cardapio-digital', icon: <RestaurantMenuIcon />, group: 'Operação' }]
+      : []),
+    ...(can(permissions, 'foodservice.deliveries.own') && !can(permissions, 'foodservice.orders.read')
+      ? [{ key: 'entregas', label: t('food.courierApp'), href: '/entregas', icon: <TwoWheelerIcon />, primary: true, group: 'Operação' }]
       : []),
     ...(can(permissions, 'ecommerce.storefront.manage')
       ? [{ key: 'loja', label: t('storeAdmin.nav'), href: '/loja', icon: <StorefrontOutlinedIcon />, group: 'Operação' }]
