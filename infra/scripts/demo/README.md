@@ -19,6 +19,7 @@ Painel: http://localhost:3000/login
 |---|---|---|---|
 | **Pizzaria Bella Napoli** | Alimentação | `demo.pizzaria@orbe.test` | `carla.caixa@orbe.test` (caixa), `rafael.garcom@orbe.test` (garçom), `lucia.cozinha@orbe.test` (cozinha), `marcos.entrega@orbe.test` (entregador) |
 | **Moda Urbana Store** | Varejo | `demo.modaurbana@orbe.test` | `thiago.vendas@orbe.test` (atendente), `patricia.caixa@orbe.test` (caixa), `lucas.estoque@orbe.test` (gerente) |
+| **Barbearia Navalha de Ouro** | Beleza e bem-estar | `demo.barbearia@orbe.test` | `ana.recepcao@orbe.test` (recepção) |
 
 ## Lojas virtuais (vitrine pública)
 Com o app da loja rodando (`node frontend/apps/storefront/node_modules/next/dist/bin/next dev frontend/apps/storefront --port 3001`):
@@ -114,6 +115,18 @@ O seed monta o salão (áreas **Salão** e **Varanda**, mesas 1 a 12 com QR), as
 7. **QR na mesa**: Salão → **Mesas e áreas** → ícone de QR da mesa → **Imprimir**. Abra o link do QR (http://bellanapoli.localhost:3001/mesa/…) no celular: o cliente vê o que já pediu, pede pelo cardápio, **Chamar o garçom** e **Pedir a conta** — no mapa a mesa fica laranja e o pedido aparece "para aprovar".
 8. **Encomendas**: painel → **Produção** → **Encomendas**: **Nova encomenda** (pudim) — datas antes de 24 h são recusadas; **Receber sinal** confirma e a encomenda entra na **Produção do dia**; **Pronta → Entregue** só com o saldo pago. Pela API pública da loja (`/api/v1/public/menu/preorders/options`) aparecem só as datas permitidas.
 9. **Ficha técnica e CMV**: **Produção → Ficha técnica e CMV**: custo de cada pizza pelos insumos (muçarela 300 g, farinha com 5% de perda…), CMV % e margem; feche uma mesa com pizza e veja o **CMV do período** e o estoque de muçarela baixar (Estoque).
+
+## Agenda e agendamento online (F9) — Barbearia Navalha de Ouro
+O seed cria a barbearia com loja publicada em **http://navalha.localhost:3001** (agendamento em **/agendar**), 5 serviços (corte 30 min + 10 de intervalo; "Corte + barba" com sinal de 30%; pigmentação com sinal de 50%), os barbeiros **Bruno (sênior, 40%)** e **Diego (35%)** com expediente de segunda a sexta (sábado até 14h), clientes agendados nos próximos 3 dias e o **pacote "Clube 10 cortes"** do Carlos Mendes (3 usados).
+
+1. **Agenda do dia**: painel (login da barbearia) → **Agenda**: uma coluna por barbeiro (no celular, abas); toque no card para ver o atendimento.
+2. **Novo agendamento em 3 passos**: **Novo agendamento** → serviço → barbeiro (ou qualquer um) → horário livre (a lista já desconta agendamentos e o intervalo) → cliente e celular.
+3. **Atendimento**: no card → **Chegou** → **Iniciar** → **Concluir** com Pix/dinheiro: vira venda (canal Agendamento) e lança a comissão do barbeiro (aba **Comissões**: 40% de R$ 50 = R$ 20).
+4. **Pacote**: no agendamento do Carlos → **Usar sessão do pacote**: conclui sem cobrar e o saldo cai para 6 (aba **Pacotes**).
+5. **Agendamento online**: http://navalha.localhost:3001/agendar → serviço → barbeiro → dia → horário → nome e celular → página "Sua reserva" com **Confirmar presença** (na agenda vira Confirmado) e **Cancelar** (até 4 h antes).
+6. **Dois clientes no mesmo horário**: abra o mesmo horário em duas abas e confirme nas duas: só uma reserva; a outra recebe "Esse horário acabou de ser reservado" (o banco impede a sobreposição).
+7. **Sinal**: agende online "Corte + barba": a reserva fica **Aguardando sinal** por 15 min; na agenda, **Sinal pago** confirma; se ninguém pagar, ela expira e o horário volta.
+8. **Configurações** (aba): grade de horários, antecedência mínima, prazo do sinal, cancelamento e faltas para exigir sinal; o link de agendamento online aparece no topo.
 
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).

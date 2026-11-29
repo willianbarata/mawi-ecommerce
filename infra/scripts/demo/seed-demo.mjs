@@ -788,6 +788,53 @@ async function seedDining(email) {
   console.log(`  • ${email}: salão com 12 mesas (QR), praças Forno/Cozinha/Bar, 2 mesas em uso, fichas técnicas das pizzas e pudim por encomenda.`);
 }
 
+// ---------------------------------------------------------------- Agenda (F9): Barbearia Navalha de Ouro
+
+const localIso = (daysAhead, hh, mm) => {
+  // Horário de Brasília (UTC-3) → ISO em UTC.
+  const d = new Date(Date.now() - 3 * 3600000);
+  d.setUTCDate(d.getUTCDate() + daysAhead);
+  d.setUTCHours(hh + 3, mm, 0, 0);
+  return d.toISOString();
+};
+
+async function barbearia() {
+  const api = await createCompany({ businessName: 'Barbearia Navalha de Ouro', profileCode: 'beauty_wellness', ownerName: 'Bruno Navalha', email: 'demo.barbearia@orbe.test', phone: '11987650005', slug: 'navalha-de-ouro' });
+  if (!api) return;
+  const probe = await api.call('GET', '/scheduling/professionals', undefined, { allow: [403, 404] });
+  if (probe.status !== 200) return console.log('  • Barbearia: módulo de agenda indisponível nesta API — pulando.');
+  if (probe.data.length > 0) return console.log('  • Barbearia Navalha de Ouro: já existe — pulando.');
+
+  await addTeam(api, [{ name: 'Ana Recepção', email: 'ana.recepcao@orbe.test', role: 'attendant' }]);
+  await api.put('/storefront', { name: 'Barbearia Navalha de Ouro', type: 'Ecommerce', primaryDomain: 'navalha.localhost', description: 'Barbearia clássica no centro. Agende online.' });
+  await api.post('/storefront/publish');
+
+  const services = [['Corte masculino', 50, 30, 10, 0], ['Barba completa', 35, 20, 10, 0], ['Corte + barba', 75, 50, 10, 30], ['Pigmentação de barba', 60, 40, 10, 50], ['Sobrancelha', 20, 15, 5, 0]];
+  const ids = {};
+  for (const [name, price, duration, buffer, deposit] of services) {
+    ids[name] = await api.post('/catalog/items', { type: 'Service', name, price, unit: 'UN', trackStock: false, channels: ['scheduling', 'pos'] });
+    await api.put('/scheduling/services', { itemId: ids[name], durationMinutes: duration, bufferMinutes: buffer, depositPercent: deposit, onlineBooking: true });
+  }
+
+  const week = (start, end) => [1, 2, 3, 4, 5].map((day) => ({ day, start, end })).concat([{ day: 6, start: '09:00', end: '14:00' }]);
+  const bruno = await api.post('/scheduling/professionals', { name: 'Bruno (sênior)', commissionPercent: 40, hours: week('09:00', '19:00'), color: null });
+  const diego = await api.post('/scheduling/professionals', { name: 'Diego', commissionPercent: 35, hours: week('10:00', '20:00'), color: null });
+  await api.put('/scheduling/settings', { slotStepMinutes: 10, minAdvanceMinutes: 60, maxDays: 30, pendingMinutes: 15, cancelHours: 4, noShowLimit: 2 });
+
+  // Agenda de amanhã (e depois) com alguns clientes.
+  const book = (day, h, m, service, professional, name, phone) =>
+    api.call('POST', '/scheduling/appointments', { serviceItemId: ids[service], professionalId: professional.id, startAt: localIso(day, h, m), customerName: name, customerPhone: phone }, { allow: [400, 409] });
+  for (let day = 1; day <= 3; day++) {
+    await book(day, 10, 0, 'Corte masculino', bruno, 'Carlos Mendes', '11991110001');
+    await book(day, 11, 0, 'Corte + barba', bruno, 'Rodrigo Alves', '11991110002');
+    await book(day, 14, 30, 'Barba completa', diego, 'Felipe Souza', '11991110003');
+    await book(day, 16, 0, 'Pigmentação de barba', diego, 'Marcos Lima', '11991110004');
+  }
+
+  await api.post('/scheduling/packages', { customerName: 'Carlos Mendes', customerPhone: '11991110001', serviceItemId: ids['Corte masculino'], name: 'Clube 10 cortes', total: 10, used: 3, expiresOn: null });
+  console.log('  • Barbearia Navalha de Ouro: 5 serviços, 2 barbeiros, agenda dos próximos dias, pacote do Carlos e agendamento online em http://navalha.localhost:3001/agendar');
+}
+
 // ---------------------------------------------------------------- Fiscal em homologação (F6)
 
 /**
@@ -925,4 +972,6 @@ await seedPos('demo.modaurbana@orbe.test', [
 ]);
 console.log('\n🍽️  Salão e cozinha');
 await seedDining('demo.pizzaria@orbe.test');
+console.log('\n💈 Agenda (barbearia)');
+await barbearia();
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');
