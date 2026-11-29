@@ -74,6 +74,8 @@ export default function InicioPage() {
   const canReadInventory = can(permissions, 'inventory.stock.read');
   const canReadUsers = can(permissions, 'identity.users.read');
   const canReadSales = can(permissions, 'sales.orders.read');
+  // Checklist de ativação é tarefa de quem configura a empresa (dono/gerente), não de profissional ou caixa.
+  const canSetUp = can(permissions, 'org.settings.write');
 
   const catalogItems = okData(useSearchCatalogItems({ page: 1, pageSize: 1 }, { query: { enabled: canReadCatalog } }).data);
   const customers = okData(useSearchCustomers({ page: 1, pageSize: 1 }, { query: { enabled: canReadCustomers } }).data);
@@ -241,7 +243,7 @@ export default function InicioPage() {
       )}
 
       <Grid container spacing={3}>
-        {!checklistDismissed && (
+        {canSetUp && !checklistDismissed && (
           <Grid size={{ xs: 12, md: 7 }}>
             <Card sx={{ height: '100%' }}>
               <CardContent>
@@ -323,11 +325,11 @@ export default function InicioPage() {
           </Grid>
         )}
 
-        <Grid size={{ xs: 12, md: checklistDismissed ? 12 : 5 }}>
+        <Grid size={{ xs: 12, md: !canSetUp || checklistDismissed ? 12 : 5 }}>
           <Stack spacing={2}>
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
               <Typography variant="h6">Atalhos do seu perfil</Typography>
-              {checklistDismissed && (
+              {canSetUp && checklistDismissed && (
                 <Button
                   size="small"
                   onClick={() => {

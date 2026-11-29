@@ -42,6 +42,7 @@ import {
   useGetSchedulingSettings,
   useGetSchedulingSlots,
   useListBookableServices,
+  useListMembers,
   useListProfessionals,
   useGetMeContext,
   useListSchedulingResources,
@@ -617,6 +618,8 @@ export function ProfessionalsPanel() {
 
 function ProfessionalDialog({ value, t, onClose, onSaved }: { value: ProfessionalDto | 'new' | null; t: T; onClose: () => void; onSaved: () => void }) {
   const existing = value && value !== 'new' ? value : null;
+  const members = okData(useListMembers({ query: { enabled: Boolean(value) } }).data) ?? [];
+  const [userId, setUserId] = useState('');
   const [name, setName] = useState('');
   const [commission, setCommission] = useState(0);
   const [days, setDays] = useState<{ on: boolean; start: string; end: string }[]>([]);
@@ -624,6 +627,7 @@ function ProfessionalDialog({ value, t, onClose, onSaved }: { value: Professiona
   useEffect(() => {
     if (!value) return;
     setName(existing?.name ?? '');
+    setUserId(existing?.userId ?? '');
     setCommission(existing?.commissionPercent ?? 0);
     setDays(Array.from({ length: 7 }, (_, d) => {
       const h = existing?.hours.find((x) => x.day === d);
@@ -633,7 +637,7 @@ function ProfessionalDialog({ value, t, onClose, onSaved }: { value: Professiona
   }, [value, existing]);
 
   const save = async () => {
-    const body = { id: null, name, userId: null, color: null, commissionPercent: commission, hours: days.map((d, i) => ({ day: i, start: d.start, end: d.end, on: d.on })).filter((d) => d.on).map(({ day, start, end }) => ({ day, start, end })), serviceIds: null, isActive: true };
+    const body = { id: null, name, userId: userId || null, color: existing?.color ?? null, commissionPercent: commission, hours: days.map((d, i) => ({ day: i, start: d.start, end: d.end, on: d.on })).filter((d) => d.on).map(({ day, start, end }) => ({ day, start, end })), serviceIds: null, isActive: true };
     try {
       if (existing) await updateProfessional(existing.id, body);
       else await createProfessional(body);
@@ -650,6 +654,15 @@ function ProfessionalDialog({ value, t, onClose, onSaved }: { value: Professiona
         {error && <Alert severity="error">{error}</Alert>}
         <TextField label={t('name')} value={name} onChange={(e) => setName(e.target.value)} />
         <TextField type="number" label={t('commission')} value={commission} onChange={(e) => setCommission(Number(e.target.value) || 0)} />
+        <TextField select label={t('appUser')} value={userId} onChange={(e) => setUserId(e.target.value)} helperText={t('appUserHint')} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
+          <MenuItem value="">{t('noAppUser')}</MenuItem>
+          {members.map((m) => (
+            <MenuItem key={m.userId} value={m.userId}>
+              {m.name}
+              {m.email ? ` · ${m.email}` : ''}
+            </MenuItem>
+          ))}
+        </TextField>
         <Typography variant="subtitle2">{t('hours')}</Typography>
         {days.map((d, i) => (
           <Stack key={i} direction="row" spacing={1} alignItems="center">

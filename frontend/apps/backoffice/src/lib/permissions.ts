@@ -15,6 +15,7 @@ export const NAV_MODULES: Record<string, string> = {
   caixas: 'pos',
   fiscal: 'fiscal',
   agenda: 'scheduling',
+  'minha-agenda': 'scheduling',
 };
 
 /** Menu só com as telas dos módulos ativos da empresa (perfil/plano — docs/10 §6.4). */

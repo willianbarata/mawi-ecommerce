@@ -11,7 +11,19 @@ import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { addServiceRecord, okData, submitAppointmentForm, useGetAppointmentForms, useListFormTemplates, useListServiceRecords, type AppointmentDto, type FormTemplateDto } from '@orbe/api-client';
+import {
+  addMyServiceRecord,
+  addServiceRecord,
+  okData,
+  submitAppointmentForm,
+  useGetAppointmentForms,
+  useGetMyAppointmentForms,
+  useListFormTemplates,
+  useListMyServiceRecords,
+  useListServiceRecords,
+  type AppointmentDto,
+  type FormTemplateDto,
+} from '@orbe/api-client';
 import { answerText, FormFiller, formComplete, ResponsiveDialog } from '@orbe/ui';
 import { formatDate, formatTime } from '@orbe/utils';
 import { useTranslations } from 'next-intl';
@@ -25,11 +37,17 @@ const label = (text: string) => (/[?:]$/.test(text.trim()) ? text.trim() : `${te
  * Ficha e evolução do atendimento (F9-BE-10/FE-06). Dados sensíveis: só abre com scheduling.records.read e cada
  * abertura fica registrada na auditoria (no servidor).
  */
-export function RecordsDialog({ appointment, canWrite, onClose }: { appointment: AppointmentDto; canWrite: boolean; onClose: () => void }) {
+export function RecordsDialog({ appointment, canWrite, onClose, mode = 'admin' }: { appointment: AppointmentDto; canWrite: boolean; onClose: () => void; mode?: 'admin' | 'own' }) {
   const t = useTranslations('agenda');
-  const formsQuery = useGetAppointmentForms(appointment.id);
-  const recordsQuery = useListServiceRecords(appointment.id);
-  const templates = okData(useListFormTemplates().data) ?? [];
+  // Profissional (mode "own") usa as rotas /me, que só respondem para os próprios atendimentos.
+  const own = mode === 'own';
+  const adminForms = useGetAppointmentForms(appointment.id, { query: { enabled: !own } });
+  const myForms = useGetMyAppointmentForms(appointment.id, { query: { enabled: own } });
+  const adminRecords = useListServiceRecords(appointment.id, { query: { enabled: !own } });
+  const myRecords = useListMyServiceRecords(appointment.id, { query: { enabled: own } });
+  const formsQuery = own ? myForms : adminForms;
+  const recordsQuery = own ? myRecords : adminRecords;
+  const templates = okData(useListFormTemplates({ query: { enabled: !own } }).data) ?? [];
   const forms = okData(formsQuery.data);
   const records = okData(recordsQuery.data) ?? [];
   const [filling, setFilling] = useState<FormTemplateDto | null>(null);
@@ -81,7 +99,7 @@ export function RecordsDialog({ appointment, canWrite, onClose }: { appointment:
               </Typography>
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 {forms!.pending.map((f) => (
-                  <Button key={f.id} variant="outlined" disabled={!canWrite} onClick={() => { setFilling(f); setAnswers({}); setConsent(false); }}>
+                  <Button key={f.id} variant="outlined" disabled={!canWrite || own} onClick={() => { setFilling(f); setAnswers({}); setConsent(false); }}>
                     {t('fillForm')}: {f.name}
                   </Button>
                 ))}
@@ -128,7 +146,7 @@ export function RecordsDialog({ appointment, canWrite, onClose }: { appointment:
           <Stack spacing={1}>
             <TextField multiline minRows={3} placeholder={t('evolutionPlaceholder')} value={notes} onChange={(e) => setNotes(e.target.value)} slotProps={{ htmlInput: { maxLength: 5000 } }} />
             <Box>
-              <Button variant="contained" disabled={!notes.trim()} onClick={() => void run(() => addServiceRecord(appointment.id, { notes }), () => { setNotes(''); void recordsQuery.refetch(); })}>
+              <Button variant="contained" disabled={!notes.trim()} onClick={() => void run(() => (own ? addMyServiceRecord(appointment.id, { notes }) : addServiceRecord(appointment.id, { notes })), () => { setNotes(''); void recordsQuery.refetch(); })}>
                 {t('addEvolution')}
               </Button>
             </Box>

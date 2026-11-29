@@ -19,7 +19,7 @@ Painel: http://localhost:3000/login
 |---|---|---|---|
 | **Pizzaria Bella Napoli** | Alimentação | `demo.pizzaria@orbe.test` | `carla.caixa@orbe.test` (caixa), `rafael.garcom@orbe.test` (garçom), `lucia.cozinha@orbe.test` (cozinha), `marcos.entrega@orbe.test` (entregador) |
 | **Moda Urbana Store** | Varejo | `demo.modaurbana@orbe.test` | `thiago.vendas@orbe.test` (atendente), `patricia.caixa@orbe.test` (caixa), `lucas.estoque@orbe.test` (gerente) |
-| **Barbearia Navalha de Ouro** | Beleza e bem-estar | `demo.barbearia@orbe.test` | `ana.recepcao@orbe.test` (recepção) |
+| **Barbearia Navalha de Ouro** | Beleza e bem-estar | `demo.barbearia@orbe.test` | `ana.recepcao@orbe.test` (recepção), `diego.barbeiro@orbe.test` (profissional) |
 | **Studio Equilíbrio Pilates** | Beleza e bem-estar | `demo.pilates@orbe.test` | — |
 
 ## Lojas virtuais (vitrine pública)
@@ -129,10 +129,11 @@ O seed cria a barbearia com loja publicada em **http://navalha.localhost:3001** 
 7. **Sinal**: agende online "Corte + barba": a reserva fica **Aguardando sinal** por 15 min; na agenda, **Sinal pago** confirma; se ninguém pagar, ela expira e o horário volta.
 8. **Lista de espera**: em http://navalha.localhost:3001/agendar escolha um dia sem horários (domingo, ou um dia lotado) → **Me avise se abrir vaga** com nome e celular. No painel, aba **Lista de espera**: o cliente aparece como *Aguardando*; ao cancelar um agendamento desse dia na agenda, vira *Avisado* (mensagem de WhatsApp na fila de notificações, provedor simulado).
 9. **Ficha/anamnese (dados sensíveis)**: o serviço "Pigmentação de barba" tem a **Ficha de pigmentação** (aba **Fichas** da Agenda). Agende uma pigmentação online e, na página **Sua reserva**, use **Ficha pré-atendimento** → responda, aceite o consentimento e envie. No painel, abra o agendamento → **Ficha e evolução**: as respostas aparecem (no banco ficam cifradas) e dá para **Registrar evolução**. Cada abertura fica em **Configurações → Auditoria**; o papel Atendente não vê esses dados.
-10. **Salas e equipamentos**: a aba **Salas e equipamentos** tem a **Cadeira de pigmentação**, usada pelo serviço "Pigmentação de barba". Como só há uma cadeira, se o Bruno pigmenta às 10h o Diego não tem esse horário para pigmentação (o sistema recusa). Na agenda do dia, **Por sala** mostra a ocupação da cadeira.
-11. **A domicílio**: o serviço **Corte em domicílio** (40 min + 30 min de deslocamento) pede o endereço no agendamento online e no painel; o barbeiro fica ocupado até o fim do deslocamento (o próximo horário livre começa 70 min depois). Em **Serviços**, a chave **A domicílio** define o tempo de deslocamento.
-12. **Agendamento recorrente**: **Novo agendamento** → escolha o barbeiro → ligue **Repetir** (toda semana, a cada 2 ou 4 semanas; quantas vezes). Os horários que batem com outro agendamento voltam listados como "não agendados".
-13. **Configurações** (aba): grade de horários, antecedência mínima, prazo do sinal, cancelamento e faltas para exigir sinal; o link de agendamento online aparece no topo.
+10. **App do profissional**: entre com o usuário do Diego (profissional) → **Minha agenda**: só os atendimentos dele no dia, botões **Chegou**/**Iniciar**, **Ficha e evolução** dos próprios clientes e as comissões do mês. Ele não vê a agenda dos outros nem a recepção. O vínculo usuário ↔ profissional fica em Agenda → Profissionais → **Usuário do app**.
+11. **Salas e equipamentos**: a aba **Salas e equipamentos** tem a **Cadeira de pigmentação**, usada pelo serviço "Pigmentação de barba". Como só há uma cadeira, se o Bruno pigmenta às 10h o Diego não tem esse horário para pigmentação (o sistema recusa). Na agenda do dia, **Por sala** mostra a ocupação da cadeira.
+12. **A domicílio**: o serviço **Corte em domicílio** (40 min + 30 min de deslocamento) pede o endereço no agendamento online e no painel; o barbeiro fica ocupado até o fim do deslocamento (o próximo horário livre começa 70 min depois). Em **Serviços**, a chave **A domicílio** define o tempo de deslocamento.
+13. **Agendamento recorrente**: **Novo agendamento** → escolha o barbeiro → ligue **Repetir** (toda semana, a cada 2 ou 4 semanas; quantas vezes). Os horários que batem com outro agendamento voltam listados como "não agendados".
+14. **Configurações** (aba): grade de horários, antecedência mínima, prazo do sinal, cancelamento e faltas para exigir sinal; o link de agendamento online aparece no topo.
 
 ## Turmas / aulas coletivas (F9) — Studio Equilíbrio Pilates
 O seed cria o studio com loja em **http://pilates.localhost:3001**, a instrutora **Camila**, a **Sala de aparelhos** e a grade de **Pilates em grupo** (seg/qua/sex 7h e ter/qui 18h, 4 semanas, 6 vagas). A primeira aula já está lotada (6 inscritas + 1 na espera) e a Beatriz tem o **Plano 8 aulas**.

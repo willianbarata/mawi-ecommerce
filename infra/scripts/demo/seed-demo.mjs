@@ -820,7 +820,8 @@ async function barbearia() {
   if (probe.status !== 200) return console.log('  • Barbearia: módulo de agenda indisponível nesta API — pulando.');
   if (probe.data.length > 0) return console.log('  • Barbearia Navalha de Ouro: já existe — pulando.');
 
-  await addTeam(api, [{ name: 'Ana Recepção', email: 'ana.recepcao@orbe.test', role: 'attendant' }]);
+  await addTeam(api, [{ name: 'Ana Recepção', email: 'ana.recepcao@orbe.test', role: 'attendant' }, { name: 'Diego Barbeiro', email: 'diego.barbeiro@orbe.test', role: 'professional' }]);
+  const diegoUser = (await api.get('/identity/members')).find((m) => m.email === 'diego.barbeiro@orbe.test')?.userId ?? null;
   await api.put('/storefront', { name: 'Barbearia Navalha de Ouro', type: 'Ecommerce', primaryDomain: 'navalha.localhost', description: 'Barbearia clássica no centro. Agende online.' });
   await api.post('/storefront/publish');
 
@@ -842,7 +843,8 @@ async function barbearia() {
 
   const week = (start, end) => [1, 2, 3, 4, 5].map((day) => ({ day, start, end })).concat([{ day: 6, start: '09:00', end: '14:00' }]);
   const bruno = await api.post('/scheduling/professionals', { name: 'Bruno (sênior)', commissionPercent: 40, hours: week('09:00', '19:00'), color: null });
-  const diego = await api.post('/scheduling/professionals', { name: 'Diego', commissionPercent: 35, hours: week('10:00', '20:00'), color: null });
+  // F9-FE-07: o Diego entra com o próprio usuário e vê "Minha agenda".
+  const diego = await api.post('/scheduling/professionals', { name: 'Diego', userId: diegoUser, commissionPercent: 35, hours: week('10:00', '20:00'), color: null });
   await api.put('/scheduling/settings', { slotStepMinutes: 10, minAdvanceMinutes: 60, maxDays: 30, pendingMinutes: 15, cancelHours: 4, noShowLimit: 2 });
 
   // Agenda de amanhã (e depois) com alguns clientes.

@@ -412,7 +412,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F9-FE-04 Fluxo público de agendamento + minha reserva (remarcar/cancelar) + sinal Pix.
 - [x] F9-FE-05 Pacotes, comissões (extrato), turmas, lista de espera. _(pacotes, extrato de comissões, lista de espera (painel + loja) e turmas (aba Turmas com lista de chamada + página /aulas na loja))_
 - [x] F9-FE-06 Editor de formulários/anamnese e preenchimento pelo cliente. _(aba Fichas no painel, "Ficha e evolução" no detalhe do agendamento e "Ficha pré-atendimento" na página Sua reserva)_
-- [ ] F9-FE-07 App do profissional (agenda, ficha, evolução, comissões).
+- [x] F9-FE-07 App do profissional (agenda, ficha, evolução, comissões). _(página "Minha agenda" no painel, mobile-first, para o papel Profissional: rotas `/scheduling/me` com a própria agenda, chegada/início, ficha e evolução só dos próprios atendimentos e comissões do mês; vínculo usuário ↔ profissional em Profissionais. PWA instalável separado fica para depois)_
 
 ### Testes
 - [ ] F9-QA-01 CA-SCH-01..06; testes de propriedade (*property-based*) do motor de slots com fusos e horário de verão histórico.

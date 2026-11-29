@@ -310,3 +310,11 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 - Suítes: integração 632 + 1 ignorado, infraestrutura 27, arquitetura 80, backoffice 37, storefront 15, ui 18.
 - **Pendente**: fotos antes/depois na evolução (Files), app do profissional (F9-FE-07) com permissão de evolução só nos próprios atendimentos.
 - **Observação**: a sessão agendada das 19:25 iniciou mas ficou parada esperando aprovação de um comando do PowerShell (não estava em modo automático); esta sessão continuou o trabalho no lugar dela.
+
+## F9-FE-07 — App do profissional — 29/11/2026 (sessão da noite)
+- **Backend**: rotas `/scheduling/me` (perfil, agenda, chegada/início, ficha e evolução, comissões) resolvem o profissional vinculado ao usuário logado (`Professional.UserId`); atendimento de outro profissional responde 404. Permissões `scheduling.own.read` e `scheduling.own.records` (o papel Profissional já tinha `scheduling.own.*`); as rotas da recepção continuam proibidas para ele. 7 cenários de isolamento + teste `F9_FE_07_app_do_profissional_ve_e_mexe_so_nos_proprios_atendimentos`.
+- **Painel**: página **Minha agenda** (menu próprio para quem tem `scheduling.own.read`), com comissões do mês, atendimentos do dia, Chegou/Iniciar e **Ficha e evolução** em modo "próprio". Em Profissionais, campo **Usuário do app** para vincular.
+- **Correções no caminho**: (1) salvar um profissional apagava o vínculo com o usuário (o formulário mandava `userId: null` sempre); (2) o checklist de ativação aparecia para profissional/caixa — agora só para quem tem `org.settings.write`; (3) plurais com zero em pt-BR ("0 atendimento") ganharam caso próprio.
+- **Demo**: usuário `diego.barbeiro@orbe.test` (profissional) vinculado ao Diego. Verificado no navegador: menu só com Início/Clientes/Minha agenda/Configurações, agenda só com os clientes dele, ficha em modo próprio.
+- Suítes: integração 640 + 1 ignorado, infraestrutura 27, arquitetura 80, backoffice 37.
+- **Pendências observadas (anteriores)**: a página Início tem textos fixos fora do i18n e atalhos que o papel do usuário não abre.

@@ -45,6 +45,8 @@ import type {
   FormTemplateDto,
   GetCommissionStatementParams,
   GetCustomerRecordsParams,
+  GetMyCalendarParams,
+  GetMyCommissionsParams,
   GetSchedulingCalendarParams,
   GetSchedulingSlotsParams,
   HttpValidationProblemDetails,
@@ -52,7 +54,9 @@ import type {
   ListScheduleBlocksParams,
   ListServicePackagesParams,
   ListWaitlistParams,
+  MyProfessionalDto,
   PackageBalanceDto,
+  ProblemDetails,
   ProfessionalDto,
   RecurringResultDto,
   RescheduleRequest,
@@ -3012,6 +3016,720 @@ export function useGetCustomerRecords<TData = Awaited<ReturnType<typeof getCusto
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetCustomerRecordsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type getMyProfessionalResponse200 = {
+  data: MyProfessionalDto
+  status: 200
+}
+
+export type getMyProfessionalResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getMyProfessionalResponseSuccess = (getMyProfessionalResponse200) & {
+  headers: Headers;
+};
+export type getMyProfessionalResponseError = (getMyProfessionalResponse404) & {
+  headers: Headers;
+};
+
+export type getMyProfessionalResponse = (getMyProfessionalResponseSuccess | getMyProfessionalResponseError)
+
+export const getGetMyProfessionalUrl = () => {
+
+
+  
+
+  return `/api/v1/scheduling/me`
+}
+
+export const getMyProfessional = async ( options?: RequestInit): Promise<getMyProfessionalResponse> => {
+  
+  return orbeFetch<getMyProfessionalResponse>(getGetMyProfessionalUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetMyProfessionalQueryKey = () => {
+    return [
+    `/api/v1/scheduling/me`
+    ] as const;
+    }
+
+    
+export const getGetMyProfessionalQueryOptions = <TData = Awaited<ReturnType<typeof getMyProfessional>>, TError = ProblemDetails>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProfessional>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyProfessionalQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyProfessional>>> = ({ signal }) => getMyProfessional({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyProfessional>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyProfessionalQueryResult = NonNullable<Awaited<ReturnType<typeof getMyProfessional>>>
+export type GetMyProfessionalQueryError = ProblemDetails
+
+
+export function useGetMyProfessional<TData = Awaited<ReturnType<typeof getMyProfessional>>, TError = ProblemDetails>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProfessional>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyProfessional>>,
+          TError,
+          Awaited<ReturnType<typeof getMyProfessional>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyProfessional<TData = Awaited<ReturnType<typeof getMyProfessional>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProfessional>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyProfessional>>,
+          TError,
+          Awaited<ReturnType<typeof getMyProfessional>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyProfessional<TData = Awaited<ReturnType<typeof getMyProfessional>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProfessional>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetMyProfessional<TData = Awaited<ReturnType<typeof getMyProfessional>>, TError = ProblemDetails>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyProfessional>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyProfessionalQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type getMyCalendarResponse200 = {
+  data: AppointmentDto[]
+  status: 200
+}
+    
+export type getMyCalendarResponseSuccess = (getMyCalendarResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getMyCalendarResponse = (getMyCalendarResponseSuccess)
+
+export const getGetMyCalendarUrl = (params: GetMyCalendarParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/scheduling/me/calendar?${stringifiedParams}` : `/api/v1/scheduling/me/calendar`
+}
+
+export const getMyCalendar = async (params: GetMyCalendarParams, options?: RequestInit): Promise<getMyCalendarResponse> => {
+  
+  return orbeFetch<getMyCalendarResponse>(getGetMyCalendarUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetMyCalendarQueryKey = (params?: GetMyCalendarParams,) => {
+    return [
+    `/api/v1/scheduling/me/calendar`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getGetMyCalendarQueryOptions = <TData = Awaited<ReturnType<typeof getMyCalendar>>, TError = unknown>(params: GetMyCalendarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCalendar>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyCalendarQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyCalendar>>> = ({ signal }) => getMyCalendar(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyCalendar>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyCalendarQueryResult = NonNullable<Awaited<ReturnType<typeof getMyCalendar>>>
+export type GetMyCalendarQueryError = unknown
+
+
+export function useGetMyCalendar<TData = Awaited<ReturnType<typeof getMyCalendar>>, TError = unknown>(
+ params: GetMyCalendarParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCalendar>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyCalendar>>,
+          TError,
+          Awaited<ReturnType<typeof getMyCalendar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyCalendar<TData = Awaited<ReturnType<typeof getMyCalendar>>, TError = unknown>(
+ params: GetMyCalendarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCalendar>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyCalendar>>,
+          TError,
+          Awaited<ReturnType<typeof getMyCalendar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyCalendar<TData = Awaited<ReturnType<typeof getMyCalendar>>, TError = unknown>(
+ params: GetMyCalendarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCalendar>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetMyCalendar<TData = Awaited<ReturnType<typeof getMyCalendar>>, TError = unknown>(
+ params: GetMyCalendarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCalendar>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyCalendarQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type changeMyAppointmentStatusResponse200 = {
+  data: AppointmentDto
+  status: 200
+}
+    
+export type changeMyAppointmentStatusResponseSuccess = (changeMyAppointmentStatusResponse200) & {
+  headers: Headers;
+};
+;
+
+export type changeMyAppointmentStatusResponse = (changeMyAppointmentStatusResponseSuccess)
+
+export const getChangeMyAppointmentStatusUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/scheduling/me/appointments/${id}/status`
+}
+
+export const changeMyAppointmentStatus = async (id: string,
+    appointmentStatusRequest: AppointmentStatusRequest, options?: RequestInit): Promise<changeMyAppointmentStatusResponse> => {
+  
+  return orbeFetch<changeMyAppointmentStatusResponse>(getChangeMyAppointmentStatusUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      appointmentStatusRequest,)
+  }
+);}
+
+
+
+
+export const getChangeMyAppointmentStatusMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeMyAppointmentStatus>>, TError,{id: string;data: AppointmentStatusRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeMyAppointmentStatus>>, TError,{id: string;data: AppointmentStatusRequest}, TContext> => {
+
+const mutationKey = ['changeMyAppointmentStatus'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeMyAppointmentStatus>>, {id: string;data: AppointmentStatusRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  changeMyAppointmentStatus(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeMyAppointmentStatusMutationResult = NonNullable<Awaited<ReturnType<typeof changeMyAppointmentStatus>>>
+    export type ChangeMyAppointmentStatusMutationBody = AppointmentStatusRequest
+    export type ChangeMyAppointmentStatusMutationError = unknown
+
+    export const useChangeMyAppointmentStatus = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeMyAppointmentStatus>>, TError,{id: string;data: AppointmentStatusRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeMyAppointmentStatus>>,
+        TError,
+        {id: string;data: AppointmentStatusRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getChangeMyAppointmentStatusMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getMyAppointmentFormsResponse200 = {
+  data: AppointmentFormsDto
+  status: 200
+}
+    
+export type getMyAppointmentFormsResponseSuccess = (getMyAppointmentFormsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getMyAppointmentFormsResponse = (getMyAppointmentFormsResponseSuccess)
+
+export const getGetMyAppointmentFormsUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/scheduling/me/appointments/${id}/forms`
+}
+
+export const getMyAppointmentForms = async (id: string, options?: RequestInit): Promise<getMyAppointmentFormsResponse> => {
+  
+  return orbeFetch<getMyAppointmentFormsResponse>(getGetMyAppointmentFormsUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetMyAppointmentFormsQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/scheduling/me/appointments/${id}/forms`
+    ] as const;
+    }
+
+    
+export const getGetMyAppointmentFormsQueryOptions = <TData = Awaited<ReturnType<typeof getMyAppointmentForms>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAppointmentForms>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyAppointmentFormsQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyAppointmentForms>>> = ({ signal }) => getMyAppointmentForms(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyAppointmentForms>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyAppointmentFormsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyAppointmentForms>>>
+export type GetMyAppointmentFormsQueryError = unknown
+
+
+export function useGetMyAppointmentForms<TData = Awaited<ReturnType<typeof getMyAppointmentForms>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAppointmentForms>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyAppointmentForms>>,
+          TError,
+          Awaited<ReturnType<typeof getMyAppointmentForms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyAppointmentForms<TData = Awaited<ReturnType<typeof getMyAppointmentForms>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAppointmentForms>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyAppointmentForms>>,
+          TError,
+          Awaited<ReturnType<typeof getMyAppointmentForms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyAppointmentForms<TData = Awaited<ReturnType<typeof getMyAppointmentForms>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAppointmentForms>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetMyAppointmentForms<TData = Awaited<ReturnType<typeof getMyAppointmentForms>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyAppointmentForms>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyAppointmentFormsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type listMyServiceRecordsResponse200 = {
+  data: ServiceRecordDto[]
+  status: 200
+}
+    
+export type listMyServiceRecordsResponseSuccess = (listMyServiceRecordsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listMyServiceRecordsResponse = (listMyServiceRecordsResponseSuccess)
+
+export const getListMyServiceRecordsUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/scheduling/me/appointments/${id}/records`
+}
+
+export const listMyServiceRecords = async (id: string, options?: RequestInit): Promise<listMyServiceRecordsResponse> => {
+  
+  return orbeFetch<listMyServiceRecordsResponse>(getListMyServiceRecordsUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListMyServiceRecordsQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/scheduling/me/appointments/${id}/records`
+    ] as const;
+    }
+
+    
+export const getListMyServiceRecordsQueryOptions = <TData = Awaited<ReturnType<typeof listMyServiceRecords>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyServiceRecords>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyServiceRecordsQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyServiceRecords>>> = ({ signal }) => listMyServiceRecords(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyServiceRecords>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyServiceRecordsQueryResult = NonNullable<Awaited<ReturnType<typeof listMyServiceRecords>>>
+export type ListMyServiceRecordsQueryError = unknown
+
+
+export function useListMyServiceRecords<TData = Awaited<ReturnType<typeof listMyServiceRecords>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyServiceRecords>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyServiceRecords>>,
+          TError,
+          Awaited<ReturnType<typeof listMyServiceRecords>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyServiceRecords<TData = Awaited<ReturnType<typeof listMyServiceRecords>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyServiceRecords>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyServiceRecords>>,
+          TError,
+          Awaited<ReturnType<typeof listMyServiceRecords>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMyServiceRecords<TData = Awaited<ReturnType<typeof listMyServiceRecords>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyServiceRecords>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListMyServiceRecords<TData = Awaited<ReturnType<typeof listMyServiceRecords>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyServiceRecords>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyServiceRecordsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type addMyServiceRecordResponse200 = {
+  data: ServiceRecordDto
+  status: 200
+}
+
+export type addMyServiceRecordResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type addMyServiceRecordResponseSuccess = (addMyServiceRecordResponse200) & {
+  headers: Headers;
+};
+export type addMyServiceRecordResponseError = (addMyServiceRecordResponse400) & {
+  headers: Headers;
+};
+
+export type addMyServiceRecordResponse = (addMyServiceRecordResponseSuccess | addMyServiceRecordResponseError)
+
+export const getAddMyServiceRecordUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/scheduling/me/appointments/${id}/records`
+}
+
+export const addMyServiceRecord = async (id: string,
+    serviceRecordRequest: ServiceRecordRequest, options?: RequestInit): Promise<addMyServiceRecordResponse> => {
+  
+  return orbeFetch<addMyServiceRecordResponse>(getAddMyServiceRecordUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      serviceRecordRequest,)
+  }
+);}
+
+
+
+
+export const getAddMyServiceRecordMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addMyServiceRecord>>, TError,{id: string;data: ServiceRecordRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addMyServiceRecord>>, TError,{id: string;data: ServiceRecordRequest}, TContext> => {
+
+const mutationKey = ['addMyServiceRecord'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addMyServiceRecord>>, {id: string;data: ServiceRecordRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  addMyServiceRecord(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddMyServiceRecordMutationResult = NonNullable<Awaited<ReturnType<typeof addMyServiceRecord>>>
+    export type AddMyServiceRecordMutationBody = ServiceRecordRequest
+    export type AddMyServiceRecordMutationError = HttpValidationProblemDetails
+
+    export const useAddMyServiceRecord = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addMyServiceRecord>>, TError,{id: string;data: ServiceRecordRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addMyServiceRecord>>,
+        TError,
+        {id: string;data: ServiceRecordRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getAddMyServiceRecordMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getMyCommissionsResponse200 = {
+  data: CommissionStatementDto
+  status: 200
+}
+    
+export type getMyCommissionsResponseSuccess = (getMyCommissionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getMyCommissionsResponse = (getMyCommissionsResponseSuccess)
+
+export const getGetMyCommissionsUrl = (params: GetMyCommissionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/scheduling/me/commissions?${stringifiedParams}` : `/api/v1/scheduling/me/commissions`
+}
+
+export const getMyCommissions = async (params: GetMyCommissionsParams, options?: RequestInit): Promise<getMyCommissionsResponse> => {
+  
+  return orbeFetch<getMyCommissionsResponse>(getGetMyCommissionsUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetMyCommissionsQueryKey = (params?: GetMyCommissionsParams,) => {
+    return [
+    `/api/v1/scheduling/me/commissions`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getGetMyCommissionsQueryOptions = <TData = Awaited<ReturnType<typeof getMyCommissions>>, TError = unknown>(params: GetMyCommissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommissions>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyCommissionsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyCommissions>>> = ({ signal }) => getMyCommissions(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyCommissions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyCommissionsQueryResult = NonNullable<Awaited<ReturnType<typeof getMyCommissions>>>
+export type GetMyCommissionsQueryError = unknown
+
+
+export function useGetMyCommissions<TData = Awaited<ReturnType<typeof getMyCommissions>>, TError = unknown>(
+ params: GetMyCommissionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommissions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyCommissions>>,
+          TError,
+          Awaited<ReturnType<typeof getMyCommissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyCommissions<TData = Awaited<ReturnType<typeof getMyCommissions>>, TError = unknown>(
+ params: GetMyCommissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommissions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyCommissions>>,
+          TError,
+          Awaited<ReturnType<typeof getMyCommissions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyCommissions<TData = Awaited<ReturnType<typeof getMyCommissions>>, TError = unknown>(
+ params: GetMyCommissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommissions>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetMyCommissions<TData = Awaited<ReturnType<typeof getMyCommissions>>, TError = unknown>(
+ params: GetMyCommissionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCommissions>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyCommissionsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
