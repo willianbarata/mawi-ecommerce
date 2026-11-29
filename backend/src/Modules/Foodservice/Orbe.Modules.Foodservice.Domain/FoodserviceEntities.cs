@@ -1007,6 +1007,11 @@ public static class FoodserviceErrors
     public static readonly Error PendingItems = Error.Conflict("foodservice.pending_items", "Há itens lançados que não foram enviados à cozinha nem aprovados.");
     public static readonly Error StationOutput = Error.Validation("foodservice.station_output", "A praça precisa aparecer no KDS ou imprimir em algum caixa.");
 
+    public static readonly Error InvalidPreorderProduct = Error.Validation("foodservice.invalid_preorder_product", "Antecedência (até 60 dias), capacidade diária e sinal (0 a 100%) inválidos.");
+    public static readonly Error NotPreorderable = Error.Validation("foodservice.not_preorderable", "Este item não é vendido por encomenda.");
+    public static readonly Error PreorderTooSoon = Error.Validation("foodservice.preorder_too_soon", "Esta data não respeita a antecedência mínima da encomenda.");
+    public static readonly Error PreorderFull = Error.Conflict("foodservice.preorder_full", "A produção desta data já está completa. Escolha outra data.");
+
     public static Error BelowMinimum(decimal minimum) =>
         Error.Validation("foodservice.below_minimum", $"Pedido mínimo de {minimum.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}.");
 }

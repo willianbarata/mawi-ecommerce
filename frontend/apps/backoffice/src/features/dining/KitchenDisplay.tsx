@@ -83,7 +83,7 @@ export function KitchenDisplay() {
           <Typography variant="h5" fontWeight={800} sx={{ flex: 1 }}>
             {t('kdsTitle')}
           </Typography>
-          <TextField select size="small" label={t('station')} value={stationId} onChange={(e) => setStationId(e.target.value)} sx={{ minWidth: 220 }}>
+          <TextField select size="small" label={t('station')} value={stationId} onChange={(e) => setStationId(e.target.value)} sx={{ minWidth: 220 }} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
             <MenuItem value="">{t('expedition')}</MenuItem>
             {stations.map((s) => (
               <MenuItem key={s.id} value={s.id}>

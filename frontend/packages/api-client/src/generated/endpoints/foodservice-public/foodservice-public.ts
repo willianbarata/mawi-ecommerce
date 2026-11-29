@@ -29,10 +29,13 @@ import type {
   MenuOrderPlacedDto,
   MenuOrderPreviewDto,
   PlaceMenuOrderCommand,
+  PlacePublicPreorderCommand,
   PreviewMenuOrderQuery,
   ProblemDetails,
   PublicMenuDto,
   PublicOrderTrackingDto,
+  PublicPreorderDto,
+  PublicPreorderProductDto,
   PublicTableDto,
   PublicTableOrderRequest,
   QuoteDeliveryFeeQuery
@@ -130,6 +133,90 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getQuoteDeliveryFeeMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type placePublicPreorderResponse200 = {
+  data: PublicPreorderDto
+  status: 200
+}
+
+export type placePublicPreorderResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type placePublicPreorderResponseSuccess = (placePublicPreorderResponse200) & {
+  headers: Headers;
+};
+export type placePublicPreorderResponseError = (placePublicPreorderResponse400) & {
+  headers: Headers;
+};
+
+export type placePublicPreorderResponse = (placePublicPreorderResponseSuccess | placePublicPreorderResponseError)
+
+export const getPlacePublicPreorderUrl = () => {
+
+
+  
+
+  return `/api/v1/public/menu/preorders`
+}
+
+export const placePublicPreorder = async (placePublicPreorderCommand: PlacePublicPreorderCommand, options?: RequestInit): Promise<placePublicPreorderResponse> => {
+  
+  return orbeFetch<placePublicPreorderResponse>(getPlacePublicPreorderUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      placePublicPreorderCommand,)
+  }
+);}
+
+
+
+
+export const getPlacePublicPreorderMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof placePublicPreorder>>, TError,{data: PlacePublicPreorderCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof placePublicPreorder>>, TError,{data: PlacePublicPreorderCommand}, TContext> => {
+
+const mutationKey = ['placePublicPreorder'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof placePublicPreorder>>, {data: PlacePublicPreorderCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  placePublicPreorder(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PlacePublicPreorderMutationResult = NonNullable<Awaited<ReturnType<typeof placePublicPreorder>>>
+    export type PlacePublicPreorderMutationBody = PlacePublicPreorderCommand
+    export type PlacePublicPreorderMutationError = HttpValidationProblemDetails
+
+    export const usePlacePublicPreorder = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof placePublicPreorder>>, TError,{data: PlacePublicPreorderCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof placePublicPreorder>>,
+        TError,
+        {data: PlacePublicPreorderCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getPlacePublicPreorderMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
@@ -877,4 +964,222 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
       return useMutation(mutationOptions, queryClient);
     }
+    export type getPublicPreorderOptionsResponse200 = {
+  data: PublicPreorderProductDto[]
+  status: 200
+}
     
+export type getPublicPreorderOptionsResponseSuccess = (getPublicPreorderOptionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getPublicPreorderOptionsResponse = (getPublicPreorderOptionsResponseSuccess)
+
+export const getGetPublicPreorderOptionsUrl = () => {
+
+
+  
+
+  return `/api/v1/public/menu/preorders/options`
+}
+
+export const getPublicPreorderOptions = async ( options?: RequestInit): Promise<getPublicPreorderOptionsResponse> => {
+  
+  return orbeFetch<getPublicPreorderOptionsResponse>(getGetPublicPreorderOptionsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetPublicPreorderOptionsQueryKey = () => {
+    return [
+    `/api/v1/public/menu/preorders/options`
+    ] as const;
+    }
+
+    
+export const getGetPublicPreorderOptionsQueryOptions = <TData = Awaited<ReturnType<typeof getPublicPreorderOptions>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPreorderOptions>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicPreorderOptionsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicPreorderOptions>>> = ({ signal }) => getPublicPreorderOptions({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicPreorderOptions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicPreorderOptionsQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicPreorderOptions>>>
+export type GetPublicPreorderOptionsQueryError = unknown
+
+
+export function useGetPublicPreorderOptions<TData = Awaited<ReturnType<typeof getPublicPreorderOptions>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPreorderOptions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicPreorderOptions>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicPreorderOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicPreorderOptions<TData = Awaited<ReturnType<typeof getPublicPreorderOptions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPreorderOptions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicPreorderOptions>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicPreorderOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicPreorderOptions<TData = Awaited<ReturnType<typeof getPublicPreorderOptions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPreorderOptions>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPublicPreorderOptions<TData = Awaited<ReturnType<typeof getPublicPreorderOptions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPreorderOptions>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicPreorderOptionsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type getPublicPreorderResponse200 = {
+  data: PublicPreorderDto
+  status: 200
+}
+
+export type getPublicPreorderResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getPublicPreorderResponseSuccess = (getPublicPreorderResponse200) & {
+  headers: Headers;
+};
+export type getPublicPreorderResponseError = (getPublicPreorderResponse404) & {
+  headers: Headers;
+};
+
+export type getPublicPreorderResponse = (getPublicPreorderResponseSuccess | getPublicPreorderResponseError)
+
+export const getGetPublicPreorderUrl = (token: string,) => {
+
+
+  
+
+  return `/api/v1/public/menu/preorders/${token}`
+}
+
+export const getPublicPreorder = async (token: string, options?: RequestInit): Promise<getPublicPreorderResponse> => {
+  
+  return orbeFetch<getPublicPreorderResponse>(getGetPublicPreorderUrl(token),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetPublicPreorderQueryKey = (token?: string,) => {
+    return [
+    `/api/v1/public/menu/preorders/${token}`
+    ] as const;
+    }
+
+    
+export const getGetPublicPreorderQueryOptions = <TData = Awaited<ReturnType<typeof getPublicPreorder>>, TError = ProblemDetails>(token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPreorder>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicPreorderQueryKey(token);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicPreorder>>> = ({ signal }) => getPublicPreorder(token, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(token), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicPreorder>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicPreorderQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicPreorder>>>
+export type GetPublicPreorderQueryError = ProblemDetails
+
+
+export function useGetPublicPreorder<TData = Awaited<ReturnType<typeof getPublicPreorder>>, TError = ProblemDetails>(
+ token: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPreorder>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicPreorder>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicPreorder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicPreorder<TData = Awaited<ReturnType<typeof getPublicPreorder>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPreorder>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicPreorder>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicPreorder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicPreorder<TData = Awaited<ReturnType<typeof getPublicPreorder>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPreorder>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPublicPreorder<TData = Awaited<ReturnType<typeof getPublicPreorder>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicPreorder>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicPreorderQueryOptions(token,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+

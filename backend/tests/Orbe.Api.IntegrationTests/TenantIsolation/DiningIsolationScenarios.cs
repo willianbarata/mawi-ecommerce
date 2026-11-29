@@ -62,6 +62,28 @@ public static class DiningIsolationScenarios
 
     private static string P(string ids, int i) => ids.Split('|')[i];
 
+    private static string Day(int days) => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3)).AddDays(days).ToString("yyyy-MM-dd");
+
+    private static async Task<string> PreorderProduct(HttpClient a)
+    {
+        var item = await MenuItem(a);
+        (await a.PostAsJsonAsync($"{F}/preorder-products", new { itemId = item, leadTimeHours = 0, dailyCapacity = 0, depositPercent = 50m })).EnsureSuccessStatusCode();
+        var list = await Json(await a.GetAsync($"{F}/preorder-products"));
+        return $"{list[0].GetProperty("id").GetString()}|{item}";
+    }
+
+    /// <summary>Encomenda da A para daqui a 5 dias: devolve o id.</summary>
+    private static async Task<string> Preorder(HttpClient a)
+    {
+        var ids = await PreorderProduct(a);
+        var created = await Json(await a.PostAsJsonAsync($"{F}/preorders", new
+        {
+            customerName = $"Cliente {Secret}", customerPhone = "11988887777", readyDate = Day(5), readyTime = (string?)null, notes = $"Obs {Secret}",
+            items = new[] { new { clientId = Guid.NewGuid(), itemId = Guid.Parse(P(ids, 1)), quantity = 1m } },
+        }));
+        return created.GetProperty("id").GetString()!;
+    }
+
     private static readonly Func<HttpClient, Task<string>> Nothing = _ => Task.FromResult(string.Empty);
 
     private static object Item(Guid itemId) => new { clientId = Guid.NewGuid(), itemId, quantity = 1m };
@@ -125,5 +147,26 @@ public static class DiningIsolationScenarios
 
         new("GET", $"{F}/kds/tickets", Tab, (b, _) => b.GetAsync($"{F}/kds/tickets?includeDone=true"), Clean),
         new("POST", $"{F}/kds/tickets/{{id:guid}}/status", Tab, (b, ids) => b.PostAsJsonAsync($"{F}/kds/tickets/{P(ids, 3)}/status", new { status = "Ready" }), Is404),
+        new("GET", $"{F}/preorder-products", PreorderProduct, (b, _) => b.GetAsync($"{F}/preorder-products"), Clean),
+        new("POST", $"{F}/preorder-products", PreorderProduct, (b, ids) => b.PostAsJsonAsync($"{F}/preorder-products", new { itemId = Guid.Parse(P(ids, 1)), leadTimeHours = 0, dailyCapacity = 0, depositPercent = 0m }), r =>
+        {
+            r.StatusCode.ShouldBe(HttpStatusCode.BadRequest); // o item da A não existe no cardápio da B
+            return Task.CompletedTask;
+        }),
+        new("PUT", $"{F}/preorder-products/{{id:guid}}", PreorderProduct, (b, ids) => b.PutAsJsonAsync($"{F}/preorder-products/{P(ids, 0)}", new { itemId = Guid.Parse(P(ids, 1)), leadTimeHours = 1, dailyCapacity = 1, depositPercent = 0m }), r =>
+        {
+            r.IsSuccessStatusCode.ShouldBeFalse();
+            return Task.CompletedTask;
+        }),
+        new("DELETE", $"{F}/preorder-products/{{id:guid}}", PreorderProduct, (b, ids) => b.DeleteAsync($"{F}/preorder-products/{P(ids, 0)}"), Is404),
+        new("GET", $"{F}/preorders", Preorder, (b, _) => b.GetAsync($"{F}/preorders?from={Day(0)}&to={Day(10)}"), Clean),
+        new("POST", $"{F}/preorders", PreorderProduct, (b, ids) => b.PostAsJsonAsync($"{F}/preorders", new { customerName = "B", customerPhone = "11977776666", readyDate = Day(5), items = new[] { new { clientId = Guid.NewGuid(), itemId = Guid.Parse(P(ids, 1)), quantity = 1m } } }), r =>
+        {
+            r.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+            return Task.CompletedTask;
+        }),
+        new("POST", $"{F}/preorders/{{id:guid}}/payments", Preorder, (b, id) => b.PostAsJsonAsync($"{F}/preorders/{id}/payments", new { method = "Pix", amount = 1m }), Is404),
+        new("POST", $"{F}/preorders/{{id:guid}}/status", Preorder, (b, id) => b.PostAsJsonAsync($"{F}/preorders/{id}/status", new { status = "Canceled" }), Is404),
+        new("GET", $"{F}/production-plan", Preorder, (b, _) => b.GetAsync($"{F}/production-plan?date={Day(5)}"), Clean),
     ];
 }

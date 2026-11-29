@@ -28,7 +28,8 @@ public sealed record PublicWorld(
     HttpClient AdminA,
     Guid FoodItemA,
     string FoodTokenA,
-    string TableTokenA);
+    string TableTokenA,
+    string PreorderTokenA);
 
 public sealed record PublicIsolationScenario(string Method, string RoutePattern, Func<PublicWorld, HttpClient, Func<string, HttpClient>, Task> ActAndAssert);
 
@@ -265,6 +266,10 @@ public static class PublicIsolationScenarios
             await Blocked(await b.PostAsync($"/api/v1/public/tables/{w.TableTokenA}/request-bill", null), HttpStatusCode.NotFound);
             (await anon(w.HostA).GetFromJsonAsync<JsonElement>($"/api/v1/public/tables/{w.TableTokenA}")).GetProperty("billRequested").GetBoolean().ShouldBeFalse();
         }),
+        // Encomendas (F8-BE-07): itens e encomendas da A não existem no domínio da B.
+        new("GET", "/api/v1/public/menu/preorders/options", async (w, b, _) => await NoSecret(await b.GetAsync("/api/v1/public/menu/preorders/options"))),
+        new("POST", "/api/v1/public/menu/preorders", async (w, b, _) => await Blocked(await b.PostAsJsonAsync("/api/v1/public/menu/preorders", new { customerName = "Invasor", customerPhone = "11977776666", readyDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(5).ToString("yyyy-MM-dd"), items = new[] { new { clientId = Guid.NewGuid(), itemId = w.FoodItemA, quantity = 1m } } }), HttpStatusCode.BadRequest)),
+        new("GET", "/api/v1/public/menu/preorders/{token}", async (w, b, _) => await Blocked(await b.GetAsync($"/api/v1/public/menu/preorders/{w.PreorderTokenA}"), HttpStatusCode.NotFound)),
     ];
 
     /// <summary>Rotas públicas sem dados de empresa (cadastro de novas empresas e catálogo de planos/segmentos).</summary>
@@ -428,7 +433,13 @@ public sealed class PublicStoreIsolationSuite(ApiFixture fixture)
             var tableToken = table.GetProperty("qrToken").GetString()!;
             (await pubA.PostAsJsonAsync($"/api/v1/public/tables/{tableToken}/orders", new { items = new[] { new { clientId = Guid.NewGuid(), itemId = foodItem, quantity = 1m } } })).EnsureSuccessStatusCode();
 
-            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken);
+            // Encomenda do A (F8-BE-07).
+            (await a.PostAsJsonAsync("/api/v1/foodservice/preorder-products", new { itemId = foodItem, leadTimeHours = 0, dailyCapacity = 0, depositPercent = 0m })).EnsureSuccessStatusCode();
+            var preorder = await pubA.PostAsJsonAsync("/api/v1/public/menu/preorders", new { customerName = "Cliente Segredo A", customerPhone = "11977776666", readyDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(5).ToString("yyyy-MM-dd"), items = new[] { new { clientId = Guid.NewGuid(), itemId = foodItem, quantity = 1m } } });
+            preorder.IsSuccessStatusCode.ShouldBeTrue(await preorder.Content.ReadAsStringAsync());
+            var preorderToken = (await preorder.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
+
+            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken, preorderToken);
             return world;
         }
         finally

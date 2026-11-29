@@ -1727,6 +1727,46 @@
         }
       }
     },
+    "/api/v1/public/menu/preorders": {
+      "post": {
+        "tags": [
+          "Foodservice - Public"
+        ],
+        "operationId": "PlacePublicPreorder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacePublicPreorderCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPreorderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/files/uploads": {
       "post": {
         "tags": [
@@ -12344,6 +12384,405 @@
         }
       }
     },
+    "/api/v1/foodservice/preorder-products": {
+      "get": {
+        "tags": [
+          "Foodservice - Preorders"
+        ],
+        "operationId": "ListPreorderProducts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PreorderProductDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Foodservice - Preorders"
+        ],
+        "operationId": "CreatePreorderProduct",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePreorderProductCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreorderProductDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/preorder-products/{id}": {
+      "put": {
+        "tags": [
+          "Foodservice - Preorders"
+        ],
+        "operationId": "UpdatePreorderProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePreorderProductCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreorderProductDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Foodservice - Preorders"
+        ],
+        "operationId": "DeletePreorderProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/preorders": {
+      "get": {
+        "tags": [
+          "Foodservice - Preorders"
+        ],
+        "operationId": "ListPreorders",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PreorderDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Foodservice - Preorders"
+        ],
+        "operationId": "CreatePreorder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePreorderCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreorderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/preorders/{id}/payments": {
+      "post": {
+        "tags": [
+          "Foodservice - Preorders"
+        ],
+        "operationId": "AddPreorderPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreorderPaymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreorderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/preorders/{id}/status": {
+      "post": {
+        "tags": [
+          "Foodservice - Preorders"
+        ],
+        "operationId": "AdvancePreorder",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreorderStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreorderDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/production-plan": {
+      "get": {
+        "tags": [
+          "Foodservice - Preorders"
+        ],
+        "operationId": "GetProductionPlan",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductionPlanDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/menu/preorders/options": {
+      "get": {
+        "tags": [
+          "Foodservice - Public"
+        ],
+        "operationId": "GetPublicPreorderOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicPreorderProductDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/menu/preorders/{token}": {
+      "get": {
+        "tags": [
+          "Foodservice - Public"
+        ],
+        "operationId": "GetPublicPreorder",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPreorderDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/foodservice/settings": {
       "get": {
         "tags": [
@@ -17123,6 +17562,48 @@
           "orderId": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "CreatePreorderCommand": {
+        "required": [
+          "customerName",
+          "customerPhone",
+          "readyDate",
+          "readyTime",
+          "notes",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "readyDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "readyTime": {
+            "type": "string",
+            "format": "time",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TabItemRequest"
+            }
+          },
+          "source": {
+            "type": "string",
+            "default": "panel"
           }
         }
       },
@@ -23486,6 +23967,44 @@
           }
         }
       },
+      "PlacePublicPreorderCommand": {
+        "required": [
+          "customerName",
+          "customerPhone",
+          "readyDate",
+          "readyTime",
+          "notes",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "readyDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "readyTime": {
+            "type": "string",
+            "format": "time",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TabItemRequest"
+            }
+          }
+        }
+      },
       "PlanDto": {
         "required": [
           "code",
@@ -24053,6 +24572,196 @@
             },
             "default": null,
             "nullable": true
+          }
+        }
+      },
+      "PreorderDto": {
+        "required": [
+          "id",
+          "token",
+          "customerName",
+          "customerPhone",
+          "readyDate",
+          "readyTime",
+          "notes",
+          "total",
+          "deposit",
+          "paid",
+          "balance",
+          "status",
+          "source",
+          "createdAt",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "readyDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "readyTime": {
+            "type": "string",
+            "format": "time",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "deposit": {
+            "type": "number",
+            "format": "double"
+          },
+          "paid": {
+            "type": "number",
+            "format": "double"
+          },
+          "balance": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreorderLineDto"
+            }
+          }
+        }
+      },
+      "PreorderLineDto": {
+        "required": [
+          "itemId",
+          "name",
+          "quantity",
+          "unitPrice",
+          "total",
+          "notes",
+          "modifiers"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PreorderPaymentRequest": {
+        "required": [
+          "method",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "PreorderProductDto": {
+        "required": [
+          "id",
+          "itemId",
+          "itemName",
+          "leadTimeHours",
+          "dailyCapacity",
+          "depositPercent",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "leadTimeHours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dailyCapacity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "depositPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PreorderStatusRequest": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
           }
         }
       },
@@ -24659,6 +25368,53 @@
           },
           "message": {
             "type": "string"
+          }
+        }
+      },
+      "ProductionItemDto": {
+        "required": [
+          "name",
+          "quantity",
+          "orders"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ProductionPlanDto": {
+        "required": [
+          "date",
+          "items",
+          "preorders"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductionItemDto"
+            }
+          },
+          "preorders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreorderDto"
+            }
           }
         }
       },
@@ -25365,6 +26121,92 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/FoodOrderStatusChangeDto"
+            }
+          }
+        }
+      },
+      "PublicPreorderDto": {
+        "required": [
+          "token",
+          "customerName",
+          "readyDate",
+          "readyTime",
+          "total",
+          "deposit",
+          "paid",
+          "status",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "readyDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "readyTime": {
+            "type": "string",
+            "format": "time",
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "deposit": {
+            "type": "number",
+            "format": "double"
+          },
+          "paid": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreorderLineDto"
+            }
+          }
+        }
+      },
+      "PublicPreorderProductDto": {
+        "required": [
+          "itemId",
+          "name",
+          "leadTimeHours",
+          "depositPercent",
+          "availableDates"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "leadTimeHours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "depositPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "availableDates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
             }
           }
         }
@@ -27542,6 +28384,43 @@
           },
           "emailEnabled": {
             "type": "boolean"
+          }
+        }
+      },
+      "SavePreorderProductCommand": {
+        "required": [
+          "id",
+          "itemId",
+          "leadTimeHours",
+          "dailyCapacity",
+          "depositPercent"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leadTimeHours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dailyCapacity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "depositPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -31637,6 +32516,9 @@
     },
     {
       "name": "Foodservice - Dining"
+    },
+    {
+      "name": "Foodservice - Preorders"
     },
     {
       "name": "Foodservice"
