@@ -17,6 +17,8 @@ import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import {
@@ -29,6 +31,7 @@ import {
   createServicePackage,
   okData,
   removeFromWaitlist,
+  rescheduleAppointment,
   saveBookableService,
   updateProfessional,
   updateSchedulingSettings,
@@ -47,9 +50,9 @@ import {
 import { DateField, EmptyState, LoadingSkeleton, PhoneField, ResponsiveDialog, StatusChip } from '@orbe/ui';
 import { formatDate, formatMoney, formatTime } from '@orbe/utils';
 import { useTranslations } from 'next-intl';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { apiMessage } from '@/features/storefront/store';
-import { dayRange, layoutDay, localDate, shiftDate } from './agenda';
+import { dayRange, dropTime, layoutDay, layoutDays, localDate, monthGrid, shiftDate, shiftMonth, spanRange, weekDays } from './agenda';
 
 type T = ReturnType<typeof useTranslations<'agenda'>>;
 
@@ -67,90 +70,287 @@ const TONE: Record<string, 'neutral' | 'info' | 'warning' | 'success' | 'danger'
 
 const HOUR_PX = 64;
 
-/** Agenda do dia (F9-FE-01/02): colunas por profissional no desktop, abas no celular; novo agendamento em 3 passos. */
+type View = 'day' | 'week' | 'month' | 'list';
+
+/** Só dá para arrastar o que ainda não começou. */
+const MOVABLE = ['Pending', 'Scheduled', 'Confirmed'];
+
+function HourRail({ hours, header }: { hours: number[]; header: number }) {
+  return (
+    <Box sx={{ width: 52, flexShrink: 0, pt: `${header}px` }}>
+      {hours.map((h) => (
+        <Typography key={h} variant="caption" color="text.secondary" sx={{ display: 'block', height: HOUR_PX, textAlign: 'right', pr: 1 }}>
+          {String(h).padStart(2, '0')}:00
+        </Typography>
+      ))}
+    </Box>
+  );
+}
+
+function HourLines({ count }: { count: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => (
+        <Box key={i} sx={{ position: 'absolute', top: i * HOUR_PX, left: 0, right: 0, borderTop: 1, borderColor: 'divider', opacity: 0.6, pointerEvents: 'none' }} />
+      ))}
+    </>
+  );
+}
+
+/**
+ * Agenda (F9-FE-01/02): dia por profissional (abas no celular), semana, mês e lista; no desktop, arrastar o card
+ * remarca (mesma validação do botão Remarcar); novo agendamento em 3 passos.
+ */
 export function AgendaDay() {
   const t = useTranslations('agenda');
+  const [view, setView] = useState<View>('day');
   const [date, setDate] = useState(localDate(new Date()));
   const [mobilePro, setMobilePro] = useState(0);
+  const [filterPro, setFilterPro] = useState('');
   const professionals = (okData(useListProfessionals().data) ?? []).filter((p) => p.isActive);
-  const range = dayRange(date);
+  const step = okData(useGetSchedulingSettings().data)?.slotStepMinutes ?? 10;
+  const week = weekDays(date);
+  const grid = monthGrid(date);
+  const range = view === 'day' ? dayRange(date) : view === 'month' ? spanRange(grid.flat()) : spanRange(week);
   const calendar = useGetSchedulingCalendar({ from: range.from, to: range.to }, { query: { refetchInterval: 15000 } });
   const appointments = useMemo(() => (okData(calendar.data) ?? []).filter((a) => a.status !== 'Canceled' && a.status !== 'Expired'), [calendar.data]);
+  const visible = view === 'day' || !filterPro ? appointments : appointments.filter((a) => a.professionalId === filterPro);
   const [creating, setCreating] = useState<{ professionalId: string | null } | null>(null);
   const [open, setOpen] = useState<AppointmentDto | null>(null);
-  const layout = layoutDay(appointments, date);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const grab = useRef(0);
+  const today = localDate(new Date());
 
   if (professionals.length === 0) return <EmptyState title={t('noProfessionals')} />;
 
-  return (
-    <Stack spacing={2}>
-      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-        <IconButton aria-label={t('previous')} onClick={() => setDate(shiftDate(date, -1))}>
-          <ChevronLeftIcon />
-        </IconButton>
-        <DateField label={t('date')} value={date} onChange={setDate} size="small" />
-        <IconButton aria-label={t('next')} onClick={() => setDate(shiftDate(date, 1))}>
-          <ChevronRightIcon />
-        </IconButton>
-        <Button onClick={() => setDate(localDate(new Date()))}>{t('today')}</Button>
-        <Box sx={{ flex: 1 }} />
-        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreating({ professionalId: null })}>
-          {t('newAppointment')}
-        </Button>
-      </Stack>
+  const weekday = (d: string) => t('weekdays').split(',')[new Date(`${d}T12:00:00`).getDay()];
+  const dayLabel = (d: string) => `${weekday(d)} ${formatDate(`${d}T12:00:00`).slice(0, 5)}`;
+  const proName = (id: string) => professionals.find((p) => p.id === id)?.name ?? '';
+  const move = (n: number) => setDate(view === 'day' ? shiftDate(date, n) : view === 'month' ? shiftMonth(date, n) : shiftDate(date, 7 * n));
 
-      <Tabs value={Math.min(mobilePro, professionals.length - 1)} onChange={(_, v: number) => setMobilePro(v)} variant="scrollable" sx={{ display: { md: 'none' } }}>
-        {professionals.map((p) => (
-          <Tab key={p.id} label={p.name} />
-        ))}
-      </Tabs>
+  const reschedule = async (id: string, professionalId: string, startAt: string) => {
+    try {
+      await rescheduleAppointment(id, { professionalId, startAt });
+      setNotice({ ok: true, text: t('rescheduled', { time: `${formatDate(startAt).slice(0, 5)} ${formatTime(startAt)}` }) });
+    } catch (e) {
+      setNotice({ ok: false, text: apiMessage(e, t('error')) });
+    }
+    void calendar.refetch();
+  };
 
-      <Paper variant="outlined" sx={{ display: 'flex', overflowX: 'auto' }}>
-        <Box sx={{ width: 52, flexShrink: 0, pt: 5 }}>
-          {layout.hours.map((h) => (
-            <Typography key={h} variant="caption" color="text.secondary" sx={{ display: 'block', height: HOUR_PX, textAlign: 'right', pr: 1 }}>
-              {String(h).padStart(2, '0')}:00
-            </Typography>
+  /** Solta na coluna (dia + profissional): o topo do card, não o ponteiro, define o novo horário. */
+  const dropOn = (day: string, professionalId: string | null, firstHour: number) => (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    const [id, from] = e.dataTransfer.getData('text/plain').split('|');
+    if (!id || !from) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    void reschedule(id, professionalId ?? from, dropTime(day, firstHour, e.clientY - rect.top - grab.current, HOUR_PX, step));
+  };
+  const allowDrop = (e: DragEvent<HTMLElement>) => e.preventDefault();
+
+  const card = (a: AppointmentDto, top: number, height: number, subtitle: string) => (
+    <Paper
+      key={a.id}
+      elevation={2}
+      draggable={MOVABLE.includes(a.status)}
+      onDragStart={(e) => {
+        grab.current = e.clientY - e.currentTarget.getBoundingClientRect().top;
+        e.dataTransfer.setData('text/plain', `${a.id}|${a.professionalId}`);
+        e.dataTransfer.effectAllowed = 'move';
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        setOpen(a);
+      }}
+      sx={{ position: 'absolute', top: top * HOUR_PX, height: Math.max(height * HOUR_PX - 2, 22), left: 4, right: 4, p: 0.75, overflow: 'hidden', cursor: MOVABLE.includes(a.status) ? 'grab' : 'pointer', borderLeft: 4, borderColor: TONE[a.status] === 'warning' ? 'warning.main' : TONE[a.status] === 'success' ? 'success.main' : 'primary.main' }}
+    >
+      <Typography variant="caption" fontWeight={700} display="block" noWrap>
+        {formatTime(a.startAt)} · {a.customerName}
+      </Typography>
+      <Typography variant="caption" color="text.secondary" display="block" noWrap>
+        {subtitle}
+      </Typography>
+    </Paper>
+  );
+
+  const dayView = () => {
+    const layout = layoutDay(appointments, date);
+    const current = Math.min(mobilePro, professionals.length - 1);
+    return (
+      <>
+        <Tabs value={current} onChange={(_, v: number) => setMobilePro(v)} variant="scrollable" sx={{ display: { md: 'none' } }}>
+          {professionals.map((p) => (
+            <Tab key={p.id} label={p.name} />
           ))}
-        </Box>
-        {professionals.map((p, index) => (
-          <Box key={p.id} sx={{ flex: 1, minWidth: 180, borderLeft: 1, borderColor: 'divider', display: { xs: index === Math.min(mobilePro, professionals.length - 1) ? 'block' : 'none', md: 'block' } }}>
-            <Box sx={{ height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: 1, borderColor: 'divider', bgcolor: p.color ?? undefined }}>
-              <Typography fontWeight={700} noWrap>
-                {p.name}
+        </Tabs>
+        <Paper variant="outlined" sx={{ display: 'flex', overflowX: 'auto' }}>
+          <HourRail hours={layout.hours} header={40} />
+          {professionals.map((p, index) => (
+            <Box key={p.id} sx={{ flex: 1, minWidth: 180, borderLeft: 1, borderColor: 'divider', display: { xs: index === current ? 'block' : 'none', md: 'block' } }}>
+              <Box sx={{ height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: 1, borderColor: 'divider', bgcolor: p.color ?? undefined }}>
+                <Typography fontWeight={700} noWrap>
+                  {p.name}
+                </Typography>
+              </Box>
+              <Box sx={{ position: 'relative', height: layout.hours.length * HOUR_PX, cursor: 'copy' }} onClick={() => setCreating({ professionalId: p.id })} onDragOver={allowDrop} onDrop={dropOn(date, p.id, layout.hours[0] ?? 8)}>
+                <HourLines count={layout.hours.length} />
+                {appointments.filter((a) => a.professionalId === p.id).map((a) => {
+                  const pos = layout.position(a);
+                  return card(a, pos.top, pos.height, a.serviceName);
+                })}
+              </Box>
+            </Box>
+          ))}
+        </Paper>
+      </>
+    );
+  };
+
+  const weekView = () => {
+    const layout = layoutDays(visible, week);
+    return (
+      <Paper variant="outlined" sx={{ display: 'flex', overflowX: 'auto' }}>
+        <HourRail hours={layout.hours} header={40} />
+        {week.map((d) => (
+          <Box key={d} sx={{ flex: 1, minWidth: 130, borderLeft: 1, borderColor: 'divider' }}>
+            <Box sx={{ height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: 1, borderColor: 'divider', cursor: 'pointer' }} onClick={() => { setDate(d); setView('day'); }}>
+              <Typography fontWeight={d === today ? 800 : 600} color={d === today ? 'primary' : 'text.primary'} noWrap>
+                {dayLabel(d)}
               </Typography>
             </Box>
-            <Box sx={{ position: 'relative', height: layout.hours.length * HOUR_PX, cursor: 'copy' }} onClick={() => setCreating({ professionalId: p.id })}>
-              {layout.hours.map((h, i) => (
-                <Box key={h} sx={{ position: 'absolute', top: i * HOUR_PX, left: 0, right: 0, borderTop: 1, borderColor: 'divider', opacity: 0.6 }} />
-              ))}
-              {appointments
-                .filter((a) => a.professionalId === p.id)
-                .map((a) => {
-                  const pos = layout.position(a);
-                  return (
-                    <Paper
-                      key={a.id}
-                      elevation={2}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setOpen(a);
-                      }}
-                      sx={{ position: 'absolute', top: pos.top * HOUR_PX, height: Math.max(pos.height * HOUR_PX - 2, 22), left: 4, right: 4, p: 0.75, overflow: 'hidden', cursor: 'pointer', borderLeft: 4, borderColor: TONE[a.status] === 'warning' ? 'warning.main' : TONE[a.status] === 'success' ? 'success.main' : 'primary.main' }}
-                    >
-                      <Typography variant="caption" fontWeight={700} display="block" noWrap>
-                        {formatTime(a.startAt)} · {a.customerName}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary" display="block" noWrap>
-                        {a.serviceName}
-                      </Typography>
-                    </Paper>
-                  );
-                })}
+            <Box sx={{ position: 'relative', height: layout.hours.length * HOUR_PX, cursor: 'copy' }} onClick={() => { setDate(d); setCreating({ professionalId: filterPro || null }); }} onDragOver={allowDrop} onDrop={dropOn(d, null, layout.hours[0] ?? 8)}>
+              <HourLines count={layout.hours.length} />
+              {visible.filter((a) => localDate(new Date(a.startAt)) === d).map((a) => {
+                const pos = layout.position(a);
+                return card(a, pos.top, pos.height, `${proName(a.professionalId)} · ${a.serviceName}`);
+              })}
             </Box>
           </Box>
         ))}
       </Paper>
+    );
+  };
+
+  const monthView = () => (
+    <Paper variant="outlined" sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
+      {week.map((d) => (
+        <Typography key={d} variant="caption" fontWeight={700} color="text.secondary" sx={{ p: 0.75, textAlign: 'center', borderBottom: 1, borderColor: 'divider' }}>
+          {weekday(d)}
+        </Typography>
+      ))}
+      {grid.flat().map((d) => {
+        const items = visible.filter((a) => localDate(new Date(a.startAt)) === d);
+        return (
+          <Box
+            key={d}
+            onClick={() => { setDate(d); setView('day'); }}
+            sx={{ minHeight: { xs: 64, md: 104 }, p: 0.5, borderBottom: 1, borderRight: 1, borderColor: 'divider', cursor: 'pointer', opacity: d.slice(0, 7) === date.slice(0, 7) ? 1 : 0.45, '&:hover': { bgcolor: 'action.hover' } }}
+          >
+            <Typography variant="caption" fontWeight={d === today ? 800 : 500} color={d === today ? 'primary' : 'text.primary'}>
+              {Number(d.slice(8))}
+            </Typography>
+            <Box sx={{ display: { xs: 'none', md: 'block' } }}>
+              {items.slice(0, 3).map((a) => (
+                <Typography key={a.id} variant="caption" display="block" noWrap>
+                  {formatTime(a.startAt)} {a.customerName}
+                </Typography>
+              ))}
+              {items.length > 3 && (
+                <Typography variant="caption" color="text.secondary">
+                  {t('moreCount', { count: items.length - 3 })}
+                </Typography>
+              )}
+            </Box>
+            {items.length > 0 && <Chip size="small" label={items.length} sx={{ display: { md: 'none' }, height: 18 }} />}
+          </Box>
+        );
+      })}
+    </Paper>
+  );
+
+  const listView = () => {
+    const days = week.filter((d) => visible.some((a) => localDate(new Date(a.startAt)) === d));
+    if (days.length === 0) return <EmptyState title={t('noAppointments')} />;
+    return (
+      <Stack spacing={2}>
+        {days.map((d) => (
+          <Box key={d}>
+            <Typography variant="subtitle2" color={d === today ? 'primary' : 'text.secondary'} gutterBottom>
+              {dayLabel(d)}
+            </Typography>
+            <Stack spacing={0.75}>
+              {visible.filter((a) => localDate(new Date(a.startAt)) === d).sort((x, y) => x.startAt.localeCompare(y.startAt)).map((a) => (
+                <Paper key={a.id} variant="outlined" onClick={() => setOpen(a)} sx={{ p: 1.25, display: 'flex', gap: 1.5, alignItems: 'center', cursor: 'pointer', flexWrap: 'wrap' }}>
+                  <Typography fontWeight={700} noWrap sx={{ width: 112 }}>
+                    {formatTime(a.startAt)}–{formatTime(a.endAt)}
+                  </Typography>
+                  <Box sx={{ flex: 1, minWidth: 180 }}>
+                    <Typography noWrap>{a.customerName}</Typography>
+                    <Typography variant="body2" color="text.secondary" noWrap>
+                      {a.serviceName} · {proName(a.professionalId)}
+                    </Typography>
+                  </Box>
+                  <StatusChip label={t(`status${a.status as 'Scheduled'}`)} tone={TONE[a.status] ?? 'neutral'} />
+                </Paper>
+              ))}
+            </Stack>
+          </Box>
+        ))}
+      </Stack>
+    );
+  };
+
+  const views: View[] = ['day', 'week', 'month', 'list'];
+  return (
+    <Stack spacing={2}>
+      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+        <IconButton aria-label={t('previous')} onClick={() => move(-1)}>
+          <ChevronLeftIcon />
+        </IconButton>
+        <Box sx={{ width: 170 }}>
+          <DateField label={t('date')} value={date} onChange={setDate} size="small" />
+        </Box>
+        <IconButton aria-label={t('next')} onClick={() => move(1)}>
+          <ChevronRightIcon />
+        </IconButton>
+        <Button onClick={() => setDate(today)}>{t('today')}</Button>
+        <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, v: View | null) => v && setView(v)}>
+          {views.map((v) => (
+            <ToggleButton key={v} value={v}>
+              {t(`view_${v}`)}
+            </ToggleButton>
+          ))}
+        </ToggleButtonGroup>
+        {view !== 'day' && (
+          <TextField select size="small" label={t('professional')} value={filterPro} onChange={(e) => setFilterPro(e.target.value)} sx={{ minWidth: 180 }} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
+            <MenuItem value="">{t('allProfessionals')}</MenuItem>
+            {professionals.map((p) => (
+              <MenuItem key={p.id} value={p.id}>
+                {p.name}
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
+        <Box sx={{ flex: 1 }} />
+        <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreating({ professionalId: view === 'day' ? null : filterPro || null })}>
+          {t('newAppointment')}
+        </Button>
+      </Stack>
+      {(view === 'day' || view === 'week') && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', md: 'block' } }}>
+          {t('dragHint')}
+        </Typography>
+      )}
+      {notice && (
+        <Alert severity={notice.ok ? 'success' : 'error'} onClose={() => setNotice(null)}>
+          {notice.text}
+        </Alert>
+      )}
+
+      {view === 'day' && dayView()}
+      {view === 'week' && weekView()}
+      {view === 'month' && monthView()}
+      {view === 'list' && listView()}
 
       <NewAppointmentDialog value={creating} date={date} professionals={professionals} t={t} onClose={() => setCreating(null)} onDone={() => { setCreating(null); void calendar.refetch(); }} />
       <AppointmentDialog appointment={open} professionals={professionals} t={t} onClose={() => setOpen(null)} onChanged={() => { setOpen(null); void calendar.refetch(); }} />

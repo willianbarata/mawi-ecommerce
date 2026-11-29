@@ -406,7 +406,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F9-BE-11 Turmas/aulas coletivas com capacidade e check-in.
 
 ### Frontend
-- [ ] F9-FE-01 `CalendarView` (dia por profissional/recurso, semana, mês, lista; arrastar no desktop; abas no celular).
+- [ ] F9-FE-01 `CalendarView` (dia por profissional/recurso, semana, mês, lista; arrastar no desktop; abas no celular). *(parcial: dia por profissional com abas no celular, semana, mês e lista com filtro por profissional; arrastar para remarcar (dia, horário e profissional) no desktop; colunas por recurso pendentes — recursos ainda não existem)*
 - [ ] F9-FE-02 Novo agendamento em 3 toques (drawer/bottom sheet) e detalhe.
 - [ ] F9-FE-03 Cadastros: profissionais, recursos, horários, bloqueios, configurações.
 - [ ] F9-FE-04 Fluxo público de agendamento + minha reserva (remarcar/cancelar) + sinal Pix.
