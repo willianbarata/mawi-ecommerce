@@ -1,4 +1,5 @@
 import 'server-only';
+import { createSingleFlight } from '@orbe/utils';
 import { cookies } from 'next/headers';
 
 /**
@@ -64,17 +65,26 @@ export async function callApi(path: string, init: RequestInit & { token?: string
   return fetch(`${apiBaseUrl()}${path}`, { ...init, headers, cache: 'no-store' });
 }
 
+/**
+ * Uma renovação por refresh token: as chamadas que recebem 401 juntas (e as que chegam até 30 s depois ainda com o
+ * cookie antigo) compartilham a mesma sessão nova. O refresh token é de uso único; sem isto, as renovações
+ * concorrentes falhavam e derrubavam a sessão.
+ */
+const renewals = createSingleFlight<ApiSession | undefined>(30_000);
+
 /** Renova a sessão com o refresh token; retorna o novo access token ou undefined (sessão encerrada). */
 export async function refreshSession(): Promise<string | undefined> {
   const refreshToken = (await cookies()).get(REFRESH_COOKIE)?.value;
   if (!refreshToken) return undefined;
-  const response = await callApi('/api/v1/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken }) });
-  if (!response.ok) {
+  const session = await renewals(refreshToken, async () => {
+    const response = await callApi('/api/v1/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken }) });
+    return response.ok ? ((await response.json()) as ApiSession) : undefined;
+  });
+  if (!session) {
     await clearSession();
     return undefined;
   }
 
-  const session = (await response.json()) as ApiSession;
   await storeSession(session);
   return session.accessToken;
 }
