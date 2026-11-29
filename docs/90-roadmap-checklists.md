@@ -335,11 +335,11 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F7-BE-07 Etiquetas de balança (EAN-13 prefixo 2, configurável preço/peso) — CA-POS-05.
 
 ### Agente de impressão (`agents/print-agent`)
-- [ ] F7-AG-01 .NET Worker Service com instalador Windows (e serviço Linux), pareamento por código.
-- [ ] F7-AG-02 Conexão SignalR com reconexão e fila local.
-- [ ] F7-AG-03 Impressão ESC/POS (USB, rede, Bluetooth) 58/80 mm, modelos, QR Code, logo.
-- [ ] F7-AG-04 Abertura de gaveta e leitura de balança serial (protocolos Toledo/Filizola).
-- [ ] F7-AG-05 Atualização automática e diagnóstico (página de teste de impressão).
+- [ ] F7-AG-01 .NET Worker Service com instalador Windows (e serviço Linux), pareamento por código. *(parcial: `backend/agents/Orbe.PrintAgent` roda como serviço do Windows ou systemd, identificado pela chave gerada no painel; instalador MSI e pareamento por código no agente pendentes)*
+- [ ] F7-AG-02 Conexão SignalR com reconexão e fila local. *(parcial: consulta a fila do servidor a cada 2 s com nova tentativa crescente (até 30 s) e devolução do trabalho em falha da impressora; SignalR pendente)*
+- [ ] F7-AG-03 Impressão ESC/POS (USB, rede, Bluetooth) 58/80 mm, modelos, QR Code, logo. *(parcial: ESC/POS 58/80 mm com acentos (CP860), alinhamento, negrito, tamanho, QR nativo e corte; rede RAW 9100 e USB por compartilhamento/porta; Bluetooth e logo pendentes)*
+- [ ] F7-AG-04 Abertura de gaveta e leitura de balança serial (protocolos Toledo/Filizola). *(parcial: gaveta (ESC p) em vendas em dinheiro; balança serial pendente)*
+- [ ] F7-AG-05 Atualização automática e diagnóstico (página de teste de impressão). *(parcial: teste de impressão pelo painel/PDV e `--test-page` local; atualização automática pendente)*
 
 ### Frontend (`pos`)
 - [ ] F7-FE-01 Pareamento do dispositivo, login por PIN, abertura de caixa. *(parcial: pareamento por código (chave do aparelho em cookie HttpOnly via BFF), login do operador com e-mail/senha e abertura com valor sugerido; login só por PIN e troca de operador com PIN pendentes)*
