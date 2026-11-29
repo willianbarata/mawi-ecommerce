@@ -260,3 +260,18 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 **Testes**: backend completo verde (538 de integração antes das encomendas + novos `DiningEndpointTests`, `PreorderEndpointTests`, isolamento de todas as rotas novas, inclusive públicas); `Orbe.PrintAgent.Tests` (8); frontend `pos` (10), `ui` (16), `backoffice` (28), `storefront` (15).
 
 **Pendências**: F7 — login só por PIN, QR Pix dinâmico na tela, fiado, pré-venda, trocas, instalador e SignalR do agente; F8 — ficha técnica/CMV (F8-BE-08), rodízio e fila de espera (F8-BE-09), painel de senhas, divisão por itens, hub `kitchen` (KDS por consulta), Pix do sinal na loja e tela de encomenda na loja; F9 agendamento.
+
+## F8 (fim) e F9 — Agendamento — 29/11/2026 (sessão da tarde)
+**F8**: ficha técnica e CMV (custo da porção pelos insumos com perda e rendimento, CMV % e margem por prato; ao **concluir** o pedido os insumos saem do estoque uma única vez — CA-INV-02 — e o CMV do período usa as baixas reais). Painel → **Produção** (encomendas, produção do dia, itens de encomenda, ficha técnica e CMV). Seed: fichas das pizzas e pudim por encomenda.
+
+**F9 — módulo novo `Scheduling`**: profissionais com expediente semanal e comissão, serviços agendáveis (duração por profissional, intervalo, sinal, online), bloqueios, motor de horários (função pura, CA-SCH-01), **sobreposição barrada pelo banco** (`EXCLUDE USING gist` por profissional — CA-SCH-02: só um de dois clientes simultâneos reserva), reserva online com sinal que expira em 15 min e libera o horário (CA-SCH-03), faltas repetidas exigem sinal, encaixe só com permissão, conclusão que usa sessão de pacote sem cobrar (CA-SCH-04) ou gera venda no canal Agendamento com a comissão do profissional (CA-SCH-06), confirmação pelo link da reserva (CA-SCH-05). Telas: painel → **Agenda** (dia por profissional, novo agendamento em 3 passos, detalhe com chegou/iniciar/concluir/faltou/cancelar/sinal pago, profissionais, serviços, pacotes, comissões, configurações) e loja → **/agendar** e **/reserva/{código}**. Nova empresa de demonstração: **Barbearia Navalha de Ouro** (http://navalha.localhost:3001/agendar).
+
+**Falhas encontradas e corrigidas**
+- Configurações padrão (agenda e salão) eram gravadas na primeira leitura: duas requisições simultâneas disputavam o índice único e uma recebia erro 500 (apareceu no teste de corrida do CA-SCH-02). Agora o padrão fica em memória até alguém salvar.
+- O menu do painel mostrava telas de módulos que a empresa não tem (barbearia via Salão/Cozinha/Cardápio): agora depende também dos módulos ativos.
+
+**Verificado no navegador**: agendamento online da barbearia (horários respeitando agenda e intervalo, reserva, "Confirmar presença" → Confirmado), agenda do dia no painel com a reserva online e os clientes do seed, conclusão por pacote (saldo 7 → 6).
+
+**Testes**: backend completo verde (595 de integração + 80 de arquitetura antes das telas da F9), novos `SlotEngineTests`, `SchedulingEndpointTests` (CA-SCH-02..06, encaixe), `RecipeEndpointTests` (CA-INV-02) e isolamento de todas as rotas novas, públicas inclusive. Frontend: backoffice 32, storefront 15, ui 16, pos 10.
+
+**Pendências F9**: recursos (salas/equipamentos), recorrência, lista de espera, atendimento a domicílio (F9-BE-06), formulários/anamnese e evolução com dados sensíveis (F9-BE-10/FE-06), turmas (F9-BE-11), app do profissional (F9-FE-07), lembretes automáticos por WhatsApp (precisa do provedor), Pix automático do sinal, arrastar para remarcar e visões semana/mês.
