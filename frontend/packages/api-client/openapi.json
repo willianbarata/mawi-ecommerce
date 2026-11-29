@@ -14969,6 +14969,1014 @@
         }
       }
     },
+    "/api/v1/scheduling/settings": {
+      "get": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "GetSchedulingSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulingSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "UpdateSchedulingSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSchedulingSettingsCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulingSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/professionals": {
+      "get": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "ListProfessionals",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProfessionalDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "CreateProfessional",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProfessionalCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfessionalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/professionals/{id}": {
+      "put": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "UpdateProfessional",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProfessionalCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfessionalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/services": {
+      "get": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "ListBookableServices",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookableServiceDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "SaveBookableService",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBookableServiceCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookableServiceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/blocks": {
+      "get": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "ListScheduleBlocks",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleBlockDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "CreateScheduleBlock",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBlockCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleBlockDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/blocks/{id}": {
+      "delete": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "DeleteScheduleBlock",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/slots": {
+      "get": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "GetSchedulingSlots",
+        "parameters": [
+          {
+            "name": "serviceItemId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "professionalId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SlotDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/calendar": {
+      "get": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "GetSchedulingCalendar",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "professionalId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AppointmentDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/appointments/{id}": {
+      "get": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "GetAppointment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/appointments": {
+      "post": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "CreateAppointment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAppointmentCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/appointments/{id}/reschedule": {
+      "post": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "RescheduleAppointment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/appointments/{id}/status": {
+      "post": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "ChangeAppointmentStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/appointments/{id}/complete": {
+      "post": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "CompleteAppointment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/packages": {
+      "get": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "ListServicePackages",
+        "parameters": [
+          {
+            "name": "phone",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PackageBalanceDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "CreateServicePackage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePackageCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageBalanceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/commissions": {
+      "get": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "GetCommissionStatement",
+        "parameters": [
+          {
+            "name": "professionalId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionStatementDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/booking/services": {
+      "get": {
+        "tags": [
+          "Scheduling - Public"
+        ],
+        "operationId": "GetPublicBookingServices",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicBookingServiceDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/booking/professionals": {
+      "get": {
+        "tags": [
+          "Scheduling - Public"
+        ],
+        "operationId": "GetPublicBookingProfessionals",
+        "parameters": [
+          {
+            "name": "serviceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicProfessionalDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/booking/slots": {
+      "get": {
+        "tags": [
+          "Scheduling - Public"
+        ],
+        "operationId": "GetPublicBookingSlots",
+        "parameters": [
+          {
+            "name": "serviceId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "professionalId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SlotDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/booking/appointments": {
+      "post": {
+        "tags": [
+          "Scheduling - Public"
+        ],
+        "operationId": "PlacePublicAppointment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacePublicAppointmentCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicAppointmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/booking/appointments/{token}": {
+      "get": {
+        "tags": [
+          "Scheduling - Public"
+        ],
+        "operationId": "GetPublicAppointment",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicAppointmentDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/booking/appointments/{token}/confirm": {
+      "post": {
+        "tags": [
+          "Scheduling - Public"
+        ],
+        "operationId": "ConfirmPublicAppointment",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicAppointmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/booking/appointments/{token}/cancel": {
+      "post": {
+        "tags": [
+          "Scheduling - Public"
+        ],
+        "operationId": "CancelPublicAppointment",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicAppointmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/template/items": {
       "get": {
         "tags": [
@@ -15635,6 +16643,124 @@
           }
         }
       },
+      "AppointmentDto": {
+        "required": [
+          "id",
+          "token",
+          "customerName",
+          "customerPhone",
+          "professionalId",
+          "serviceItemId",
+          "serviceName",
+          "startAt",
+          "endAt",
+          "blockedUntil",
+          "price",
+          "deposit",
+          "depositPaid",
+          "expiresAt",
+          "overbooked",
+          "status",
+          "source",
+          "notes",
+          "orderId",
+          "packageBalanceId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "professionalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "blockedUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "deposit": {
+            "type": "number",
+            "format": "double"
+          },
+          "depositPaid": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "overbooked": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "packageBalanceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "AppointmentStatusRequest": {
+        "required": [
+          "action",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "AssetDto": {
         "required": [
           "id",
@@ -15852,6 +16978,58 @@
           },
           "isVisible": {
             "type": "boolean"
+          }
+        }
+      },
+      "BookableServiceDto": {
+        "required": [
+          "id",
+          "itemId",
+          "name",
+          "price",
+          "durationMinutes",
+          "bufferMinutes",
+          "depositPercent",
+          "onlineBooking",
+          "durations"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bufferMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "depositPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "onlineBooking": {
+            "type": "boolean"
+          },
+          "durations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceDurationDto"
+            }
           }
         }
       },
@@ -16863,6 +18041,81 @@
           }
         }
       },
+      "CommissionEntryDto": {
+        "required": [
+          "id",
+          "professionalId",
+          "appointmentId",
+          "description",
+          "baseAmount",
+          "percent",
+          "amount",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "professionalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string"
+          },
+          "baseAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "percent": {
+            "type": "number",
+            "format": "double"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CommissionStatementDto": {
+        "required": [
+          "from",
+          "to",
+          "total",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommissionEntryDto"
+            }
+          }
+        }
+      },
       "CompanyLookup": {
         "required": [
           "document",
@@ -16893,6 +18146,52 @@
           },
           "email": {
             "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CompletePayment": {
+        "required": [
+          "method",
+          "amount",
+          "received",
+          "reference"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "received": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CompleteRequest": {
+        "required": [
+          "usePackage",
+          "payments"
+        ],
+        "type": "object",
+        "properties": {
+          "usePackage": {
+            "type": "boolean"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompletePayment"
+            },
             "nullable": true
           }
         }
@@ -17509,6 +18808,79 @@
           }
         }
       },
+      "CreateAppointmentCommand": {
+        "required": [
+          "serviceItemId",
+          "professionalId",
+          "startAt",
+          "customerName",
+          "customerPhone",
+          "customerId",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "serviceItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "professionalId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "overbook": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "CreateBlockCommand": {
+        "required": [
+          "professionalId",
+          "startAt",
+          "endAt",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "professionalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "CreateBrandCommand": {
         "required": [
           "name"
@@ -17623,6 +18995,46 @@
           "refundMethod": {
             "type": "string",
             "default": null,
+            "nullable": true
+          }
+        }
+      },
+      "CreatePackageCommand": {
+        "required": [
+          "customerName",
+          "customerPhone",
+          "serviceItemId",
+          "name",
+          "total",
+          "used",
+          "expiresOn"
+        ],
+        "type": "object",
+        "properties": {
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "serviceItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "used": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date",
             "nullable": true
           }
         }
@@ -23067,6 +24479,56 @@
           }
         }
       },
+      "PackageBalanceDto": {
+        "required": [
+          "id",
+          "customerName",
+          "customerPhone",
+          "serviceItemId",
+          "name",
+          "total",
+          "used",
+          "remaining",
+          "expiresOn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "serviceItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "used": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "remaining": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expiresOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        }
+      },
       "PagedResultOfAuditEntryDto": {
         "required": [
           "items",
@@ -24124,6 +25586,42 @@
             "nullable": true
           },
           "idempotencyKey": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PlacePublicAppointmentCommand": {
+        "required": [
+          "serviceItemId",
+          "professionalId",
+          "startAt",
+          "customerName",
+          "customerPhone",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "serviceItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "professionalId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "notes": {
             "type": "string",
             "nullable": true
           }
@@ -25640,6 +27138,57 @@
           }
         }
       },
+      "ProfessionalDto": {
+        "required": [
+          "id",
+          "name",
+          "userId",
+          "color",
+          "commissionPercent",
+          "isActive",
+          "hours",
+          "serviceIds"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "commissionPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkingHoursDto"
+            }
+          },
+          "serviceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
       "ProfileDto": {
         "required": [
           "code",
@@ -25772,6 +27321,94 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "PublicAppointmentDto": {
+        "required": [
+          "token",
+          "serviceName",
+          "professionalName",
+          "startAt",
+          "endAt",
+          "price",
+          "deposit",
+          "depositPaid",
+          "expiresAt",
+          "status",
+          "canCancel"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "professionalName": {
+            "type": "string"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "deposit": {
+            "type": "number",
+            "format": "double"
+          },
+          "depositPaid": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "canCancel": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PublicBookingServiceDto": {
+        "required": [
+          "itemId",
+          "name",
+          "price",
+          "durationMinutes",
+          "depositPercent"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "depositPercent": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -26552,6 +28189,22 @@
           }
         }
       },
+      "PublicProfessionalDto": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "PublicTableDto": {
         "required": [
           "number",
@@ -27271,6 +28924,24 @@
           }
         }
       },
+      "RescheduleRequest": {
+        "required": [
+          "professionalId",
+          "startAt"
+        ],
+        "type": "object",
+        "properties": {
+          "professionalId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "RetryFiscalRequest": {
         "required": [
           "recipientDocument"
@@ -27576,6 +29247,45 @@
           },
           "isActive": {
             "type": "boolean",
+            "nullable": true
+          }
+        }
+      },
+      "SaveBookableServiceCommand": {
+        "required": [
+          "itemId",
+          "durationMinutes",
+          "bufferMinutes",
+          "depositPercent",
+          "onlineBooking",
+          "durations"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bufferMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "depositPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "onlineBooking": {
+            "type": "boolean"
+          },
+          "durations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceDurationDto"
+            },
             "nullable": true
           }
         }
@@ -28778,6 +30488,59 @@
           }
         }
       },
+      "SaveProfessionalCommand": {
+        "required": [
+          "id",
+          "name",
+          "userId",
+          "color",
+          "commissionPercent",
+          "hours",
+          "serviceIds"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "color": {
+            "type": "string",
+            "nullable": true
+          },
+          "commissionPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkingHoursDto"
+            }
+          },
+          "serviceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
       "SavePromotionCommand": {
         "required": [
           "id",
@@ -29598,6 +31361,75 @@
         "default": null,
         "nullable": true
       },
+      "ScheduleBlockDto": {
+        "required": [
+          "id",
+          "professionalId",
+          "startAt",
+          "endAt",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "professionalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SchedulingSettingsDto": {
+        "required": [
+          "slotStepMinutes",
+          "minAdvanceMinutes",
+          "maxDays",
+          "pendingMinutes",
+          "cancelHours",
+          "noShowLimit"
+        ],
+        "type": "object",
+        "properties": {
+          "slotStepMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minAdvanceMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelHours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noShowLimit": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "SegmentDto": {
         "required": [
           "name",
@@ -29837,6 +31669,23 @@
           }
         },
         "nullable": true
+      },
+      "ServiceDurationDto": {
+        "required": [
+          "professionalId",
+          "minutes"
+        ],
+        "type": "object",
+        "properties": {
+          "professionalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "SessionResult": {
         "required": [
@@ -30308,6 +32157,26 @@
           "amount": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "SlotDto": {
+        "required": [
+          "start",
+          "professionalIds"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "professionalIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -32484,6 +34353,43 @@
           }
         }
       },
+      "UpdateSchedulingSettingsCommand": {
+        "required": [
+          "slotStepMinutes",
+          "minAdvanceMinutes",
+          "maxDays",
+          "pendingMinutes",
+          "cancelHours",
+          "noShowLimit"
+        ],
+        "type": "object",
+        "properties": {
+          "slotStepMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minAdvanceMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelHours": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noShowLimit": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "UpdateSettingsCommand": {
         "required": [
           "logoUrl",
@@ -32769,6 +34675,26 @@
             "nullable": true
           }
         }
+      },
+      "WorkingHoursDto": {
+        "required": [
+          "day",
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          }
+        }
       }
     }
   },
@@ -32862,6 +34788,12 @@
     },
     {
       "name": "Pos - Print agent"
+    },
+    {
+      "name": "Scheduling"
+    },
+    {
+      "name": "Scheduling - Public"
     },
     {
       "name": "Template"
