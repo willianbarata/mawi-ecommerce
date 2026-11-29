@@ -164,14 +164,16 @@ public sealed record TableCloseRequest(
     decimal ServiceFee,
     decimal Couvert,
     IReadOnlyList<PosPaymentRequest> Payments,
-    string? Notes);
+    string? Notes,
+    string Channel = "Table");
 
 public sealed record TableCloseResult(Guid OrderId, long Number, decimal Total);
 
 /// <summary>Conta da mesa (RN-FOOD-08): fechamento gera o pedido do núcleo (canal Mesa) com taxa de serviço, couvert e pagamentos.</summary>
 public interface ISalesTableService
 {
-    Task<SharedKernel.Results.Result<IReadOnlyList<TableLinePrice>>> PriceAsync(IReadOnlyList<StorefrontOrderLineDraft> lines, CancellationToken cancellationToken);
+    /// <summary>Preço das linhas no canal (padrão: cardápio; "scheduling" para serviços agendados).</summary>
+    Task<SharedKernel.Results.Result<IReadOnlyList<TableLinePrice>>> PriceAsync(IReadOnlyList<StorefrontOrderLineDraft> lines, CancellationToken cancellationToken, string? priceChannel = null);
 
     Task<SharedKernel.Results.Result<TableCloseResult>> CloseAsync(TableCloseRequest request, CancellationToken cancellationToken);
 }

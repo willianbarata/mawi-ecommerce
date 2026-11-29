@@ -29,7 +29,10 @@ public sealed record PublicWorld(
     Guid FoodItemA,
     string FoodTokenA,
     string TableTokenA,
-    string PreorderTokenA);
+    string PreorderTokenA,
+    Guid BookingServiceA,
+    Guid BookingProfessionalA,
+    string AppointmentTokenA);
 
 public sealed record PublicIsolationScenario(string Method, string RoutePattern, Func<PublicWorld, HttpClient, Func<string, HttpClient>, Task> ActAndAssert);
 
@@ -270,6 +273,18 @@ public static class PublicIsolationScenarios
         new("GET", "/api/v1/public/menu/preorders/options", async (w, b, _) => await NoSecret(await b.GetAsync("/api/v1/public/menu/preorders/options"))),
         new("POST", "/api/v1/public/menu/preorders", async (w, b, _) => await Blocked(await b.PostAsJsonAsync("/api/v1/public/menu/preorders", new { customerName = "Invasor", customerPhone = "11977776666", readyDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(5).ToString("yyyy-MM-dd"), items = new[] { new { clientId = Guid.NewGuid(), itemId = w.FoodItemA, quantity = 1m } } }), HttpStatusCode.BadRequest)),
         new("GET", "/api/v1/public/menu/preorders/{token}", async (w, b, _) => await Blocked(await b.GetAsync($"/api/v1/public/menu/preorders/{w.PreorderTokenA}"), HttpStatusCode.NotFound)),
+        // Agenda online (F9): serviço, profissional e reserva da A não existem no domínio da B.
+        new("GET", "/api/v1/public/booking/services", async (w, b, _) => await NoSecret(await b.GetAsync("/api/v1/public/booking/services"))),
+        new("GET", "/api/v1/public/booking/professionals", async (w, b, _) => await NoSecret(await b.GetAsync($"/api/v1/public/booking/professionals?serviceId={w.BookingServiceA}"))),
+        new("GET", "/api/v1/public/booking/slots", async (w, b, _) => await Blocked(await b.GetAsync($"/api/v1/public/booking/slots?serviceId={w.BookingServiceA}&date={DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3):yyyy-MM-dd}"), HttpStatusCode.BadRequest)),
+        new("POST", "/api/v1/public/booking/appointments", async (w, b, _) => await Blocked(await b.PostAsJsonAsync("/api/v1/public/booking/appointments", new { serviceItemId = w.BookingServiceA, professionalId = w.BookingProfessionalA, startAt = DateTimeOffset.UtcNow.AddDays(3), customerName = "Invasor", customerPhone = "11966665555" }), HttpStatusCode.BadRequest)),
+        new("GET", "/api/v1/public/booking/appointments/{token}", async (w, b, _) => await Blocked(await b.GetAsync($"/api/v1/public/booking/appointments/{w.AppointmentTokenA}"), HttpStatusCode.NotFound)),
+        new("POST", "/api/v1/public/booking/appointments/{token}/confirm", async (w, b, _) => await Blocked(await b.PostAsync($"/api/v1/public/booking/appointments/{w.AppointmentTokenA}/confirm", null), HttpStatusCode.NotFound)),
+        new("POST", "/api/v1/public/booking/appointments/{token}/cancel", async (w, b, anon) =>
+        {
+            await Blocked(await b.PostAsync($"/api/v1/public/booking/appointments/{w.AppointmentTokenA}/cancel", null), HttpStatusCode.NotFound);
+            (await anon(w.HostA).GetFromJsonAsync<JsonElement>($"/api/v1/public/booking/appointments/{w.AppointmentTokenA}")).GetProperty("status").GetString().ShouldBe("Scheduled");
+        }),
     ];
 
     /// <summary>Rotas públicas sem dados de empresa (cadastro de novas empresas e catálogo de planos/segmentos).</summary>
@@ -439,7 +454,16 @@ public sealed class PublicStoreIsolationSuite(ApiFixture fixture)
             preorder.IsSuccessStatusCode.ShouldBeTrue(await preorder.Content.ReadAsStringAsync());
             var preorderToken = (await preorder.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
 
-            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken, preorderToken);
+            // Agenda online da A (F9).
+            var serviceA = await (await a.PostAsJsonAsync("/api/v1/catalog/items", new { name = "Corte Segredo A", type = "Service", unit = "UN", price = 50m, trackStock = false, channels = new[] { "scheduling" } })).Content.ReadFromJsonAsync<Guid>();
+            (await a.PutAsJsonAsync("/api/v1/scheduling/services", new { itemId = serviceA, durationMinutes = 30, bufferMinutes = 0, depositPercent = 0m, onlineBooking = true })).EnsureSuccessStatusCode();
+            var professionalA = (await (await a.PostAsJsonAsync("/api/v1/scheduling/professionals", new { name = "Profissional Segredo A", commissionPercent = 0m, hours = Enumerable.Range(0, 7).Select(d => new { day = d, start = "09:00", end = "18:00" }).ToArray() })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+            var bookingDay = DateOnly.FromDateTime(Orbe.Modules.Scheduling.Domain.SchedulingSettings.ToLocal(DateTimeOffset.UtcNow)).AddDays(3);
+            var booking = await pubA.PostAsJsonAsync("/api/v1/public/booking/appointments", new { serviceItemId = serviceA, professionalId = professionalA, startAt = Orbe.Modules.Scheduling.Domain.SchedulingSettings.FromLocal(bookingDay.ToDateTime(new TimeOnly(10, 0))), customerName = "Cliente Segredo A", customerPhone = "11977776666" });
+            booking.IsSuccessStatusCode.ShouldBeTrue(await booking.Content.ReadAsStringAsync());
+            var appointmentToken = (await booking.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
+
+            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken, preorderToken, serviceA, professionalA, appointmentToken);
             return world;
         }
         finally

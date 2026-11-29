@@ -40,7 +40,7 @@ public static class IsolationScenarios
     }
 
     /// <summary>Registro central. Endpoint novo sem cenário faz o teste de cobertura falhar.</summary>
-    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments, .. Coupons, .. PublicCatalog, .. Finance, .. Notifications, .. Storefront, .. FoodserviceIsolationScenarios.All, .. FiscalIsolationScenarios.All, .. PosIsolationScenarios.All, .. DiningIsolationScenarios.All];
+    public static IReadOnlyList<IsolationScenario> All => [.. Template, .. Identity, .. Platform, .. Organization, .. Audit, .. Catalog, .. Customers, .. Inventory, .. Pricing, .. Files, .. Sales, .. Quotes, .. Payments, .. Coupons, .. PublicCatalog, .. Finance, .. Notifications, .. Storefront, .. FoodserviceIsolationScenarios.All, .. FiscalIsolationScenarios.All, .. PosIsolationScenarios.All, .. DiningIsolationScenarios.All, .. SchedulingIsolationScenarios.All];
 
     private const string Ord = "/api/v1/sales/orders";
 

@@ -179,10 +179,8 @@ internal sealed class DiningSettingsProvider(IDiningRepository repository, ITena
             return settings;
         }
 
-        settings = DiningSettings.Default(tenant.RequireTenantId());
-        repository.Add(settings);
-        await repository.SaveChangesAsync(cancellationToken);
-        return settings;
+        // Padrão só em memória: gravar na leitura disputaria o índice único com requisições simultâneas.
+        return DiningSettings.Default(tenant.RequireTenantId());
     }
 }
 
@@ -332,7 +330,13 @@ internal sealed class UpdateDiningSettingsHandler(DiningSettingsProvider provide
 {
     public async Task<Result<DiningSettingsDto>> Handle(UpdateDiningSettingsCommand r, CancellationToken cancellationToken)
     {
-        var settings = await provider.GetAsync(cancellationToken);
+        var settings = await repository.GetSettingsAsync(cancellationToken);
+        if (settings is null)
+        {
+            settings = await provider.GetAsync(cancellationToken);
+            repository.Add(settings);
+        }
+
         var updated = settings.Update(r.ServiceFeePercent, r.CouvertPerPerson, r.ApproveQrOrders, r.KdsWarnMinutes, r.KdsLateMinutes);
         if (updated.IsFailure)
         {

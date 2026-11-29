@@ -1,0 +1,187 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Orbe.Api.IntegrationTests.Infrastructure;
+using Orbe.Application.Abstractions;
+using Orbe.Modules.Scheduling.Domain;
+using Orbe.Modules.Scheduling.Infrastructure;
+using Shouldly;
+using Xunit;
+
+namespace Orbe.Api.IntegrationTests.Modules;
+
+public sealed class SlotEngineTests
+{
+    [Fact]
+    public void CA_SCH_01_servico_30_min_com_buffer_10_em_agenda_9_12_com_agendamento_as_10()
+    {
+        var monday = new DateOnly(2026, 12, 7);
+        var at = (int h, int m) => SchedulingSettings.FromLocal(monday.ToDateTime(new TimeOnly(h, m)));
+        var busy = new List<(DateTimeOffset, DateTimeOffset)> { (at(10, 0), at(10, 40)) };
+
+        var slots = SlotEngine.Slots(monday, [new WorkingHours(DayOfWeek.Monday, new TimeOnly(9, 0), new TimeOnly(12, 0))], busy, 40, 10, DateTimeOffset.MinValue);
+
+        slots.ShouldBe([at(9, 0), at(9, 10), at(9, 20), at(10, 40), at(10, 50), at(11, 0), at(11, 10), at(11, 20)]);
+    }
+
+    [Fact]
+    public void Folga_no_dia_e_antecedencia_minima_tiram_horarios()
+    {
+        var monday = new DateOnly(2026, 12, 7);
+        var hours = new[] { new WorkingHours(DayOfWeek.Tuesday, new TimeOnly(9, 0), new TimeOnly(12, 0)) };
+        SlotEngine.Slots(monday, hours, [], 30, 15, DateTimeOffset.MinValue).ShouldBeEmpty();
+        var earliest = SchedulingSettings.FromLocal(monday.AddDays(1).ToDateTime(new TimeOnly(11, 0)));
+        SlotEngine.Slots(monday.AddDays(1), hours, [], 30, 15, earliest).Select(s => SchedulingSettings.ToLocal(s).ToString("HH:mm")).ShouldBe(["11:00", "11:15", "11:30"]);
+    }
+}
+
+[Collection(ApiCollection.Name)]
+public sealed class SchedulingEndpointTests(ApiFixture fixture)
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private sealed record World(Guid Tenant, string Host, HttpClient Admin, Guid Corte, Guid Barba, Guid Joao, DateOnly Day);
+
+    private static async Task<JsonElement> Ok(HttpResponseMessage r)
+    {
+        var body = await r.Content.ReadAsStringAsync();
+        r.IsSuccessStatusCode.ShouldBeTrue(body);
+        return string.IsNullOrEmpty(body) ? default : JsonSerializer.Deserialize<JsonElement>(body, Json);
+    }
+
+    private HttpClient Public(string host)
+    {
+        var c = fixture.Factory.CreateClient();
+        c.DefaultRequestHeaders.Host = host;
+        return c;
+    }
+
+    private static DateTimeOffset At(DateOnly day, int h, int m) => SchedulingSettings.FromLocal(day.ToDateTime(new TimeOnly(h, m)));
+
+    private async Task<World> WorldAsync(decimal deposit = 0m)
+    {
+        var tenant = Guid.CreateVersion7();
+        var a = fixture.Factory.ClientFor(tenant, "*");
+        var host = $"barbearia-{Guid.NewGuid():N}.orbe.test";
+        (await a.PutAsJsonAsync("/api/v1/storefront", new { name = "Barbearia Teste", type = "Ecommerce", primaryDomain = host })).EnsureSuccessStatusCode();
+        (await a.PostAsync("/api/v1/storefront/publish", null)).EnsureSuccessStatusCode();
+        async Task<Guid> Service(string name, decimal price) =>
+            await (await a.PostAsJsonAsync("/api/v1/catalog/items", new { name, type = "Service", unit = "UN", price, trackStock = false, channels = new[] { "scheduling" } })).Content.ReadFromJsonAsync<Guid>();
+        var corte = await Service("Corte masculino", 50m);
+        var barba = await Service("Barba", 30m);
+        await Ok(await a.PutAsJsonAsync("/api/v1/scheduling/services", new { itemId = corte, durationMinutes = 30, bufferMinutes = 10, depositPercent = deposit, onlineBooking = true }));
+        await Ok(await a.PutAsJsonAsync("/api/v1/scheduling/services", new { itemId = barba, durationMinutes = 20, bufferMinutes = 0, depositPercent = 0m, onlineBooking = true }));
+        var hours = Enumerable.Range(0, 7).Select(d => new { day = d, start = "09:00", end = "18:00" }).ToArray();
+        var joao = (await Ok(await a.PostAsJsonAsync("/api/v1/scheduling/professionals", new { name = "João Barbeiro", commissionPercent = 40m, hours, serviceIds = Array.Empty<Guid>() }))).GetProperty("id").GetGuid();
+        var day = DateOnly.FromDateTime(SchedulingSettings.ToLocal(DateTimeOffset.UtcNow)).AddDays(3);
+        return new World(tenant, host, a, corte, barba, joao, day);
+    }
+
+    private static object Booking(World w, int h, int m, string name = "Carlos Cliente", string phone = "11988887777") =>
+        new { serviceItemId = w.Corte, professionalId = w.Joao, startAt = At(w.Day, h, m), customerName = name, customerPhone = phone, notes = (string?)null };
+
+    [Fact]
+    public async Task CA_SCH_02_dois_clientes_no_mesmo_horario_so_um_reserva()
+    {
+        var w = await WorldAsync();
+        var pub = Public(w.Host);
+        var tasks = Enumerable.Range(0, 2).Select(i => pub.PostAsJsonAsync("/api/v1/public/booking/appointments", Booking(w, 14, 0, $"Cliente {i}", $"1198888777{i}"))).ToArray();
+        var responses = await Task.WhenAll(tasks);
+        responses.Count(r => r.IsSuccessStatusCode).ShouldBe(1);
+        var loser = responses.Single(r => !r.IsSuccessStatusCode);
+        loser.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await loser.Content.ReadAsStringAsync()).ShouldContain("scheduling.slot_taken");
+
+        // O horário some (e o que cruza com o buffer também).
+        var slots = await Ok(await pub.GetAsync($"/api/v1/public/booking/slots?serviceId={w.Corte}&professionalId={w.Joao}&date={w.Day:yyyy-MM-dd}"));
+        var times = slots.EnumerateArray().Select(s => s.GetProperty("start").GetDateTimeOffset()).ToList();
+        times.ShouldNotContain(At(w.Day, 14, 0));
+        times.ShouldNotContain(At(w.Day, 13, 30));
+        times.ShouldContain(At(w.Day, 14, 40));
+    }
+
+    [Fact]
+    public async Task CA_SCH_03_reserva_com_sinal_nao_paga_expira_e_libera_o_horario()
+    {
+        var w = await WorldAsync(deposit: 50m);
+        var pub = Public(w.Host);
+        var booked = await Ok(await pub.PostAsJsonAsync("/api/v1/public/booking/appointments", Booking(w, 10, 0)));
+        booked.GetProperty("status").GetString().ShouldBe("Pending");
+        booked.GetProperty("deposit").GetDecimal().ShouldBe(25m);
+        (await Ok(await pub.GetAsync($"/api/v1/public/booking/slots?serviceId={w.Corte}&date={w.Day:yyyy-MM-dd}"))).EnumerateArray()
+            .Select(s => s.GetProperty("start").GetDateTimeOffset()).ShouldNotContain(At(w.Day, 10, 0));
+
+        // 15 minutos depois (o prazo é antecipado direto no banco).
+        using (var scope = fixture.Factory.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(w.Tenant);
+            var db = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+            await db.Database.ExecuteSqlRawAsync("UPDATE scheduling.appointments SET expires_at = now() - interval '1 minute'");
+        }
+
+        (await Ok(await pub.GetAsync($"/api/v1/public/booking/slots?serviceId={w.Corte}&date={w.Day:yyyy-MM-dd}"))).EnumerateArray()
+            .Select(s => s.GetProperty("start").GetDateTimeOffset()).ShouldContain(At(w.Day, 10, 0));
+        (await Ok(await pub.GetAsync($"/api/v1/public/booking/appointments/{booked.GetProperty("token").GetString()}"))).GetProperty("status").GetString().ShouldBe("Expired");
+        await Ok(await pub.PostAsJsonAsync("/api/v1/public/booking/appointments", Booking(w, 10, 0, "Outro Cliente", "11977776666")));
+    }
+
+    [Fact]
+    public async Task CA_SCH_04_pacote_de_10_com_3_usadas_consome_1_sem_cobranca()
+    {
+        var w = await WorldAsync();
+        await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/packages", new { customerName = "Carlos Cliente", customerPhone = "(11) 98888-7777", serviceItemId = w.Corte, name = "10 cortes", total = 10, used = 3, expiresOn = (string?)null }));
+        var appt = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", Booking(w, 11, 0)));
+        var done = await Ok(await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/appointments/{appt.GetProperty("id").GetGuid()}/complete", new { usePackage = true }));
+        done.GetProperty("status").GetString().ShouldBe("Completed");
+        done.GetProperty("orderId").ValueKind.ShouldBe(JsonValueKind.Null);
+        (await Ok(await w.Admin.GetAsync("/api/v1/scheduling/packages?phone=11988887777")))[0].GetProperty("remaining").GetInt32().ShouldBe(6);
+    }
+
+    [Fact]
+    public async Task CA_SCH_05_cliente_confirma_pelo_link_e_a_agenda_mostra_confirmado()
+    {
+        var w = await WorldAsync();
+        var pub = Public(w.Host);
+        var booked = await Ok(await pub.PostAsJsonAsync("/api/v1/public/booking/appointments", Booking(w, 15, 0)));
+        var token = booked.GetProperty("token").GetString();
+        (await Ok(await pub.PostAsync($"/api/v1/public/booking/appointments/{token}/confirm", null))).GetProperty("status").GetString().ShouldBe("Confirmed");
+        var calendar = await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/calendar?from={At(w.Day, 0, 0):O}&to={At(w.Day, 23, 0):O}".Replace("+", "%2B", StringComparison.Ordinal)));
+        calendar.EnumerateArray().ShouldHaveSingleItem().GetProperty("status").GetString().ShouldBe("Confirmed");
+
+        // Cancelar pelo link dentro do prazo libera o horário.
+        (await Ok(await pub.PostAsync($"/api/v1/public/booking/appointments/{token}/cancel", null))).GetProperty("status").GetString().ShouldBe("Canceled");
+    }
+
+    [Fact]
+    public async Task CA_SCH_06_comissao_de_40_porcento_em_corte_de_50_concluido_e_pago_gera_20()
+    {
+        var w = await WorldAsync();
+        var appt = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", Booking(w, 16, 0)));
+        var id = appt.GetProperty("id").GetGuid();
+        await Ok(await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/appointments/{id}/status", new { action = "check-in" }));
+
+        // Pagamento que não fecha o valor é recusado.
+        (await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/appointments/{id}/complete", new { usePackage = false, payments = new[] { new { method = "Pix", amount = 40m } } })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var done = await Ok(await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/appointments/{id}/complete", new { usePackage = false, payments = new[] { new { method = "Pix", amount = 50m } } }));
+        var order = await Ok(await w.Admin.GetAsync($"/api/v1/sales/orders/{done.GetProperty("orderId").GetGuid()}"));
+        order.GetProperty("channel").GetString().ShouldBe("Appointment");
+        order.GetProperty("total").GetDecimal().ShouldBe(50m);
+
+        var statement = await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/commissions?professionalId={w.Joao}&from={w.Day.AddDays(-5):yyyy-MM-dd}&to={w.Day.AddDays(5):yyyy-MM-dd}"));
+        statement.GetProperty("total").GetDecimal().ShouldBe(20m);
+    }
+
+    [Fact]
+    public async Task RN_SCH_01_encaixe_so_com_permissao()
+    {
+        var w = await WorldAsync();
+        await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", Booking(w, 9, 0)));
+        var reception = fixture.Factory.ClientFor(w.Tenant, "scheduling.appointments.read", "scheduling.appointments.write");
+        var overlap = new { serviceItemId = w.Barba, professionalId = w.Joao, startAt = At(w.Day, 9, 10), customerName = "Encaixe", customerPhone = "11955554444", overbook = true };
+        (await reception.PostAsJsonAsync("/api/v1/scheduling/appointments", overlap)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await reception.PostAsJsonAsync("/api/v1/scheduling/appointments", new { serviceItemId = w.Barba, professionalId = w.Joao, startAt = At(w.Day, 9, 10), customerName = "Sem encaixe", customerPhone = "11955554444" })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", overlap))).GetProperty("overbooked").GetBoolean().ShouldBeTrue();
+    }
+}

@@ -1,0 +1,528 @@
+using System.Security.Cryptography;
+using Orbe.SharedKernel.Domain;
+using Orbe.SharedKernel.Results;
+
+namespace Orbe.Modules.Scheduling.Domain;
+
+public sealed record WorkingHours(DayOfWeek Day, TimeOnly Start, TimeOnly End);
+
+public sealed record ServiceDuration(Guid ProfessionalId, int Minutes);
+
+public sealed record AppointmentStatusChange(AppointmentStatus Status, DateTimeOffset At, string? Note);
+
+public enum AppointmentStatus
+{
+    /// <summary>Reserva online esperando o sinal (RN-SCH-04: expira em 15 min).</summary>
+    Pending = 0,
+    Scheduled = 1,
+    Confirmed = 2,
+    CheckedIn = 3,
+    InService = 4,
+    Completed = 5,
+    Canceled = 6,
+    NoShow = 7,
+    Expired = 8,
+}
+
+/// <summary>Configurações da agenda (uma por empresa).</summary>
+public sealed class SchedulingSettings : AggregateRoot<Guid>
+{
+    public const string TimeZoneId = "America/Sao_Paulo";
+
+    private SchedulingSettings()
+    {
+    }
+
+    private SchedulingSettings(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    /// <summary>Grade dos horários oferecidos (a cada 10 min, 15 min...).</summary>
+    public int SlotStepMinutes { get; private set; } = 10;
+
+    /// <summary>Antecedência mínima para agendar online.</summary>
+    public int MinAdvanceMinutes { get; private set; } = 60;
+
+    /// <summary>Janela máxima (até quantos dias à frente).</summary>
+    public int MaxDays { get; private set; } = 30;
+
+    /// <summary>RN-SCH-04: minutos para pagar o sinal antes de a reserva expirar.</summary>
+    public int PendingMinutes { get; private set; } = 15;
+
+    /// <summary>Cancelamento sem perder o sinal até N horas antes (RN-SCH-07).</summary>
+    public int CancelHours { get; private set; } = 4;
+
+    /// <summary>RN-SCH-05: com N faltas, o cliente passa a pagar sinal.</summary>
+    public int NoShowLimit { get; private set; } = 2;
+
+    public static SchedulingSettings Default(Guid tenantId) => new(tenantId);
+
+    public static DateTime ToLocal(DateTimeOffset utc) => TimeZoneInfo.ConvertTime(utc, TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId)).DateTime;
+
+    public static DateTimeOffset FromLocal(DateTime local)
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId);
+        return new DateTimeOffset(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), zone.GetUtcOffset(local)).ToUniversalTime();
+    }
+
+    public Result Update(int slotStep, int minAdvance, int maxDays, int pendingMinutes, int cancelHours, int noShowLimit)
+    {
+        if (slotStep is < 5 or > 120 || minAdvance is < 0 or > 10080 || maxDays is < 1 or > 365 || pendingMinutes is < 5 or > 120 || cancelHours is < 0 or > 168 || noShowLimit is < 0 or > 20)
+        {
+            return SchedulingErrors.InvalidSettings;
+        }
+
+        SlotStepMinutes = slotStep;
+        MinAdvanceMinutes = minAdvance;
+        MaxDays = maxDays;
+        PendingMinutes = pendingMinutes;
+        CancelHours = cancelHours;
+        NoShowLimit = noShowLimit;
+        return Result.Success();
+    }
+}
+
+public sealed class Professional : AggregateRoot<Guid>
+{
+    private List<WorkingHours> _hours = [];
+    private List<Guid> _serviceIds = [];
+
+    private Professional()
+    {
+    }
+
+    private Professional(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    public string Name { get; private set; } = string.Empty;
+
+    /// <summary>Usuário da equipe (app do profissional), opcional.</summary>
+    public Guid? UserId { get; private set; }
+
+    public string? Color { get; private set; }
+
+    public bool IsActive { get; private set; } = true;
+
+    /// <summary>CA-SCH-06: % de comissão sobre o serviço concluído e pago.</summary>
+    public decimal CommissionPercent { get; private set; }
+
+    public IReadOnlyList<WorkingHours> Hours => _hours;
+
+    /// <summary>Serviços que atende (vazio = todos).</summary>
+    public IReadOnlyList<Guid> ServiceIds => _serviceIds;
+
+    public static Result<Professional> Create(Guid tenantId, string name, Guid? userId, string? color, decimal commission, IReadOnlyList<WorkingHours> hours, IReadOnlyList<Guid> serviceIds, bool isActive)
+    {
+        var p = new Professional(tenantId);
+        var r = p.Update(name, userId, color, commission, hours, serviceIds, isActive);
+        return r.IsFailure ? r.Error : p;
+    }
+
+    public Result Update(string name, Guid? userId, string? color, decimal commission, IReadOnlyList<WorkingHours> hours, IReadOnlyList<Guid> serviceIds, bool isActive)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 80 || commission is < 0 or > 100)
+        {
+            return SchedulingErrors.InvalidProfessional;
+        }
+
+        if (hours.Any(h => h.End <= h.Start))
+        {
+            return SchedulingErrors.InvalidHours;
+        }
+
+        Name = name.Trim();
+        UserId = userId;
+        Color = string.IsNullOrWhiteSpace(color) ? null : color.Trim()[..Math.Min(color.Trim().Length, 20)];
+        CommissionPercent = decimal.Round(commission, 2);
+        _hours = hours.OrderBy(h => h.Day).ThenBy(h => h.Start).ToList();
+        _serviceIds = serviceIds.Distinct().ToList();
+        IsActive = isActive;
+        return Result.Success();
+    }
+
+    public bool Performs(Guid serviceItemId) => IsActive && (_serviceIds.Count == 0 || _serviceIds.Contains(serviceItemId));
+}
+
+/// <summary>Serviço do catálogo com as regras de agenda: duração, buffer, duração por profissional, sinal (RN-SCH-06).</summary>
+public sealed class BookableService : AggregateRoot<Guid>
+{
+    private List<ServiceDuration> _durations = [];
+
+    private BookableService()
+    {
+    }
+
+    private BookableService(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    public Guid ItemId { get; private set; }
+
+    public int DurationMinutes { get; private set; }
+
+    public int BufferMinutes { get; private set; }
+
+    /// <summary>Sinal na reserva online (0 = sem sinal).</summary>
+    public decimal DepositPercent { get; private set; }
+
+    public bool OnlineBooking { get; private set; } = true;
+
+    public IReadOnlyList<ServiceDuration> Durations => _durations;
+
+    public static Result<BookableService> Create(Guid tenantId, Guid itemId, int duration, int buffer, decimal deposit, bool online, IReadOnlyList<ServiceDuration> durations)
+    {
+        var s = new BookableService(tenantId) { ItemId = itemId };
+        var r = s.Update(duration, buffer, deposit, online, durations);
+        return r.IsFailure ? r.Error : s;
+    }
+
+    public Result Update(int duration, int buffer, decimal deposit, bool online, IReadOnlyList<ServiceDuration> durations)
+    {
+        if (duration is < 5 or > 1440 || buffer is < 0 or > 240 || deposit is < 0 or > 100 || durations.Any(d => d.Minutes is < 5 or > 1440))
+        {
+            return SchedulingErrors.InvalidService;
+        }
+
+        DurationMinutes = duration;
+        BufferMinutes = buffer;
+        DepositPercent = decimal.Round(deposit, 2);
+        OnlineBooking = online;
+        _durations = durations.DistinctBy(d => d.ProfessionalId).ToList();
+        return Result.Success();
+    }
+
+    /// <summary>RN-SCH-06: júnior 45 min, sênior 30 min.</summary>
+    public int DurationFor(Guid professionalId) => _durations.FirstOrDefault(d => d.ProfessionalId == professionalId)?.Minutes ?? DurationMinutes;
+}
+
+/// <summary>Bloqueio/folga do profissional (férias, médico, almoço extra).</summary>
+public sealed class ScheduleBlock : AggregateRoot<Guid>
+{
+    private ScheduleBlock()
+    {
+    }
+
+    private ScheduleBlock(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    public Guid ProfessionalId { get; private set; }
+
+    public DateTimeOffset StartAt { get; private set; }
+
+    public DateTimeOffset EndAt { get; private set; }
+
+    public string? Reason { get; private set; }
+
+    public static Result<ScheduleBlock> Create(Guid tenantId, Guid professionalId, DateTimeOffset start, DateTimeOffset end, string? reason) =>
+        end <= start
+            ? SchedulingErrors.InvalidHours
+            : new ScheduleBlock(tenantId) { ProfessionalId = professionalId, StartAt = start, EndAt = end, Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim()[..Math.Min(reason.Trim().Length, 200)] };
+}
+
+public sealed class Appointment : AggregateRoot<Guid>
+{
+    private List<AppointmentStatusChange> _history = [];
+
+    private Appointment()
+    {
+    }
+
+    private Appointment(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    /// <summary>Link público do cliente (ver, confirmar, cancelar) — 128 bits aleatórios.</summary>
+    public string Token { get; private set; } = string.Empty;
+
+    public Guid? CustomerId { get; private set; }
+
+    public string CustomerName { get; private set; } = string.Empty;
+
+    public string CustomerPhone { get; private set; } = string.Empty;
+
+    public Guid ProfessionalId { get; private set; }
+
+    public Guid ServiceItemId { get; private set; }
+
+    public string ServiceName { get; private set; } = string.Empty;
+
+    public DateTimeOffset StartAt { get; private set; }
+
+    /// <summary>Fim do serviço (o cliente vê).</summary>
+    public DateTimeOffset EndAt { get; private set; }
+
+    /// <summary>Fim com o buffer (o que a agenda ocupa — RN-SCH-03).</summary>
+    public DateTimeOffset BlockedUntil { get; private set; }
+
+    public decimal Price { get; private set; }
+
+    public decimal Deposit { get; private set; }
+
+    public bool DepositPaid { get; private set; }
+
+    public DateTimeOffset? ExpiresAt { get; private set; }
+
+    /// <summary>Encaixe autorizado: não entra na restrição de sobreposição.</summary>
+    public bool Overbooked { get; private set; }
+
+    public AppointmentStatus Status { get; private set; }
+
+    public string Source { get; private set; } = "panel";
+
+    public string? Notes { get; private set; }
+
+    public Guid? OrderId { get; private set; }
+
+    public Guid? PackageBalanceId { get; private set; }
+
+    public IReadOnlyList<AppointmentStatusChange> History => _history;
+
+    public bool Active => Status is not (AppointmentStatus.Canceled or AppointmentStatus.NoShow or AppointmentStatus.Expired);
+
+    public static Result<Appointment> Book(
+        Guid tenantId, string customerName, string customerPhone, Guid? customerId, Guid professionalId, Guid serviceItemId, string serviceName,
+        DateTimeOffset start, int durationMinutes, int bufferMinutes, decimal price, decimal deposit, int pendingMinutes, bool overbook, string source, string? notes, DateTimeOffset now)
+    {
+        var phone = new string((customerPhone ?? string.Empty).Where(char.IsDigit).ToArray());
+        if (string.IsNullOrWhiteSpace(customerName) || customerName.Trim().Length > 120 || phone.Length is < 10 or > 13)
+        {
+            return SchedulingErrors.CustomerRequired;
+        }
+
+        var pending = deposit > 0;
+        var a = new Appointment(tenantId)
+        {
+            Token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant(),
+            CustomerId = customerId,
+            CustomerName = customerName.Trim(),
+            CustomerPhone = phone,
+            ProfessionalId = professionalId,
+            ServiceItemId = serviceItemId,
+            ServiceName = serviceName,
+            StartAt = start,
+            EndAt = start.AddMinutes(durationMinutes),
+            BlockedUntil = start.AddMinutes(durationMinutes + bufferMinutes),
+            Price = price,
+            Deposit = deposit,
+            ExpiresAt = pending ? now.AddMinutes(pendingMinutes) : null,
+            Overbooked = overbook,
+            Status = pending ? AppointmentStatus.Pending : AppointmentStatus.Scheduled,
+            Source = source,
+            Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim()[..Math.Min(notes.Trim().Length, 500)],
+        };
+        a._history = [new AppointmentStatusChange(a.Status, now, null)];
+        return a;
+    }
+
+    private void Set(AppointmentStatus status, DateTimeOffset now, string? note)
+    {
+        Status = status;
+        _history = [.. _history, new AppointmentStatusChange(status, now, note)];
+    }
+
+    public Result PayDeposit(DateTimeOffset now)
+    {
+        if (Status != AppointmentStatus.Pending)
+        {
+            return SchedulingErrors.InvalidTransition;
+        }
+
+        DepositPaid = true;
+        ExpiresAt = null;
+        Set(AppointmentStatus.Scheduled, now, "Sinal pago");
+        return Result.Success();
+    }
+
+    /// <summary>CA-SCH-05: cliente confirmou (link/WhatsApp).</summary>
+    public Result Confirm(DateTimeOffset now) => Move([AppointmentStatus.Scheduled], AppointmentStatus.Confirmed, now, null);
+
+    public Result CheckIn(DateTimeOffset now) => Move([AppointmentStatus.Scheduled, AppointmentStatus.Confirmed], AppointmentStatus.CheckedIn, now, null);
+
+    public Result Start(DateTimeOffset now) => Move([AppointmentStatus.Scheduled, AppointmentStatus.Confirmed, AppointmentStatus.CheckedIn], AppointmentStatus.InService, now, null);
+
+    public Result MarkNoShow(DateTimeOffset now) => Move([AppointmentStatus.Scheduled, AppointmentStatus.Confirmed], AppointmentStatus.NoShow, now, null);
+
+    public Result Cancel(string? reason, DateTimeOffset now) =>
+        Move([AppointmentStatus.Pending, AppointmentStatus.Scheduled, AppointmentStatus.Confirmed, AppointmentStatus.CheckedIn], AppointmentStatus.Canceled, now, reason);
+
+    public void Expire(DateTimeOffset now) => Set(AppointmentStatus.Expired, now, "Sinal não pago a tempo");
+
+    public Result Complete(Guid? orderId, Guid? packageBalanceId, DateTimeOffset now)
+    {
+        var moved = Move([AppointmentStatus.Scheduled, AppointmentStatus.Confirmed, AppointmentStatus.CheckedIn, AppointmentStatus.InService], AppointmentStatus.Completed, now, null);
+        if (moved.IsSuccess)
+        {
+            OrderId = orderId;
+            PackageBalanceId = packageBalanceId;
+        }
+
+        return moved;
+    }
+
+    /// <summary>Remarcar mantém o link, o sinal e o histórico.</summary>
+    public Result Reschedule(Guid professionalId, DateTimeOffset start, int durationMinutes, int bufferMinutes, DateTimeOffset now)
+    {
+        if (!Active || Status is AppointmentStatus.Completed or AppointmentStatus.InService)
+        {
+            return SchedulingErrors.InvalidTransition;
+        }
+
+        ProfessionalId = professionalId;
+        StartAt = start;
+        EndAt = start.AddMinutes(durationMinutes);
+        BlockedUntil = start.AddMinutes(durationMinutes + bufferMinutes);
+        _history = [.. _history, new AppointmentStatusChange(Status, now, $"Remarcado para {SchedulingSettings.ToLocal(start):dd/MM HH:mm}")];
+        return Result.Success();
+    }
+
+    private Result Move(AppointmentStatus[] from, AppointmentStatus to, DateTimeOffset now, string? note)
+    {
+        if (!from.Contains(Status))
+        {
+            return SchedulingErrors.InvalidTransition;
+        }
+
+        Set(to, now, note);
+        return Result.Success();
+    }
+}
+
+/// <summary>Saldo de pacote de sessões do cliente (CA-SCH-04).</summary>
+public sealed class PackageBalance : AggregateRoot<Guid>
+{
+    private PackageBalance()
+    {
+    }
+
+    private PackageBalance(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    public string CustomerPhone { get; private set; } = string.Empty;
+
+    public string CustomerName { get; private set; } = string.Empty;
+
+    public Guid ServiceItemId { get; private set; }
+
+    public string Name { get; private set; } = string.Empty;
+
+    public int Total { get; private set; }
+
+    public int Used { get; private set; }
+
+    public DateOnly? ExpiresOn { get; private set; }
+
+    public int Remaining => Total - Used;
+
+    public static Result<PackageBalance> Create(Guid tenantId, string customerName, string customerPhone, Guid serviceItemId, string name, int total, int used, DateOnly? expiresOn)
+    {
+        var phone = new string((customerPhone ?? string.Empty).Where(char.IsDigit).ToArray());
+        if (phone.Length is < 10 or > 13 || string.IsNullOrWhiteSpace(customerName) || total is < 1 or > 1000 || used < 0 || used > total || string.IsNullOrWhiteSpace(name))
+        {
+            return SchedulingErrors.InvalidPackage;
+        }
+
+        return new PackageBalance(tenantId) { CustomerName = customerName.Trim(), CustomerPhone = phone, ServiceItemId = serviceItemId, Name = name.Trim(), Total = total, Used = used, ExpiresOn = expiresOn };
+    }
+
+    public bool Covers(Guid serviceItemId, DateOnly today) => ServiceItemId == serviceItemId && Remaining > 0 && (ExpiresOn is null || ExpiresOn >= today);
+
+    public void Consume() => Used++;
+}
+
+/// <summary>Comissão do profissional por atendimento concluído e pago (CA-SCH-06).</summary>
+public sealed class CommissionEntry : AggregateRoot<Guid>
+{
+    private CommissionEntry()
+    {
+    }
+
+    private CommissionEntry(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    public Guid ProfessionalId { get; private set; }
+
+    public Guid AppointmentId { get; private set; }
+
+    public string Description { get; private set; } = string.Empty;
+
+    public decimal BaseAmount { get; private set; }
+
+    public decimal Percent { get; private set; }
+
+    public decimal Amount { get; private set; }
+
+    public DateTimeOffset At { get; private set; }
+
+    public static CommissionEntry Create(Guid tenantId, Guid professionalId, Guid appointmentId, string description, decimal baseAmount, decimal percent, DateTimeOffset at) =>
+        new(tenantId)
+        {
+            ProfessionalId = professionalId,
+            AppointmentId = appointmentId,
+            Description = description,
+            BaseAmount = baseAmount,
+            Percent = percent,
+            Amount = decimal.Round(baseAmount * percent / 100m, 2, MidpointRounding.AwayFromZero),
+            At = at,
+        };
+}
+
+/// <summary>
+/// Motor de disponibilidade (F9-BE-03 / RN-SCH-03 / CA-SCH-01): horários de início na grade que cabem inteiros (serviço + buffer)
+/// dentro do expediente, sem cruzar agendamentos/bloqueios e depois da antecedência mínima.
+/// </summary>
+public static class SlotEngine
+{
+    public static IReadOnlyList<DateTimeOffset> Slots(
+        DateOnly date,
+        IReadOnlyList<WorkingHours> hours,
+        IReadOnlyList<(DateTimeOffset Start, DateTimeOffset End)> busy,
+        int occupyMinutes,
+        int stepMinutes,
+        DateTimeOffset earliest)
+    {
+        var result = new List<DateTimeOffset>();
+        foreach (var shift in hours.Where(h => h.Day == date.DayOfWeek))
+        {
+            var shiftStart = SchedulingSettings.FromLocal(date.ToDateTime(shift.Start));
+            var shiftEnd = SchedulingSettings.FromLocal(date.ToDateTime(shift.End));
+            for (var start = shiftStart; start.AddMinutes(occupyMinutes) <= shiftEnd; start = start.AddMinutes(stepMinutes))
+            {
+                var end = start.AddMinutes(occupyMinutes);
+                if (start >= earliest && !busy.Any(b => b.Start < end && start < b.End))
+                {
+                    result.Add(start);
+                }
+            }
+        }
+
+        return result.Distinct().OrderBy(s => s).ToList();
+    }
+}
+
+public static class SchedulingErrors
+{
+    public static readonly Error InvalidSettings = Error.Validation("scheduling.invalid_settings", "Configuração inválida da agenda.");
+    public static readonly Error InvalidProfessional = Error.Validation("scheduling.invalid_professional", "Informe o nome (até 80 caracteres) e a comissão de 0 a 100%.");
+    public static readonly Error InvalidHours = Error.Validation("scheduling.invalid_hours", "Horário inválido: o fim deve ser depois do início.");
+    public static readonly Error InvalidService = Error.Validation("scheduling.invalid_service", "Duração de 5 min a 24 h, buffer até 4 h e sinal de 0 a 100%.");
+    public static readonly Error InvalidPackage = Error.Validation("scheduling.invalid_package", "Pacote inválido: cliente com celular, nome e de 1 a 1000 sessões.");
+    public static readonly Error CustomerRequired = Error.Validation("scheduling.customer_required", "Informe nome e celular com DDD.");
+    public static readonly Error InvalidTransition = Error.Conflict("scheduling.invalid_transition", "O agendamento não está na etapa certa para essa ação.");
+    public static readonly Error SlotTaken = Error.Conflict("scheduling.slot_taken", "Esse horário acabou de ser reservado. Escolha outro.");
+    public static readonly Error SlotUnavailable = Error.Validation("scheduling.slot_unavailable", "Horário fora da agenda disponível.");
+    public static readonly Error NotFound = Error.NotFound("scheduling.not_found", "Registro não encontrado.");
+    public static readonly Error ServiceUnavailable = Error.Validation("scheduling.service_unavailable", "Serviço não disponível para agendamento.");
+    public static readonly Error PaymentMismatch = Error.Validation("scheduling.payment_mismatch", "Os pagamentos não fecham o valor do atendimento.");
+    public static readonly Error CancelTooLate = Error.Validation("scheduling.cancel_too_late", "Fora do prazo de cancelamento pelo link. Fale com a recepção.");
+}

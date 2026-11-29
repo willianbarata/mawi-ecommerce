@@ -273,6 +273,7 @@ internal sealed class SaveOrderHandler(
         SalesChannel.Pos => SalesChannels.Pos,
         SalesChannel.Ecommerce or SalesChannel.Whatsapp => SalesChannels.Ecommerce,
         SalesChannel.Menu or SalesChannel.Table or SalesChannel.Delivery => SalesChannels.Menu,
+        SalesChannel.Appointment => SalesChannels.Scheduling,
         _ => null,
     };
 }

@@ -393,15 +393,15 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 ## F9 — Agendamento → **M3**
 
 ### Backend
-- [ ] F9-BE-01 Profissionais, recursos, agendas e exceções.
-- [ ] F9-BE-02 Serviços agendáveis (duração por profissional/variação, buffers, recursos, antecedência, sinal, política de cancelamento).
-- [ ] F9-BE-03 **Motor de disponibilidade** (slots) — CA-SCH-01 — com cache e testes extensivos.
-- [ ] F9-BE-04 Agendamentos com máquina de estados, `EXCLUDE USING gist` contra sobreposição (CA-SCH-02), encaixe autorizado.
-- [ ] F9-BE-05 Reserva com sinal e expiração (CA-SCH-03); políticas de no-show (RN-SCH-05).
+- [ ] F9-BE-01 Profissionais, recursos, agendas e exceções. *(parcial: profissionais com expediente semanal, serviços que atendem e comissão; bloqueios/folgas; recursos (salas/equipamentos) pendentes)*
+- [ ] F9-BE-02 Serviços agendáveis (duração por profissional/variação, buffers, recursos, antecedência, sinal, política de cancelamento). *(parcial: duração, duração por profissional, buffer, sinal, agendamento online, antecedência/janela/prazo de cancelamento nas configurações; por variação e recursos pendentes)*
+- [x] F9-BE-03 **Motor de disponibilidade** (slots) — CA-SCH-01 — com cache e testes extensivos. _(função pura testada; sem cache por enquanto)_
+- [x] F9-BE-04 Agendamentos com máquina de estados, `EXCLUDE USING gist` contra sobreposição (CA-SCH-02), encaixe autorizado.
+- [x] F9-BE-05 Reserva com sinal e expiração (CA-SCH-03); políticas de no-show (RN-SCH-05). _(sinal registrado pela recepção; Pix automático do sinal pendente)_
 - [ ] F9-BE-06 Recorrência, lista de espera, atendimento a domicílio.
-- [ ] F9-BE-07 Conclusão → venda no núcleo; pacotes e saldos (CA-SCH-04).
-- [ ] F9-BE-08 Comissões (regras e fechamento) — CA-SCH-06.
-- [ ] F9-BE-09 Lembretes e confirmação por WhatsApp interativo (CA-SCH-05).
+- [x] F9-BE-07 Conclusão → venda no núcleo; pacotes e saldos (CA-SCH-04). _(saldo de pacote lançado no painel; venda do pacote pelo PDV pendente)_
+- [ ] F9-BE-08 Comissões (regras e fechamento) — CA-SCH-06. *(parcial: % por profissional e extrato por período; regra por serviço e fechamento em contas a pagar pendentes)*
+- [ ] F9-BE-09 Lembretes e confirmação por WhatsApp interativo (CA-SCH-05). *(parcial: confirmação pelo link da reserva muda para Confirmado; envio do lembrete e WhatsApp interativo dependem do provedor oficial)*
 - [ ] F9-BE-10 Formulários/anamnese, evolução com fotos, dados sensíveis criptografados.
 - [ ] F9-BE-11 Turmas/aulas coletivas com capacidade e check-in.
 

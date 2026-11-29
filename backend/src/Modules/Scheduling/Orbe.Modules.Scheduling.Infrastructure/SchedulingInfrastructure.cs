@@ -1,0 +1,336 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using Npgsql;
+using Orbe.Application;
+using Orbe.Application.Messaging;
+using Orbe.Infrastructure;
+using Orbe.Infrastructure.Outbox;
+using Orbe.Infrastructure.Persistence;
+using Orbe.Modules.Scheduling.Application;
+using Orbe.Modules.Scheduling.Contracts;
+using Orbe.Modules.Scheduling.Domain;
+using Orbe.Web.Auth;
+using Orbe.Web.Http;
+using Orbe.Web.Modules;
+
+namespace Orbe.Modules.Scheduling.Infrastructure;
+
+public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> options, IServiceProvider services) : ModuleDbContext(options, services)
+{
+    public override string Schema => SchedulingModuleInfo.Schema;
+
+    public DbSet<SchedulingSettings> Settings => Set<SchedulingSettings>();
+
+    public DbSet<Professional> Professionals => Set<Professional>();
+
+    public DbSet<BookableService> Services => Set<BookableService>();
+
+    public DbSet<ScheduleBlock> Blocks => Set<ScheduleBlock>();
+
+    public DbSet<Appointment> Appointments => Set<Appointment>();
+
+    public DbSet<PackageBalance> Packages => Set<PackageBalance>();
+
+    public DbSet<CommissionEntry> Commissions => Set<CommissionEntry>();
+
+    protected override void BeforeConfigurations(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Ignore<WorkingHours>();
+        modelBuilder.Ignore<ServiceDuration>();
+        modelBuilder.Ignore<AppointmentStatusChange>();
+    }
+}
+
+internal sealed class SchedulingSettingsConfiguration : IEntityTypeConfiguration<SchedulingSettings>
+{
+    public void Configure(EntityTypeBuilder<SchedulingSettings> b)
+    {
+        b.ToTable("settings");
+        b.HasKey(x => x.Id);
+        b.HasIndex(x => x.TenantId).IsUnique();
+    }
+}
+
+internal sealed class ProfessionalConfiguration : IEntityTypeConfiguration<Professional>
+{
+    public void Configure(EntityTypeBuilder<Professional> b)
+    {
+        b.ToTable("professionals");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Name).HasMaxLength(80);
+        b.Property(x => x.Color).HasMaxLength(20);
+        b.Property(x => x.CommissionPercent).HasPrecision(5, 2);
+        b.Ignore(x => x.Hours);
+        b.Ignore(x => x.ServiceIds);
+        b.Property<List<WorkingHours>>("_hours").HasColumnName("hours").HasJsonConversion();
+        b.Property<List<Guid>>("_serviceIds").HasColumnName("service_ids").HasJsonConversion();
+    }
+}
+
+internal sealed class BookableServiceConfiguration : IEntityTypeConfiguration<BookableService>
+{
+    public void Configure(EntityTypeBuilder<BookableService> b)
+    {
+        b.ToTable("services");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.DepositPercent).HasPrecision(5, 2);
+        b.Ignore(x => x.Durations);
+        b.Property<List<ServiceDuration>>("_durations").HasColumnName("durations").HasJsonConversion();
+        b.HasIndex(x => new { x.TenantId, x.ItemId }).IsUnique();
+    }
+}
+
+internal sealed class ScheduleBlockConfiguration : IEntityTypeConfiguration<ScheduleBlock>
+{
+    public void Configure(EntityTypeBuilder<ScheduleBlock> b)
+    {
+        b.ToTable("blocks");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Reason).HasMaxLength(200);
+        b.HasIndex(x => new { x.TenantId, x.ProfessionalId, x.StartAt });
+    }
+}
+
+internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
+{
+    public void Configure(EntityTypeBuilder<Appointment> b)
+    {
+        b.ToTable("appointments");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Token).HasMaxLength(32);
+        b.Property(x => x.CustomerName).HasMaxLength(120);
+        b.Property(x => x.CustomerPhone).HasMaxLength(20);
+        b.Property(x => x.ServiceName).HasMaxLength(200);
+        b.Property(x => x.Source).HasMaxLength(20);
+        b.Property(x => x.Notes).HasMaxLength(500);
+        b.Property(x => x.Price).HasPrecision(18, 2);
+        b.Property(x => x.Deposit).HasPrecision(18, 2);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Ignore(x => x.History);
+        b.Ignore(x => x.Active);
+        b.Property<List<AppointmentStatusChange>>("_history").HasColumnName("history").HasJsonConversion();
+        b.HasIndex(x => new { x.TenantId, x.Token }).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.StartAt });
+        b.HasIndex(x => new { x.TenantId, x.CustomerPhone });
+    }
+}
+
+internal sealed class PackageBalanceConfiguration : IEntityTypeConfiguration<PackageBalance>
+{
+    public void Configure(EntityTypeBuilder<PackageBalance> b)
+    {
+        b.ToTable("package_balances");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.CustomerName).HasMaxLength(120);
+        b.Property(x => x.CustomerPhone).HasMaxLength(20);
+        b.Property(x => x.Name).HasMaxLength(120);
+        b.Ignore(x => x.Remaining);
+        b.HasIndex(x => new { x.TenantId, x.CustomerPhone });
+    }
+}
+
+internal sealed class CommissionEntryConfiguration : IEntityTypeConfiguration<CommissionEntry>
+{
+    public void Configure(EntityTypeBuilder<CommissionEntry> b)
+    {
+        b.ToTable("commissions");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Description).HasMaxLength(300);
+        b.Property(x => x.BaseAmount).HasPrecision(18, 2);
+        b.Property(x => x.Percent).HasPrecision(5, 2);
+        b.Property(x => x.Amount).HasPrecision(18, 2);
+        b.HasIndex(x => new { x.TenantId, x.AppointmentId }).IsUnique();
+        b.HasIndex(x => new { x.TenantId, x.ProfessionalId, x.At });
+    }
+}
+
+internal sealed class SchedulingRepository(SchedulingDbContext db) : ISchedulingRepository
+{
+    private static readonly AppointmentStatus[] Inactive = [AppointmentStatus.Canceled, AppointmentStatus.NoShow, AppointmentStatus.Expired];
+
+    public Task<SchedulingSettings?> GetSettingsAsync(CancellationToken cancellationToken) => db.Settings.FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Professional>> ListProfessionalsAsync(CancellationToken cancellationToken) => await db.Professionals.ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<BookableService>> ListServicesAsync(CancellationToken cancellationToken) => await db.Services.ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ScheduleBlock>> ListBlocksAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        await db.Blocks.Where(x => x.StartAt < to && x.EndAt > from).ToListAsync(cancellationToken);
+
+    public Task<ScheduleBlock?> GetBlockAsync(Guid id, CancellationToken cancellationToken) => db.Blocks.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<Appointment>> ListAppointmentsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        await db.Appointments.Where(x => x.StartAt < to && x.BlockedUntil > from).Take(2000).ToListAsync(cancellationToken);
+
+    public Task<Appointment?> GetAppointmentAsync(Guid id, CancellationToken cancellationToken) => db.Appointments.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+    public Task<Appointment?> GetAppointmentByTokenAsync(string token, CancellationToken cancellationToken) => db.Appointments.SingleOrDefaultAsync(x => x.Token == token, cancellationToken);
+
+    public async Task ExpirePendingAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var overdue = await db.Appointments.Where(x => x.Status == AppointmentStatus.Pending && x.ExpiresAt < now).ToListAsync(cancellationToken);
+        if (overdue.Count == 0)
+        {
+            return;
+        }
+
+        overdue.ForEach(a => a.Expire(now));
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> TrySaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
+        {
+            db.ChangeTracker.Clear();
+            return false;
+        }
+    }
+
+    public Task<int> CountNoShowsAsync(string phone, CancellationToken cancellationToken) =>
+        db.Appointments.CountAsync(x => x.CustomerPhone == phone && x.Status == AppointmentStatus.NoShow, cancellationToken);
+
+    public async Task<IReadOnlyList<PackageBalance>> ListPackagesAsync(string? phone, CancellationToken cancellationToken) =>
+        await db.Packages.Where(x => phone == null || x.CustomerPhone == phone).OrderBy(x => x.CustomerName).Take(500).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<CommissionEntry>> ListCommissionsAsync(Guid? professionalId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        await db.Commissions.Where(x => (professionalId == null || x.ProfessionalId == professionalId) && x.At >= from && x.At < to).ToListAsync(cancellationToken);
+
+    public void Add<T>(T entity)
+        where T : class => db.Add(entity);
+
+    public void Remove<T>(T entity)
+        where T : class => db.Remove(entity);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+
+    internal static IReadOnlyList<AppointmentStatus> InactiveStatuses => Inactive;
+}
+
+internal sealed class SchedulingDesignFactory : IDesignTimeDbContextFactory<SchedulingDbContext>
+{
+    public SchedulingDbContext CreateDbContext(string[] args)
+    {
+        var services = new ServiceCollection().AddOrbeInfrastructure().BuildServiceProvider();
+        var options = new DbContextOptionsBuilder<SchedulingDbContext>()
+            .UseNpgsql("Host=localhost;Database=orbe", o => o.MigrationsHistoryTable("__ef_migrations_history", SchedulingModuleInfo.Schema))
+            .UseSnakeCaseNamingConvention()
+            .Options;
+        return new SchedulingDbContext(options, services);
+    }
+}
+
+public sealed record AppointmentStatusRequest(string Action, string? Reason);
+
+public sealed record RescheduleRequest(Guid? ProfessionalId, DateTimeOffset StartAt);
+
+public sealed record CompleteRequest(bool UsePackage, IReadOnlyList<CompletePayment>? Payments);
+
+public sealed class SchedulingModule : IModule, IModuleMigrator
+{
+    public string Code => SchedulingModuleInfo.Code;
+
+    public bool IsCore => true;
+
+    public void Register(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleDbContext<SchedulingDbContext>(SchedulingModuleInfo.Schema, sp => sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString);
+        services.AddScoped<ISchedulingRepository, SchedulingRepository>();
+        services.AddScoped<SchedulingSettingsProvider>();
+        services.AddScoped<ServicePricing>();
+        services.AddScoped<SlotFinder>();
+        services.AddScoped<Booker>();
+        services.AddHandlersFromAssembly(typeof(ISchedulingRepository).Assembly);
+        if (configuration.GetValue("Outbox:Enabled", true))
+        {
+            services.AddSingleton<IHostedService, OutboxProcessor<SchedulingDbContext>>();
+        }
+    }
+
+    public async Task MigrateAsync(IServiceProvider services, CancellationToken cancellationToken) =>
+        await services.GetRequiredService<SchedulingDbContext>().Database.MigrateAsync(cancellationToken);
+
+    public void MapEndpoints(IEndpointRouteBuilder api)
+    {
+        var g = api.MapGroup("/scheduling").WithTags("Scheduling");
+        const string Read = SchedulingPermissions.AppointmentsRead;
+        const string Write = SchedulingPermissions.AppointmentsWrite;
+        const string Manage = SchedulingPermissions.SettingsManage;
+
+        g.MapGet("/settings", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GetSchedulingSettingsQuery(), ct)).ToHttp())
+            .RequirePermission(Read).Produces<SchedulingSettingsDto>().WithName("GetSchedulingSettings");
+        g.MapPut("/settings", async (UpdateSchedulingSettingsCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .RequirePermission(Manage).Produces<SchedulingSettingsDto>().ProducesValidationProblem().WithName("UpdateSchedulingSettings");
+
+        g.MapGet("/professionals", async (IDispatcher d, CancellationToken ct) => (await d.Send(new ListProfessionalsQuery(), ct)).ToHttp())
+            .RequirePermission(Read).Produces<IReadOnlyList<ProfessionalDto>>().WithName("ListProfessionals");
+        g.MapPost("/professionals", async (SaveProfessionalCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body with { Id = null }, ct)).ToHttp())
+            .RequirePermission(Manage).Produces<ProfessionalDto>().ProducesValidationProblem().WithName("CreateProfessional");
+        g.MapPut("/professionals/{id:guid}", async (Guid id, SaveProfessionalCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body with { Id = id }, ct)).ToHttp())
+            .RequirePermission(Manage).Produces<ProfessionalDto>().ProducesValidationProblem().WithName("UpdateProfessional");
+
+        g.MapGet("/services", async (IDispatcher d, CancellationToken ct) => (await d.Send(new ListBookableServicesQuery(), ct)).ToHttp())
+            .RequirePermission(Read).Produces<IReadOnlyList<BookableServiceDto>>().WithName("ListBookableServices");
+        g.MapPut("/services", async (SaveBookableServiceCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .RequirePermission(Manage).Produces<BookableServiceDto>().ProducesValidationProblem().WithName("SaveBookableService");
+
+        g.MapGet("/blocks", async (DateTimeOffset from, DateTimeOffset to, IDispatcher d, CancellationToken ct) => (await d.Send(new ListBlocksQuery(from, to), ct)).ToHttp())
+            .RequirePermission(Read).Produces<IReadOnlyList<ScheduleBlockDto>>().WithName("ListScheduleBlocks");
+        g.MapPost("/blocks", async (CreateBlockCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .RequirePermission(Write).Produces<ScheduleBlockDto>().ProducesValidationProblem().WithName("CreateScheduleBlock");
+        g.MapDelete("/blocks/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new DeleteBlockCommand(id), ct)).ToHttp())
+            .RequirePermission(Write).Produces(StatusCodes.Status204NoContent).WithName("DeleteScheduleBlock");
+
+        g.MapGet("/slots", async (Guid serviceItemId, Guid? professionalId, DateOnly date, IDispatcher d, CancellationToken ct) => (await d.Send(new GetSlotsQuery(serviceItemId, professionalId, date, false), ct)).ToHttp())
+            .RequirePermission(Read).Produces<IReadOnlyList<SlotDto>>().WithName("GetSchedulingSlots");
+        g.MapGet("/calendar", async (DateTimeOffset from, DateTimeOffset to, Guid? professionalId, IDispatcher d, CancellationToken ct) => (await d.Send(new GetCalendarQuery(from, to, professionalId), ct)).ToHttp())
+            .RequirePermission(Read).Produces<IReadOnlyList<AppointmentDto>>().WithName("GetSchedulingCalendar");
+        g.MapGet("/appointments/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new GetAppointmentQuery(id), ct)).ToHttp())
+            .RequirePermission(Read).Produces<AppointmentDto>().WithName("GetAppointment");
+        g.MapPost("/appointments", async (CreateAppointmentCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .RequirePermission(Write).Produces<AppointmentDto>().ProducesValidationProblem().WithName("CreateAppointment");
+        g.MapPost("/appointments/{id:guid}/reschedule", async (Guid id, RescheduleRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new RescheduleAppointmentCommand(id, body.ProfessionalId, body.StartAt), ct)).ToHttp())
+            .RequirePermission(Write).Produces<AppointmentDto>().WithName("RescheduleAppointment");
+        g.MapPost("/appointments/{id:guid}/status", async (Guid id, AppointmentStatusRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new ChangeAppointmentStatusCommand(id, body.Action, body.Reason), ct)).ToHttp())
+            .RequirePermission(Write).Produces<AppointmentDto>().WithName("ChangeAppointmentStatus");
+        g.MapPost("/appointments/{id:guid}/complete", async (Guid id, CompleteRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new CompleteAppointmentCommand(id, body.UsePackage, body.Payments), ct)).ToHttp())
+            .RequirePermission(Write).Produces<AppointmentDto>().ProducesValidationProblem().WithName("CompleteAppointment");
+
+        g.MapGet("/packages", async (string? phone, IDispatcher d, CancellationToken ct) => (await d.Send(new ListPackagesQuery(phone), ct)).ToHttp())
+            .RequirePermission(Read).Produces<IReadOnlyList<PackageBalanceDto>>().WithName("ListServicePackages");
+        g.MapPost("/packages", async (CreatePackageCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .RequirePermission(Manage).Produces<PackageBalanceDto>().ProducesValidationProblem().WithName("CreateServicePackage");
+        g.MapGet("/commissions", async (Guid? professionalId, DateOnly from, DateOnly to, IDispatcher d, CancellationToken ct) => (await d.Send(new GetCommissionStatementQuery(professionalId, from, to), ct)).ToHttp())
+            .RequirePermission(SchedulingPermissions.CommissionsRead).Produces<CommissionStatementDto>().WithName("GetCommissionStatement");
+
+        // Público (agendamento online): empresa pelo domínio; reserva pelo link secreto.
+        var pub = api.MapGroup("/public/booking").WithTags("Scheduling - Public").AllowAnonymous();
+        pub.MapGet("/services", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GetPublicBookingServicesQuery(), ct)).ToHttp())
+            .Produces<IReadOnlyList<PublicBookingServiceDto>>().WithName("GetPublicBookingServices");
+        pub.MapGet("/professionals", async (Guid serviceId, IDispatcher d, CancellationToken ct) => (await d.Send(new GetPublicProfessionalsQuery(serviceId), ct)).ToHttp())
+            .Produces<IReadOnlyList<PublicProfessionalDto>>().WithName("GetPublicBookingProfessionals");
+        pub.MapGet("/slots", async (Guid serviceId, Guid? professionalId, DateOnly date, IDispatcher d, CancellationToken ct) => (await d.Send(new GetSlotsQuery(serviceId, professionalId, date, true), ct)).ToHttp())
+            .Produces<IReadOnlyList<SlotDto>>().WithName("GetPublicBookingSlots");
+        pub.MapPost("/appointments", async (PlacePublicAppointmentCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .Produces<PublicAppointmentDto>().ProducesValidationProblem().WithName("PlacePublicAppointment");
+        pub.MapGet("/appointments/{token}", async (string token, IDispatcher d, CancellationToken ct) => (await d.Send(new GetPublicAppointmentQuery(token), ct)).ToHttp())
+            .Produces<PublicAppointmentDto>().ProducesProblem(StatusCodes.Status404NotFound).WithName("GetPublicAppointment");
+        pub.MapPost("/appointments/{token}/confirm", async (string token, IDispatcher d, CancellationToken ct) => (await d.Send(new PublicAppointmentActionCommand(token, "confirm"), ct)).ToHttp())
+            .Produces<PublicAppointmentDto>().WithName("ConfirmPublicAppointment");
+        pub.MapPost("/appointments/{token}/cancel", async (string token, IDispatcher d, CancellationToken ct) => (await d.Send(new PublicAppointmentActionCommand(token, "cancel"), ct)).ToHttp())
+            .Produces<PublicAppointmentDto>().WithName("CancelPublicAppointment");
+    }
+}

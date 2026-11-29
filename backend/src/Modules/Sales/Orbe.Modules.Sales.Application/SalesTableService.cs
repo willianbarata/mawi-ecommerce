@@ -21,14 +21,14 @@ internal sealed class SalesTableService(
     IOrderRepository repository,
     OrderLinePricer pricer) : ISalesTableService
 {
-    public async Task<Result<IReadOnlyList<TableLinePrice>>> PriceAsync(IReadOnlyList<StorefrontOrderLineDraft> lines, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<TableLinePrice>>> PriceAsync(IReadOnlyList<StorefrontOrderLineDraft> lines, CancellationToken cancellationToken, string? priceChannel = null)
     {
         if (lines.Count == 0)
         {
             return Result.Success<IReadOnlyList<TableLinePrice>>([]);
         }
 
-        var drafts = await pricer.PriceAsync(lines, SalesChannels.Menu, null, cancellationToken);
+        var drafts = await pricer.PriceAsync(lines, priceChannel ?? SalesChannels.Menu, null, cancellationToken);
         if (drafts.IsFailure)
         {
             return drafts.Error;
@@ -43,13 +43,16 @@ internal sealed class SalesTableService(
 
     public async Task<Result<TableCloseResult>> CloseAsync(TableCloseRequest r, CancellationToken cancellationToken)
     {
-        var drafts = await pricer.PriceAsync(r.Lines, SalesChannels.Menu, r.CustomerId, cancellationToken);
+        // Agendamento (F9-BE-07) usa o mesmo fechamento: canal Agendamento, preço do canal "scheduling", balcão.
+        var appointment = string.Equals(r.Channel, nameof(SalesChannel.Appointment), StringComparison.OrdinalIgnoreCase);
+        var drafts = await pricer.PriceAsync(r.Lines, appointment ? SalesChannels.Scheduling : SalesChannels.Menu, r.CustomerId, cancellationToken);
         if (drafts.IsFailure)
         {
             return drafts.Error;
         }
 
-        var order = Order.Create(tenant.RequireTenantId(), SalesChannel.Table, ServiceType.DineIn, tenant.EstablishmentId, user.UserId, clock.UtcNow);
+        var serviceType = appointment ? ServiceType.Counter : ServiceType.DineIn;
+        var order = Order.Create(tenant.RequireTenantId(), appointment ? SalesChannel.Appointment : SalesChannel.Table, serviceType, tenant.EstablishmentId, user.UserId, clock.UtcNow);
         var fees = new List<OrderFee>();
         if (r.ServiceFee > 0)
         {
@@ -64,7 +67,7 @@ internal sealed class SalesTableService(
         var steps = new[]
         {
             order.SetCustomer(r.CustomerId, r.CustomerName, null),
-            order.SetDetails(ServiceType.DineIn, string.IsNullOrWhiteSpace(r.Notes) ? r.Label : $"{r.Label} · {r.Notes}", null, null),
+            order.SetDetails(serviceType, string.IsNullOrWhiteSpace(r.Notes) ? r.Label : $"{r.Label} · {r.Notes}", null, null),
             order.ReplaceLines(drafts.Value),
             order.SetFees(fees),
         };
