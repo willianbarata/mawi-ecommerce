@@ -16150,6 +16150,79 @@
         }
       }
     },
+    "/api/v1/scheduling/commissions/close": {
+      "post": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "CloseCommissions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseCommissionsCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionClosingDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/commissions/closings": {
+      "get": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "ListCommissionClosings",
+        "parameters": [
+          {
+            "name": "professionalId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommissionClosingDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/scheduling/me": {
       "get": {
         "tags": [
@@ -19470,6 +19543,34 @@
           }
         }
       },
+      "CloseCommissionsCommand": {
+        "required": [
+          "professionalId",
+          "from",
+          "to",
+          "dueDate"
+        ],
+        "type": "object",
+        "properties": {
+          "professionalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        }
+      },
       "CloseSessionRequest": {
         "required": [
           "count",
@@ -19530,6 +19631,57 @@
           }
         }
       },
+      "CommissionClosingDto": {
+        "required": [
+          "id",
+          "professionalId",
+          "professionalName",
+          "from",
+          "to",
+          "total",
+          "entryCount",
+          "dueDate",
+          "closedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "professionalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "professionalName": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "entryCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "CommissionEntryDto": {
         "required": [
           "id",
@@ -19539,7 +19691,8 @@
           "baseAmount",
           "percent",
           "amount",
-          "at"
+          "at",
+          "closingId"
         ],
         "type": "object",
         "properties": {
@@ -19573,6 +19726,11 @@
           "at": {
             "type": "string",
             "format": "date-time"
+          },
+          "closingId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         }
       },
@@ -28954,7 +29112,8 @@
           "commissionPercent",
           "isActive",
           "hours",
-          "serviceIds"
+          "serviceIds",
+          "serviceCommissions"
         ],
         "type": "object",
         "properties": {
@@ -28992,6 +29151,12 @@
             "items": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          "serviceCommissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceCommissionDto"
             }
           }
         }
@@ -32577,6 +32742,14 @@
           "isActive": {
             "type": "boolean",
             "default": true
+          },
+          "serviceCommissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceCommissionDto"
+            },
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -33664,6 +33837,23 @@
           },
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "ServiceCommissionDto": {
+        "required": [
+          "serviceItemId",
+          "percent"
+        ],
+        "type": "object",
+        "properties": {
+          "serviceItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "percent": {
+            "type": "number",
+            "format": "double"
           }
         }
       },

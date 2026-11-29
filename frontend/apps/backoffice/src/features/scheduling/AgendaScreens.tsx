@@ -24,6 +24,7 @@ import Typography from '@mui/material/Typography';
 import {
   addToWaitlist,
   changeAppointmentStatus,
+  closeCommissions,
   completeAppointment,
   createAppointment,
   createProfessional,
@@ -42,6 +43,7 @@ import {
   useGetSchedulingSettings,
   useGetSchedulingSlots,
   useListBookableServices,
+  useListCommissionClosings,
   useListMembers,
   useListProfessionals,
   useGetMeContext,
@@ -619,6 +621,8 @@ export function ProfessionalsPanel() {
 function ProfessionalDialog({ value, t, onClose, onSaved }: { value: ProfessionalDto | 'new' | null; t: T; onClose: () => void; onSaved: () => void }) {
   const existing = value && value !== 'new' ? value : null;
   const members = okData(useListMembers({ query: { enabled: Boolean(value) } }).data) ?? [];
+  const services = okData(useListBookableServices({ query: { enabled: Boolean(value) } }).data) ?? [];
+  const [rules, setRules] = useState<{ serviceItemId: string; percent: number }[]>([]);
   const [userId, setUserId] = useState('');
   const [name, setName] = useState('');
   const [commission, setCommission] = useState(0);
@@ -628,6 +632,7 @@ function ProfessionalDialog({ value, t, onClose, onSaved }: { value: Professiona
     if (!value) return;
     setName(existing?.name ?? '');
     setUserId(existing?.userId ?? '');
+    setRules(existing?.serviceCommissions.map((c) => ({ serviceItemId: c.serviceItemId, percent: c.percent })) ?? []);
     setCommission(existing?.commissionPercent ?? 0);
     setDays(Array.from({ length: 7 }, (_, d) => {
       const h = existing?.hours.find((x) => x.day === d);
@@ -637,7 +642,7 @@ function ProfessionalDialog({ value, t, onClose, onSaved }: { value: Professiona
   }, [value, existing]);
 
   const save = async () => {
-    const body = { id: null, name, userId: userId || null, color: existing?.color ?? null, commissionPercent: commission, hours: days.map((d, i) => ({ day: i, start: d.start, end: d.end, on: d.on })).filter((d) => d.on).map(({ day, start, end }) => ({ day, start, end })), serviceIds: null, isActive: true };
+    const body = { id: null, name, userId: userId || null, color: existing?.color ?? null, commissionPercent: commission, hours: days.map((d, i) => ({ day: i, start: d.start, end: d.end, on: d.on })).filter((d) => d.on).map(({ day, start, end }) => ({ day, start, end })), serviceIds: null, isActive: true, serviceCommissions: rules.filter((r) => r.serviceItemId) };
     try {
       if (existing) await updateProfessional(existing.id, body);
       else await createProfessional(body);
@@ -663,6 +668,27 @@ function ProfessionalDialog({ value, t, onClose, onSaved }: { value: Professiona
             </MenuItem>
           ))}
         </TextField>
+        <Typography variant="subtitle2">{t('serviceCommissions')}</Typography>
+        {rules.map((rule, i) => (
+          <Stack key={i} direction="row" spacing={1} alignItems="center">
+            <TextField select size="small" label={t('service')} value={rule.serviceItemId} onChange={(e) => setRules(rules.map((x, j) => (j === i ? { ...x, serviceItemId: e.target.value } : x)))} sx={{ flex: 1, minWidth: 0 }}>
+              {services.map((s) => (
+                <MenuItem key={s.itemId} value={s.itemId}>
+                  {s.name}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField size="small" type="number" label="%" value={rule.percent} onChange={(e) => setRules(rules.map((x, j) => (j === i ? { ...x, percent: Number(e.target.value) || 0 } : x)))} sx={{ width: 90, flexShrink: 0 }} />
+            <IconButton aria-label={t('removeRule')} onClick={() => setRules(rules.filter((_, j) => j !== i))}>
+              <DeleteOutlineIcon />
+            </IconButton>
+          </Stack>
+        ))}
+        <Box>
+          <Button size="small" startIcon={<AddIcon />} onClick={() => setRules([...rules, { serviceItemId: '', percent: commission }])}>
+            {t('addServiceCommission')}
+          </Button>
+        </Box>
         <Typography variant="subtitle2">{t('hours')}</Typography>
         {days.map((d, i) => (
           <Stack key={i} direction="row" spacing={1} alignItems="center">
@@ -954,7 +980,23 @@ export function CommissionsPanel() {
   const [professionalId, setProfessionalId] = useState('');
   const [from, setFrom] = useState(shiftDate(localDate(new Date()), -30));
   const [to, setTo] = useState(localDate(new Date()));
-  const statement = okData(useGetCommissionStatement({ professionalId: professionalId || undefined, from, to }).data);
+  const statementQuery = useGetCommissionStatement({ professionalId: professionalId || undefined, from, to });
+  const statement = okData(statementQuery.data);
+  const closingsQuery = useListCommissionClosings({ professionalId: professionalId || undefined });
+  const closings = okData(closingsQuery.data) ?? [];
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const openEntries = (statement?.entries ?? []).filter((e) => !e.closingId);
+  const openTotal = openEntries.reduce((sum, e) => sum + e.amount, 0);
+  const close = async () => {
+    try {
+      const c = okData(await closeCommissions({ professionalId, from, to, dueDate: null }));
+      setMessage({ ok: true, text: t('closingDone', { total: formatMoney(c?.total ?? 0) }) });
+      void statementQuery.refetch();
+      void closingsQuery.refetch();
+    } catch (e) {
+      setMessage({ ok: false, text: apiMessage(e, t('error')) });
+    }
+  };
   return (
     <Stack spacing={1.5}>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
@@ -969,17 +1011,48 @@ export function CommissionsPanel() {
         <DateField label={t('from')} value={from} onChange={setFrom} size="small" />
         <DateField label={t('to')} value={to} onChange={setTo} size="small" />
       </Stack>
-      <Typography variant="h6">
-        {t('total')}: {formatMoney(statement?.total ?? 0)}
-      </Typography>
+      {message && (
+        <Alert severity={message.ok ? 'success' : 'error'} onClose={() => setMessage(null)}>
+          {message.text}
+        </Alert>
+      )}
+      <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
+        <Typography variant="h6">
+          {t('total')}: {formatMoney(statement?.total ?? 0)}
+        </Typography>
+        {professionalId && openEntries.length > 0 && (
+          <Button variant="contained" onClick={() => void close()}>
+            {t('closePeriod', { total: formatMoney(openTotal) })}
+          </Button>
+        )}
+      </Stack>
+      {!professionalId && <Typography variant="body2" color="text.secondary">{t('closeHint')}</Typography>}
       {(statement?.entries ?? []).map((e) => (
         <Paper key={e.id} variant="outlined" sx={{ p: 1.5, display: 'flex', justifyContent: 'space-between' }}>
           <Typography>
             {e.description} · {t('commissionLine', { percent: e.percent, base: formatMoney(e.baseAmount) })}
           </Typography>
-          <Typography fontWeight={700}>{formatMoney(e.amount)}</Typography>
+          <Stack direction="row" spacing={1} alignItems="center">
+            {e.closingId && <Chip size="small" label={t('closed')} />}
+            <Typography fontWeight={700}>{formatMoney(e.amount)}</Typography>
+          </Stack>
         </Paper>
       ))}
+      {closings.length > 0 && (
+        <>
+          <Typography variant="subtitle2" sx={{ pt: 1 }}>
+            {t('closings')}
+          </Typography>
+          {closings.map((c) => (
+            <Paper key={c.id} variant="outlined" sx={{ p: 1.5, display: 'flex', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+              <Typography>
+                {c.professionalName} · {formatDate(`${c.from}T12:00:00`).slice(0, 5)}–{formatDate(`${c.to}T12:00:00`).slice(0, 5)} · {t('closingDue', { date: formatDate(`${c.dueDate}T12:00:00`) })}
+              </Typography>
+              <Typography fontWeight={700}>{formatMoney(c.total)}</Typography>
+            </Paper>
+          ))}
+        </>
+      )}
     </Stack>
   );
 }

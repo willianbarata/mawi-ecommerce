@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { WorkingHoursDto } from './workingHoursDto';
+import type { ServiceCommissionDto } from './serviceCommissionDto';
 
 export interface SaveProfessionalCommand {
   /** @nullable */
@@ -19,4 +20,6 @@ export interface SaveProfessionalCommand {
   /** @nullable */
   serviceIds: string[] | null;
   isActive?: boolean;
+  /** @nullable */
+  serviceCommissions?: ServiceCommissionDto[] | null;
 }

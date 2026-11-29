@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { WorkingHoursDto } from './workingHoursDto';
+import type { ServiceCommissionDto } from './serviceCommissionDto';
 
 export interface ProfessionalDto {
   id: string;
@@ -17,4 +18,5 @@ export interface ProfessionalDto {
   isActive: boolean;
   hours: WorkingHoursDto[];
   serviceIds: string[];
+  serviceCommissions: ServiceCommissionDto[];
 }

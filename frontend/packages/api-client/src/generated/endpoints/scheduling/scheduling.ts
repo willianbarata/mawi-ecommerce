@@ -32,6 +32,8 @@ import type {
   ClassBookingDto,
   ClassBookingRequest,
   ClassSessionDto,
+  CloseCommissionsCommand,
+  CommissionClosingDto,
   CommissionStatementDto,
   CompleteRequest,
   CreateAppointmentCommand,
@@ -51,6 +53,7 @@ import type {
   GetSchedulingSlotsParams,
   HttpValidationProblemDetails,
   ListClassSessionsParams,
+  ListCommissionClosingsParams,
   ListScheduleBlocksParams,
   ListServicePackagesParams,
   ListWaitlistParams,
@@ -3016,6 +3019,203 @@ export function useGetCustomerRecords<TData = Awaited<ReturnType<typeof getCusto
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetCustomerRecordsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type closeCommissionsResponse200 = {
+  data: CommissionClosingDto
+  status: 200
+}
+
+export type closeCommissionsResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type closeCommissionsResponseSuccess = (closeCommissionsResponse200) & {
+  headers: Headers;
+};
+export type closeCommissionsResponseError = (closeCommissionsResponse400) & {
+  headers: Headers;
+};
+
+export type closeCommissionsResponse = (closeCommissionsResponseSuccess | closeCommissionsResponseError)
+
+export const getCloseCommissionsUrl = () => {
+
+
+  
+
+  return `/api/v1/scheduling/commissions/close`
+}
+
+export const closeCommissions = async (closeCommissionsCommand: CloseCommissionsCommand, options?: RequestInit): Promise<closeCommissionsResponse> => {
+  
+  return orbeFetch<closeCommissionsResponse>(getCloseCommissionsUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      closeCommissionsCommand,)
+  }
+);}
+
+
+
+
+export const getCloseCommissionsMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeCommissions>>, TError,{data: CloseCommissionsCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof closeCommissions>>, TError,{data: CloseCommissionsCommand}, TContext> => {
+
+const mutationKey = ['closeCommissions'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof closeCommissions>>, {data: CloseCommissionsCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  closeCommissions(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CloseCommissionsMutationResult = NonNullable<Awaited<ReturnType<typeof closeCommissions>>>
+    export type CloseCommissionsMutationBody = CloseCommissionsCommand
+    export type CloseCommissionsMutationError = HttpValidationProblemDetails
+
+    export const useCloseCommissions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeCommissions>>, TError,{data: CloseCommissionsCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof closeCommissions>>,
+        TError,
+        {data: CloseCommissionsCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getCloseCommissionsMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type listCommissionClosingsResponse200 = {
+  data: CommissionClosingDto[]
+  status: 200
+}
+    
+export type listCommissionClosingsResponseSuccess = (listCommissionClosingsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listCommissionClosingsResponse = (listCommissionClosingsResponseSuccess)
+
+export const getListCommissionClosingsUrl = (params?: ListCommissionClosingsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/scheduling/commissions/closings?${stringifiedParams}` : `/api/v1/scheduling/commissions/closings`
+}
+
+export const listCommissionClosings = async (params?: ListCommissionClosingsParams, options?: RequestInit): Promise<listCommissionClosingsResponse> => {
+  
+  return orbeFetch<listCommissionClosingsResponse>(getListCommissionClosingsUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListCommissionClosingsQueryKey = (params?: ListCommissionClosingsParams,) => {
+    return [
+    `/api/v1/scheduling/commissions/closings`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getListCommissionClosingsQueryOptions = <TData = Awaited<ReturnType<typeof listCommissionClosings>>, TError = unknown>(params?: ListCommissionClosingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCommissionClosings>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCommissionClosingsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCommissionClosings>>> = ({ signal }) => listCommissionClosings(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCommissionClosings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListCommissionClosingsQueryResult = NonNullable<Awaited<ReturnType<typeof listCommissionClosings>>>
+export type ListCommissionClosingsQueryError = unknown
+
+
+export function useListCommissionClosings<TData = Awaited<ReturnType<typeof listCommissionClosings>>, TError = unknown>(
+ params: undefined |  ListCommissionClosingsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCommissionClosings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCommissionClosings>>,
+          TError,
+          Awaited<ReturnType<typeof listCommissionClosings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCommissionClosings<TData = Awaited<ReturnType<typeof listCommissionClosings>>, TError = unknown>(
+ params?: ListCommissionClosingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCommissionClosings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listCommissionClosings>>,
+          TError,
+          Awaited<ReturnType<typeof listCommissionClosings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListCommissionClosings<TData = Awaited<ReturnType<typeof listCommissionClosings>>, TError = unknown>(
+ params?: ListCommissionClosingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCommissionClosings>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListCommissionClosings<TData = Awaited<ReturnType<typeof listCommissionClosings>>, TError = unknown>(
+ params?: ListCommissionClosingsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listCommissionClosings>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListCommissionClosingsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -318,3 +318,10 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 - **Demo**: usuário `diego.barbeiro@orbe.test` (profissional) vinculado ao Diego. Verificado no navegador: menu só com Início/Clientes/Minha agenda/Configurações, agenda só com os clientes dele, ficha em modo próprio.
 - Suítes: integração 640 + 1 ignorado, infraestrutura 27, arquitetura 80, backoffice 37.
 - **Pendências observadas (anteriores)**: a página Início tem textos fixos fora do i18n e atalhos que o papel do usuário não abre.
+
+## F9-BE-08 — Regras e fechamento de comissões — 29/11/2026 (sessão da noite)
+- **Regra por serviço**: o profissional pode ter percentual diferente por serviço; na conclusão vale a regra do serviço, senão o percentual dele.
+- **Fechamento**: fecha as comissões em aberto do profissional no período (até 3 meses), marca cada lançamento com o fechamento (não entra em outro) e publica `CommissionsClosedIntegrationEvent` no outbox na mesma transação; o Financeiro cria **uma** conta a pagar por fechamento (idempotente pela origem), com o profissional como favorecido. Migração `AddCommissionClosings` com RLS.
+- **Telas**: Comissões → **Fechar período** (com o valor em aberto) e lista de fechamentos; lançamentos fechados marcados; Profissionais → **Comissão por serviço**.
+- Teste `CA_SCH_06_regra_por_servico_e_fechamento_do_periodo_vira_conta_a_pagar` (40% no corte, 50% na barba, fechamento de R$ 35, segundo fechamento recusado, conta a pagar no Financeiro após o outbox) + 2 cenários de isolamento. Suítes: integração 643 + 1 ignorado, arquitetura 80, backoffice 37.
+- Verificado no navegador: editor de regra por serviço e aba Comissões (a demo não tem atendimentos concluídos no período; o fluxo de fechamento está coberto pelo teste).

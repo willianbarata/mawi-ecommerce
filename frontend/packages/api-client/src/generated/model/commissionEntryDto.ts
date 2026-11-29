@@ -14,4 +14,6 @@ export interface CommissionEntryDto {
   percent: number;
   amount: number;
   at: string;
+  /** @nullable */
+  closingId: string | null;
 }

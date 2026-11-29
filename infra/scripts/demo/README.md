@@ -122,7 +122,7 @@ O seed cria a barbearia com loja publicada em **http://navalha.localhost:3001** 
 
 1. **Agenda do dia**: painel (login da barbearia) → **Agenda**: uma coluna por barbeiro (no celular, abas); toque no card para ver o atendimento.
 2. **Novo agendamento em 3 passos**: **Novo agendamento** → serviço → barbeiro (ou qualquer um) → horário livre (a lista já desconta agendamentos e o intervalo) → cliente e celular.
-3. **Atendimento**: no card → **Chegou** → **Iniciar** → **Concluir** com Pix/dinheiro: vira venda (canal Agendamento) e lança a comissão do barbeiro (aba **Comissões**: 40% de R$ 50 = R$ 20).
+3. **Atendimento**: no card → **Chegou** → **Iniciar** → **Concluir** com Pix/dinheiro: vira venda (canal Agendamento) e lança a comissão do barbeiro (aba **Comissões**: 40% de R$ 50 = R$ 20). Em Profissionais, **Comissão por serviço** define um percentual diferente num serviço (ex.: 50% na pigmentação). Na aba **Comissões**, escolha o barbeiro → **Fechar período**: os lançamentos ficam "Fechada" e a conta a pagar aparece em **Financeiro → Contas a pagar**.
 4. **Pacote**: no agendamento do Carlos → **Usar sessão do pacote**: conclui sem cobrar e o saldo cai para 6 (aba **Pacotes**).
 5. **Agendamento online**: http://navalha.localhost:3001/agendar → serviço → barbeiro → dia → horário → nome e celular → página "Sua reserva" com **Confirmar presença** (na agenda vira Confirmado) e **Cancelar** (até 4 h antes).
 6. **Dois clientes no mesmo horário**: abra o mesmo horário em duas abas e confirme nas duas: só uma reserva; a outra recebe "Esse horário acabou de ser reservado" (o banco impede a sobreposição).
