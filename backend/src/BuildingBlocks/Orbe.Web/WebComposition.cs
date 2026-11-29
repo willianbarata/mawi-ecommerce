@@ -14,6 +14,7 @@ using Orbe.Application.Abstractions;
 using Orbe.Infrastructure;
 using Orbe.Infrastructure.Idempotency;
 using Orbe.Infrastructure.Persistence;
+using Orbe.Infrastructure.Security;
 using Orbe.Infrastructure.Storage;
 using Orbe.Web.Auth;
 using Orbe.Web.Http;
@@ -36,6 +37,11 @@ public static class WebComposition
         services.AddOrbeInfrastructure();
 
         services.Configure<DatabaseOptions>(configuration.GetSection(DatabaseOptions.Section));
+
+        // Dados sensíveis em coluna (AES-GCM, chave por ambiente). Em produção a chave de desenvolvimento é recusada.
+        services.AddSingleton<ISensitiveDataProtector>(sp => AesGcmSensitiveDataProtector.FromConfiguration(
+            configuration[AesGcmSensitiveDataProtector.ConfigurationKey],
+            sp.GetRequiredService<Microsoft.Extensions.Hosting.IHostEnvironment>().EnvironmentName == "Production"));
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, CurrentUser>();
