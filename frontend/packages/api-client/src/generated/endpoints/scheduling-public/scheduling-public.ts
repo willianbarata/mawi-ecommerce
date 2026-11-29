@@ -25,6 +25,7 @@ import type {
 
 import type {
   ClassBookingRequest,
+  FormAnswersRequest,
   GetPublicBookingProfessionalsParams,
   GetPublicBookingSlotsParams,
   HttpValidationProblemDetails,
@@ -34,6 +35,7 @@ import type {
   PublicBookingServiceDto,
   PublicClassBookingDto,
   PublicClassDto,
+  PublicFormDto,
   PublicProfessionalDto,
   PublicWaitlistRequest,
   SlotDto
@@ -728,6 +730,206 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getCancelPublicAppointmentMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getPublicAppointmentFormsResponse200 = {
+  data: PublicFormDto[]
+  status: 200
+}
+
+export type getPublicAppointmentFormsResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getPublicAppointmentFormsResponseSuccess = (getPublicAppointmentFormsResponse200) & {
+  headers: Headers;
+};
+export type getPublicAppointmentFormsResponseError = (getPublicAppointmentFormsResponse404) & {
+  headers: Headers;
+};
+
+export type getPublicAppointmentFormsResponse = (getPublicAppointmentFormsResponseSuccess | getPublicAppointmentFormsResponseError)
+
+export const getGetPublicAppointmentFormsUrl = (token: string,) => {
+
+
+  
+
+  return `/api/v1/public/booking/appointments/${token}/forms`
+}
+
+export const getPublicAppointmentForms = async (token: string, options?: RequestInit): Promise<getPublicAppointmentFormsResponse> => {
+  
+  return orbeFetch<getPublicAppointmentFormsResponse>(getGetPublicAppointmentFormsUrl(token),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetPublicAppointmentFormsQueryKey = (token?: string,) => {
+    return [
+    `/api/v1/public/booking/appointments/${token}/forms`
+    ] as const;
+    }
+
+    
+export const getGetPublicAppointmentFormsQueryOptions = <TData = Awaited<ReturnType<typeof getPublicAppointmentForms>>, TError = ProblemDetails>(token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentForms>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicAppointmentFormsQueryKey(token);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicAppointmentForms>>> = ({ signal }) => getPublicAppointmentForms(token, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(token), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentForms>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicAppointmentFormsQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicAppointmentForms>>>
+export type GetPublicAppointmentFormsQueryError = ProblemDetails
+
+
+export function useGetPublicAppointmentForms<TData = Awaited<ReturnType<typeof getPublicAppointmentForms>>, TError = ProblemDetails>(
+ token: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentForms>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicAppointmentForms>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicAppointmentForms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicAppointmentForms<TData = Awaited<ReturnType<typeof getPublicAppointmentForms>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentForms>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicAppointmentForms>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicAppointmentForms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicAppointmentForms<TData = Awaited<ReturnType<typeof getPublicAppointmentForms>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentForms>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPublicAppointmentForms<TData = Awaited<ReturnType<typeof getPublicAppointmentForms>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicAppointmentForms>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicAppointmentFormsQueryOptions(token,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type submitPublicAppointmentFormResponse204 = {
+  data: void
+  status: 204
+}
+
+export type submitPublicAppointmentFormResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type submitPublicAppointmentFormResponseSuccess = (submitPublicAppointmentFormResponse204) & {
+  headers: Headers;
+};
+export type submitPublicAppointmentFormResponseError = (submitPublicAppointmentFormResponse400) & {
+  headers: Headers;
+};
+
+export type submitPublicAppointmentFormResponse = (submitPublicAppointmentFormResponseSuccess | submitPublicAppointmentFormResponseError)
+
+export const getSubmitPublicAppointmentFormUrl = (token: string,
+    templateId: string,) => {
+
+
+  
+
+  return `/api/v1/public/booking/appointments/${token}/forms/${templateId}`
+}
+
+export const submitPublicAppointmentForm = async (token: string,
+    templateId: string,
+    formAnswersRequest: FormAnswersRequest, options?: RequestInit): Promise<submitPublicAppointmentFormResponse> => {
+  
+  return orbeFetch<submitPublicAppointmentFormResponse>(getSubmitPublicAppointmentFormUrl(token,templateId),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      formAnswersRequest,)
+  }
+);}
+
+
+
+
+export const getSubmitPublicAppointmentFormMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitPublicAppointmentForm>>, TError,{token: string;templateId: string;data: FormAnswersRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitPublicAppointmentForm>>, TError,{token: string;templateId: string;data: FormAnswersRequest}, TContext> => {
+
+const mutationKey = ['submitPublicAppointmentForm'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitPublicAppointmentForm>>, {token: string;templateId: string;data: FormAnswersRequest}> = (props) => {
+          const {token,templateId,data} = props ?? {};
+
+          return  submitPublicAppointmentForm(token,templateId,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitPublicAppointmentFormMutationResult = NonNullable<Awaited<ReturnType<typeof submitPublicAppointmentForm>>>
+    export type SubmitPublicAppointmentFormMutationBody = FormAnswersRequest
+    export type SubmitPublicAppointmentFormMutationError = HttpValidationProblemDetails
+
+    export const useSubmitPublicAppointmentForm = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitPublicAppointmentForm>>, TError,{token: string;templateId: string;data: FormAnswersRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitPublicAppointmentForm>>,
+        TError,
+        {token: string;templateId: string;data: FormAnswersRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getSubmitPublicAppointmentFormMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

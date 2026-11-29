@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { AgendaDay, CommissionsPanel, PackagesPanel, ProfessionalsPanel, ResourcesPanel, SchedulingSettingsPanel, ServicesPanel, WaitlistPanel } from '@/features/scheduling/AgendaScreens';
 import { ClassesPanel } from '@/features/scheduling/ClassesPanel';
+import { FormsPanel } from '@/features/scheduling/FormsPanel';
 import { can } from '@/lib/permissions';
 
 const bookingUrl = (domain?: string | null) =>
@@ -30,6 +31,7 @@ function Agenda() {
     { key: 'profissionais', label: t('tabProfessionals'), show: manage },
     { key: 'servicos', label: t('tabServices'), show: manage },
     { key: 'recursos', label: t('tabResources'), show: manage },
+    { key: 'fichas', label: t('tabForms'), show: manage },
     { key: 'turmas', label: t('tabClasses'), show: true },
     { key: 'pacotes', label: t('tabPackages'), show: true },
     { key: 'espera', label: t('tabWaitlist'), show: true },
@@ -49,6 +51,7 @@ function Agenda() {
       {current === 'profissionais' && <ProfessionalsPanel />}
       {current === 'servicos' && <ServicesPanel />}
       {current === 'recursos' && <ResourcesPanel />}
+      {current === 'fichas' && <FormsPanel />}
       {current === 'turmas' && <ClassesPanel />}
       {current === 'pacotes' && <PackagesPanel />}
       {current === 'espera' && <WaitlistPanel />}

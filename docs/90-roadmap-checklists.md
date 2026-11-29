@@ -402,7 +402,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F9-BE-07 Conclusão → venda no núcleo; pacotes e saldos (CA-SCH-04). _(saldo de pacote lançado no painel; venda do pacote pelo PDV pendente)_
 - [ ] F9-BE-08 Comissões (regras e fechamento) — CA-SCH-06. *(parcial: % por profissional e extrato por período; regra por serviço e fechamento em contas a pagar pendentes)*
 - [ ] F9-BE-09 Lembretes e confirmação por WhatsApp interativo (CA-SCH-05). *(parcial: confirmação pelo link da reserva muda para Confirmado; envio do lembrete e WhatsApp interativo dependem do provedor oficial)*
-- [ ] F9-BE-10 Formulários/anamnese, evolução com fotos, dados sensíveis criptografados.
+- [ ] F9-BE-10 Formulários/anamnese, evolução com fotos, dados sensíveis criptografados. *(parcial: fichas configuráveis por serviço (texto, sim/não, escolha, escala, assinatura digitada), consentimento obrigatório em ficha sensível, respostas e evolução cifradas em coluna com AES-GCM amarrado à empresa, permissão própria `scheduling.records.*` e toda leitura na auditoria, ficha pré-atendimento pelo link da reserva; fotos antes/depois na evolução pendentes)*
 - [x] F9-BE-11 Turmas/aulas coletivas com capacidade e check-in. _(grade semanal, capacidade garantida sob concorrência, lista de espera da aula com promoção e aviso, check-in consumindo crédito de pacote, aula ocupa instrutor; reserva pela loja em /aulas. Mensalidade/planos ficam para o módulo Recorrência)_
 
 ### Frontend
@@ -411,7 +411,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F9-FE-03 Cadastros: profissionais, recursos, horários, bloqueios, configurações.
 - [ ] F9-FE-04 Fluxo público de agendamento + minha reserva (remarcar/cancelar) + sinal Pix.
 - [x] F9-FE-05 Pacotes, comissões (extrato), turmas, lista de espera. _(pacotes, extrato de comissões, lista de espera (painel + loja) e turmas (aba Turmas com lista de chamada + página /aulas na loja))_
-- [ ] F9-FE-06 Editor de formulários/anamnese e preenchimento pelo cliente.
+- [x] F9-FE-06 Editor de formulários/anamnese e preenchimento pelo cliente. _(aba Fichas no painel, "Ficha e evolução" no detalhe do agendamento e "Ficha pré-atendimento" na página Sua reserva)_
 - [ ] F9-FE-07 App do profissional (agenda, ficha, evolução, comissões).
 
 ### Testes

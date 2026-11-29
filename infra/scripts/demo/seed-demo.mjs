@@ -798,6 +798,21 @@ const localIso = (daysAhead, hh, mm) => {
   return d.toISOString();
 };
 
+const PIGMENT_FORM = (serviceItemIds) => ({
+  id: null,
+  name: 'Ficha de pigmentação',
+  sensitive: true,
+  consentText: 'Autorizo a barbearia a guardar estas informações de saúde só para o meu atendimento.',
+  serviceItemIds,
+  questions: [
+    { id: 'alergias', label: 'Tem alergia a algum produto ou tintura?', type: 'text', required: true, options: null },
+    { id: 'pele', label: 'Tem alguma doença de pele na região (dermatite, psoríase)?', type: 'yesno', required: true, options: null },
+    { id: 'tom', label: 'Tom desejado', type: 'choice', required: false, options: ['Natural', 'Médio', 'Marcado'] },
+    { id: 'sensibilidade', label: 'Sensibilidade da pele (0 a 10)', type: 'scale', required: false, options: null },
+    { id: 'assinatura', label: 'Assinatura', type: 'signature', required: true, options: null },
+  ],
+});
+
 async function barbearia() {
   const api = await createCompany({ businessName: 'Barbearia Navalha de Ouro', profileCode: 'beauty_wellness', ownerName: 'Bruno Navalha', email: 'demo.barbearia@orbe.test', phone: '11987650005', slug: 'navalha-de-ouro' });
   if (!api) return;
@@ -815,6 +830,9 @@ async function barbearia() {
     ids[name] = await api.post('/catalog/items', { type: 'Service', name, price, unit: 'UN', trackStock: false, channels: ['scheduling', 'pos'] });
     await api.put('/scheduling/services', { itemId: ids[name], durationMinutes: duration, bufferMinutes: buffer, depositPercent: deposit, onlineBooking: true, atHome: Boolean(travel), travelMinutes: travel ?? 0 });
   }
+
+  // F9-BE-10: ficha sensível do serviço de pigmentação (o cliente responde pelo link da reserva).
+  await api.call('POST', '/scheduling/forms', PIGMENT_FORM([ids['Pigmentação de barba']]), { allow: [403, 404] });
 
   // F9-BE-01: uma cadeira de pigmentação para dois barbeiros — só uma pigmentação por vez.
   const chair = await api.call('POST', '/scheduling/resources', { name: 'Cadeira de pigmentação', kind: 'Equipment' }, { allow: [404] });

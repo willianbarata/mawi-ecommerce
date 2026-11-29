@@ -43,6 +43,7 @@ import {
   useGetSchedulingSlots,
   useListBookableServices,
   useListProfessionals,
+  useGetMeContext,
   useListSchedulingResources,
   useListServicePackages,
   useListWaitlist,
@@ -55,6 +56,8 @@ import { formatDate, formatMoney, formatTime } from '@orbe/utils';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { apiMessage } from '@/features/storefront/store';
+import { can } from '@/lib/permissions';
+import { RecordsDialog } from './RecordsDialog';
 import { dayRange, dropTime, layoutDay, layoutDays, localDate, monthGrid, shiftDate, shiftMonth, spanRange, weekDays } from './agenda';
 
 type T = ReturnType<typeof useTranslations<'agenda'>>;
@@ -498,7 +501,12 @@ function AppointmentDialog({ appointment, professionals, t, onClose, onChanged }
   const [method, setMethod] = useState('Pix');
   const [error, setError] = useState<string | null>(null);
   const resources = okData(useListSchedulingResources().data) ?? [];
-  useEffect(() => setError(null), [appointment]);
+  const granted = okData(useGetMeContext().data)?.permissions;
+  const [recordsOpen, setRecordsOpen] = useState(false);
+  useEffect(() => {
+    setError(null);
+    setRecordsOpen(false);
+  }, [appointment]);
   if (!appointment) return null;
   const a = appointment;
   const run = async (fn: () => Promise<unknown>) => {
@@ -538,6 +546,14 @@ function AppointmentDialog({ appointment, professionals, t, onClose, onChanged }
             {t('resource')}: {resources.find((r) => r.id === a.resourceId)?.name ?? '—'}
           </Typography>
         )}
+        {can(granted, 'scheduling.records.read') && (
+          <Box>
+            <Button variant="outlined" onClick={() => setRecordsOpen(true)}>
+              {t('recordsButton')}
+            </Button>
+          </Box>
+        )}
+        {recordsOpen && <RecordsDialog appointment={a} canWrite={can(granted, 'scheduling.records.write')} onClose={() => setRecordsOpen(false)} />}
         {open && (
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             {a.status === 'Pending' && <Button variant="contained" onClick={() => void action('pay-deposit')}>{t('payDeposit')}</Button>}

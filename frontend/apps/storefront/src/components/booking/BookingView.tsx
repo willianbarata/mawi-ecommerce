@@ -5,9 +5,11 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardActionArea from '@mui/material/CardActionArea';
+import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Container from '@mui/material/Container';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
@@ -16,18 +18,21 @@ import {
   cancelPublicAppointment,
   confirmPublicAppointment,
   getPublicAppointment,
+  getPublicAppointmentForms,
   getPublicBookingProfessionals,
   getPublicBookingServices,
   getPublicBookingSlots,
   joinPublicWaitlist,
   okData,
   placePublicAppointment,
+  submitPublicAppointmentForm,
   type PublicAppointmentDto,
+  type PublicFormDto,
   type PublicBookingServiceDto,
   type PublicProfessionalDto,
   type SlotDto,
 } from '@orbe/api-client';
-import { EmptyState, PhoneField } from '@orbe/ui';
+import { EmptyState, FormFiller, formComplete, PhoneField } from '@orbe/ui';
 import { formatDate, formatMoney, formatTime } from '@orbe/utils';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -286,6 +291,75 @@ export function ReservationView({ token }: { token: string }) {
           )}
         </Stack>
       </Card>
+      {active && <PreAppointmentForms token={token} />}
     </Container>
+  );
+}
+
+/** Ficha pré-atendimento pelo link da reserva (F9-FE-06). As respostas vão cifradas e nunca voltam para esta página. */
+function PreAppointmentForms({ token }: { token: string }) {
+  const [forms, setForms] = useState<PublicFormDto[]>([]);
+  const [open, setOpen] = useState<PublicFormDto | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [consent, setConsent] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const load = () => getPublicAppointmentForms(token).then((r) => setForms(okData(r) ?? [])).catch(() => setForms([]));
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  if (forms.length === 0) return null;
+  const labels = { yes: t('booking.yes'), no: t('booking.no'), signatureHint: t('booking.signatureHint') };
+  const send = async () => {
+    if (!open) return;
+    try {
+      await submitPublicAppointmentForm(token, open.templateId, { answers, consentAccepted: consent });
+      setMessage({ ok: true, text: t('booking.preFormSent') });
+      setOpen(null);
+      void load();
+    } catch {
+      setMessage({ ok: false, text: t('booking.error') });
+    }
+  };
+
+  return (
+    <Card variant="outlined" sx={{ mt: 2 }}>
+      <Stack spacing={1.5} sx={{ p: { xs: 3, md: 4 } }}>
+        <Typography variant="h6" fontWeight={700}>
+          {t('booking.preForms')}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {t('booking.preFormsHint')}
+        </Typography>
+        {message && <Alert severity={message.ok ? 'success' : 'error'}>{message.text}</Alert>}
+        {open ? (
+          <Stack spacing={2}>
+            <Typography fontWeight={700}>{open.name}</Typography>
+            <FormFiller questions={open.questions} answers={answers} onChange={setAnswers} labels={labels} />
+            {open.sensitive && <FormControlLabel control={<Checkbox checked={consent} onChange={(e) => setConsent(e.target.checked)} />} label={t('booking.consentLabel', { text: open.consentText ?? '' })} />}
+            <Button variant="contained" disabled={!formComplete(open.questions, answers) || (open.sensitive && !consent)} onClick={() => void send()}>
+              {t('booking.sendPreForm')}
+            </Button>
+          </Stack>
+        ) : (
+          forms.map((f) => (
+            <Stack key={f.templateId} direction="row" spacing={1} alignItems="center" justifyContent="space-between" flexWrap="wrap" useFlexGap>
+              <Box>
+                <Typography fontWeight={600}>{f.name}</Typography>
+                {f.answered && (
+                  <Typography variant="body2" color="success.main">
+                    {t('booking.answeredForm')}
+                  </Typography>
+                )}
+              </Box>
+              <Button variant={f.answered ? 'text' : 'contained'} onClick={() => { setOpen(f); setAnswers({}); setConsent(false); setMessage(null); }}>
+                {t('booking.fillPreForm')}
+              </Button>
+            </Stack>
+          ))
+        )}
+      </Stack>
+    </Card>
   );
 }
