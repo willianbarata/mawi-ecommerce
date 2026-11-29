@@ -62,6 +62,25 @@ public static class SchedulingIsolationScenarios
 
     private static string P(string ids, int i) => ids.Split('|')[i];
 
+    private static object Form(Guid service, string name) => new
+    {
+        name,
+        sensitive = true,
+        consentText = "Consentimento",
+        serviceItemIds = new[] { service },
+        questions = new[] { new { id = "q", label = "Pergunta", type = "text", required = true } },
+    };
+
+    /// <summary>Ficha da A + agendamento com ficha respondida e evolução com segredo: "agendamento|ficha".</summary>
+    private static async Task<string> AnsweredForm(HttpClient a)
+    {
+        var appt = await Appointment(a);
+        var form = (await Json(await a.PostAsJsonAsync($"{S}/forms", Form(Guid.Parse(P(appt, 1)), $"Anamnese {Secret}")))).GetProperty("id").GetString()!;
+        (await a.PostAsJsonAsync($"{S}/appointments/{P(appt, 0)}/forms/{form}", new { answers = new Dictionary<string, string> { ["q"] = $"Resposta {Secret}" }, consentAccepted = true })).EnsureSuccessStatusCode();
+        (await a.PostAsJsonAsync($"{S}/appointments/{P(appt, 0)}/records", new { notes = $"Evolução {Secret}" })).EnsureSuccessStatusCode();
+        return $"{P(appt, 0)}|{form}";
+    }
+
     /// <summary>Aula da A às 7h: "aula|servico|profissional".</summary>
     private static async Task<string> Lesson(HttpClient a)
     {
@@ -132,6 +151,20 @@ public static class SchedulingIsolationScenarios
         new("POST", $"{S}/resources", Nothing, (b, _) => b.PostAsJsonAsync($"{S}/resources", new { name = "Sala B", kind = "Room" }), Clean),
         new("PUT", $"{S}/resources/{{id:guid}}", async a => (await Json(await a.PostAsJsonAsync($"{S}/resources", new { name = "Sala A", kind = "Room" }))).GetProperty("id").GetString()!,
             (b, id) => b.PutAsJsonAsync($"{S}/resources/{id}", new { name = "Invasão", kind = "Room", isActive = false }), Is404),
+        new("GET", $"{S}/forms", AnsweredForm, (b, _) => b.GetAsync($"{S}/forms"), Clean),
+        new("POST", $"{S}/forms", Setup, (b, ids) => b.PostAsJsonAsync($"{S}/forms", Form(Guid.Parse(P(ids, 0)), "Invasão")), Is404),
+        new("PUT", $"{S}/forms/{{id:guid}}", AnsweredForm, (b, ids) => b.PutAsJsonAsync($"{S}/forms/{P(ids, 1)}", new { name = "Invasão", sensitive = false, questions = new[] { new { id = "q", label = "Q", type = "text", required = false } }, serviceItemIds = Array.Empty<Guid>() }), Is404),
+        new("GET", $"{S}/appointments/{{id:guid}}/forms", AnsweredForm, (b, ids) => b.GetAsync($"{S}/appointments/{P(ids, 0)}/forms"), Is404),
+        new("POST", $"{S}/appointments/{{id:guid}}/forms/{{templateId:guid}}", AnsweredForm, (b, ids) => b.PostAsJsonAsync($"{S}/appointments/{P(ids, 0)}/forms/{P(ids, 1)}", new { answers = new Dictionary<string, string> { ["q"] = "Invasão" }, consentAccepted = true }), Is404),
+        new("GET", $"{S}/appointments/{{id:guid}}/records", AnsweredForm, (b, ids) => b.GetAsync($"{S}/appointments/{P(ids, 0)}/records"), Is404),
+        new("POST", $"{S}/appointments/{{id:guid}}/records", AnsweredForm, (b, ids) => b.PostAsJsonAsync($"{S}/appointments/{P(ids, 0)}/records", new { notes = "Invasão" }), Is404),
+        new("GET", $"{S}/records", AnsweredForm, (b, _) => b.GetAsync($"{S}/records?phone=11988887777"), async r =>
+        {
+            await Clean(r);
+            var body = await Json(r);
+            body.GetProperty("responses").GetArrayLength().ShouldBe(0);
+            body.GetProperty("records").GetArrayLength().ShouldBe(0);
+        }),
         new("GET", $"{S}/classes", Lesson, (b, _) => b.GetAsync($"{S}/classes?from={Iso(0)}&to={Iso(23)}"), Clean),
         new("POST", $"{S}/classes", Setup, (b, ids) => b.PostAsJsonAsync($"{S}/classes", new { serviceItemId = Guid.Parse(P(ids, 0)), professionalId = Guid.Parse(P(ids, 1)), startAt = SchedulingSettings.FromLocal(Day.ToDateTime(new TimeOnly(8, 0))), durationMinutes = 60, capacity = 4 }), Is404),
         new("POST", $"{S}/classes/{{id:guid}}/cancel", Lesson, (b, ids) => b.PostAsync($"{S}/classes/{P(ids, 0)}/cancel", null), Is404),

@@ -201,6 +201,104 @@ public sealed class SchedulingEndpointTests(ApiFixture fixture)
         (await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments/recurring", request with { count = 1 })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    private static object Anamnese(World w) => new
+    {
+        name = "Anamnese facial",
+        sensitive = true,
+        consentText = "Autorizo o uso destes dados de saúde só para o meu atendimento.",
+        serviceItemIds = new[] { w.Corte },
+        questions = new object[]
+        {
+            new { id = "alergias", label = "Alergias", type = "text", required = true },
+            new { id = "gestante", label = "Está gestante?", type = "yesno", required = true },
+            new { id = "pele", label = "Tipo de pele", type = "choice", options = new[] { "Oleosa", "Seca", "Mista" }, required = false },
+            new { id = "dor", label = "Sensibilidade (0 a 10)", type = "scale", required = false },
+            new { id = "assinatura", label = "Assinatura", type = "signature", required = true },
+        },
+    };
+
+    [Fact]
+    public async Task F9_BE_10_anamnese_pelo_link_fica_cifrada_no_banco_e_so_quem_tem_permissao_le_com_auditoria()
+    {
+        var w = await WorldAsync();
+        var form = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/forms", Anamnese(w)));
+        var templateId = form.GetProperty("id").GetGuid();
+        (await w.Admin.PostAsJsonAsync("/api/v1/scheduling/forms", new { name = "Sem consentimento", sensitive = true, questions = new[] { new { id = "x", label = "X", type = "text", required = true } } })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        var pub = Public(w.Host);
+        var booked = await Ok(await pub.PostAsJsonAsync("/api/v1/public/booking/appointments", Booking(w, 15, 0, "Marina Saúde", "11955551234")));
+        var token = booked.GetProperty("token").GetString();
+        var forms = (await Ok(await pub.GetAsync($"/api/v1/public/booking/appointments/{token}/forms"))).EnumerateArray().ShouldHaveSingleItem();
+        forms.GetProperty("answered").GetBoolean().ShouldBeFalse();
+
+        var answers = new Dictionary<string, string> { ["alergias"] = "Dipirona e látex", ["gestante"] = "no", ["pele"] = "Mista", ["dor"] = "7", ["assinatura"] = "Marina Saúde" };
+        var url = $"/api/v1/public/booking/appointments/{token}/forms/{templateId}";
+        (await pub.PostAsJsonAsync(url, new { answers, consentAccepted = false })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await pub.PostAsJsonAsync(url, new { answers = new Dictionary<string, string>(answers) { ["gestante"] = "talvez" }, consentAccepted = true })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await pub.PostAsJsonAsync(url, new { answers = new Dictionary<string, string>(answers) { ["dor"] = "11" }, consentAccepted = true })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await pub.PostAsJsonAsync(url, new { answers, consentAccepted = true })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // O link público nunca devolve as respostas.
+        var after = await pub.GetAsync($"/api/v1/public/booking/appointments/{token}/forms");
+        var afterBody = await after.Content.ReadAsStringAsync();
+        afterBody.ShouldNotContain("Dipirona");
+        JsonSerializer.Deserialize<JsonElement>(afterBody)[0].GetProperty("answered").GetBoolean().ShouldBeTrue();
+
+        // No banco só existe o texto cifrado.
+        using (var scope = fixture.Factory.Services.CreateScope())
+        {
+            scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(w.Tenant);
+            var db = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+            var stored = await db.FormResponses.AsNoTracking().SingleAsync();
+            stored.AnswersProtected.ShouldStartWith("v1.");
+            stored.AnswersProtected.ShouldNotContain("Dipirona");
+            stored.ConsentAt.ShouldNotBeNull();
+        }
+
+        // Atendente (sem scheduling.records.read) não lê; o dono lê decifrado e a leitura fica na auditoria.
+        var appointmentId = (await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/calendar?from={At(w.Day, 0, 0):O}&to={At(w.Day, 23, 0):O}".Replace("+", "%2B", StringComparison.Ordinal)))).EnumerateArray().Single().GetProperty("id").GetGuid();
+        var reception = fixture.Factory.ClientFor(w.Tenant, "scheduling.appointments.read", "scheduling.appointments.write");
+        (await reception.GetAsync($"/api/v1/scheduling/appointments/{appointmentId}/forms")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await reception.GetAsync("/api/v1/scheduling/records?phone=11955551234")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+
+        var read = await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/appointments/{appointmentId}/forms"));
+        read.GetProperty("pending").GetArrayLength().ShouldBe(0);
+        var response = read.GetProperty("responses").EnumerateArray().ShouldHaveSingleItem();
+        response.GetProperty("answers").GetProperty("alergias").GetString().ShouldBe("Dipirona e látex");
+        response.GetProperty("answers").GetProperty("dor").GetString().ShouldBe("7");
+        response.GetProperty("source").GetString().ShouldBe("online");
+
+        var audit = await Ok(await w.Admin.GetAsync("/api/v1/audit/entries?action=scheduling.records.view"));
+        audit.GetProperty("items").EnumerateArray().ShouldContain(e => e.GetProperty("summary").GetString()!.Contains("Marina Saúde"));
+    }
+
+    [Fact]
+    public async Task F9_BE_10_evolucao_do_atendimento_cifrada_e_historico_do_cliente()
+    {
+        var w = await WorldAsync();
+        var appt = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", Booking(w, 9, 0, "Paulo Evolução", "11944445555")));
+        var id = appt.GetProperty("id").GetGuid();
+        (await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/appointments/{id}/records", new { notes = "  " })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var record = await Ok(await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/appointments/{id}/records", new { notes = "Pele sensível na região T; aplicar protocolo calmante na próxima sessão." }));
+        record.GetProperty("notes").GetString()!.ShouldStartWith("Pele sensível");
+
+        var form = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/forms", Anamnese(w)));
+        (await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/appointments/{id}/forms/{form.GetProperty("id").GetGuid()}", new
+        {
+            answers = new Dictionary<string, string> { ["alergias"] = "Nenhuma", ["gestante"] = "no", ["assinatura"] = "Paulo Evolução" },
+            consentAccepted = true,
+        })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var history = await Ok(await w.Admin.GetAsync("/api/v1/scheduling/records?phone=(11) 94444-5555"));
+        history.GetProperty("records").EnumerateArray().ShouldHaveSingleItem().GetProperty("notes").GetString()!.ShouldContain("protocolo calmante");
+        history.GetProperty("responses").EnumerateArray().ShouldHaveSingleItem().GetProperty("source").GetString().ShouldBe("panel");
+
+        using var scope = fixture.Factory.Services.CreateScope();
+        scope.ServiceProvider.GetRequiredService<ITenantContextSetter>().SetTenant(w.Tenant);
+        var db = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+        (await db.ServiceRecords.AsNoTracking().SingleAsync()).NotesProtected.ShouldNotContain("calmante");
+    }
+
     private async Task<(Guid Session, Guid Item)> ClassAsync(World w, int capacity, int hour = 7, int repeatWeeks = 1)
     {
         var item = await (await w.Admin.PostAsJsonAsync("/api/v1/catalog/items", new { name = "Pilates em grupo", type = "Service", unit = "UN", price = 60m, trackStock = false, channels = new[] { "scheduling" } })).Content.ReadFromJsonAsync<Guid>();

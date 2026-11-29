@@ -49,11 +49,18 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
 
     public DbSet<ClassBooking> ClassBookings => Set<ClassBooking>();
 
+    public DbSet<FormTemplate> FormTemplates => Set<FormTemplate>();
+
+    public DbSet<FormResponse> FormResponses => Set<FormResponse>();
+
+    public DbSet<ServiceRecord> ServiceRecords => Set<ServiceRecord>();
+
     protected override void BeforeConfigurations(ModelBuilder modelBuilder)
     {
         modelBuilder.Ignore<WorkingHours>();
         modelBuilder.Ignore<ServiceDuration>();
         modelBuilder.Ignore<AppointmentStatusChange>();
+        modelBuilder.Ignore<FormQuestion>();
     }
 }
 
@@ -162,6 +169,67 @@ internal sealed class CommissionEntryConfiguration : IEntityTypeConfiguration<Co
         b.HasIndex(x => new { x.TenantId, x.AppointmentId }).IsUnique();
         b.HasIndex(x => new { x.TenantId, x.ProfessionalId, x.At });
     }
+}
+
+internal sealed class FormTemplateConfiguration : IEntityTypeConfiguration<FormTemplate>
+{
+    public void Configure(EntityTypeBuilder<FormTemplate> b)
+    {
+        b.ToTable("form_templates");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Name).HasMaxLength(120);
+        b.Property(x => x.ConsentText).HasMaxLength(2000);
+        b.Ignore(x => x.Questions);
+        b.Ignore(x => x.ServiceItemIds);
+        b.Property<List<FormQuestion>>("_questions").HasColumnName("questions").HasJsonConversion();
+        b.Property<List<Guid>>("_serviceItemIds").HasColumnName("service_item_ids").HasJsonConversion();
+    }
+}
+
+/// <summary>Respostas cifradas (AES-GCM) em <c>answers_protected</c>: nunca em texto puro no banco.</summary>
+internal sealed class FormResponseConfiguration : IEntityTypeConfiguration<FormResponse>
+{
+    public void Configure(EntityTypeBuilder<FormResponse> b)
+    {
+        b.ToTable("form_responses");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.TemplateName).HasMaxLength(120);
+        b.Property(x => x.CustomerName).HasMaxLength(120);
+        b.Property(x => x.CustomerPhone).HasMaxLength(20);
+        b.Property(x => x.ConsentText).HasMaxLength(2000);
+        b.Property(x => x.Source).HasMaxLength(20);
+        b.HasIndex(x => new { x.TenantId, x.AppointmentId, x.TemplateId });
+        b.HasIndex(x => new { x.TenantId, x.CustomerPhone });
+    }
+}
+
+internal sealed class ServiceRecordConfiguration : IEntityTypeConfiguration<ServiceRecord>
+{
+    public void Configure(EntityTypeBuilder<ServiceRecord> b)
+    {
+        b.ToTable("service_records");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.CustomerName).HasMaxLength(120);
+        b.Property(x => x.CustomerPhone).HasMaxLength(20);
+        b.HasIndex(x => new { x.TenantId, x.AppointmentId });
+        b.HasIndex(x => new { x.TenantId, x.CustomerPhone });
+    }
+}
+
+internal sealed class RecordsRepository(SchedulingDbContext db) : IRecordsRepository
+{
+    public async Task<IReadOnlyList<FormTemplate>> ListTemplatesAsync(CancellationToken cancellationToken) => await db.FormTemplates.ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<FormResponse>> ListResponsesAsync(Guid? appointmentId, string? phone, CancellationToken cancellationToken) =>
+        await db.FormResponses.Where(x => (appointmentId == null || x.AppointmentId == appointmentId) && (phone == null || x.CustomerPhone == phone)).Take(500).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ServiceRecord>> ListRecordsAsync(Guid? appointmentId, string? phone, CancellationToken cancellationToken) =>
+        await db.ServiceRecords.Where(x => (appointmentId == null || x.AppointmentId == appointmentId) && (phone == null || x.CustomerPhone == phone)).Take(500).ToListAsync(cancellationToken);
+
+    public void Add<T>(T entity)
+        where T : class => db.Add(entity);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }
 
 internal sealed class ClassSessionConfiguration : IEntityTypeConfiguration<ClassSession>
@@ -383,6 +451,10 @@ public sealed record AppointmentStatusRequest(string Action, string? Reason);
 
 public sealed record RescheduleRequest(Guid? ProfessionalId, DateTimeOffset StartAt);
 
+public sealed record FormAnswersRequest(IReadOnlyDictionary<string, string>? Answers, bool ConsentAccepted);
+
+public sealed record ServiceRecordRequest(string Notes);
+
 public sealed record ClassBookingRequest(string CustomerName, string CustomerPhone);
 
 public sealed record PublicWaitlistRequest(string CustomerName, string CustomerPhone, Guid ServiceItemId, Guid? ProfessionalId, DateOnly Date);
@@ -408,6 +480,9 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
         services.AddScoped<IClassRepository, ClassRepository>();
         services.AddScoped<ClassBooker>();
         services.AddScoped<ClassSpotReleaser>();
+        services.AddScoped<IRecordsRepository, RecordsRepository>();
+        services.AddScoped<SensitiveRecords>();
+        services.AddScoped<FormSubmitter>();
         services.AddHandlersFromAssembly(typeof(ISchedulingRepository).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {
@@ -479,6 +554,26 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
         g.MapPut("/resources/{id:guid}", async (Guid id, SaveResourceCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body with { Id = id }, ct)).ToHttp())
             .RequirePermission(Manage).Produces<ResourceDto>().ProducesValidationProblem().WithName("UpdateSchedulingResource");
 
+        // Fichas/anamnese e evolução (F9-BE-10): dados sensíveis, permissão própria e leitura auditada.
+        const string RecordsRead = SchedulingPermissions.RecordsRead;
+        const string RecordsWrite = SchedulingPermissions.RecordsWrite;
+        g.MapGet("/forms", async (IDispatcher d, CancellationToken ct) => (await d.Send(new ListFormTemplatesQuery(), ct)).ToHttp())
+            .RequirePermission(Read).Produces<IReadOnlyList<FormTemplateDto>>().WithName("ListFormTemplates");
+        g.MapPost("/forms", async (SaveFormTemplateCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body with { Id = null }, ct)).ToHttp())
+            .RequirePermission(Manage).Produces<FormTemplateDto>().ProducesValidationProblem().WithName("CreateFormTemplate");
+        g.MapPut("/forms/{id:guid}", async (Guid id, SaveFormTemplateCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body with { Id = id }, ct)).ToHttp())
+            .RequirePermission(Manage).Produces<FormTemplateDto>().ProducesValidationProblem().WithName("UpdateFormTemplate");
+        g.MapGet("/appointments/{id:guid}/forms", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new GetAppointmentFormsQuery(id), ct)).ToHttp())
+            .RequirePermission(RecordsRead).Produces<AppointmentFormsDto>().WithName("GetAppointmentForms");
+        g.MapPost("/appointments/{id:guid}/forms/{templateId:guid}", async (Guid id, Guid templateId, FormAnswersRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new SubmitAppointmentFormCommand(id, templateId, body.Answers, body.ConsentAccepted), ct)).ToHttp())
+            .RequirePermission(RecordsWrite).Produces(StatusCodes.Status204NoContent).ProducesValidationProblem().WithName("SubmitAppointmentForm");
+        g.MapGet("/appointments/{id:guid}/records", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new ListServiceRecordsQuery(id), ct)).ToHttp())
+            .RequirePermission(RecordsRead).Produces<IReadOnlyList<ServiceRecordDto>>().WithName("ListServiceRecords");
+        g.MapPost("/appointments/{id:guid}/records", async (Guid id, ServiceRecordRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new AddServiceRecordCommand(id, body.Notes), ct)).ToHttp())
+            .RequirePermission(RecordsWrite).Produces<ServiceRecordDto>().ProducesValidationProblem().WithName("AddServiceRecord");
+        g.MapGet("/records", async (string phone, IDispatcher d, CancellationToken ct) => (await d.Send(new GetCustomerRecordsQuery(phone), ct)).ToHttp())
+            .RequirePermission(RecordsRead).Produces<CustomerRecordsDto>().WithName("GetCustomerRecords");
+
         // Turmas / aulas coletivas (F9-BE-11).
         g.MapGet("/classes", async (DateTimeOffset from, DateTimeOffset to, IDispatcher d, CancellationToken ct) => (await d.Send(new ListClassSessionsQuery(from, to), ct)).ToHttp())
             .RequirePermission(Read).Produces<IReadOnlyList<ClassSessionDto>>().WithName("ListClassSessions");
@@ -521,6 +616,10 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
             .Produces<PublicAppointmentDto>().WithName("ConfirmPublicAppointment");
         pub.MapPost("/appointments/{token}/cancel", async (string token, IDispatcher d, CancellationToken ct) => (await d.Send(new PublicAppointmentActionCommand(token, "cancel"), ct)).ToHttp())
             .Produces<PublicAppointmentDto>().WithName("CancelPublicAppointment");
+        pub.MapGet("/appointments/{token}/forms", async (string token, IDispatcher d, CancellationToken ct) => (await d.Send(new GetPublicAppointmentFormsQuery(token), ct)).ToHttp())
+            .Produces<IReadOnlyList<PublicFormDto>>().ProducesProblem(StatusCodes.Status404NotFound).WithName("GetPublicAppointmentForms");
+        pub.MapPost("/appointments/{token}/forms/{templateId:guid}", async (string token, Guid templateId, FormAnswersRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new SubmitPublicFormCommand(token, templateId, body.Answers, body.ConsentAccepted), ct)).ToHttp())
+            .Produces(StatusCodes.Status204NoContent).ProducesValidationProblem().WithName("SubmitPublicAppointmentForm");
         pub.MapGet("/classes", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GetPublicClassesQuery(), ct)).ToHttp())
             .Produces<IReadOnlyList<PublicClassDto>>().WithName("GetPublicClasses");
         pub.MapPost("/classes/{id:guid}/bookings", async (Guid id, ClassBookingRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new BookPublicClassCommand(id, body.CustomerName, body.CustomerPhone), ct)).ToHttp())

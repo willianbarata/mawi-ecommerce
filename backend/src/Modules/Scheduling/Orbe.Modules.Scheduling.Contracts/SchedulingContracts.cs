@@ -19,4 +19,10 @@ public static class SchedulingPermissions
     public const string SettingsManage = "scheduling.settings.manage";
 
     public const string CommissionsRead = "scheduling.commissions.read";
+
+    /// <summary>Ler fichas/anamnese e evolução (dados sensíveis; toda leitura vai para a auditoria).</summary>
+    public const string RecordsRead = "scheduling.records.read";
+
+    /// <summary>Preencher ficha pelo painel e registrar evolução do atendimento.</summary>
+    public const string RecordsWrite = "scheduling.records.write";
 }

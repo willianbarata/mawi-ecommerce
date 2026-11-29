@@ -812,11 +812,224 @@ public sealed class ClassBooking : AggregateRoot<Guid>
     public void Promote() => Status = ClassBookingStatus.Booked;
 }
 
+/// <summary>Pergunta de ficha: text, yesno, choice (Options), scale (0 a 10) ou signature (nome digitado como assinatura).</summary>
+public sealed record FormQuestion(string Id, string Label, string Type, IReadOnlyList<string>? Options, bool Required);
+
+/// <summary>
+/// Ficha/anamnese configurável (F9-BE-10) vinculada a serviços: anamnese de estética, termo de tatuagem, avaliação física.
+/// Ficha sensível (saúde) exige texto de consentimento, aceito pelo cliente ao responder.
+/// </summary>
+public sealed class FormTemplate : AggregateRoot<Guid>
+{
+    public static readonly string[] QuestionTypes = ["text", "yesno", "choice", "scale", "signature"];
+
+    private List<FormQuestion> _questions = [];
+
+    private List<Guid> _serviceItemIds = [];
+
+    private FormTemplate()
+    {
+    }
+
+    private FormTemplate(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    public string Name { get; private set; } = string.Empty;
+
+    public bool Sensitive { get; private set; }
+
+    public string? ConsentText { get; private set; }
+
+    public bool IsActive { get; private set; } = true;
+
+    public IReadOnlyList<FormQuestion> Questions => _questions;
+
+    public IReadOnlyList<Guid> ServiceItemIds => _serviceItemIds;
+
+    public static Result<FormTemplate> Create(Guid tenantId, string name, bool sensitive, string? consentText, IReadOnlyList<FormQuestion> questions, IReadOnlyList<Guid> serviceItemIds)
+    {
+        var t = new FormTemplate(tenantId);
+        var r = t.Update(name, sensitive, consentText, questions, serviceItemIds, true);
+        return r.IsFailure ? r.Error : t;
+    }
+
+    public Result Update(string name, bool sensitive, string? consentText, IReadOnlyList<FormQuestion> questions, IReadOnlyList<Guid> serviceItemIds, bool active)
+    {
+        var valid = !string.IsNullOrWhiteSpace(name) && name.Trim().Length <= 120
+            && questions.Count is > 0 and <= 50
+            && questions.Select(q => q.Id).Distinct().Count() == questions.Count
+            && questions.All(q => !string.IsNullOrWhiteSpace(q.Id) && q.Id.Length <= 40 && !string.IsNullOrWhiteSpace(q.Label) && q.Label.Length <= 300
+                && QuestionTypes.Contains(q.Type) && (q.Type != "choice" || (q.Options is { Count: >= 2 and <= 20 } && q.Options.All(o => !string.IsNullOrWhiteSpace(o) && o.Length <= 100))))
+            && (!sensitive || !string.IsNullOrWhiteSpace(consentText));
+        if (!valid)
+        {
+            return SchedulingErrors.InvalidForm;
+        }
+
+        Name = name.Trim();
+        Sensitive = sensitive;
+        ConsentText = string.IsNullOrWhiteSpace(consentText) ? null : consentText.Trim()[..Math.Min(consentText.Trim().Length, 2000)];
+        _questions = questions.Select(q => q with { Label = q.Label.Trim(), Options = q.Type == "choice" ? q.Options!.Select(o => o.Trim()).ToList() : null }).ToList();
+        _serviceItemIds = serviceItemIds.Distinct().ToList();
+        IsActive = active;
+        return Result.Success();
+    }
+
+    public bool AppliesTo(Guid serviceItemId) => IsActive && _serviceItemIds.Contains(serviceItemId);
+
+    /// <summary>Confere as respostas com as perguntas: obrigatórias preenchidas, sim/não, opção existente, escala 0–10.</summary>
+    public Result<Dictionary<string, string>> Validate(IReadOnlyDictionary<string, string>? answers)
+    {
+        var clean = new Dictionary<string, string>();
+        foreach (var q in _questions)
+        {
+            var value = answers is not null && answers.TryGetValue(q.Id, out var v) ? v?.Trim() ?? string.Empty : string.Empty;
+            if (value.Length == 0)
+            {
+                if (q.Required)
+                {
+                    return SchedulingErrors.InvalidAnswers;
+                }
+
+                continue;
+            }
+
+            var ok = q.Type switch
+            {
+                "yesno" => value is "yes" or "no",
+                "choice" => q.Options!.Contains(value),
+                "scale" => int.TryParse(value, out var n) && n is >= 0 and <= 10,
+                "signature" => value.Length <= 120,
+                _ => value.Length <= 2000,
+            };
+            if (!ok)
+            {
+                return SchedulingErrors.InvalidAnswers;
+            }
+
+            clean[q.Id] = value;
+        }
+
+        return clean;
+    }
+}
+
+/// <summary>Ficha respondida. As respostas ficam SEMPRE cifradas em coluna (<see cref="AnswersProtected"/>); o domínio não as decifra.</summary>
+public sealed class FormResponse : AggregateRoot<Guid>
+{
+    private FormResponse()
+    {
+    }
+
+    private FormResponse(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    public Guid TemplateId { get; private set; }
+
+    public string TemplateName { get; private set; } = string.Empty;
+
+    public Guid? AppointmentId { get; private set; }
+
+    public string CustomerName { get; private set; } = string.Empty;
+
+    public string CustomerPhone { get; private set; } = string.Empty;
+
+    public string AnswersProtected { get; private set; } = string.Empty;
+
+    public bool Sensitive { get; private set; }
+
+    /// <summary>Texto de consentimento aceito (cópia do momento da resposta) — LGPD, dado sensível.</summary>
+    public string? ConsentText { get; private set; }
+
+    public DateTimeOffset? ConsentAt { get; private set; }
+
+    public DateTimeOffset SubmittedAt { get; private set; }
+
+    public string Source { get; private set; } = "panel";
+
+    public static FormResponse Create(Guid tenantId, FormTemplate template, Guid? appointmentId, string customerName, string customerPhone, string answersProtected, bool consented, string source, DateTimeOffset now) =>
+        new(tenantId)
+        {
+            TemplateId = template.Id,
+            TemplateName = template.Name,
+            AppointmentId = appointmentId,
+            CustomerName = customerName,
+            CustomerPhone = customerPhone,
+            AnswersProtected = answersProtected,
+            Sensitive = template.Sensitive,
+            ConsentText = template.Sensitive && consented ? template.ConsentText : null,
+            ConsentAt = template.Sensitive && consented ? now : null,
+            SubmittedAt = now,
+            Source = source,
+        };
+
+    /// <summary>Nova versão das respostas (o cliente corrigiu a ficha antes do atendimento).</summary>
+    public void Replace(FormTemplate template, string answersProtected, bool consented, string source, DateTimeOffset now)
+    {
+        TemplateName = template.Name;
+        AnswersProtected = answersProtected;
+        Sensitive = template.Sensitive;
+        ConsentText = template.Sensitive && consented ? template.ConsentText : null;
+        ConsentAt = template.Sensitive && consented ? now : null;
+        SubmittedAt = now;
+        Source = source;
+    }
+}
+
+/// <summary>Evolução/registro do atendimento (F9-BE-10): anotações do profissional, cifradas em coluna.</summary>
+public sealed class ServiceRecord : AggregateRoot<Guid>
+{
+    private ServiceRecord()
+    {
+    }
+
+    private ServiceRecord(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    public Guid AppointmentId { get; private set; }
+
+    public Guid ProfessionalId { get; private set; }
+
+    public string CustomerName { get; private set; } = string.Empty;
+
+    public string CustomerPhone { get; private set; } = string.Empty;
+
+    public string NotesProtected { get; private set; } = string.Empty;
+
+    public Guid? AuthorUserId { get; private set; }
+
+    public DateTimeOffset RecordedAt { get; private set; }
+
+    public static ServiceRecord Create(Guid tenantId, Appointment appointment, string notesProtected, Guid? authorUserId, DateTimeOffset now) =>
+        new(tenantId)
+        {
+            AppointmentId = appointment.Id,
+            ProfessionalId = appointment.ProfessionalId,
+            CustomerName = appointment.CustomerName,
+            CustomerPhone = appointment.CustomerPhone,
+            NotesProtected = notesProtected,
+            AuthorUserId = authorUserId,
+            RecordedAt = now,
+        };
+}
+
 public static class SchedulingErrors
 {
     public static readonly Error InvalidSettings = Error.Validation("scheduling.invalid_settings", "Configuração inválida da agenda.");
     public static readonly Error InvalidProfessional = Error.Validation("scheduling.invalid_professional", "Informe o nome (até 80 caracteres) e a comissão de 0 a 100%.");
     public static readonly Error InvalidHours = Error.Validation("scheduling.invalid_hours", "Horário inválido: o fim deve ser depois do início.");
+    public static readonly Error InvalidForm = Error.Validation("scheduling.invalid_form", "Ficha precisa de nome, de 1 a 50 perguntas válidas (escolha com 2 a 20 opções) e, se for sensível, do texto de consentimento.");
+
+    public static readonly Error InvalidAnswers = Error.Validation("scheduling.invalid_answers", "Responda as perguntas obrigatórias com valores válidos.");
+
+    public static readonly Error ConsentRequired = Error.Validation("scheduling.consent_required", "É preciso aceitar o consentimento para enviar esta ficha.");
+
     public static readonly Error InvalidClass = Error.Validation("scheduling.invalid_class", "Aula com capacidade de 1 a 500 e duração de 10 min a 10 h.");
 
     public static readonly Error ClassStarted = Error.Validation("scheduling.class_started", "Essa aula já começou ou foi cancelada.");
