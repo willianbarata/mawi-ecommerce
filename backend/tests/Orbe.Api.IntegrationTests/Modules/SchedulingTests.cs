@@ -201,6 +201,42 @@ public sealed class SchedulingEndpointTests(ApiFixture fixture)
         (await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments/recurring", request with { count = 1 })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task F9_FE_07_app_do_profissional_ve_e_mexe_so_nos_proprios_atendimentos()
+    {
+        var w = await WorldAsync();
+        var hours = Enumerable.Range(0, 7).Select(d => new { day = d, start = "09:00", end = "18:00" }).ToArray();
+        var joaoUser = Guid.CreateVersion7();
+        await Ok(await w.Admin.PutAsJsonAsync($"/api/v1/scheduling/professionals/{w.Joao}", new { name = "João Barbeiro", userId = joaoUser, commissionPercent = 40m, hours, serviceIds = Array.Empty<Guid>() }));
+        var maria = (await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/professionals", new { name = "Maria", commissionPercent = 30m, hours, serviceIds = Array.Empty<Guid>() }))).GetProperty("id").GetGuid();
+        var mine = (await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", Booking(w, 10, 0)))).GetProperty("id").GetGuid();
+        var hers = (await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", new { serviceItemId = w.Corte, professionalId = maria, startAt = At(w.Day, 11, 0), customerName = "Cliente da Maria", customerPhone = "11966667777" }))).GetProperty("id").GetGuid();
+
+        var pro = fixture.Factory.CreateClient();
+        pro.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", ApiFactory.CreateToken(w.Tenant, joaoUser, ["scheduling.own.read", "scheduling.own.records"]));
+
+        (await Ok(await pro.GetAsync("/api/v1/scheduling/me"))).GetProperty("name").GetString().ShouldBe("João Barbeiro");
+        var range = $"from={At(w.Day, 0, 0):O}&to={At(w.Day, 23, 0):O}".Replace("+", "%2B", StringComparison.Ordinal);
+        (await Ok(await pro.GetAsync($"/api/v1/scheduling/me/calendar?{range}"))).EnumerateArray().ShouldHaveSingleItem().GetProperty("id").GetGuid().ShouldBe(mine);
+
+        // Atendimento da Maria: não existe para ele.
+        (await pro.PostAsJsonAsync($"/api/v1/scheduling/me/appointments/{hers}/status", new { action = "check-in" })).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await pro.GetAsync($"/api/v1/scheduling/me/appointments/{hers}/forms")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await pro.PostAsJsonAsync($"/api/v1/scheduling/me/appointments/{hers}/records", new { notes = "Invasão" })).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        // No próprio: chegada e início, evolução; cancelar fica com a recepção.
+        (await pro.PostAsJsonAsync($"/api/v1/scheduling/me/appointments/{mine}/status", new { action = "cancel" })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await Ok(await pro.PostAsJsonAsync($"/api/v1/scheduling/me/appointments/{mine}/status", new { action = "check-in" }))).GetProperty("status").GetString().ShouldBe("CheckedIn");
+        await Ok(await pro.PostAsJsonAsync($"/api/v1/scheduling/me/appointments/{mine}/records", new { notes = "Corte degradê, cliente pediu manter o topete." }));
+        (await Ok(await pro.GetAsync($"/api/v1/scheduling/me/appointments/{mine}/records"))).EnumerateArray().ShouldHaveSingleItem();
+        (await Ok(await pro.GetAsync($"/api/v1/scheduling/me/commissions?from={w.Day.AddDays(-5):yyyy-MM-dd}&to={w.Day.AddDays(5):yyyy-MM-dd}"))).GetProperty("total").GetDecimal().ShouldBe(0m);
+
+        // Sem as rotas da recepção; usuário sem cadastro de profissional não tem "minha agenda".
+        (await pro.GetAsync($"/api/v1/scheduling/calendar?{range}")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await pro.GetAsync($"/api/v1/scheduling/appointments/{hers}/records")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await fixture.Factory.ClientFor(w.Tenant, "scheduling.own.read").GetAsync("/api/v1/scheduling/me")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
     private static object Anamnese(World w) => new
     {
         name = "Anamnese facial",

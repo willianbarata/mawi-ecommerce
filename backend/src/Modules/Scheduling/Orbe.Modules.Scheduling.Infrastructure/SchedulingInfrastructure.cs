@@ -483,6 +483,7 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
         services.AddScoped<IRecordsRepository, RecordsRepository>();
         services.AddScoped<SensitiveRecords>();
         services.AddScoped<FormSubmitter>();
+        services.AddScoped<MyProfessional>();
         services.AddHandlersFromAssembly(typeof(ISchedulingRepository).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {
@@ -573,6 +574,24 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
             .RequirePermission(RecordsWrite).Produces<ServiceRecordDto>().ProducesValidationProblem().WithName("AddServiceRecord");
         g.MapGet("/records", async (string phone, IDispatcher d, CancellationToken ct) => (await d.Send(new GetCustomerRecordsQuery(phone), ct)).ToHttp())
             .RequirePermission(RecordsRead).Produces<CustomerRecordsDto>().WithName("GetCustomerRecords");
+
+        // App do profissional (F9-FE-07): só o que é dele.
+        const string OwnRead = SchedulingPermissions.OwnRead;
+        const string OwnRecords = SchedulingPermissions.OwnRecords;
+        g.MapGet("/me", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GetMyProfessionalQuery(), ct)).ToHttp())
+            .RequirePermission(OwnRead).Produces<MyProfessionalDto>().ProducesProblem(StatusCodes.Status404NotFound).WithName("GetMyProfessional");
+        g.MapGet("/me/calendar", async (DateTimeOffset from, DateTimeOffset to, IDispatcher d, CancellationToken ct) => (await d.Send(new GetMyCalendarQuery(from, to), ct)).ToHttp())
+            .RequirePermission(OwnRead).Produces<IReadOnlyList<AppointmentDto>>().WithName("GetMyCalendar");
+        g.MapPost("/me/appointments/{id:guid}/status", async (Guid id, AppointmentStatusRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new ChangeMyAppointmentStatusCommand(id, body.Action), ct)).ToHttp())
+            .RequirePermission(OwnRead).Produces<AppointmentDto>().WithName("ChangeMyAppointmentStatus");
+        g.MapGet("/me/appointments/{id:guid}/forms", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new GetMyAppointmentFormsQuery(id), ct)).ToHttp())
+            .RequirePermission(OwnRecords).Produces<AppointmentFormsDto>().WithName("GetMyAppointmentForms");
+        g.MapGet("/me/appointments/{id:guid}/records", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new ListMyServiceRecordsQuery(id), ct)).ToHttp())
+            .RequirePermission(OwnRecords).Produces<IReadOnlyList<ServiceRecordDto>>().WithName("ListMyServiceRecords");
+        g.MapPost("/me/appointments/{id:guid}/records", async (Guid id, ServiceRecordRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new AddMyServiceRecordCommand(id, body.Notes), ct)).ToHttp())
+            .RequirePermission(OwnRecords).Produces<ServiceRecordDto>().ProducesValidationProblem().WithName("AddMyServiceRecord");
+        g.MapGet("/me/commissions", async (DateOnly from, DateOnly to, IDispatcher d, CancellationToken ct) => (await d.Send(new GetMyCommissionsQuery(from, to), ct)).ToHttp())
+            .RequirePermission(OwnRead).Produces<CommissionStatementDto>().WithName("GetMyCommissions");
 
         // Turmas / aulas coletivas (F9-BE-11).
         g.MapGet("/classes", async (DateTimeOffset from, DateTimeOffset to, IDispatcher d, CancellationToken ct) => (await d.Send(new ListClassSessionsQuery(from, to), ct)).ToHttp())

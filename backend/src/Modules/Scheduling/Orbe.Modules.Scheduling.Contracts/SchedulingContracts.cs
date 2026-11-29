@@ -25,4 +25,10 @@ public static class SchedulingPermissions
 
     /// <summary>Preencher ficha pelo painel e registrar evolução do atendimento.</summary>
     public const string RecordsWrite = "scheduling.records.write";
+
+    /// <summary>App do profissional: a própria agenda e as próprias comissões (papel Profissional: scheduling.own.*).</summary>
+    public const string OwnRead = "scheduling.own.read";
+
+    /// <summary>App do profissional: ficha e evolução só dos próprios atendimentos.</summary>
+    public const string OwnRecords = "scheduling.own.records";
 }
