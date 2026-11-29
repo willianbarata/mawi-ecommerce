@@ -16867,7 +16867,8 @@
           "source",
           "notes",
           "orderId",
-          "packageBalanceId"
+          "packageBalanceId",
+          "address"
         ],
         "type": "object",
         "properties": {
@@ -16944,6 +16945,10 @@
           "packageBalanceId": {
             "type": "string",
             "format": "uuid",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
             "nullable": true
           }
         }
@@ -17194,7 +17199,9 @@
           "bufferMinutes",
           "depositPercent",
           "onlineBooking",
-          "durations"
+          "durations",
+          "atHome",
+          "travelMinutes"
         ],
         "type": "object",
         "properties": {
@@ -17233,6 +17240,13 @@
             "items": {
               "$ref": "#/components/schemas/ServiceDurationDto"
             }
+          },
+          "atHome": {
+            "type": "boolean"
+          },
+          "travelMinutes": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -19054,6 +19068,11 @@
           "overbook": {
             "type": "boolean",
             "default": false
+          },
+          "address": {
+            "type": "string",
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -19486,6 +19505,11 @@
           },
           "notes": {
             "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "default": null,
             "nullable": true
           }
         }
@@ -25872,6 +25896,11 @@
           "notes": {
             "type": "string",
             "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -27584,7 +27613,8 @@
           "depositPaid",
           "expiresAt",
           "status",
-          "canCancel"
+          "canCancel",
+          "address"
         ],
         "type": "object",
         "properties": {
@@ -27626,6 +27656,10 @@
           },
           "canCancel": {
             "type": "boolean"
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -27635,7 +27669,8 @@
           "name",
           "price",
           "durationMinutes",
-          "depositPercent"
+          "depositPercent",
+          "atHome"
         ],
         "type": "object",
         "properties": {
@@ -27657,6 +27692,9 @@
           "depositPercent": {
             "type": "number",
             "format": "double"
+          },
+          "atHome": {
+            "type": "boolean"
           }
         }
       },
@@ -29588,6 +29626,15 @@
               "$ref": "#/components/schemas/ServiceDurationDto"
             },
             "nullable": true
+          },
+          "atHome": {
+            "type": "boolean",
+            "default": false
+          },
+          "travelMinutes": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },

@@ -16,4 +16,6 @@ export interface BookableServiceDto {
   depositPercent: number;
   onlineBooking: boolean;
   durations: ServiceDurationDto[];
+  atHome: boolean;
+  travelMinutes: number;
 }

@@ -202,6 +202,35 @@ public sealed class SchedulingEndpointTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task F9_BE_06_domicilio_exige_endereco_e_reserva_o_deslocamento()
+    {
+        var w = await WorldAsync();
+        var item = await (await w.Admin.PostAsJsonAsync("/api/v1/catalog/items", new { name = "Corte em casa", type = "Service", unit = "UN", price = 90m, trackStock = false, channels = new[] { "scheduling" } })).Content.ReadFromJsonAsync<Guid>();
+        var saved = await Ok(await w.Admin.PutAsJsonAsync("/api/v1/scheduling/services", new { itemId = item, durationMinutes = 60, bufferMinutes = 0, depositPercent = 0m, onlineBooking = true, atHome = true, travelMinutes = 30 }));
+        saved.GetProperty("atHome").GetBoolean().ShouldBeTrue();
+        saved.GetProperty("travelMinutes").GetInt32().ShouldBe(30);
+
+        var pub = Public(w.Host);
+        (await Ok(await pub.GetAsync("/api/v1/public/booking/services"))).EnumerateArray().Single(s => s.GetProperty("itemId").GetGuid() == item).GetProperty("atHome").GetBoolean().ShouldBeTrue();
+
+        // Sem endereço não agenda.
+        var noAddress = await pub.PostAsJsonAsync("/api/v1/public/booking/appointments", new { serviceItemId = item, professionalId = w.Joao, startAt = At(w.Day, 10, 0), customerName = "Cliente Casa", customerPhone = "11944443333" });
+        noAddress.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await noAddress.Content.ReadAsStringAsync()).ShouldContain("scheduling.address_required");
+
+        var booked = await Ok(await pub.PostAsJsonAsync("/api/v1/public/booking/appointments", new { serviceItemId = item, professionalId = w.Joao, startAt = At(w.Day, 10, 0), customerName = "Cliente Casa", customerPhone = "11944443333", address = "Rua das Flores, 100 - Centro" }));
+        booked.GetProperty("address").GetString().ShouldBe("Rua das Flores, 100 - Centro");
+
+        // 10:00–11:00 de atendimento + 30 min de deslocamento: o João só volta a ter horário às 11:30.
+        var times = (await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/slots?serviceItemId={w.Barba}&professionalId={w.Joao}&date={w.Day:yyyy-MM-dd}"))).EnumerateArray().Select(s => s.GetProperty("start").GetDateTimeOffset()).ToList();
+        times.ShouldNotContain(At(w.Day, 11, 0));
+        times.ShouldNotContain(At(w.Day, 11, 20));
+        times.ShouldContain(At(w.Day, 11, 30));
+        var calendar = await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/calendar?from={At(w.Day, 0, 0):O}&to={At(w.Day, 23, 0):O}".Replace("+", "%2B", StringComparison.Ordinal)));
+        calendar.EnumerateArray().ShouldHaveSingleItem().GetProperty("address").GetString().ShouldBe("Rua das Flores, 100 - Centro");
+    }
+
+    [Fact]
     public async Task F9_BE_06_lista_de_espera_e_avisada_quando_o_horario_abre()
     {
         var w = await WorldAsync();

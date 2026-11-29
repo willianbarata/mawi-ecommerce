@@ -52,6 +52,7 @@ export function BookingView() {
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [waitlisted, setWaitlisted] = useState(false);
+  const [address, setAddress] = useState('');
 
   useEffect(() => {
     getPublicBookingServices().then((r) => setServices(okData(r) ?? [])).catch(() => setServices([]));
@@ -78,7 +79,7 @@ export function BookingView() {
     setSending(true);
     setError(null);
     try {
-      const r = okData(await placePublicAppointment({ serviceItemId: service.itemId, professionalId: professionalId || null, startAt: start, customerName: name, customerPhone: phone, notes: null }));
+      const r = okData(await placePublicAppointment({ serviceItemId: service.itemId, professionalId: professionalId || null, startAt: start, customerName: name, customerPhone: phone, notes: null, address: service.atHome ? address : null }));
       if (r) router.push(`/reserva/${r.token}`);
     } catch (e) {
       setError(e instanceof ApiError && e.code === 'scheduling.slot_taken' ? t('booking.taken') : t('booking.error'));
@@ -132,7 +133,7 @@ export function BookingView() {
               <Box>
                 <Typography fontWeight={600}>{s.name}</Typography>
                 <Typography variant="body2" color="text.secondary">
-                  {s.durationMinutes} min
+                  {s.durationMinutes} min{s.atHome ? ` · ${t('booking.atHome')}` : ''}
                 </Typography>
               </Box>
               <Typography fontWeight={700}>{formatMoney(s.price)}</Typography>
@@ -208,8 +209,9 @@ export function BookingView() {
           {error && <Alert severity="error">{error}</Alert>}
           <TextField label={t('booking.name')} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
           <PhoneField label={t('booking.phone')} value={phone} onChange={setPhone} />
+          {service?.atHome && <TextField label={t('booking.address')} value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" required />}
           {service && service.depositPercent > 0 && <Alert severity="info">{t('booking.deposit', { value: formatMoney((service.price * service.depositPercent) / 100), minutes: 15 })}</Alert>}
-          <Button variant="contained" size="large" disabled={sending || !contactOk} onClick={() => void book()}>
+          <Button variant="contained" size="large" disabled={sending || !contactOk || (Boolean(service?.atHome) && !address.trim())} onClick={() => void book()}>
             {t('booking.confirm')}
           </Button>
         </Stack>
@@ -260,6 +262,7 @@ export function ReservationView({ token }: { token: string }) {
           <Typography>
             {formatDate(a.startAt)} · {formatTime(a.startAt)}–{formatTime(a.endAt)} · {t('booking.with', { name: a.professionalName })}
           </Typography>
+          {a.address && <Typography color="text.secondary">{a.address}</Typography>}
           <Chip sx={{ alignSelf: 'flex-start' }} color={a.status === 'Confirmed' ? 'success' : a.status === 'Pending' ? 'warning' : 'default'} label={t(`booking.status${a.status as 'Scheduled'}`)} />
           {a.status === 'Pending' && <Alert severity="warning">{t('booking.deposit', { value: formatMoney(a.deposit), minutes: a.expiresAt ? Math.max(0, Math.round((new Date(a.expiresAt).getTime() - Date.now()) / 60000)) : 15 })}</Alert>}
           {error && <Alert severity="error">{error}</Alert>}

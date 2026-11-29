@@ -11,4 +11,5 @@ export interface PublicBookingServiceDto {
   price: number;
   durationMinutes: number;
   depositPercent: number;
+  atHome: boolean;
 }

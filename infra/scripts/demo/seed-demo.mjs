@@ -809,11 +809,11 @@ async function barbearia() {
   await api.put('/storefront', { name: 'Barbearia Navalha de Ouro', type: 'Ecommerce', primaryDomain: 'navalha.localhost', description: 'Barbearia clássica no centro. Agende online.' });
   await api.post('/storefront/publish');
 
-  const services = [['Corte masculino', 50, 30, 10, 0], ['Barba completa', 35, 20, 10, 0], ['Corte + barba', 75, 50, 10, 30], ['Pigmentação de barba', 60, 40, 10, 50], ['Sobrancelha', 20, 15, 5, 0]];
+  const services = [['Corte masculino', 50, 30, 10, 0], ['Barba completa', 35, 20, 10, 0], ['Corte + barba', 75, 50, 10, 30], ['Pigmentação de barba', 60, 40, 10, 50], ['Sobrancelha', 20, 15, 5, 0], ['Corte em domicílio', 90, 40, 0, 0, 30]];
   const ids = {};
-  for (const [name, price, duration, buffer, deposit] of services) {
+  for (const [name, price, duration, buffer, deposit, travel] of services) {
     ids[name] = await api.post('/catalog/items', { type: 'Service', name, price, unit: 'UN', trackStock: false, channels: ['scheduling', 'pos'] });
-    await api.put('/scheduling/services', { itemId: ids[name], durationMinutes: duration, bufferMinutes: buffer, depositPercent: deposit, onlineBooking: true });
+    await api.put('/scheduling/services', { itemId: ids[name], durationMinutes: duration, bufferMinutes: buffer, depositPercent: deposit, onlineBooking: true, atHome: Boolean(travel), travelMinutes: travel ?? 0 });
   }
 
   const week = (start, end) => [1, 2, 3, 4, 5].map((day) => ({ day, start, end })).concat([{ day: 6, start: '09:00', end: '14:00' }]);
@@ -832,7 +832,7 @@ async function barbearia() {
   }
 
   await api.post('/scheduling/packages', { customerName: 'Carlos Mendes', customerPhone: '11991110001', serviceItemId: ids['Corte masculino'], name: 'Clube 10 cortes', total: 10, used: 3, expiresOn: null });
-  console.log('  • Barbearia Navalha de Ouro: 5 serviços, 2 barbeiros, agenda dos próximos dias, pacote do Carlos e agendamento online em http://navalha.localhost:3001/agendar');
+  console.log('  • Barbearia Navalha de Ouro: 6 serviços (1 a domicílio), 2 barbeiros, agenda dos próximos dias, pacote do Carlos e agendamento online em http://navalha.localhost:3001/agendar');
 }
 
 // ---------------------------------------------------------------- Fiscal em homologação (F6)

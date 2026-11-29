@@ -18,4 +18,6 @@ export interface PublicAppointmentDto {
   expiresAt: string | null;
   status: string;
   canCancel: boolean;
+  /** @nullable */
+  address: string | null;
 }

@@ -17,4 +17,6 @@ export interface CreateAppointmentCommand {
   /** @nullable */
   notes: string | null;
   overbook?: boolean;
+  /** @nullable */
+  address?: string | null;
 }

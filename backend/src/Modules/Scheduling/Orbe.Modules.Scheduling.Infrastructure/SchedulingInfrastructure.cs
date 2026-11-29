@@ -85,6 +85,7 @@ internal sealed class BookableServiceConfiguration : IEntityTypeConfiguration<Bo
         b.HasKey(x => x.Id);
         b.Property(x => x.DepositPercent).HasPrecision(5, 2);
         b.Ignore(x => x.Durations);
+        b.Ignore(x => x.GapMinutes);
         b.Property<List<ServiceDuration>>("_durations").HasColumnName("durations").HasJsonConversion();
         b.HasIndex(x => new { x.TenantId, x.ItemId }).IsUnique();
     }
@@ -113,6 +114,7 @@ internal sealed class AppointmentConfiguration : IEntityTypeConfiguration<Appoin
         b.Property(x => x.ServiceName).HasMaxLength(200);
         b.Property(x => x.Source).HasMaxLength(20);
         b.Property(x => x.Notes).HasMaxLength(500);
+        b.Property(x => x.Address).HasMaxLength(300);
         b.Property(x => x.Price).HasPrecision(18, 2);
         b.Property(x => x.Deposit).HasPrecision(18, 2);
         b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);

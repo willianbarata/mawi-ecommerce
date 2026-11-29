@@ -15,4 +15,6 @@ export interface CreateRecurringAppointmentsCommand {
   customerPhone: string;
   /** @nullable */
   notes: string | null;
+  /** @nullable */
+  address?: string | null;
 }

@@ -171,21 +171,32 @@ public sealed class BookableService : AggregateRoot<Guid>
 
     public bool OnlineBooking { get; private set; } = true;
 
+    /// <summary>Atendimento a domicílio (F9-BE-06): exige endereço e reserva o deslocamento depois do atendimento.</summary>
+    public bool AtHome { get; private set; }
+
+    public int TravelMinutes { get; private set; }
+
+    /// <summary>Intervalo reservado depois do atendimento: buffer + deslocamento (domicílio).</summary>
+    public int GapMinutes => BufferMinutes + (AtHome ? TravelMinutes : 0);
+
     public IReadOnlyList<ServiceDuration> Durations => _durations;
 
-    public static Result<BookableService> Create(Guid tenantId, Guid itemId, int duration, int buffer, decimal deposit, bool online, IReadOnlyList<ServiceDuration> durations)
+    public static Result<BookableService> Create(Guid tenantId, Guid itemId, int duration, int buffer, decimal deposit, bool online, IReadOnlyList<ServiceDuration> durations, bool atHome = false, int travel = 0)
     {
         var s = new BookableService(tenantId) { ItemId = itemId };
-        var r = s.Update(duration, buffer, deposit, online, durations);
+        var r = s.Update(duration, buffer, deposit, online, durations, atHome, travel);
         return r.IsFailure ? r.Error : s;
     }
 
-    public Result Update(int duration, int buffer, decimal deposit, bool online, IReadOnlyList<ServiceDuration> durations)
+    public Result Update(int duration, int buffer, decimal deposit, bool online, IReadOnlyList<ServiceDuration> durations, bool atHome = false, int travel = 0)
     {
-        if (duration is < 5 or > 1440 || buffer is < 0 or > 240 || deposit is < 0 or > 100 || durations.Any(d => d.Minutes is < 5 or > 1440))
+        if (duration is < 5 or > 1440 || buffer is < 0 or > 240 || deposit is < 0 or > 100 || travel is < 0 or > 240 || durations.Any(d => d.Minutes is < 5 or > 1440))
         {
             return SchedulingErrors.InvalidService;
         }
+
+        AtHome = atHome;
+        TravelMinutes = atHome ? travel : 0;
 
         DurationMinutes = duration;
         BufferMinutes = buffer;
@@ -278,6 +289,9 @@ public sealed class Appointment : AggregateRoot<Guid>
 
     public string? Notes { get; private set; }
 
+    /// <summary>Endereço do atendimento a domicílio.</summary>
+    public string? Address { get; private set; }
+
     public Guid? OrderId { get; private set; }
 
     public Guid? PackageBalanceId { get; private set; }
@@ -288,7 +302,7 @@ public sealed class Appointment : AggregateRoot<Guid>
 
     public static Result<Appointment> Book(
         Guid tenantId, string customerName, string customerPhone, Guid? customerId, Guid professionalId, Guid serviceItemId, string serviceName,
-        DateTimeOffset start, int durationMinutes, int bufferMinutes, decimal price, decimal deposit, int pendingMinutes, bool overbook, string source, string? notes, DateTimeOffset now)
+        DateTimeOffset start, int durationMinutes, int bufferMinutes, decimal price, decimal deposit, int pendingMinutes, bool overbook, string source, string? notes, DateTimeOffset now, string? address = null)
     {
         var phone = new string((customerPhone ?? string.Empty).Where(char.IsDigit).ToArray());
         if (string.IsNullOrWhiteSpace(customerName) || customerName.Trim().Length > 120 || phone.Length is < 10 or > 13)
@@ -316,6 +330,7 @@ public sealed class Appointment : AggregateRoot<Guid>
             Status = pending ? AppointmentStatus.Pending : AppointmentStatus.Scheduled,
             Source = source,
             Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim()[..Math.Min(notes.Trim().Length, 500)],
+            Address = string.IsNullOrWhiteSpace(address) ? null : address.Trim()[..Math.Min(address.Trim().Length, 300)],
         };
         a._history = [new AppointmentStatusChange(a.Status, now, null)];
         return a;
@@ -570,7 +585,9 @@ public static class SchedulingErrors
     public static readonly Error InvalidSettings = Error.Validation("scheduling.invalid_settings", "Configuração inválida da agenda.");
     public static readonly Error InvalidProfessional = Error.Validation("scheduling.invalid_professional", "Informe o nome (até 80 caracteres) e a comissão de 0 a 100%.");
     public static readonly Error InvalidHours = Error.Validation("scheduling.invalid_hours", "Horário inválido: o fim deve ser depois do início.");
-    public static readonly Error InvalidService = Error.Validation("scheduling.invalid_service", "Duração de 5 min a 24 h, buffer até 4 h e sinal de 0 a 100%.");
+    public static readonly Error AddressRequired = Error.Validation("scheduling.address_required", "Informe o endereço do atendimento a domicílio.");
+
+    public static readonly Error InvalidService = Error.Validation("scheduling.invalid_service", "Duração de 5 min a 24 h, buffer e deslocamento até 4 h e sinal de 0 a 100%.");
     public static readonly Error InvalidPackage = Error.Validation("scheduling.invalid_package", "Pacote inválido: cliente com celular, nome e de 1 a 1000 sessões.");
     public static readonly Error CustomerRequired = Error.Validation("scheduling.customer_required", "Informe nome e celular com DDD.");
     public static readonly Error InvalidTransition = Error.Conflict("scheduling.invalid_transition", "O agendamento não está na etapa certa para essa ação.");

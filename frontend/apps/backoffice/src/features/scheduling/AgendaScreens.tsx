@@ -171,6 +171,7 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
   const [interval, setIntervalDays] = useState(7);
   const [count, setCount] = useState(4);
   const [result, setResult] = useState<string | null>(null);
+  const [address, setAddress] = useState('');
 
   useEffect(() => {
     if (value) {
@@ -183,13 +184,14 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
     }
   }, [value, date]);
 
+  const atHome = services.find((s) => s.itemId === serviceId)?.atHome ?? false;
   const slots = okData(useGetSchedulingSlots({ serviceItemId: serviceId, professionalId: professionalId || undefined, date: day }, { query: { enabled: Boolean(value && serviceId) } }).data) ?? [];
 
   const submit = async () => {
     try {
       if (repeat) {
         // F9-BE-06: mesmo horário a cada N dias; os que batem com outro agendamento voltam como "não agendados".
-        const r = okData(await createRecurringAppointments({ serviceItemId: serviceId, professionalId, startAt: start, intervalDays: interval, count, customerName: name, customerPhone: phone, notes: null }));
+        const r = okData(await createRecurringAppointments({ serviceItemId: serviceId, professionalId, startAt: start, intervalDays: interval, count, customerName: name, customerPhone: phone, notes: null, address: atHome ? address : null }));
         const skipped = r?.skipped ?? [];
         if (skipped.length === 0) {
           onDone();
@@ -199,8 +201,9 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
         setResult(`${t('recurringCreated', { count: r?.created.length ?? 0 })} ${t('recurringSkipped', { dates: skipped.map((s) => `${formatDate(s).slice(0, 5)} ${formatTime(s)}`).join(', ') })}`);
         return;
       }
-      await createAppointment({ serviceItemId: serviceId, professionalId: professionalId || null, startAt: start, customerName: name, customerPhone: phone, customerId: null, notes: null });
+      await createAppointment({ serviceItemId: serviceId, professionalId: professionalId || null, startAt: start, customerName: name, customerPhone: phone, customerId: null, notes: null, address: atHome ? address : null });
       setName('');
+      setAddress('');
       setPhone('');
       onDone();
     } catch (e) {
@@ -209,7 +212,7 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
   };
 
   return (
-    <ResponsiveDialog open={Boolean(value)} title={t('newAppointment')} onClose={onClose} actions={<Button variant="contained" disabled={!serviceId || !start || !name || !phone || (repeat && !professionalId)} onClick={() => void submit()}>{t('book')}</Button>}>
+    <ResponsiveDialog open={Boolean(value)} title={t('newAppointment')} onClose={onClose} actions={<Button variant="contained" disabled={!serviceId || !start || !name || !phone || (repeat && !professionalId) || (atHome && !address.trim())} onClick={() => void submit()}>{t('book')}</Button>}>
       <Stack spacing={1.5} sx={{ minWidth: { sm: 440 } }}>
         {error && <Alert severity="error">{error}</Alert>}
         {result && <Alert severity="warning">{result}</Alert>}
@@ -251,6 +254,7 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
         )}
         <TextField label={t('customer')} value={name} onChange={(e) => setName(e.target.value)} />
         <PhoneField label={t('phone')} value={phone} onChange={setPhone} />
+        {atHome && <TextField label={t('address')} value={address} onChange={(e) => setAddress(e.target.value)} required />}
         <FormControlLabel control={<Switch checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />} label={t('repeat')} />
         {repeat && (
           <Stack direction="row" spacing={1}>
@@ -303,6 +307,11 @@ function AppointmentDialog({ appointment, professionals, t, onClose, onChanged }
           {t('phone')}: {a.customerPhone} · {t('price')}: {formatMoney(a.price)}
           {a.deposit > 0 ? ` · ${t('deposit')}: ${formatMoney(a.deposit)}${a.depositPaid ? ' ✓' : ''}` : ''}
         </Typography>
+        {a.address && (
+          <Typography>
+            {t('address')}: {a.address}
+          </Typography>
+        )}
         {open && (
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             {a.status === 'Pending' && <Button variant="contained" onClick={() => void action('pay-deposit')}>{t('payDeposit')}</Button>}
@@ -419,11 +428,11 @@ export function ServicesPanel() {
   const query = useListBookableServices();
   const services = okData(query.data) ?? [];
   const items = (okData(useSearchCatalogItems({ pageSize: 300 }).data)?.items ?? []).filter((i) => i.type === 'Service');
-  const [form, setForm] = useState({ itemId: '', duration: 30, buffer: 0, deposit: 0, online: true });
+  const [form, setForm] = useState({ itemId: '', duration: 30, buffer: 0, deposit: 0, online: true, atHome: false, travel: 30 });
   const [error, setError] = useState<string | null>(null);
   const save = async (f = form) => {
     try {
-      await saveBookableService({ itemId: f.itemId, durationMinutes: f.duration, bufferMinutes: f.buffer, depositPercent: f.deposit, onlineBooking: f.online, durations: null });
+      await saveBookableService({ itemId: f.itemId, durationMinutes: f.duration, bufferMinutes: f.buffer, depositPercent: f.deposit, onlineBooking: f.online, durations: null, atHome: f.atHome, travelMinutes: f.atHome ? f.travel : 0 });
       setError(null);
       void query.refetch();
     } catch (e) {
@@ -434,7 +443,7 @@ export function ServicesPanel() {
     <Stack spacing={1.5}>
       {error && <Alert severity="error">{error}</Alert>}
       <Paper variant="outlined" sx={{ p: 2 }}>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} alignItems={{ md: 'center' }}>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} alignItems={{ md: 'center' }} flexWrap="wrap" useFlexGap>
           <TextField select size="small" label={t('service')} value={form.itemId} onChange={(e) => setForm({ ...form, itemId: e.target.value })} sx={{ minWidth: 220 }}>
             {items.map((i) => (
               <MenuItem key={i.id} value={i.id}>
@@ -442,10 +451,12 @@ export function ServicesPanel() {
               </MenuItem>
             ))}
           </TextField>
-          <TextField size="small" type="number" label={t('duration')} value={form.duration} onChange={(e) => setForm({ ...form, duration: Number(e.target.value) || 0 })} />
-          <TextField size="small" type="number" label={t('buffer')} value={form.buffer} onChange={(e) => setForm({ ...form, buffer: Number(e.target.value) || 0 })} />
-          <TextField size="small" type="number" label={t('depositPercent')} value={form.deposit} onChange={(e) => setForm({ ...form, deposit: Number(e.target.value) || 0 })} />
+          <TextField size="small" type="number" label={t('duration')} value={form.duration} onChange={(e) => setForm({ ...form, duration: Number(e.target.value) || 0 })} sx={{ width: { md: 130 } }} />
+          <TextField size="small" type="number" label={t('buffer')} value={form.buffer} onChange={(e) => setForm({ ...form, buffer: Number(e.target.value) || 0 })} sx={{ width: { md: 130 } }} />
+          <TextField size="small" type="number" label={t('depositPercent')} value={form.deposit} onChange={(e) => setForm({ ...form, deposit: Number(e.target.value) || 0 })} sx={{ width: { md: 130 } }} />
           <FormControlLabel control={<Switch checked={form.online} onChange={(e) => setForm({ ...form, online: e.target.checked })} />} label={t('onlineBooking')} />
+          <FormControlLabel control={<Switch checked={form.atHome} onChange={(e) => setForm({ ...form, atHome: e.target.checked })} />} label={t('atHome')} />
+          {form.atHome && <TextField size="small" type="number" label={t('travelMinutes')} value={form.travel} onChange={(e) => setForm({ ...form, travel: Number(e.target.value) || 0 })} sx={{ width: 150 }} />}
           <Button variant="contained" disabled={!form.itemId} onClick={() => void save()}>
             {t('addService')}
           </Button>
@@ -458,6 +469,7 @@ export function ServicesPanel() {
           </Typography>
           <Typography variant="body2" color="text.secondary">
             {s.durationMinutes} min + {s.bufferMinutes} min · {t('depositPercent')}: {s.depositPercent}% · {s.onlineBooking ? t('onlineBooking') : '—'}
+            {s.atHome ? ` · ${t('atHomeLine', { minutes: s.travelMinutes })}` : ''}
           </Typography>
         </Paper>
       ))}

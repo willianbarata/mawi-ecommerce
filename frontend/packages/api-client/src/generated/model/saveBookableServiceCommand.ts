@@ -14,4 +14,6 @@ export interface SaveBookableServiceCommand {
   onlineBooking: boolean;
   /** @nullable */
   durations: ServiceDurationDto[] | null;
+  atHome?: boolean;
+  travelMinutes?: number;
 }
