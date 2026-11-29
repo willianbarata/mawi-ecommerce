@@ -371,7 +371,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F8-BE-05 Praças de produção e roteamento; hub `kitchen`; tickets com status por item. *(parcial: praças com roteamento por item/categoria e praça padrão, tickets com status por ticket; KDS por consulta — hub SignalR e status por item pendentes)*
 - [ ] F8-BE-06 Impressão de comandas por praça e via do entregador (agente). *(parcial: comanda por praça (sem preços) e aviso de cancelamento na fila do caixa da praça, impressos pelo agente; via do entregador pendente)*
 - [x] F8-BE-07 Encomendas: antecedência, capacidade diária, sinal, plano de produção (CA-FOOD-07). _(sinal registrado no painel; Pix do sinal pela loja e lembrete na véspera pendentes)_
-- [ ] F8-BE-08 Ficha técnica, CMV teórico, baixa de insumos (CA-INV-02).
+- [x] F8-BE-08 Ficha técnica, CMV teórico, baixa de insumos (CA-INV-02). _(baixa na conclusão do pedido, uma vez por pedido; CMV do período pelas baixas)_
 - [ ] F8-BE-09 Rodízio e fila de espera com aviso.
 
 ### Frontend
@@ -379,7 +379,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F8-FE-02 **App do garçom** (PIN, mesas, lançamento rápido, envio, transferências, conta, Pix na mesa) offline. *(parcial: no painel (PWA) — mapa, lançamento com tamanho/sabores/complementos (componente compartilhado com a loja), envio, aprovação do QR, cancelamento, transferência e conta; itens sem internet ficam no aparelho e são reenviados sem duplicar; login por PIN e Pix com QR na mesa pendentes)*
 - [ ] F8-FE-03 **KDS** (cards por praça, cores por tempo, som, modo escuro, expedição) e painel de senhas. *(parcial: KDS completo em painel → Cozinha; painel de senhas pendente)*
 - [ ] F8-FE-04 Fechamento de conta com divisão (por pessoa, por itens, valores livres). *(parcial: por pessoa e valores livres, taxa recusável, pagamentos parciais; divisão por itens pendente)*
-- [ ] F8-FE-05 Encomendas e produção do dia; ficha técnica e relatório de CMV. *(parcial: painel → Encomendas (lista, sinal/saldo, produção do dia, itens com antecedência); ficha técnica/CMV pendentes)*
+- [x] F8-FE-05 Encomendas e produção do dia; ficha técnica e relatório de CMV. _(painel → Produção: encomendas, produção do dia, itens de encomenda, fichas técnicas e CMV)_
 - [x] F8-FE-06 Pedido na mesa pelo cliente (QR). _(loja → /mesa/{código})_
 
 ### Testes

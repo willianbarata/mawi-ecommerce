@@ -767,7 +767,25 @@ async function seedDining(email) {
     await api.post(`/foodservice/tabs/${tab7.id}/items`, { items: [line(pick('Guaraná'), 4), line(pick('Calabresa acebolada'), 1)], send: true });
     await api.post(`/foodservice/tabs/${tab7.id}/request-bill`);
   }
-  console.log(`  • ${email}: salão com 12 mesas (QR), praças Forno/Cozinha/Bar e 2 mesas em uso.`);
+  // Ficha técnica das pizzas (baixa de insumos e CMV) e um item de encomenda.
+  const recipes = await api.call('GET', '/foodservice/recipes', undefined, { allow: [403, 404] });
+  if (recipes.status === 200 && recipes.data.length === 0) {
+    const all = (await api.get('/catalog/items?pageSize=300')).items;
+    const id = (name) => all.find((i) => i.name === name)?.id;
+    const base = [
+      { itemId: id('Muçarela'), quantity: 0.3, lossPercent: 0 },
+      { itemId: id('Farinha de trigo 00'), quantity: 0.25, lossPercent: 5 },
+      { itemId: id('Molho de tomate artesanal'), quantity: 0.12, lossPercent: 0 },
+      { itemId: id('Caixa de pizza 35cm'), quantity: 1, lossPercent: 0 },
+    ].filter((x) => x.itemId);
+    for (const pizza of all.filter((i) => i.name.startsWith('Pizza ') && !i.name.includes('Doce'))) {
+      const ingredients = pizza.name.includes('Calabresa') ? [...base, { itemId: id('Calabresa'), quantity: 0.2, lossPercent: 0 }].filter((x) => x.itemId) : base;
+      await api.call('PUT', '/foodservice/recipes', { itemId: pizza.id, variantId: null, yield: 1, notes: 'Pizza grande 35 cm', deductStock: true, ingredients }, { allow: [400, 404] });
+    }
+    const pudim = id('Pudim de leite');
+    if (pudim) await api.call('POST', '/foodservice/preorder-products', { itemId: pudim, leadTimeHours: 24, dailyCapacity: 8, depositPercent: 50 }, { allow: [400, 409] });
+  }
+  console.log(`  • ${email}: salão com 12 mesas (QR), praças Forno/Cozinha/Bar, 2 mesas em uso, fichas técnicas das pizzas e pudim por encomenda.`);
 }
 
 // ---------------------------------------------------------------- Fiscal em homologação (F6)
