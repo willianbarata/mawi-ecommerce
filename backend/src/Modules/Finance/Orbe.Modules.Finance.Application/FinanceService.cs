@@ -203,6 +203,27 @@ public sealed class FinanceService(
         return Result.Success();
     }
 
+    /// <summary>F9-BE-08: fechamento de comissões vira conta a pagar ao profissional (uma por fechamento).</summary>
+    public async Task<Result> RegisterCommissionPayableAsync(Guid closingId, string professionalName, decimal total, DateOnly from, DateOnly to, DateOnly dueDate, CancellationToken cancellationToken)
+    {
+        if (total <= 0 || await payableRepo.GetByOriginAsync("commission_closing", closingId, cancellationToken) is not null)
+        {
+            return Result.Success();
+        }
+
+        payableRepo.Add(new Payable(
+            tenant.RequireTenantId(),
+            establishmentId: null,
+            description: $"Comissões de {professionalName} ({from:dd/MM} a {to:dd/MM})",
+            amount: total,
+            dueDate: dueDate,
+            supplierName: professionalName,
+            originType: "commission_closing",
+            originId: closingId));
+        await payableRepo.SaveChangesAsync(cancellationToken);
+        return Result.Success();
+    }
+
     public async Task<Result> CancelSaleAsync(Guid orderId, string reason, CancellationToken cancellationToken)
     {
         var receivable = await receivableRepo.GetByOriginAsync("sale", orderId, cancellationToken);
@@ -252,4 +273,10 @@ internal sealed class PurchaseEntryPostedIntegrationEventHandler(IFinanceService
             dueDate,
             cancellationToken);
     }
+}
+
+internal sealed class CommissionsClosedIntegrationEventHandler(FinanceService finance) : IIntegrationEventHandler<Orbe.Modules.Scheduling.Contracts.CommissionsClosedIntegrationEvent>
+{
+    public Task Handle(Orbe.Modules.Scheduling.Contracts.CommissionsClosedIntegrationEvent e, CancellationToken cancellationToken) =>
+        finance.RegisterCommissionPayableAsync(e.ClosingId, e.ProfessionalName, e.Total, e.From, e.To, e.DueDate, cancellationToken);
 }

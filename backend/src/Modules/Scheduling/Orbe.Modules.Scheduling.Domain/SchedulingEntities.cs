@@ -88,6 +88,8 @@ public sealed class Professional : AggregateRoot<Guid>
     private List<WorkingHours> _hours = [];
     private List<Guid> _serviceIds = [];
 
+    private List<ServiceCommission> _serviceCommissions = [];
+
     private Professional()
     {
     }
@@ -113,6 +115,23 @@ public sealed class Professional : AggregateRoot<Guid>
 
     /// <summary>Serviços que atende (vazio = todos).</summary>
     public IReadOnlyList<Guid> ServiceIds => _serviceIds;
+
+    /// <summary>Comissão diferente por serviço (F9-BE-08), ex.: 50% na pigmentação; os demais usam <see cref="CommissionPercent"/>.</summary>
+    public IReadOnlyList<ServiceCommission> ServiceCommissions => _serviceCommissions;
+
+    public decimal CommissionFor(Guid serviceItemId) => _serviceCommissions.FirstOrDefault(c => c.ServiceItemId == serviceItemId)?.Percent ?? CommissionPercent;
+
+    public Result SetServiceCommissions(IEnumerable<ServiceCommission> rules)
+    {
+        var list = rules.DistinctBy(r => r.ServiceItemId).ToList();
+        if (list.Any(r => r.Percent is < 0 or > 100))
+        {
+            return SchedulingErrors.InvalidCommission;
+        }
+
+        _serviceCommissions = list.Select(r => r with { Percent = decimal.Round(r.Percent, 2) }).ToList();
+        return Result.Success();
+    }
 
     public static Result<Professional> Create(Guid tenantId, string name, Guid? userId, string? color, decimal commission, IReadOnlyList<WorkingHours> hours, IReadOnlyList<Guid> serviceIds, bool isActive)
     {
@@ -511,6 +530,59 @@ public sealed class PackageBalance : AggregateRoot<Guid>
 }
 
 /// <summary>Comissão do profissional por atendimento concluído e pago (CA-SCH-06).</summary>
+/// <summary>Regra de comissão de um serviço para o profissional.</summary>
+public sealed record ServiceCommission(Guid ServiceItemId, decimal Percent);
+
+/// <summary>Fechamento das comissões de um profissional num período (F9-BE-08): vira conta a pagar no Financeiro.</summary>
+public sealed class CommissionClosing : AggregateRoot<Guid>
+{
+    private CommissionClosing()
+    {
+    }
+
+    private CommissionClosing(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    public Guid ProfessionalId { get; private set; }
+
+    public string ProfessionalName { get; private set; } = string.Empty;
+
+    public DateOnly From { get; private set; }
+
+    public DateOnly To { get; private set; }
+
+    public decimal Total { get; private set; }
+
+    public int EntryCount { get; private set; }
+
+    public DateOnly DueDate { get; private set; }
+
+    public DateTimeOffset ClosedAt { get; private set; }
+
+    public static CommissionClosing Create(Guid tenantId, Professional professional, DateOnly from, DateOnly to, IReadOnlyList<CommissionEntry> entries, DateOnly dueDate, DateTimeOffset now)
+    {
+        var closing = new CommissionClosing(tenantId)
+        {
+            ProfessionalId = professional.Id,
+            ProfessionalName = professional.Name,
+            From = from,
+            To = to,
+            Total = entries.Sum(e => e.Amount),
+            EntryCount = entries.Count,
+            DueDate = dueDate,
+            ClosedAt = now,
+        };
+        foreach (var entry in entries)
+        {
+            entry.Close(closing.Id);
+        }
+
+        return closing;
+    }
+}
+
 public sealed class CommissionEntry : AggregateRoot<Guid>
 {
     private CommissionEntry()
@@ -547,6 +619,11 @@ public sealed class CommissionEntry : AggregateRoot<Guid>
             Amount = decimal.Round(baseAmount * percent / 100m, 2, MidpointRounding.AwayFromZero),
             At = at,
         };
+
+    /// <summary>Fechamento em que a comissão entrou (não entra em outro).</summary>
+    public Guid? ClosingId { get; private set; }
+
+    public void Close(Guid closingId) => ClosingId = closingId;
 }
 
 /// <summary>
@@ -1024,6 +1101,10 @@ public static class SchedulingErrors
     public static readonly Error InvalidSettings = Error.Validation("scheduling.invalid_settings", "Configuração inválida da agenda.");
     public static readonly Error InvalidProfessional = Error.Validation("scheduling.invalid_professional", "Informe o nome (até 80 caracteres) e a comissão de 0 a 100%.");
     public static readonly Error InvalidHours = Error.Validation("scheduling.invalid_hours", "Horário inválido: o fim deve ser depois do início.");
+    public static readonly Error InvalidCommission = Error.Validation("scheduling.invalid_commission", "Comissão de 0 a 100%.");
+
+    public static readonly Error NothingToClose = Error.Validation("scheduling.nothing_to_close", "Não há comissões em aberto nesse período.");
+
     public static readonly Error InvalidForm = Error.Validation("scheduling.invalid_form", "Ficha precisa de nome, de 1 a 50 perguntas válidas (escolha com 2 a 20 opções) e, se for sensível, do texto de consentimento.");
 
     public static readonly Error InvalidAnswers = Error.Validation("scheduling.invalid_answers", "Responda as perguntas obrigatórias com valores válidos.");

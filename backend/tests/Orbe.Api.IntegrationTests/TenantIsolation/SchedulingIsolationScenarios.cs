@@ -151,6 +151,14 @@ public static class SchedulingIsolationScenarios
         new("POST", $"{S}/resources", Nothing, (b, _) => b.PostAsJsonAsync($"{S}/resources", new { name = "Sala B", kind = "Room" }), Clean),
         new("PUT", $"{S}/resources/{{id:guid}}", async a => (await Json(await a.PostAsJsonAsync($"{S}/resources", new { name = "Sala A", kind = "Room" }))).GetProperty("id").GetString()!,
             (b, id) => b.PutAsJsonAsync($"{S}/resources/{id}", new { name = "Invasão", kind = "Room", isActive = false }), Is404),
+        new("POST", $"{S}/commissions/close", Setup, (b, ids) => b.PostAsJsonAsync($"{S}/commissions/close", new { professionalId = Guid.Parse(P(ids, 1)), from = Day.AddDays(-10), to = Day.AddDays(10) }), Is404),
+        new("GET", $"{S}/commissions/closings", async a =>
+        {
+            var ids = await Appointment(a);
+            (await a.PostAsJsonAsync($"{S}/appointments/{P(ids, 0)}/complete", new { usePackage = false, payments = new[] { new { method = "Pix", amount = 50m } } })).EnsureSuccessStatusCode();
+            (await a.PostAsJsonAsync($"{S}/commissions/close", new { professionalId = Guid.Parse(P(ids, 2)), from = Day.AddDays(-10), to = Day.AddDays(10) })).EnsureSuccessStatusCode();
+            return string.Empty;
+        }, (b, _) => b.GetAsync($"{S}/commissions/closings"), Clean),
         new("GET", $"{S}/me", Appointment, (b, _) => b.GetAsync($"{S}/me"), Is404),
         new("GET", $"{S}/me/calendar", Appointment, (b, _) => b.GetAsync($"{S}/me/calendar?from={Iso(0)}&to={Iso(23)}"), Is404),
         new("POST", $"{S}/me/appointments/{{id:guid}}/status", Appointment, (b, ids) => b.PostAsJsonAsync($"{S}/me/appointments/{P(ids, 0)}/status", new { action = "check-in" }), Is404),

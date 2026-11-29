@@ -511,6 +511,85 @@ namespace Orbe.Modules.Scheduling.Infrastructure.Migrations
                     b.ToTable("class_sessions", "scheduling");
                 });
 
+            modelBuilder.Entity("Orbe.Modules.Scheduling.Domain.CommissionClosing", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ClosedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<int>("EntryCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("entry_count");
+
+                    b.Property<DateOnly>("From")
+                        .HasColumnType("date")
+                        .HasColumnName("from");
+
+                    b.Property<Guid>("ProfessionalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("professional_id");
+
+                    b.Property<string>("ProfessionalName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("professional_name");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateOnly>("To")
+                        .HasColumnType("date")
+                        .HasColumnName("to");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_commission_closings");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_commission_closings_tenant_id");
+
+                    b.HasIndex("TenantId", "ProfessionalId", "ClosedAt")
+                        .HasDatabaseName("ix_commission_closings_tenant_id_professional_id_closed_at");
+
+                    b.ToTable("commission_closings", "scheduling");
+                });
+
             modelBuilder.Entity("Orbe.Modules.Scheduling.Domain.CommissionEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -534,6 +613,10 @@ namespace Orbe.Modules.Scheduling.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("base_amount");
+
+                    b.Property<Guid?>("ClosingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closing_id");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -879,6 +962,11 @@ namespace Orbe.Modules.Scheduling.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("hours");
+
+                    b.Property<string>("_serviceCommissions")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("service_commissions");
 
                     b.Property<string>("_serviceIds")
                         .IsRequired()

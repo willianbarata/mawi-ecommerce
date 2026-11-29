@@ -41,6 +41,8 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
 
     public DbSet<CommissionEntry> Commissions => Set<CommissionEntry>();
 
+    public DbSet<CommissionClosing> CommissionClosings => Set<CommissionClosing>();
+
     public DbSet<WaitlistEntry> Waitlist => Set<WaitlistEntry>();
 
     public DbSet<Resource> Resources => Set<Resource>();
@@ -61,6 +63,7 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
         modelBuilder.Ignore<ServiceDuration>();
         modelBuilder.Ignore<AppointmentStatusChange>();
         modelBuilder.Ignore<FormQuestion>();
+        modelBuilder.Ignore<ServiceCommission>();
     }
 }
 
@@ -87,6 +90,8 @@ internal sealed class ProfessionalConfiguration : IEntityTypeConfiguration<Profe
         b.Ignore(x => x.ServiceIds);
         b.Property<List<WorkingHours>>("_hours").HasColumnName("hours").HasJsonConversion();
         b.Property<List<Guid>>("_serviceIds").HasColumnName("service_ids").HasJsonConversion();
+        b.Ignore(x => x.ServiceCommissions);
+        b.Property<List<ServiceCommission>>("_serviceCommissions").HasColumnName("service_commissions").HasJsonConversion();
     }
 }
 
@@ -153,6 +158,18 @@ internal sealed class PackageBalanceConfiguration : IEntityTypeConfiguration<Pac
         b.Property(x => x.Name).HasMaxLength(120);
         b.Ignore(x => x.Remaining);
         b.HasIndex(x => new { x.TenantId, x.CustomerPhone });
+    }
+}
+
+internal sealed class CommissionClosingConfiguration : IEntityTypeConfiguration<CommissionClosing>
+{
+    public void Configure(EntityTypeBuilder<CommissionClosing> b)
+    {
+        b.ToTable("commission_closings");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.ProfessionalName).HasMaxLength(80);
+        b.Property(x => x.Total).HasPrecision(18, 2);
+        b.HasIndex(x => new { x.TenantId, x.ProfessionalId, x.ClosedAt });
     }
 }
 
@@ -423,6 +440,9 @@ internal sealed class SchedulingRepository(SchedulingDbContext db) : IScheduling
     public async Task<IReadOnlyList<CommissionEntry>> ListCommissionsAsync(Guid? professionalId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
         await db.Commissions.Where(x => (professionalId == null || x.ProfessionalId == professionalId) && x.At >= from && x.At < to).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<CommissionClosing>> ListClosingsAsync(Guid? professionalId, CancellationToken cancellationToken) =>
+        await db.CommissionClosings.Where(x => professionalId == null || x.ProfessionalId == professionalId).OrderByDescending(x => x.ClosedAt).Take(200).ToListAsync(cancellationToken);
+
     public void Add<T>(T entity)
         where T : class => db.Add(entity);
 
@@ -574,6 +594,12 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
             .RequirePermission(RecordsWrite).Produces<ServiceRecordDto>().ProducesValidationProblem().WithName("AddServiceRecord");
         g.MapGet("/records", async (string phone, IDispatcher d, CancellationToken ct) => (await d.Send(new GetCustomerRecordsQuery(phone), ct)).ToHttp())
             .RequirePermission(RecordsRead).Produces<CustomerRecordsDto>().WithName("GetCustomerRecords");
+
+        // Fechamento de comissões (F9-BE-08): vira conta a pagar no Financeiro.
+        g.MapPost("/commissions/close", async (CloseCommissionsCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .RequirePermission(Manage).Produces<CommissionClosingDto>().ProducesValidationProblem().WithName("CloseCommissions");
+        g.MapGet("/commissions/closings", async (Guid? professionalId, IDispatcher d, CancellationToken ct) => (await d.Send(new ListCommissionClosingsQuery(professionalId), ct)).ToHttp())
+            .RequirePermission(SchedulingPermissions.CommissionsRead).Produces<IReadOnlyList<CommissionClosingDto>>().WithName("ListCommissionClosings");
 
         // App do profissional (F9-FE-07): só o que é dele.
         const string OwnRead = SchedulingPermissions.OwnRead;

@@ -6,6 +6,7 @@
     <ProjectReference Include="..\..\Sales\Orbe.Modules.Sales.Contracts\Orbe.Modules.Sales.Contracts.csproj" />
     <ProjectReference Include="..\..\Payments\Orbe.Modules.Payments.Contracts\Orbe.Modules.Payments.Contracts.csproj" />
     <ProjectReference Include="..\..\Inventory\Orbe.Modules.Inventory.Contracts\Orbe.Modules.Inventory.Contracts.csproj" />
+    <ProjectReference Include="..\..\Scheduling\Orbe.Modules.Scheduling.Contracts\Orbe.Modules.Scheduling.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Orbe.Modules.Finance.Infrastructure" />

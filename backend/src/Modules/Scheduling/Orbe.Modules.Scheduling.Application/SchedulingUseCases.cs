@@ -45,6 +45,8 @@ public interface ISchedulingRepository
 
     Task<IReadOnlyList<CommissionEntry>> ListCommissionsAsync(Guid? professionalId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<CommissionClosing>> ListClosingsAsync(Guid? professionalId, CancellationToken cancellationToken);
+
     void Add<T>(T entity)
         where T : class;
 
@@ -62,7 +64,9 @@ public sealed record SchedulingSettingsDto(int SlotStepMinutes, int MinAdvanceMi
 
 public sealed record WorkingHoursDto(int Day, string Start, string End);
 
-public sealed record ProfessionalDto(Guid Id, string Name, Guid? UserId, string? Color, decimal CommissionPercent, bool IsActive, IReadOnlyList<WorkingHoursDto> Hours, IReadOnlyList<Guid> ServiceIds);
+public sealed record ServiceCommissionDto(Guid ServiceItemId, decimal Percent);
+
+public sealed record ProfessionalDto(Guid Id, string Name, Guid? UserId, string? Color, decimal CommissionPercent, bool IsActive, IReadOnlyList<WorkingHoursDto> Hours, IReadOnlyList<Guid> ServiceIds, IReadOnlyList<ServiceCommissionDto> ServiceCommissions);
 
 public sealed record ServiceDurationDto(Guid ProfessionalId, int Minutes);
 
@@ -100,7 +104,9 @@ public sealed record SlotDto(DateTimeOffset Start, IReadOnlyList<Guid> Professio
 
 public sealed record PackageBalanceDto(Guid Id, string CustomerName, string CustomerPhone, Guid ServiceItemId, string Name, int Total, int Used, int Remaining, DateOnly? ExpiresOn);
 
-public sealed record CommissionEntryDto(Guid Id, Guid ProfessionalId, Guid AppointmentId, string Description, decimal BaseAmount, decimal Percent, decimal Amount, DateTimeOffset At);
+public sealed record CommissionEntryDto(Guid Id, Guid ProfessionalId, Guid AppointmentId, string Description, decimal BaseAmount, decimal Percent, decimal Amount, DateTimeOffset At, Guid? ClosingId);
+
+public sealed record CommissionClosingDto(Guid Id, Guid ProfessionalId, string ProfessionalName, DateOnly From, DateOnly To, decimal Total, int EntryCount, DateOnly DueDate, DateTimeOffset ClosedAt);
 
 public sealed record CommissionStatementDto(DateOnly From, DateOnly To, decimal Total, IReadOnlyList<CommissionEntryDto> Entries);
 
@@ -115,7 +121,7 @@ internal static class SchedulingMapping
     public static SchedulingSettingsDto ToDto(SchedulingSettings s) => new(s.SlotStepMinutes, s.MinAdvanceMinutes, s.MaxDays, s.PendingMinutes, s.CancelHours, s.NoShowLimit);
 
     public static ProfessionalDto ToDto(Professional p) =>
-        new(p.Id, p.Name, p.UserId, p.Color, p.CommissionPercent, p.IsActive, p.Hours.Select(h => new WorkingHoursDto((int)h.Day, h.Start.ToString("HH:mm"), h.End.ToString("HH:mm"))).ToList(), p.ServiceIds);
+        new(p.Id, p.Name, p.UserId, p.Color, p.CommissionPercent, p.IsActive, p.Hours.Select(h => new WorkingHoursDto((int)h.Day, h.Start.ToString("HH:mm"), h.End.ToString("HH:mm"))).ToList(), p.ServiceIds, p.ServiceCommissions.Select(c => new ServiceCommissionDto(c.ServiceItemId, c.Percent)).ToList());
 
     public static AppointmentDto ToDto(Appointment a) =>
         new(a.Id, a.Token, a.CustomerName, a.CustomerPhone, a.ProfessionalId, a.ServiceItemId, a.ServiceName, a.StartAt, a.EndAt, a.BlockedUntil, a.Price, a.Deposit, a.DepositPaid, a.ExpiresAt, a.Overbooked, a.Status.ToString(), a.Source, a.Notes, a.OrderId, a.PackageBalanceId, a.Address, a.ResourceId);
@@ -124,7 +130,9 @@ internal static class SchedulingMapping
 
     public static PackageBalanceDto ToDto(PackageBalance p) => new(p.Id, p.CustomerName, p.CustomerPhone, p.ServiceItemId, p.Name, p.Total, p.Used, p.Remaining, p.ExpiresOn);
 
-    public static CommissionEntryDto ToDto(CommissionEntry c) => new(c.Id, c.ProfessionalId, c.AppointmentId, c.Description, c.BaseAmount, c.Percent, c.Amount, c.At);
+    public static CommissionEntryDto ToDto(CommissionEntry c) => new(c.Id, c.ProfessionalId, c.AppointmentId, c.Description, c.BaseAmount, c.Percent, c.Amount, c.At, c.ClosingId);
+
+    public static CommissionClosingDto ToDto(CommissionClosing c) => new(c.Id, c.ProfessionalId, c.ProfessionalName, c.From, c.To, c.Total, c.EntryCount, c.DueDate, c.ClosedAt);
 
     public static List<WorkingHours> Hours(IReadOnlyList<WorkingHoursDto>? hours) =>
         (hours ?? []).Select(h => new WorkingHours((DayOfWeek)Math.Clamp(h.Day, 0, 6), TimeOnly.Parse(h.Start, System.Globalization.CultureInfo.InvariantCulture), TimeOnly.Parse(h.End, System.Globalization.CultureInfo.InvariantCulture))).ToList();
@@ -357,7 +365,7 @@ internal sealed class ListProfessionalsHandler(ISchedulingRepository repository)
         Result.Success<IReadOnlyList<ProfessionalDto>>((await repository.ListProfessionalsAsync(cancellationToken)).OrderBy(p => p.Name).Select(SchedulingMapping.ToDto).ToList());
 }
 
-public sealed record SaveProfessionalCommand(Guid? Id, string Name, Guid? UserId, string? Color, decimal CommissionPercent, IReadOnlyList<WorkingHoursDto> Hours, IReadOnlyList<Guid>? ServiceIds, bool IsActive = true) : ICommand<ProfessionalDto>;
+public sealed record SaveProfessionalCommand(Guid? Id, string Name, Guid? UserId, string? Color, decimal CommissionPercent, IReadOnlyList<WorkingHoursDto> Hours, IReadOnlyList<Guid>? ServiceIds, bool IsActive = true, IReadOnlyList<ServiceCommissionDto>? ServiceCommissions = null) : ICommand<ProfessionalDto>;
 
 internal sealed class SaveProfessionalHandler(ISchedulingRepository repository, ITenantContext tenant) : ICommandHandler<SaveProfessionalCommand, ProfessionalDto>
 {
@@ -398,6 +406,16 @@ internal sealed class SaveProfessionalHandler(ISchedulingRepository repository, 
 
             p = created.Value;
             repository.Add(p);
+        }
+
+        // null mantém as regras por serviço; lista (mesmo vazia) substitui.
+        if (r.ServiceCommissions is not null)
+        {
+            var rules = p.SetServiceCommissions(r.ServiceCommissions.Select(c => new ServiceCommission(c.ServiceItemId, c.Percent)));
+            if (rules.IsFailure)
+            {
+                return rules.Error;
+            }
         }
 
         await repository.SaveChangesAsync(cancellationToken);
@@ -790,9 +808,10 @@ internal sealed class CompleteAppointmentHandler(ISchedulingRepository repositor
             return completed.Error;
         }
 
-        if (professional is { CommissionPercent: > 0 })
+        // Regra do serviço para o profissional, senão o percentual dele (F9-BE-08).
+        if (professional is not null && professional.CommissionFor(a.ServiceItemId) is > 0 and var percent)
         {
-            repository.Add(CommissionEntry.Create(tenant.RequireTenantId(), professional.Id, a.Id, $"{a.ServiceName} · {a.CustomerName}", closed.Value.Total, professional.CommissionPercent, now));
+            repository.Add(CommissionEntry.Create(tenant.RequireTenantId(), professional.Id, a.Id, $"{a.ServiceName} · {a.CustomerName}", closed.Value.Total, percent, now));
         }
 
         await repository.SaveChangesAsync(cancellationToken);
@@ -845,6 +864,52 @@ internal sealed class GetCommissionStatementHandler(ISchedulingRepository reposi
         var entries = (await repository.ListCommissionsAsync(r.ProfessionalId, from, to, cancellationToken)).OrderBy(e => e.At).ToList();
         return new CommissionStatementDto(r.From, r.To, entries.Sum(e => e.Amount), entries.Select(SchedulingMapping.ToDto).ToList());
     }
+}
+
+/// <summary>
+/// Fecha as comissões em aberto do profissional no período (F9-BE-08): cada lançamento entra em um único fechamento e o
+/// Financeiro cria a conta a pagar pelo evento de integração (outbox, mesma transação).
+/// </summary>
+public sealed record CloseCommissionsCommand(Guid ProfessionalId, DateOnly From, DateOnly To, DateOnly? DueDate) : ICommand<CommissionClosingDto>;
+
+internal sealed class CloseCommissionsHandler(ISchedulingRepository repository, Orbe.Application.Events.IEventBus bus, ITenantContext tenant, IClock clock) : ICommandHandler<CloseCommissionsCommand, CommissionClosingDto>
+{
+    public async Task<Result<CommissionClosingDto>> Handle(CloseCommissionsCommand r, CancellationToken cancellationToken)
+    {
+        var professional = (await repository.ListProfessionalsAsync(cancellationToken)).FirstOrDefault(p => p.Id == r.ProfessionalId);
+        if (professional is null)
+        {
+            return SchedulingErrors.NotFound;
+        }
+
+        if (r.To < r.From || r.To.DayNumber - r.From.DayNumber > 92)
+        {
+            return Error.Validation("scheduling.invalid_period", "Período de até 3 meses.");
+        }
+
+        var from = SchedulingSettings.FromLocal(r.From.ToDateTime(TimeOnly.MinValue));
+        var to = SchedulingSettings.FromLocal(r.To.AddDays(1).ToDateTime(TimeOnly.MinValue));
+        var open = (await repository.ListCommissionsAsync(professional.Id, from, to, cancellationToken)).Where(e => e.ClosingId is null).ToList();
+        if (open.Count == 0)
+        {
+            return SchedulingErrors.NothingToClose;
+        }
+
+        var today = DateOnly.FromDateTime(SchedulingSettings.ToLocal(clock.UtcNow));
+        var closing = CommissionClosing.Create(tenant.RequireTenantId(), professional, r.From, r.To, open, r.DueDate ?? today.AddDays(5), clock.UtcNow);
+        repository.Add(closing);
+        bus.Publish(new Contracts.CommissionsClosedIntegrationEvent(closing.TenantId, closing.Id, professional.Id, professional.Name, closing.Total, closing.From, closing.To, closing.DueDate));
+        await repository.SaveChangesAsync(cancellationToken);
+        return SchedulingMapping.ToDto(closing);
+    }
+}
+
+public sealed record ListCommissionClosingsQuery(Guid? ProfessionalId) : IQuery<IReadOnlyList<CommissionClosingDto>>;
+
+internal sealed class ListCommissionClosingsHandler(ISchedulingRepository repository) : IQueryHandler<ListCommissionClosingsQuery, IReadOnlyList<CommissionClosingDto>>
+{
+    public async Task<Result<IReadOnlyList<CommissionClosingDto>>> Handle(ListCommissionClosingsQuery r, CancellationToken cancellationToken) =>
+        Result.Success<IReadOnlyList<CommissionClosingDto>>((await repository.ListClosingsAsync(r.ProfessionalId, cancellationToken)).OrderByDescending(c => c.ClosedAt).Select(SchedulingMapping.ToDto).ToList());
 }
 
 // ============================================================

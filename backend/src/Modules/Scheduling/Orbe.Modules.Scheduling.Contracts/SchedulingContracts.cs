@@ -1,3 +1,5 @@
+using Orbe.SharedKernel.Events;
+
 namespace Orbe.Modules.Scheduling.Contracts;
 
 public static class SchedulingModuleInfo
@@ -32,3 +34,9 @@ public static class SchedulingPermissions
     /// <summary>App do profissional: ficha e evolução só dos próprios atendimentos.</summary>
     public const string OwnRecords = "scheduling.own.records";
 }
+
+/// <summary>
+/// Fechamento de comissões (F9-BE-08): o Financeiro cria a conta a pagar ao profissional (idempotente pelo fechamento).
+/// Publicado pelo outbox na mesma transação do fechamento.
+/// </summary>
+public sealed record CommissionsClosedIntegrationEvent(Guid TenantId, Guid ClosingId, Guid ProfessionalId, string ProfessionalName, decimal Total, DateOnly From, DateOnly To, DateOnly DueDate) : IntegrationEvent(TenantId);

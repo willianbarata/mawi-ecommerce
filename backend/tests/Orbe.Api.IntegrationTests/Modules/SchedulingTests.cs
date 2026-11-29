@@ -3,8 +3,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Orbe.Api.IntegrationTests.Infrastructure;
 using Orbe.Application.Abstractions;
+using Orbe.Infrastructure.Outbox;
 using Orbe.Modules.Scheduling.Domain;
 using Orbe.Modules.Scheduling.Infrastructure;
 using Shouldly;
@@ -171,6 +173,51 @@ public sealed class SchedulingEndpointTests(ApiFixture fixture)
 
         var statement = await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/commissions?professionalId={w.Joao}&from={w.Day.AddDays(-5):yyyy-MM-dd}&to={w.Day.AddDays(5):yyyy-MM-dd}"));
         statement.GetProperty("total").GetDecimal().ShouldBe(20m);
+    }
+
+    [Fact]
+    public async Task CA_SCH_06_regra_por_servico_e_fechamento_do_periodo_vira_conta_a_pagar()
+    {
+        var w = await WorldAsync();
+        var hours = Enumerable.Range(0, 7).Select(d => new { day = d, start = "09:00", end = "18:00" }).ToArray();
+        // João: 40% em geral, 50% na barba (F9-BE-08).
+        var joao = await Ok(await w.Admin.PutAsJsonAsync($"/api/v1/scheduling/professionals/{w.Joao}", new { name = "João Barbeiro", commissionPercent = 40m, hours, serviceIds = Array.Empty<Guid>(), serviceCommissions = new[] { new { serviceItemId = w.Barba, percent = 50m } } }));
+        joao.GetProperty("serviceCommissions")[0].GetProperty("percent").GetDecimal().ShouldBe(50m);
+        (await w.Admin.PutAsJsonAsync($"/api/v1/scheduling/professionals/{w.Joao}", new { name = "João Barbeiro", commissionPercent = 40m, hours, serviceCommissions = new[] { new { serviceItemId = w.Barba, percent = 150m } } })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        async Task Done(Guid service, int hour, decimal price)
+        {
+            var appt = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", new { serviceItemId = service, professionalId = w.Joao, startAt = At(w.Day, hour, 0), customerName = $"Cliente {hour}h", customerPhone = $"119888877{hour:00}" }));
+            await Ok(await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/appointments/{appt.GetProperty("id").GetGuid()}/complete", new { usePackage = false, payments = new[] { new { method = "Pix", amount = price } } }));
+        }
+
+        await Done(w.Corte, 10, 50m);
+        await Done(w.Barba, 12, 30m);
+        var period = $"professionalId={w.Joao}&from={w.Day.AddDays(-5):yyyy-MM-dd}&to={w.Day.AddDays(5):yyyy-MM-dd}";
+        var statement = await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/commissions?{period}"));
+        statement.GetProperty("entries").EnumerateArray().Select(e => e.GetProperty("amount").GetDecimal()).OrderBy(x => x).ShouldBe([15m, 20m]);
+        statement.GetProperty("total").GetDecimal().ShouldBe(35m);
+
+        // Fechamento: 35 a pagar; nada fica em aberto para um segundo fechamento.
+        var close = new { professionalId = w.Joao, from = w.Day.AddDays(-5), to = w.Day.AddDays(5), dueDate = w.Day.AddDays(10) };
+        var closing = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/commissions/close", close));
+        closing.GetProperty("total").GetDecimal().ShouldBe(35m);
+        closing.GetProperty("entryCount").GetInt32().ShouldBe(2);
+        (await w.Admin.PostAsJsonAsync("/api/v1/scheduling/commissions/close", close)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/commissions?{period}"))).GetProperty("entries").EnumerateArray().ShouldAllBe(e => e.GetProperty("closingId").ValueKind == JsonValueKind.String);
+        (await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/commissions/closings?professionalId={w.Joao}"))).EnumerateArray().ShouldHaveSingleItem();
+
+        // O Financeiro recebe o fechamento (outbox) e cria a conta a pagar (idempotente pelo id do fechamento).
+        var scopes = fixture.Factory.Services.GetRequiredService<IServiceScopeFactory>();
+        for (var i = 0; i < 40 && await OutboxProcessor<SchedulingDbContext>.ProcessBatchAsync(scopes, NullLogger.Instance, CancellationToken.None) > 0; i++)
+        {
+        }
+
+        var payables = (await Ok(await w.Admin.GetAsync("/api/v1/finance/payables?q=Comiss"))).GetProperty("items").EnumerateArray().ToList();
+        var payable = payables.ShouldHaveSingleItem();
+        payable.GetProperty("amount").GetDecimal().ShouldBe(35m);
+        payable.GetProperty("supplierName").GetString().ShouldBe("João Barbeiro");
+        payable.GetProperty("dueDate").GetString().ShouldBe($"{w.Day.AddDays(10):yyyy-MM-dd}");
     }
 
     [Fact]
