@@ -7,7 +7,7 @@ import { ForbiddenState, LoadingSkeleton, PageContainer, PageHeader } from '@orb
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { AgendaDay, CommissionsPanel, PackagesPanel, ProfessionalsPanel, SchedulingSettingsPanel, ServicesPanel, WaitlistPanel } from '@/features/scheduling/AgendaScreens';
+import { AgendaDay, CommissionsPanel, PackagesPanel, ProfessionalsPanel, ResourcesPanel, SchedulingSettingsPanel, ServicesPanel, WaitlistPanel } from '@/features/scheduling/AgendaScreens';
 import { can } from '@/lib/permissions';
 
 const bookingUrl = (domain?: string | null) =>
@@ -28,6 +28,7 @@ function Agenda() {
     { key: 'dia', label: t('tabDay'), show: true },
     { key: 'profissionais', label: t('tabProfessionals'), show: manage },
     { key: 'servicos', label: t('tabServices'), show: manage },
+    { key: 'recursos', label: t('tabResources'), show: manage },
     { key: 'pacotes', label: t('tabPackages'), show: true },
     { key: 'espera', label: t('tabWaitlist'), show: true },
     { key: 'comissoes', label: t('tabCommissions'), show: can(p, 'scheduling.commissions.read') },
@@ -45,6 +46,7 @@ function Agenda() {
       {current === 'dia' && <AgendaDay />}
       {current === 'profissionais' && <ProfessionalsPanel />}
       {current === 'servicos' && <ServicesPanel />}
+      {current === 'recursos' && <ResourcesPanel />}
       {current === 'pacotes' && <PackagesPanel />}
       {current === 'espera' && <WaitlistPanel />}
       {current === 'comissoes' && <CommissionsPanel />}

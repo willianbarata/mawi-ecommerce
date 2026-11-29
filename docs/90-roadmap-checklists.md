@@ -393,8 +393,8 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 ## F9 — Agendamento → **M3**
 
 ### Backend
-- [ ] F9-BE-01 Profissionais, recursos, agendas e exceções. *(parcial: profissionais com expediente semanal, serviços que atendem e comissão; bloqueios/folgas; recursos (salas/equipamentos) pendentes)*
-- [ ] F9-BE-02 Serviços agendáveis (duração por profissional/variação, buffers, recursos, antecedência, sinal, política de cancelamento). *(parcial: duração, duração por profissional, buffer, sinal, agendamento online, antecedência/janela/prazo de cancelamento nas configurações; por variação e recursos pendentes)*
+- [x] F9-BE-01 Profissionais, recursos, agendas e exceções. _(profissionais com expediente semanal, serviços e comissão; bloqueios/folgas; salas/equipamentos de uso exclusivo com `EXCLUDE USING gist` por recurso — capacidade > 1 e bloqueio de manutenção do recurso ficam para depois)_
+- [ ] F9-BE-02 Serviços agendáveis (duração por profissional/variação, buffers, recursos, antecedência, sinal, política de cancelamento). *(parcial: duração, duração por profissional, buffer, sinal, agendamento online, salas/equipamentos aceitos, antecedência/janela/prazo de cancelamento nas configurações; duração por variação pendente)*
 - [x] F9-BE-03 **Motor de disponibilidade** (slots) — CA-SCH-01 — com cache e testes extensivos. _(função pura testada; sem cache por enquanto)_
 - [x] F9-BE-04 Agendamentos com máquina de estados, `EXCLUDE USING gist` contra sobreposição (CA-SCH-02), encaixe autorizado.
 - [x] F9-BE-05 Reserva com sinal e expiração (CA-SCH-03); políticas de no-show (RN-SCH-05). _(sinal registrado pela recepção; Pix automático do sinal pendente)_
@@ -406,7 +406,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F9-BE-11 Turmas/aulas coletivas com capacidade e check-in.
 
 ### Frontend
-- [ ] F9-FE-01 `CalendarView` (dia por profissional/recurso, semana, mês, lista; arrastar no desktop; abas no celular). *(parcial: dia por profissional com abas no celular, semana, mês e lista com filtro por profissional; arrastar para remarcar (dia, horário e profissional) no desktop; colunas por recurso pendentes — recursos ainda não existem)*
+- [ ] F9-FE-01 `CalendarView` (dia por profissional/recurso, semana, mês, lista; arrastar no desktop; abas no celular). *(parcial: dia por profissional com abas no celular, semana, mês e lista com filtro por profissional; arrastar para remarcar (dia, horário e profissional) no desktop; colunas por sala/equipamento no dia)*
 - [ ] F9-FE-02 Novo agendamento em 3 toques (drawer/bottom sheet) e detalhe.
 - [ ] F9-FE-03 Cadastros: profissionais, recursos, horários, bloqueios, configurações.
 - [ ] F9-FE-04 Fluxo público de agendamento + minha reserva (remarcar/cancelar) + sinal Pix.

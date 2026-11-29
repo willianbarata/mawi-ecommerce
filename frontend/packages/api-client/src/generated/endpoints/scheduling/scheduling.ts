@@ -45,8 +45,10 @@ import type {
   ProfessionalDto,
   RecurringResultDto,
   RescheduleRequest,
+  ResourceDto,
   SaveBookableServiceCommand,
   SaveProfessionalCommand,
+  SaveResourceCommand,
   ScheduleBlockDto,
   SchedulingSettingsDto,
   SlotDto,
@@ -1960,7 +1962,282 @@ export function useGetCommissionStatement<TData = Awaited<ReturnType<typeof getC
 
 
 
-export type createRecurringAppointmentsResponse200 = {
+export type listSchedulingResourcesResponse200 = {
+  data: ResourceDto[]
+  status: 200
+}
+    
+export type listSchedulingResourcesResponseSuccess = (listSchedulingResourcesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listSchedulingResourcesResponse = (listSchedulingResourcesResponseSuccess)
+
+export const getListSchedulingResourcesUrl = () => {
+
+
+  
+
+  return `/api/v1/scheduling/resources`
+}
+
+export const listSchedulingResources = async ( options?: RequestInit): Promise<listSchedulingResourcesResponse> => {
+  
+  return orbeFetch<listSchedulingResourcesResponse>(getListSchedulingResourcesUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListSchedulingResourcesQueryKey = () => {
+    return [
+    `/api/v1/scheduling/resources`
+    ] as const;
+    }
+
+    
+export const getListSchedulingResourcesQueryOptions = <TData = Awaited<ReturnType<typeof listSchedulingResources>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSchedulingResources>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSchedulingResourcesQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSchedulingResources>>> = ({ signal }) => listSchedulingResources({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSchedulingResources>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListSchedulingResourcesQueryResult = NonNullable<Awaited<ReturnType<typeof listSchedulingResources>>>
+export type ListSchedulingResourcesQueryError = unknown
+
+
+export function useListSchedulingResources<TData = Awaited<ReturnType<typeof listSchedulingResources>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSchedulingResources>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSchedulingResources>>,
+          TError,
+          Awaited<ReturnType<typeof listSchedulingResources>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSchedulingResources<TData = Awaited<ReturnType<typeof listSchedulingResources>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSchedulingResources>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSchedulingResources>>,
+          TError,
+          Awaited<ReturnType<typeof listSchedulingResources>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSchedulingResources<TData = Awaited<ReturnType<typeof listSchedulingResources>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSchedulingResources>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListSchedulingResources<TData = Awaited<ReturnType<typeof listSchedulingResources>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSchedulingResources>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSchedulingResourcesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type createSchedulingResourceResponse200 = {
+  data: ResourceDto
+  status: 200
+}
+
+export type createSchedulingResourceResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type createSchedulingResourceResponseSuccess = (createSchedulingResourceResponse200) & {
+  headers: Headers;
+};
+export type createSchedulingResourceResponseError = (createSchedulingResourceResponse400) & {
+  headers: Headers;
+};
+
+export type createSchedulingResourceResponse = (createSchedulingResourceResponseSuccess | createSchedulingResourceResponseError)
+
+export const getCreateSchedulingResourceUrl = () => {
+
+
+  
+
+  return `/api/v1/scheduling/resources`
+}
+
+export const createSchedulingResource = async (saveResourceCommand: SaveResourceCommand, options?: RequestInit): Promise<createSchedulingResourceResponse> => {
+  
+  return orbeFetch<createSchedulingResourceResponse>(getCreateSchedulingResourceUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      saveResourceCommand,)
+  }
+);}
+
+
+
+
+export const getCreateSchedulingResourceMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSchedulingResource>>, TError,{data: SaveResourceCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSchedulingResource>>, TError,{data: SaveResourceCommand}, TContext> => {
+
+const mutationKey = ['createSchedulingResource'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSchedulingResource>>, {data: SaveResourceCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSchedulingResource(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSchedulingResourceMutationResult = NonNullable<Awaited<ReturnType<typeof createSchedulingResource>>>
+    export type CreateSchedulingResourceMutationBody = SaveResourceCommand
+    export type CreateSchedulingResourceMutationError = HttpValidationProblemDetails
+
+    export const useCreateSchedulingResource = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSchedulingResource>>, TError,{data: SaveResourceCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createSchedulingResource>>,
+        TError,
+        {data: SaveResourceCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateSchedulingResourceMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type updateSchedulingResourceResponse200 = {
+  data: ResourceDto
+  status: 200
+}
+
+export type updateSchedulingResourceResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type updateSchedulingResourceResponseSuccess = (updateSchedulingResourceResponse200) & {
+  headers: Headers;
+};
+export type updateSchedulingResourceResponseError = (updateSchedulingResourceResponse400) & {
+  headers: Headers;
+};
+
+export type updateSchedulingResourceResponse = (updateSchedulingResourceResponseSuccess | updateSchedulingResourceResponseError)
+
+export const getUpdateSchedulingResourceUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/scheduling/resources/${id}`
+}
+
+export const updateSchedulingResource = async (id: string,
+    saveResourceCommand: SaveResourceCommand, options?: RequestInit): Promise<updateSchedulingResourceResponse> => {
+  
+  return orbeFetch<updateSchedulingResourceResponse>(getUpdateSchedulingResourceUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      saveResourceCommand,)
+  }
+);}
+
+
+
+
+export const getUpdateSchedulingResourceMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSchedulingResource>>, TError,{id: string;data: SaveResourceCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSchedulingResource>>, TError,{id: string;data: SaveResourceCommand}, TContext> => {
+
+const mutationKey = ['updateSchedulingResource'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSchedulingResource>>, {id: string;data: SaveResourceCommand}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSchedulingResource(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSchedulingResourceMutationResult = NonNullable<Awaited<ReturnType<typeof updateSchedulingResource>>>
+    export type UpdateSchedulingResourceMutationBody = SaveResourceCommand
+    export type UpdateSchedulingResourceMutationError = HttpValidationProblemDetails
+
+    export const useUpdateSchedulingResource = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSchedulingResource>>, TError,{id: string;data: SaveResourceCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateSchedulingResource>>,
+        TError,
+        {id: string;data: SaveResourceCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateSchedulingResourceMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type createRecurringAppointmentsResponse200 = {
   data: RecurringResultDto
   status: 200
 }

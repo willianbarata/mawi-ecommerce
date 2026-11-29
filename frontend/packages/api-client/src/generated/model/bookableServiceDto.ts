@@ -18,4 +18,5 @@ export interface BookableServiceDto {
   durations: ServiceDurationDto[];
   atHome: boolean;
   travelMinutes: number;
+  resourceIds: string[];
 }

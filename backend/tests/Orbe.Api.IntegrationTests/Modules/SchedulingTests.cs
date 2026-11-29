@@ -91,7 +91,7 @@ public sealed class SchedulingEndpointTests(ApiFixture fixture)
         var responses = await Task.WhenAll(tasks);
         responses.Count(r => r.IsSuccessStatusCode).ShouldBe(1);
         var loser = responses.Single(r => !r.IsSuccessStatusCode);
-        loser.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        loser.StatusCode.ShouldBe(HttpStatusCode.Conflict, await loser.Content.ReadAsStringAsync());
         (await loser.Content.ReadAsStringAsync()).ShouldContain("scheduling.slot_taken");
 
         // O horário some (e o que cruza com o buffer também).
@@ -199,6 +199,40 @@ public sealed class SchedulingEndpointTests(ApiFixture fixture)
         result.GetProperty("skipped").EnumerateArray().Select(s => s.GetDateTimeOffset()).ShouldBe([At(third, 11, 0)]);
 
         (await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments/recurring", request with { count = 1 })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task F9_BE_01_sala_exclusiva_entre_profissionais_e_segunda_sala_libera_o_horario()
+    {
+        var w = await WorldAsync();
+        var hours = Enumerable.Range(0, 7).Select(d => new { day = d, start = "09:00", end = "18:00" }).ToArray();
+        var maria = (await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/professionals", new { name = "Maria Massagista", commissionPercent = 30m, hours, serviceIds = Array.Empty<Guid>() }))).GetProperty("id").GetGuid();
+        (await w.Admin.PostAsJsonAsync("/api/v1/scheduling/resources", new { name = "Sala", kind = "Garagem" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var sala1 = (await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/resources", new { name = "Sala 1", kind = "Room" }))).GetProperty("id").GetGuid();
+        var massagem = await (await w.Admin.PostAsJsonAsync("/api/v1/catalog/items", new { name = "Massagem relaxante", type = "Service", unit = "UN", price = 120m, trackStock = false, channels = new[] { "scheduling" } })).Content.ReadFromJsonAsync<Guid>();
+        var service = new { itemId = massagem, durationMinutes = 50, bufferMinutes = 10, depositPercent = 0m, onlineBooking = true, resourceIds = new[] { sala1 } };
+        (await Ok(await w.Admin.PutAsJsonAsync("/api/v1/scheduling/services", service))).GetProperty("resourceIds").EnumerateArray().Select(x => x.GetGuid()).ShouldBe([sala1]);
+
+        object Book(Guid professional, string name) => new { serviceItemId = massagem, professionalId = professional, startAt = At(w.Day, 10, 0), customerName = name, customerPhone = "11922221111" };
+        (await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", Book(w.Joao, "Cliente do João")))).GetProperty("resourceId").GetGuid().ShouldBe(sala1);
+
+        // A Maria está livre às 10h, mas a única sala não: o horário some para ela e a reserva é recusada.
+        var mariaSlots = (await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/slots?serviceItemId={massagem}&professionalId={maria}&date={w.Day:yyyy-MM-dd}"))).EnumerateArray().Select(s => s.GetProperty("start").GetDateTimeOffset()).ToList();
+        mariaSlots.ShouldNotContain(At(w.Day, 10, 0));
+        mariaSlots.ShouldNotContain(At(w.Day, 9, 30));
+        mariaSlots.ShouldContain(At(w.Day, 11, 0));
+        (await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", Book(maria, "Cliente da Maria"))).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        // Com a segunda sala no serviço, a Maria atende no mesmo horário na Sala 2.
+        var sala2 = (await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/resources", new { name = "Sala 2", kind = "Room" }))).GetProperty("id").GetGuid();
+        await Ok(await w.Admin.PutAsJsonAsync("/api/v1/scheduling/services", service with { resourceIds = new[] { sala1, sala2 } }));
+        var mariaBooking = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", Book(maria, "Cliente da Maria")));
+        mariaBooking.GetProperty("resourceId").GetGuid().ShouldBe(sala2);
+
+        (await Ok(await w.Admin.PutAsJsonAsync($"/api/v1/scheduling/resources/{sala2}", new { name = "Sala 2", kind = "Room", isActive = false }))).GetProperty("isActive").GetBoolean().ShouldBeFalse();
+        // Recurso inativo deixa de ser oferecido: a Maria fica livre às 10h, mas a Sala 2 está inativa e a Sala 1 ocupada.
+        await Ok(await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/appointments/{mariaBooking.GetProperty("id").GetGuid()}/status", new { action = "cancel", reason = "teste" }));
+        (await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/slots?serviceItemId={massagem}&professionalId={maria}&date={w.Day:yyyy-MM-dd}"))).EnumerateArray().Select(s => s.GetProperty("start").GetDateTimeOffset()).ShouldNotContain(At(w.Day, 10, 0));
     }
 
     [Fact]

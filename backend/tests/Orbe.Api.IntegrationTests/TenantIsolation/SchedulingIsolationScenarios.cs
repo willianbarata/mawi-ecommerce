@@ -109,6 +109,14 @@ public static class SchedulingIsolationScenarios
             (await a.PostAsJsonAsync($"{S}/appointments/{P(ids, 0)}/complete", new { usePackage = false, payments = new[] { new { method = "Pix", amount = 50m } } })).EnsureSuccessStatusCode();
             return string.Empty;
         }, (b, _) => b.GetAsync($"{S}/commissions?from={Day.AddDays(-10):yyyy-MM-dd}&to={Day.AddDays(10):yyyy-MM-dd}"), async r => (await Json(r)).GetProperty("total").GetDecimal().ShouldBe(0m)),
+        new("GET", $"{S}/resources", async a =>
+        {
+            (await a.PostAsJsonAsync($"{S}/resources", new { name = $"Sala {Secret}", kind = "Room" })).EnsureSuccessStatusCode();
+            return string.Empty;
+        }, (b, _) => b.GetAsync($"{S}/resources"), Clean),
+        new("POST", $"{S}/resources", Nothing, (b, _) => b.PostAsJsonAsync($"{S}/resources", new { name = "Sala B", kind = "Room" }), Clean),
+        new("PUT", $"{S}/resources/{{id:guid}}", async a => (await Json(await a.PostAsJsonAsync($"{S}/resources", new { name = "Sala A", kind = "Room" }))).GetProperty("id").GetString()!,
+            (b, id) => b.PutAsJsonAsync($"{S}/resources/{id}", new { name = "Invasão", kind = "Room", isActive = false }), Is404),
         new("POST", $"{S}/appointments/recurring", Setup, (b, ids) => b.PostAsJsonAsync($"{S}/appointments/recurring", new { serviceItemId = Guid.Parse(P(ids, 0)), professionalId = Guid.Parse(P(ids, 1)), startAt = SchedulingSettings.FromLocal(Day.ToDateTime(new TimeOnly(11, 0))), intervalDays = 7, count = 3, customerName = "B", customerPhone = "11977776666" }), Refused),
         new("GET", $"{S}/waitlist", async a =>
         {

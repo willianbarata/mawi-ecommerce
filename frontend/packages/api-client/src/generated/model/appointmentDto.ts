@@ -32,4 +32,6 @@ export interface AppointmentDto {
   packageBalanceId: string | null;
   /** @nullable */
   address: string | null;
+  /** @nullable */
+  resourceId: string | null;
 }

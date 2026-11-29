@@ -127,9 +127,10 @@ O seed cria a barbearia com loja publicada em **http://navalha.localhost:3001** 
 6. **Dois clientes no mesmo horário**: abra o mesmo horário em duas abas e confirme nas duas: só uma reserva; a outra recebe "Esse horário acabou de ser reservado" (o banco impede a sobreposição).
 7. **Sinal**: agende online "Corte + barba": a reserva fica **Aguardando sinal** por 15 min; na agenda, **Sinal pago** confirma; se ninguém pagar, ela expira e o horário volta.
 8. **Lista de espera**: em http://navalha.localhost:3001/agendar escolha um dia sem horários (domingo, ou um dia lotado) → **Me avise se abrir vaga** com nome e celular. No painel, aba **Lista de espera**: o cliente aparece como *Aguardando*; ao cancelar um agendamento desse dia na agenda, vira *Avisado* (mensagem de WhatsApp na fila de notificações, provedor simulado).
-9. **A domicílio**: o serviço **Corte em domicílio** (40 min + 30 min de deslocamento) pede o endereço no agendamento online e no painel; o barbeiro fica ocupado até o fim do deslocamento (o próximo horário livre começa 70 min depois). Em **Serviços**, a chave **A domicílio** define o tempo de deslocamento.
-10. **Agendamento recorrente**: **Novo agendamento** → escolha o barbeiro → ligue **Repetir** (toda semana, a cada 2 ou 4 semanas; quantas vezes). Os horários que batem com outro agendamento voltam listados como "não agendados".
-11. **Configurações** (aba): grade de horários, antecedência mínima, prazo do sinal, cancelamento e faltas para exigir sinal; o link de agendamento online aparece no topo.
+9. **Salas e equipamentos**: a aba **Salas e equipamentos** tem a **Cadeira de pigmentação**, usada pelo serviço "Pigmentação de barba". Como só há uma cadeira, se o Bruno pigmenta às 10h o Diego não tem esse horário para pigmentação (o sistema recusa). Na agenda do dia, **Por sala** mostra a ocupação da cadeira.
+10. **A domicílio**: o serviço **Corte em domicílio** (40 min + 30 min de deslocamento) pede o endereço no agendamento online e no painel; o barbeiro fica ocupado até o fim do deslocamento (o próximo horário livre começa 70 min depois). Em **Serviços**, a chave **A domicílio** define o tempo de deslocamento.
+11. **Agendamento recorrente**: **Novo agendamento** → escolha o barbeiro → ligue **Repetir** (toda semana, a cada 2 ou 4 semanas; quantas vezes). Os horários que batem com outro agendamento voltam listados como "não agendados".
+12. **Configurações** (aba): grade de horários, antecedência mínima, prazo do sinal, cancelamento e faltas para exigir sinal; o link de agendamento online aparece no topo.
 
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).

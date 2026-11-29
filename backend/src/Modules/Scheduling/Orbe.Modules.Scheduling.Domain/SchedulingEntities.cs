@@ -151,6 +151,8 @@ public sealed class BookableService : AggregateRoot<Guid>
 {
     private List<ServiceDuration> _durations = [];
 
+    private List<Guid> _resourceIds = [];
+
     private BookableService()
     {
     }
@@ -181,6 +183,11 @@ public sealed class BookableService : AggregateRoot<Guid>
 
     public IReadOnlyList<ServiceDuration> Durations => _durations;
 
+    /// <summary>Salas/equipamentos aceitos (F9-BE-01): o atendimento ocupa um deles, o que estiver livre. Vazio = não usa recurso.</summary>
+    public IReadOnlyList<Guid> ResourceIds => _resourceIds;
+
+    public void SetResources(IEnumerable<Guid> resourceIds) => _resourceIds = resourceIds.Distinct().ToList();
+
     public static Result<BookableService> Create(Guid tenantId, Guid itemId, int duration, int buffer, decimal deposit, bool online, IReadOnlyList<ServiceDuration> durations, bool atHome = false, int travel = 0)
     {
         var s = new BookableService(tenantId) { ItemId = itemId };
@@ -208,6 +215,51 @@ public sealed class BookableService : AggregateRoot<Guid>
 
     /// <summary>RN-SCH-06: júnior 45 min, sênior 30 min.</summary>
     public int DurationFor(Guid professionalId) => _durations.FirstOrDefault(d => d.ProfessionalId == professionalId)?.Minutes ?? DurationMinutes;
+}
+
+public enum ResourceKind
+{
+    Room = 0,
+    Equipment = 1,
+}
+
+/// <summary>Sala ou equipamento de uso exclusivo (F9-BE-01): um atendimento por vez, garantido pelo banco.</summary>
+public sealed class Resource : AggregateRoot<Guid>
+{
+    private Resource()
+    {
+    }
+
+    private Resource(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    public string Name { get; private set; } = string.Empty;
+
+    public ResourceKind Kind { get; private set; }
+
+    public bool IsActive { get; private set; } = true;
+
+    public static Result<Resource> Create(Guid tenantId, string name, ResourceKind kind)
+    {
+        var r = new Resource(tenantId);
+        var updated = r.Update(name, kind, true);
+        return updated.IsFailure ? updated.Error : r;
+    }
+
+    public Result Update(string name, ResourceKind kind, bool active)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 80)
+        {
+            return SchedulingErrors.InvalidResource;
+        }
+
+        Name = name.Trim();
+        Kind = kind;
+        IsActive = active;
+        return Result.Success();
+    }
 }
 
 /// <summary>Bloqueio/folga do profissional (férias, médico, almoço extra).</summary>
@@ -292,6 +344,9 @@ public sealed class Appointment : AggregateRoot<Guid>
     /// <summary>Endereço do atendimento a domicílio.</summary>
     public string? Address { get; private set; }
 
+    /// <summary>Sala/equipamento ocupado pelo atendimento (F9-BE-01).</summary>
+    public Guid? ResourceId { get; private set; }
+
     public Guid? OrderId { get; private set; }
 
     public Guid? PackageBalanceId { get; private set; }
@@ -302,7 +357,7 @@ public sealed class Appointment : AggregateRoot<Guid>
 
     public static Result<Appointment> Book(
         Guid tenantId, string customerName, string customerPhone, Guid? customerId, Guid professionalId, Guid serviceItemId, string serviceName,
-        DateTimeOffset start, int durationMinutes, int bufferMinutes, decimal price, decimal deposit, int pendingMinutes, bool overbook, string source, string? notes, DateTimeOffset now, string? address = null)
+        DateTimeOffset start, int durationMinutes, int bufferMinutes, decimal price, decimal deposit, int pendingMinutes, bool overbook, string source, string? notes, DateTimeOffset now, string? address = null, Guid? resourceId = null)
     {
         var phone = new string((customerPhone ?? string.Empty).Where(char.IsDigit).ToArray());
         if (string.IsNullOrWhiteSpace(customerName) || customerName.Trim().Length > 120 || phone.Length is < 10 or > 13)
@@ -331,6 +386,7 @@ public sealed class Appointment : AggregateRoot<Guid>
             Source = source,
             Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim()[..Math.Min(notes.Trim().Length, 500)],
             Address = string.IsNullOrWhiteSpace(address) ? null : address.Trim()[..Math.Min(address.Trim().Length, 300)],
+            ResourceId = resourceId,
         };
         a._history = [new AppointmentStatusChange(a.Status, now, null)];
         return a;
@@ -382,7 +438,7 @@ public sealed class Appointment : AggregateRoot<Guid>
     }
 
     /// <summary>Remarcar mantém o link, o sinal e o histórico.</summary>
-    public Result Reschedule(Guid professionalId, DateTimeOffset start, int durationMinutes, int bufferMinutes, DateTimeOffset now)
+    public Result Reschedule(Guid professionalId, DateTimeOffset start, int durationMinutes, int bufferMinutes, DateTimeOffset now, Guid? resourceId = null)
     {
         if (!Active || Status is AppointmentStatus.Completed or AppointmentStatus.InService)
         {
@@ -390,6 +446,7 @@ public sealed class Appointment : AggregateRoot<Guid>
         }
 
         ProfessionalId = professionalId;
+        ResourceId = resourceId;
         StartAt = start;
         EndAt = start.AddMinutes(durationMinutes);
         BlockedUntil = start.AddMinutes(durationMinutes + bufferMinutes);
@@ -585,6 +642,10 @@ public static class SchedulingErrors
     public static readonly Error InvalidSettings = Error.Validation("scheduling.invalid_settings", "Configuração inválida da agenda.");
     public static readonly Error InvalidProfessional = Error.Validation("scheduling.invalid_professional", "Informe o nome (até 80 caracteres) e a comissão de 0 a 100%.");
     public static readonly Error InvalidHours = Error.Validation("scheduling.invalid_hours", "Horário inválido: o fim deve ser depois do início.");
+    public static readonly Error InvalidResource = Error.Validation("scheduling.invalid_resource", "Informe o nome do recurso (até 80 caracteres).");
+
+    public static readonly Error ResourceBusy = Error.Conflict("scheduling.resource_busy", "Nenhuma sala/equipamento livre nesse horário.");
+
     public static readonly Error AddressRequired = Error.Validation("scheduling.address_required", "Informe o endereço do atendimento a domicílio.");
 
     public static readonly Error InvalidService = Error.Validation("scheduling.invalid_service", "Duração de 5 min a 24 h, buffer e deslocamento até 4 h e sinal de 0 a 100%.");

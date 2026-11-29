@@ -816,6 +816,12 @@ async function barbearia() {
     await api.put('/scheduling/services', { itemId: ids[name], durationMinutes: duration, bufferMinutes: buffer, depositPercent: deposit, onlineBooking: true, atHome: Boolean(travel), travelMinutes: travel ?? 0 });
   }
 
+  // F9-BE-01: uma cadeira de pigmentação para dois barbeiros — só uma pigmentação por vez.
+  const chair = await api.call('POST', '/scheduling/resources', { name: 'Cadeira de pigmentação', kind: 'Equipment' }, { allow: [404] });
+  if (chair.status === 200) {
+    await api.put('/scheduling/services', { itemId: ids['Pigmentação de barba'], durationMinutes: 40, bufferMinutes: 10, depositPercent: 50, onlineBooking: true, resourceIds: [chair.data.id] });
+  }
+
   const week = (start, end) => [1, 2, 3, 4, 5].map((day) => ({ day, start, end })).concat([{ day: 6, start: '09:00', end: '14:00' }]);
   const bruno = await api.post('/scheduling/professionals', { name: 'Bruno (sênior)', commissionPercent: 40, hours: week('09:00', '19:00'), color: null });
   const diego = await api.post('/scheduling/professionals', { name: 'Diego', commissionPercent: 35, hours: week('10:00', '20:00'), color: null });

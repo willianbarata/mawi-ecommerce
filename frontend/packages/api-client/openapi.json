@@ -15729,6 +15729,118 @@
         }
       }
     },
+    "/api/v1/scheduling/resources": {
+      "get": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "ListSchedulingResources",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResourceDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "CreateSchedulingResource",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveResourceCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/resources/{id}": {
+      "put": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "UpdateSchedulingResource",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveResourceCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/scheduling/appointments/recurring": {
       "post": {
         "tags": [
@@ -16868,7 +16980,8 @@
           "notes",
           "orderId",
           "packageBalanceId",
-          "address"
+          "address",
+          "resourceId"
         ],
         "type": "object",
         "properties": {
@@ -16949,6 +17062,11 @@
           },
           "address": {
             "type": "string",
+            "nullable": true
+          },
+          "resourceId": {
+            "type": "string",
+            "format": "uuid",
             "nullable": true
           }
         }
@@ -17201,7 +17319,8 @@
           "onlineBooking",
           "durations",
           "atHome",
-          "travelMinutes"
+          "travelMinutes",
+          "resourceIds"
         ],
         "type": "object",
         "properties": {
@@ -17247,6 +17366,13 @@
           "travelMinutes": {
             "type": "integer",
             "format": "int32"
+          },
+          "resourceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -29281,6 +29407,30 @@
           }
         }
       },
+      "ResourceDto": {
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
       "RetryFiscalRequest": {
         "required": [
           "recipientDocument"
@@ -29635,6 +29785,15 @@
             "type": "integer",
             "format": "int32",
             "default": 0
+          },
+          "resourceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -31096,6 +31255,31 @@
             "items": {
               "$ref": "#/components/schemas/RecipeIngredientRequest"
             }
+          }
+        }
+      },
+      "SaveResourceCommand": {
+        "required": [
+          "id",
+          "name",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
           }
         }
       },

@@ -28,12 +28,14 @@ import {
   createAppointment,
   createProfessional,
   createRecurringAppointments,
+  createSchedulingResource,
   createServicePackage,
   okData,
   removeFromWaitlist,
   rescheduleAppointment,
   saveBookableService,
   updateProfessional,
+  updateSchedulingResource,
   updateSchedulingSettings,
   useGetCommissionStatement,
   useGetSchedulingCalendar,
@@ -41,6 +43,7 @@ import {
   useGetSchedulingSlots,
   useListBookableServices,
   useListProfessionals,
+  useListSchedulingResources,
   useListServicePackages,
   useListWaitlist,
   useSearchCatalogItems,
@@ -107,7 +110,9 @@ export function AgendaDay() {
   const [date, setDate] = useState(localDate(new Date()));
   const [mobilePro, setMobilePro] = useState(0);
   const [filterPro, setFilterPro] = useState('');
+  const [byResource, setByResource] = useState(false);
   const professionals = (okData(useListProfessionals().data) ?? []).filter((p) => p.isActive);
+  const resources = (okData(useListSchedulingResources().data) ?? []).filter((r) => r.isActive);
   const step = okData(useGetSchedulingSettings().data)?.slotStepMinutes ?? 10;
   const week = weekDays(date);
   const grid = monthGrid(date);
@@ -175,28 +180,37 @@ export function AgendaDay() {
 
   const dayView = () => {
     const layout = layoutDay(appointments, date);
-    const current = Math.min(mobilePro, professionals.length - 1);
+    // Colunas por profissional (criar/arrastar) ou por sala/equipamento (só leitura: a sala vem do serviço).
+    const columns = byResource && resources.length > 0
+      ? resources.map((r) => ({ key: r.id, name: r.name, color: undefined as string | undefined, professionalId: null as string | null, has: (a: AppointmentDto) => a.resourceId === r.id }))
+      : professionals.map((p) => ({ key: p.id, name: p.name, color: p.color ?? undefined, professionalId: p.id as string | null, has: (a: AppointmentDto) => a.professionalId === p.id }));
+    const current = Math.min(mobilePro, columns.length - 1);
     return (
       <>
         <Tabs value={current} onChange={(_, v: number) => setMobilePro(v)} variant="scrollable" sx={{ display: { md: 'none' } }}>
-          {professionals.map((p) => (
-            <Tab key={p.id} label={p.name} />
+          {columns.map((c) => (
+            <Tab key={c.key} label={c.name} />
           ))}
         </Tabs>
         <Paper variant="outlined" sx={{ display: 'flex', overflowX: 'auto' }}>
           <HourRail hours={layout.hours} header={40} />
-          {professionals.map((p, index) => (
-            <Box key={p.id} sx={{ flex: 1, minWidth: 180, borderLeft: 1, borderColor: 'divider', display: { xs: index === current ? 'block' : 'none', md: 'block' } }}>
-              <Box sx={{ height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: 1, borderColor: 'divider', bgcolor: p.color ?? undefined }}>
+          {columns.map((c, index) => (
+            <Box key={c.key} sx={{ flex: 1, minWidth: 180, borderLeft: 1, borderColor: 'divider', display: { xs: index === current ? 'block' : 'none', md: 'block' } }}>
+              <Box sx={{ height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: 1, borderColor: 'divider', bgcolor: c.color }}>
                 <Typography fontWeight={700} noWrap>
-                  {p.name}
+                  {c.name}
                 </Typography>
               </Box>
-              <Box sx={{ position: 'relative', height: layout.hours.length * HOUR_PX, cursor: 'copy' }} onClick={() => setCreating({ professionalId: p.id })} onDragOver={allowDrop} onDrop={dropOn(date, p.id, layout.hours[0] ?? 8)}>
+              <Box
+                sx={{ position: 'relative', height: layout.hours.length * HOUR_PX, cursor: c.professionalId ? 'copy' : 'default' }}
+                onClick={c.professionalId ? () => setCreating({ professionalId: c.professionalId }) : undefined}
+                onDragOver={c.professionalId ? allowDrop : undefined}
+                onDrop={c.professionalId ? dropOn(date, c.professionalId, layout.hours[0] ?? 8) : undefined}
+              >
                 <HourLines count={layout.hours.length} />
-                {appointments.filter((a) => a.professionalId === p.id).map((a) => {
+                {appointments.filter(c.has).map((a) => {
                   const pos = layout.position(a);
-                  return card(a, pos.top, pos.height, a.serviceName);
+                  return card(a, pos.top, pos.height, c.professionalId ? a.serviceName : `${proName(a.professionalId)} · ${a.serviceName}`);
                 })}
               </Box>
             </Box>
@@ -321,6 +335,12 @@ export function AgendaDay() {
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
+        {view === 'day' && resources.length > 0 && (
+          <ToggleButtonGroup size="small" exclusive value={byResource ? 'res' : 'pro'} onChange={(_, v: string | null) => v && setByResource(v === 'res')}>
+            <ToggleButton value="pro">{t('byProfessional')}</ToggleButton>
+            <ToggleButton value="res">{t('byResource')}</ToggleButton>
+          </ToggleButtonGroup>
+        )}
         {view !== 'day' && (
           <TextField select size="small" label={t('professional')} value={filterPro} onChange={(e) => setFilterPro(e.target.value)} sx={{ minWidth: 180 }} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
             <MenuItem value="">{t('allProfessionals')}</MenuItem>
@@ -477,6 +497,7 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
 function AppointmentDialog({ appointment, professionals, t, onClose, onChanged }: { appointment: AppointmentDto | null; professionals: ProfessionalDto[]; t: T; onClose: () => void; onChanged: () => void }) {
   const [method, setMethod] = useState('Pix');
   const [error, setError] = useState<string | null>(null);
+  const resources = okData(useListSchedulingResources().data) ?? [];
   useEffect(() => setError(null), [appointment]);
   if (!appointment) return null;
   const a = appointment;
@@ -510,6 +531,11 @@ function AppointmentDialog({ appointment, professionals, t, onClose, onChanged }
         {a.address && (
           <Typography>
             {t('address')}: {a.address}
+          </Typography>
+        )}
+        {a.resourceId && (
+          <Typography>
+            {t('resource')}: {resources.find((r) => r.id === a.resourceId)?.name ?? '—'}
           </Typography>
         )}
         {open && (
@@ -628,11 +654,13 @@ export function ServicesPanel() {
   const query = useListBookableServices();
   const services = okData(query.data) ?? [];
   const items = (okData(useSearchCatalogItems({ pageSize: 300 }).data)?.items ?? []).filter((i) => i.type === 'Service');
-  const [form, setForm] = useState({ itemId: '', duration: 30, buffer: 0, deposit: 0, online: true, atHome: false, travel: 30 });
+  const [form, setForm] = useState({ itemId: '', duration: 30, buffer: 0, deposit: 0, online: true, atHome: false, travel: 30, resourceIds: [] as string[] });
+  const resources = okData(useListSchedulingResources().data) ?? [];
+  const resourceName = (id: string) => resources.find((r) => r.id === id)?.name ?? '';
   const [error, setError] = useState<string | null>(null);
   const save = async (f = form) => {
     try {
-      await saveBookableService({ itemId: f.itemId, durationMinutes: f.duration, bufferMinutes: f.buffer, depositPercent: f.deposit, onlineBooking: f.online, durations: null, atHome: f.atHome, travelMinutes: f.atHome ? f.travel : 0 });
+      await saveBookableService({ itemId: f.itemId, durationMinutes: f.duration, bufferMinutes: f.buffer, depositPercent: f.deposit, onlineBooking: f.online, durations: null, atHome: f.atHome, travelMinutes: f.atHome ? f.travel : 0, resourceIds: f.resourceIds });
       setError(null);
       void query.refetch();
     } catch (e) {
@@ -656,6 +684,23 @@ export function ServicesPanel() {
           <TextField size="small" type="number" label={t('depositPercent')} value={form.deposit} onChange={(e) => setForm({ ...form, deposit: Number(e.target.value) || 0 })} sx={{ width: { md: 130 } }} />
           <FormControlLabel control={<Switch checked={form.online} onChange={(e) => setForm({ ...form, online: e.target.checked })} />} label={t('onlineBooking')} />
           <FormControlLabel control={<Switch checked={form.atHome} onChange={(e) => setForm({ ...form, atHome: e.target.checked })} />} label={t('atHome')} />
+          {resources.some((r) => r.isActive) && (
+            <TextField
+              select
+              size="small"
+              label={t('serviceResources')}
+              value={form.resourceIds}
+              onChange={(e) => setForm({ ...form, resourceIds: e.target.value as unknown as string[] })}
+              slotProps={{ select: { multiple: true, renderValue: (v) => (v as string[]).map(resourceName).join(', ') } }}
+              sx={{ minWidth: 200 }}
+            >
+              {resources.filter((r) => r.isActive).map((r) => (
+                <MenuItem key={r.id} value={r.id}>
+                  {r.name}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           {form.atHome && <TextField size="small" type="number" label={t('travelMinutes')} value={form.travel} onChange={(e) => setForm({ ...form, travel: Number(e.target.value) || 0 })} sx={{ width: 150 }} />}
           <Button variant="contained" disabled={!form.itemId} onClick={() => void save()}>
             {t('addService')}
@@ -670,7 +715,72 @@ export function ServicesPanel() {
           <Typography variant="body2" color="text.secondary">
             {s.durationMinutes} min + {s.bufferMinutes} min · {t('depositPercent')}: {s.depositPercent}% · {s.onlineBooking ? t('onlineBooking') : '—'}
             {s.atHome ? ` · ${t('atHomeLine', { minutes: s.travelMinutes })}` : ''}
+            {s.resourceIds.length > 0 ? ` · ${t('resourcesLine', { names: s.resourceIds.map(resourceName).join(', ') })}` : ''}
           </Typography>
+        </Paper>
+      ))}
+    </Stack>
+  );
+}
+
+/** Salas e equipamentos (F9-BE-01): uso exclusivo, um atendimento por vez. */
+export function ResourcesPanel() {
+  const t = useTranslations('agenda');
+  const query = useListSchedulingResources();
+  const resources = okData(query.data) ?? [];
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState('Room');
+  const [error, setError] = useState<string | null>(null);
+  const run = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+      setError(null);
+      void query.refetch();
+    } catch (e) {
+      setError(apiMessage(e, t('error')));
+    }
+  };
+  return (
+    <Stack spacing={1.5}>
+      <Alert severity="info">{t('resourcesHint')}</Alert>
+      {error && <Alert severity="error">{error}</Alert>}
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+          <TextField size="small" label={t('resourceName')} value={name} onChange={(e) => setName(e.target.value)} sx={{ flex: 1, minWidth: 200 }} />
+          <TextField select size="small" label={t('resourceKind')} value={kind} onChange={(e) => setKind(e.target.value)} sx={{ width: { sm: 180 }, flexShrink: 0 }}>
+            {['Room', 'Equipment'].map((k) => (
+              <MenuItem key={k} value={k}>
+                {t(`kind${k as 'Room'}`)}
+              </MenuItem>
+            ))}
+          </TextField>
+          <Button
+            variant="contained"
+            disabled={!name.trim()}
+            onClick={() =>
+              void run(async () => {
+                await createSchedulingResource({ id: null, name, kind, isActive: true });
+                setName('');
+              })
+            }
+          >
+            {t('addResource')}
+          </Button>
+        </Stack>
+      </Paper>
+      {resources.length === 0 && <EmptyState title={t('resourcesEmpty')} />}
+      {resources.map((r) => (
+        <Paper key={r.id} variant="outlined" sx={{ p: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ flex: 1 }}>
+            <Typography fontWeight={600}>{r.name}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              {t(`kind${r.kind as 'Room'}`)}
+            </Typography>
+          </Box>
+          <FormControlLabel
+            control={<Switch checked={r.isActive} onChange={(e) => void run(() => updateSchedulingResource(r.id, { id: r.id, name: r.name, kind: r.kind, isActive: e.target.checked }))} />}
+            label={t('resourceActive')}
+          />
         </Paper>
       ))}
     </Stack>

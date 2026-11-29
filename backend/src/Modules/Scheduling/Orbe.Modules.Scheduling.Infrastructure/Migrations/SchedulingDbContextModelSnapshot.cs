@@ -168,6 +168,10 @@ namespace Orbe.Modules.Scheduling.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("professional_id");
 
+                    b.Property<Guid?>("ResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resource_id");
+
                     b.Property<Guid>("ServiceItemId")
                         .HasColumnType("uuid")
                         .HasColumnName("service_item_id");
@@ -293,6 +297,11 @@ namespace Orbe.Modules.Scheduling.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("durations");
+
+                    b.Property<string>("_resourceIds")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("resource_ids");
 
                     b.Property<DateTimeOffset>("created_at")
                         .HasColumnType("timestamp with time zone")
@@ -561,6 +570,63 @@ namespace Orbe.Modules.Scheduling.Infrastructure.Migrations
                         .HasDatabaseName("ix_professionals_tenant_id");
 
                     b.ToTable("professionals", "scheduling");
+                });
+
+            modelBuilder.Entity("Orbe.Modules.Scheduling.Domain.Resource", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_resources");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_resources_tenant_id");
+
+                    b.ToTable("resources", "scheduling");
                 });
 
             modelBuilder.Entity("Orbe.Modules.Scheduling.Domain.ScheduleBlock", b =>

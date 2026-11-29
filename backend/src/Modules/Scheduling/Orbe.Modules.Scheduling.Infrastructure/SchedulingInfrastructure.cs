@@ -43,6 +43,8 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
 
     public DbSet<WaitlistEntry> Waitlist => Set<WaitlistEntry>();
 
+    public DbSet<Resource> Resources => Set<Resource>();
+
     protected override void BeforeConfigurations(ModelBuilder modelBuilder)
     {
         modelBuilder.Ignore<WorkingHours>();
@@ -86,6 +88,8 @@ internal sealed class BookableServiceConfiguration : IEntityTypeConfiguration<Bo
         b.Property(x => x.DepositPercent).HasPrecision(5, 2);
         b.Ignore(x => x.Durations);
         b.Ignore(x => x.GapMinutes);
+        b.Ignore(x => x.ResourceIds);
+        b.Property<List<Guid>>("_resourceIds").HasColumnName("resource_ids").HasJsonConversion();
         b.Property<List<ServiceDuration>>("_durations").HasColumnName("durations").HasJsonConversion();
         b.HasIndex(x => new { x.TenantId, x.ItemId }).IsUnique();
     }
@@ -156,6 +160,17 @@ internal sealed class CommissionEntryConfiguration : IEntityTypeConfiguration<Co
     }
 }
 
+internal sealed class ResourceConfiguration : IEntityTypeConfiguration<Resource>
+{
+    public void Configure(EntityTypeBuilder<Resource> b)
+    {
+        b.ToTable("resources");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Name).HasMaxLength(80);
+        b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(20);
+    }
+}
+
 internal sealed class WaitlistEntryConfiguration : IEntityTypeConfiguration<WaitlistEntry>
 {
     public void Configure(EntityTypeBuilder<WaitlistEntry> b)
@@ -191,6 +206,8 @@ internal sealed class SchedulingRepository(SchedulingDbContext db) : IScheduling
 
     public async Task<IReadOnlyList<BookableService>> ListServicesAsync(CancellationToken cancellationToken) => await db.Services.ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Resource>> ListResourcesAsync(CancellationToken cancellationToken) => await db.Resources.ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<ScheduleBlock>> ListBlocksAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
         await db.Blocks.Where(x => x.StartAt < to && x.EndAt > from).ToListAsync(cancellationToken);
 
@@ -222,11 +239,29 @@ internal sealed class SchedulingRepository(SchedulingDbContext db) : IScheduling
             await db.SaveChangesAsync(cancellationToken);
             return true;
         }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
+        catch (Exception ex) when (LostTheRace(ex))
         {
             db.ChangeTracker.Clear();
             return false;
         }
+    }
+
+    /// <summary>
+    /// Outro agendamento ganhou o intervalo: violação do EXCLUDE ou, com duas inserções conflitantes ao mesmo tempo nas
+    /// duas restrições (profissional e recurso), deadlock — o Postgres aborta uma e a outra grava. A estratégia de
+    /// repetição do EF pode embrulhar o erro, então a cadeia inteira é examinada.
+    /// </summary>
+    private static bool LostTheRace(Exception ex)
+    {
+        for (var e = ex; e is not null; e = e.InnerException)
+        {
+            if (e is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation or PostgresErrorCodes.DeadlockDetected })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public Task<int> CountNoShowsAsync(string phone, CancellationToken cancellationToken) =>
@@ -348,6 +383,14 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
             .RequirePermission(Manage).Produces<PackageBalanceDto>().ProducesValidationProblem().WithName("CreateServicePackage");
         g.MapGet("/commissions", async (Guid? professionalId, DateOnly from, DateOnly to, IDispatcher d, CancellationToken ct) => (await d.Send(new GetCommissionStatementQuery(professionalId, from, to), ct)).ToHttp())
             .RequirePermission(SchedulingPermissions.CommissionsRead).Produces<CommissionStatementDto>().WithName("GetCommissionStatement");
+
+        // Salas e equipamentos (F9-BE-01).
+        g.MapGet("/resources", async (IDispatcher d, CancellationToken ct) => (await d.Send(new ListResourcesQuery(), ct)).ToHttp())
+            .RequirePermission(Read).Produces<IReadOnlyList<ResourceDto>>().WithName("ListSchedulingResources");
+        g.MapPost("/resources", async (SaveResourceCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body with { Id = null }, ct)).ToHttp())
+            .RequirePermission(Manage).Produces<ResourceDto>().ProducesValidationProblem().WithName("CreateSchedulingResource");
+        g.MapPut("/resources/{id:guid}", async (Guid id, SaveResourceCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body with { Id = id }, ct)).ToHttp())
+            .RequirePermission(Manage).Produces<ResourceDto>().ProducesValidationProblem().WithName("UpdateSchedulingResource");
 
         // Recorrência e lista de espera (F9-BE-06).
         g.MapPost("/appointments/recurring", async (CreateRecurringAppointmentsCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())

@@ -21,6 +21,8 @@ public interface ISchedulingRepository
 
     Task<IReadOnlyList<BookableService>> ListServicesAsync(CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Resource>> ListResourcesAsync(CancellationToken cancellationToken);
+
     Task<IReadOnlyList<ScheduleBlock>> ListBlocksAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
     Task<ScheduleBlock?> GetBlockAsync(Guid id, CancellationToken cancellationToken);
@@ -64,7 +66,9 @@ public sealed record ProfessionalDto(Guid Id, string Name, Guid? UserId, string?
 
 public sealed record ServiceDurationDto(Guid ProfessionalId, int Minutes);
 
-public sealed record BookableServiceDto(Guid Id, Guid ItemId, string Name, decimal Price, int DurationMinutes, int BufferMinutes, decimal DepositPercent, bool OnlineBooking, IReadOnlyList<ServiceDurationDto> Durations, bool AtHome, int TravelMinutes);
+public sealed record BookableServiceDto(Guid Id, Guid ItemId, string Name, decimal Price, int DurationMinutes, int BufferMinutes, decimal DepositPercent, bool OnlineBooking, IReadOnlyList<ServiceDurationDto> Durations, bool AtHome, int TravelMinutes, IReadOnlyList<Guid> ResourceIds);
+
+public sealed record ResourceDto(Guid Id, string Name, string Kind, bool IsActive);
 
 public sealed record ScheduleBlockDto(Guid Id, Guid ProfessionalId, DateTimeOffset StartAt, DateTimeOffset EndAt, string? Reason);
 
@@ -89,7 +93,8 @@ public sealed record AppointmentDto(
     string? Notes,
     Guid? OrderId,
     Guid? PackageBalanceId,
-    string? Address);
+    string? Address,
+    Guid? ResourceId);
 
 public sealed record SlotDto(DateTimeOffset Start, IReadOnlyList<Guid> ProfessionalIds);
 
@@ -113,7 +118,9 @@ internal static class SchedulingMapping
         new(p.Id, p.Name, p.UserId, p.Color, p.CommissionPercent, p.IsActive, p.Hours.Select(h => new WorkingHoursDto((int)h.Day, h.Start.ToString("HH:mm"), h.End.ToString("HH:mm"))).ToList(), p.ServiceIds);
 
     public static AppointmentDto ToDto(Appointment a) =>
-        new(a.Id, a.Token, a.CustomerName, a.CustomerPhone, a.ProfessionalId, a.ServiceItemId, a.ServiceName, a.StartAt, a.EndAt, a.BlockedUntil, a.Price, a.Deposit, a.DepositPaid, a.ExpiresAt, a.Overbooked, a.Status.ToString(), a.Source, a.Notes, a.OrderId, a.PackageBalanceId, a.Address);
+        new(a.Id, a.Token, a.CustomerName, a.CustomerPhone, a.ProfessionalId, a.ServiceItemId, a.ServiceName, a.StartAt, a.EndAt, a.BlockedUntil, a.Price, a.Deposit, a.DepositPaid, a.ExpiresAt, a.Overbooked, a.Status.ToString(), a.Source, a.Notes, a.OrderId, a.PackageBalanceId, a.Address, a.ResourceId);
+
+    public static ResourceDto ToDto(Resource r) => new(r.Id, r.Name, r.Kind.ToString(), r.IsActive);
 
     public static PackageBalanceDto ToDto(PackageBalance p) => new(p.Id, p.CustomerName, p.CustomerPhone, p.ServiceItemId, p.Name, p.Total, p.Used, p.Remaining, p.ExpiresOn);
 
@@ -158,6 +165,28 @@ internal sealed class ServicePricing(ISalesTableService sales, ICatalogQueries c
     }
 }
 
+/// <summary>Escolhe a sala/equipamento livre para o atendimento (F9-BE-01). O banco ainda recusa sobreposição por recurso.</summary>
+internal static class ResourcePicker
+{
+    public static bool Needs(BookableService service) => service.ResourceIds.Count > 0;
+
+    /// <summary>Primeiro recurso aceito pelo serviço, ativo e sem atendimento ativo cruzando [start, end); null = nenhum livre.</summary>
+    public static Guid? Pick(BookableService service, IReadOnlyList<Resource> resources, IEnumerable<Appointment> appointments, DateTimeOffset start, DateTimeOffset end, Guid? ignoreAppointmentId = null)
+    {
+        foreach (var id in service.ResourceIds)
+        {
+            var usable = resources.Any(r => r.Id == id && r.IsActive);
+            var busy = appointments.Any(a => a.Active && a.ResourceId == id && a.Id != ignoreAppointmentId && a.StartAt < end && a.BlockedUntil > start);
+            if (usable && !busy)
+            {
+                return id;
+            }
+        }
+
+        return null;
+    }
+}
+
 /// <summary>Disponibilidade por profissional (motor de slots + agenda + bloqueios + agendamentos ativos).</summary>
 internal sealed class SlotFinder(ISchedulingRepository repository, SchedulingSettingsProvider settingsProvider, IClock clock)
 {
@@ -179,14 +208,21 @@ internal sealed class SlotFinder(ISchedulingRepository repository, SchedulingSet
         var earliest = online ? now.AddMinutes(settings.MinAdvanceMinutes) : now.AddMinutes(-60 * 24 * 365);
         var professionals = (await repository.ListProfessionalsAsync(cancellationToken))
             .Where(p => p.Performs(service.ItemId) && (professionalId is null || p.Id == professionalId)).ToList();
+        var resources = ResourcePicker.Needs(service) ? await repository.ListResourcesAsync(cancellationToken) : [];
 
         var byTime = new SortedDictionary<DateTimeOffset, List<Guid>>();
         foreach (var p in professionals)
         {
             var busy = appointments.Where(a => a.ProfessionalId == p.Id).Select(a => (a.StartAt, a.BlockedUntil))
                 .Concat(blocks.Where(b => b.ProfessionalId == p.Id).Select(b => (b.StartAt, b.EndAt))).ToList();
-            foreach (var slot in SlotEngine.Slots(date, p.Hours, busy, service.DurationFor(p.Id) + service.GapMinutes, settings.SlotStepMinutes, earliest))
+            var span = service.DurationFor(p.Id) + service.GapMinutes;
+            foreach (var slot in SlotEngine.Slots(date, p.Hours, busy, span, settings.SlotStepMinutes, earliest))
             {
+                if (ResourcePicker.Needs(service) && ResourcePicker.Pick(service, resources, appointments, slot, slot.AddMinutes(span)) is null)
+                {
+                    continue;
+                }
+
                 if (!byTime.TryGetValue(slot, out var list))
                 {
                     byTime[slot] = list = [];
@@ -236,6 +272,18 @@ internal sealed class Booker(ISchedulingRepository repository, SlotFinder slots,
             chosen = free.ProfessionalIds[0];
         }
 
+        Guid? resourceId = null;
+        if (ResourcePicker.Needs(service))
+        {
+            var end = start.AddMinutes(service.DurationFor(chosen) + service.GapMinutes);
+            var around = await repository.ListAppointmentsAsync(start.AddHours(-12), end, cancellationToken);
+            resourceId = ResourcePicker.Pick(service, await repository.ListResourcesAsync(cancellationToken), around, start, end);
+            if (resourceId is null)
+            {
+                return SchedulingErrors.ResourceBusy;
+            }
+        }
+
         var price = await pricing.PriceAsync(serviceItemId, cancellationToken);
         if (price.IsFailure)
         {
@@ -252,7 +300,7 @@ internal sealed class Booker(ISchedulingRepository repository, SlotFinder slots,
 
         var deposit = decimal.Round(price.Value.Price * depositPercent / 100m, 2, MidpointRounding.AwayFromZero);
         var booked = Appointment.Book(tenant.RequireTenantId(), customerName, customerPhone ?? string.Empty, customerId, chosen, serviceItemId, price.Value.Name,
-            start, service.DurationFor(chosen), service.GapMinutes, price.Value.Price, deposit, settings.PendingMinutes, overbook, online ? "online" : "panel", notes, clock.UtcNow, service.AtHome ? address : null);
+            start, service.DurationFor(chosen), service.GapMinutes, price.Value.Price, deposit, settings.PendingMinutes, overbook, online ? "online" : "panel", notes, clock.UtcNow, service.AtHome ? address : null, resourceId);
         if (booked.IsFailure)
         {
             return booked.Error;
@@ -363,14 +411,14 @@ internal sealed class ListBookableServicesHandler(ISchedulingRepository reposito
         var services = await repository.ListServicesAsync(cancellationToken);
         var items = (await catalog.GetCostsAsync(services.Select(s => s.ItemId), cancellationToken)).ToDictionary(i => i.ItemId);
         IReadOnlyList<BookableServiceDto> list = services.Where(s => items.ContainsKey(s.ItemId))
-            .Select(s => new BookableServiceDto(s.Id, s.ItemId, items[s.ItemId].Name, items[s.ItemId].Price, s.DurationMinutes, s.BufferMinutes, s.DepositPercent, s.OnlineBooking, s.Durations.Select(d => new ServiceDurationDto(d.ProfessionalId, d.Minutes)).ToList(), s.AtHome, s.TravelMinutes))
+            .Select(s => new BookableServiceDto(s.Id, s.ItemId, items[s.ItemId].Name, items[s.ItemId].Price, s.DurationMinutes, s.BufferMinutes, s.DepositPercent, s.OnlineBooking, s.Durations.Select(d => new ServiceDurationDto(d.ProfessionalId, d.Minutes)).ToList(), s.AtHome, s.TravelMinutes, s.ResourceIds))
             .OrderBy(s => s.Name).ToList();
         return Result.Success(list);
     }
 }
 
 /// <summary>Cria ou atualiza as regras de agenda de um serviço do catálogo (upsert pelo item).</summary>
-public sealed record SaveBookableServiceCommand(Guid ItemId, int DurationMinutes, int BufferMinutes, decimal DepositPercent, bool OnlineBooking, IReadOnlyList<ServiceDurationDto>? Durations, bool AtHome = false, int TravelMinutes = 0) : ICommand<BookableServiceDto>;
+public sealed record SaveBookableServiceCommand(Guid ItemId, int DurationMinutes, int BufferMinutes, decimal DepositPercent, bool OnlineBooking, IReadOnlyList<ServiceDurationDto>? Durations, bool AtHome = false, int TravelMinutes = 0, IReadOnlyList<Guid>? ResourceIds = null) : ICommand<BookableServiceDto>;
 
 internal sealed class SaveBookableServiceHandler(ISchedulingRepository repository, ICatalogQueries catalog, ITenantContext tenant) : ICommandHandler<SaveBookableServiceCommand, BookableServiceDto>
 {
@@ -383,6 +431,15 @@ internal sealed class SaveBookableServiceHandler(ISchedulingRepository repositor
         }
 
         var durations = (r.Durations ?? []).Select(d => new ServiceDuration(d.ProfessionalId, d.Minutes)).ToList();
+        if (r.ResourceIds is { Count: > 0 } wanted)
+        {
+            var known = (await repository.ListResourcesAsync(cancellationToken)).Select(x => x.Id).ToHashSet();
+            if (wanted.Any(id => !known.Contains(id)))
+            {
+                return SchedulingErrors.NotFound;
+            }
+        }
+
         var service = (await repository.ListServicesAsync(cancellationToken)).FirstOrDefault(s => s.ItemId == r.ItemId);
         if (service is null)
         {
@@ -404,8 +461,68 @@ internal sealed class SaveBookableServiceHandler(ISchedulingRepository repositor
             }
         }
 
+        // null mantém os recursos atuais; lista (mesmo vazia) substitui.
+        if (r.ResourceIds is not null)
+        {
+            service.SetResources(r.ResourceIds);
+        }
+
         await repository.SaveChangesAsync(cancellationToken);
-        return new BookableServiceDto(service.Id, service.ItemId, item.Name, item.Price, service.DurationMinutes, service.BufferMinutes, service.DepositPercent, service.OnlineBooking, durations.Select(d => new ServiceDurationDto(d.ProfessionalId, d.Minutes)).ToList(), service.AtHome, service.TravelMinutes);
+        return new BookableServiceDto(service.Id, service.ItemId, item.Name, item.Price, service.DurationMinutes, service.BufferMinutes, service.DepositPercent, service.OnlineBooking, durations.Select(d => new ServiceDurationDto(d.ProfessionalId, d.Minutes)).ToList(), service.AtHome, service.TravelMinutes, service.ResourceIds);
+    }
+}
+
+public sealed record ListResourcesQuery : IQuery<IReadOnlyList<ResourceDto>>;
+
+internal sealed class ListResourcesHandler(ISchedulingRepository repository) : IQueryHandler<ListResourcesQuery, IReadOnlyList<ResourceDto>>
+{
+    public async Task<Result<IReadOnlyList<ResourceDto>>> Handle(ListResourcesQuery r, CancellationToken cancellationToken) =>
+        Result.Success<IReadOnlyList<ResourceDto>>((await repository.ListResourcesAsync(cancellationToken)).OrderBy(x => x.Name).Select(SchedulingMapping.ToDto).ToList());
+}
+
+/// <summary>Cria (Id nulo) ou atualiza sala/equipamento.</summary>
+public sealed record SaveResourceCommand(Guid? Id, string Name, string Kind, bool IsActive = true) : ICommand<ResourceDto>;
+
+internal sealed class SaveResourceHandler(ISchedulingRepository repository, ITenantContext tenant) : ICommandHandler<SaveResourceCommand, ResourceDto>
+{
+    public async Task<Result<ResourceDto>> Handle(SaveResourceCommand r, CancellationToken cancellationToken)
+    {
+        if (!Enum.TryParse<ResourceKind>(r.Kind, ignoreCase: true, out var kind) || !Enum.IsDefined(kind))
+        {
+            return SchedulingErrors.InvalidResource;
+        }
+
+        Resource resource;
+        if (r.Id is { } id)
+        {
+            var found = (await repository.ListResourcesAsync(cancellationToken)).FirstOrDefault(x => x.Id == id);
+            if (found is null)
+            {
+                return SchedulingErrors.NotFound;
+            }
+
+            var updated = found.Update(r.Name, kind, r.IsActive);
+            if (updated.IsFailure)
+            {
+                return updated.Error;
+            }
+
+            resource = found;
+        }
+        else
+        {
+            var created = Resource.Create(tenant.RequireTenantId(), r.Name, kind);
+            if (created.IsFailure)
+            {
+                return created.Error;
+            }
+
+            resource = created.Value;
+            repository.Add(resource);
+        }
+
+        await repository.SaveChangesAsync(cancellationToken);
+        return SchedulingMapping.ToDto(resource);
     }
 }
 
@@ -542,7 +659,19 @@ internal sealed class RescheduleAppointmentHandler(ISchedulingRepository reposit
             return SchedulingErrors.SlotTaken;
         }
 
-        var moved = a.Reschedule(professional, r.StartAt, service.DurationFor(professional), service.GapMinutes, clock.UtcNow);
+        Guid? resourceId = null;
+        if (ResourcePicker.Needs(service))
+        {
+            var end = r.StartAt.AddMinutes(service.DurationFor(professional) + service.GapMinutes);
+            var around = await repository.ListAppointmentsAsync(r.StartAt.AddHours(-12), end, cancellationToken);
+            resourceId = ResourcePicker.Pick(service, await repository.ListResourcesAsync(cancellationToken), around, r.StartAt, end, a.Id);
+            if (resourceId is null)
+            {
+                return SchedulingErrors.ResourceBusy;
+            }
+        }
+
+        var moved = a.Reschedule(professional, r.StartAt, service.DurationFor(professional), service.GapMinutes, clock.UtcNow, resourceId);
         if (moved.IsFailure)
         {
             return moved.Error;
