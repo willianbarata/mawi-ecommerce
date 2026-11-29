@@ -19,7 +19,9 @@ public sealed class FinanceService(
     IPayableRepository payableRepo,
     ITenantContext tenant) : IFinanceService
 {
-    public async Task<Result> RegisterSalePaymentAsync(
+    internal const string SalePaymentOrigin = "sale_payment";
+
+    public Task<Result> RegisterSalePaymentAsync(
         Guid orderId,
         long orderNumber,
         Guid? customerId,
@@ -27,87 +29,93 @@ public sealed class FinanceService(
         string paymentMethod,
         decimal amount,
         DateTimeOffset paidAt,
-        CancellationToken cancellationToken)
-    {
-        if (amount <= 0)
+        CancellationToken cancellationToken) =>
+        DepositForOrderAsync(orderId, orderNumber, paymentMethod, paidAt, _ => Task.FromResult(amount), cancellationToken);
+
+    /// <summary>
+    /// Completa o recebimento do pedido até <paramref name="orderTotal"/>: lança só o que ainda não foi lançado para ele.
+    /// Usado pelos eventos (pedido pago, Pix confirmado), que chegam depois de pagamentos já lançados direto pela venda —
+    /// sem isso o mesmo dinheiro entrava duas vezes no saldo.
+    /// </summary>
+    internal Task<Result> CompleteOrderReceiptAsync(Guid orderId, long orderNumber, string paymentMethod, decimal orderTotal, DateTimeOffset paidAt, CancellationToken cancellationToken) =>
+        DepositForOrderAsync(orderId, orderNumber, paymentMethod, paidAt,
+            async ct => orderTotal - await txRepo.SumByOriginAsync(SalePaymentOrigin, orderId, ct), cancellationToken);
+
+    private Task<Result> DepositForOrderAsync(
+        Guid orderId,
+        long orderNumber,
+        string paymentMethod,
+        DateTimeOffset paidAt,
+        Func<CancellationToken, Task<decimal>> amountToPost,
+        CancellationToken cancellationToken) =>
+        // A conta recebe um lançamento por venda: vendas em lote e eventos do Outbox disputam a mesma linha (CA-POS-03).
+        accountRepo.SaveWithRetryAsync(async ct =>
         {
+            var amount = decimal.Round(await amountToPost(ct), 2, MidpointRounding.AwayFromZero);
+            if (amount <= 0)
+            {
+                return Result.Success();
+            }
+
+            // Determinar o tipo de conta conforme a forma de pagamento (RN-FIN-01)
+            var targetType = paymentMethod switch
+            {
+                "Cash" => FinancialAccountType.CashBox,
+                "Pix" => FinancialAccountType.PspAccount,
+                "CreditCard" or "DebitCard" => FinancialAccountType.BankAccount,
+                _ => FinancialAccountType.CashBox,
+            };
+
+            var account = await EnsureAccountAsync(targetType, ct);
+            var label = orderNumber > 0 ? $"#{orderNumber}" : orderId.ToString()[..8];
+            var deposit = account.Deposit(amount, $"Recebimento venda {label} ({paymentMethod})", paidAt, categoryId: null, originType: SalePaymentOrigin, originId: orderId);
+            if (!deposit.IsSuccess)
+            {
+                return deposit.Error;
+            }
+
+            txRepo.Add(deposit.Value);
+            await accountRepo.SaveChangesAsync(ct);
             return Result.Success();
+        }, cancellationToken);
+
+    /// <summary>Conta do tipo pedido ou a padrão; sem nenhuma conta, cria a "Caixa Geral" do tenant.</summary>
+    private async Task<FinancialAccount> EnsureAccountAsync(FinancialAccountType type, CancellationToken cancellationToken)
+    {
+        var account = await accountRepo.GetByTypeAsync(type, cancellationToken) ?? await accountRepo.GetDefaultAsync(cancellationToken);
+        if (account is not null)
+        {
+            return account;
         }
 
-        // Determinar o tipo de conta conforme a forma de pagamento (RN-FIN-01)
-        var targetType = paymentMethod switch
-        {
-            "Cash" => FinancialAccountType.CashBox,
-            "Pix" => FinancialAccountType.PspAccount,
-            "CreditCard" or "DebitCard" => FinancialAccountType.BankAccount,
-            _ => FinancialAccountType.CashBox,
-        };
-
-        var account = await accountRepo.GetByTypeAsync(targetType, cancellationToken)
-                      ?? await accountRepo.GetDefaultAsync(cancellationToken);
-
-        if (account is null)
-        {
-            // Se nenhuma conta existir para o tenant, inicializa conta padrão "Caixa Geral"
-            var tenantId = tenant.RequireTenantId();
-            account = new FinancialAccount(
-                tenantId,
-                establishmentId: null,
-                name: "Caixa Geral",
-                type: FinancialAccountType.CashBox,
-                initialBalance: 0,
-                isDefault: true);
-
-            accountRepo.Add(account);
-            await accountRepo.SaveChangesAsync(cancellationToken);
-        }
-
-        var description = $"Recebimento venda #{orderNumber} ({paymentMethod})";
-        var depositResult = account.Deposit(
-            amount,
-            description,
-            paidAt,
-            categoryId: null,
-            originType: "sale_payment",
-            originId: orderId);
-
-        if (!depositResult.IsSuccess)
-        {
-            return depositResult.Error;
-        }
-
-        txRepo.Add(depositResult.Value);
+        account = new FinancialAccount(tenant.RequireTenantId(), establishmentId: null, name: "Caixa Geral", type: FinancialAccountType.CashBox, initialBalance: 0, isDefault: true);
+        accountRepo.Add(account);
         await accountRepo.SaveChangesAsync(cancellationToken);
-
-        return Result.Success();
+        return account;
     }
 
-    public async Task<Result> RegisterCashDifferenceAsync(Guid sessionId, decimal difference, string description, DateTimeOffset at, CancellationToken cancellationToken)
+    public Task<Result> RegisterCashDifferenceAsync(Guid sessionId, decimal difference, string description, DateTimeOffset at, CancellationToken cancellationToken)
     {
         if (difference == 0)
         {
+            return Task.FromResult(Result.Success());
+        }
+
+        return accountRepo.SaveWithRetryAsync(async ct =>
+        {
+            var account = await EnsureAccountAsync(FinancialAccountType.CashBox, ct);
+            var tx = difference < 0
+                ? account.Withdraw(-difference, description, at, categoryId: null, originType: "cash_shortage", originId: sessionId)
+                : account.Deposit(difference, description, at, categoryId: null, originType: "cash_overage", originId: sessionId);
+            if (tx.IsFailure)
+            {
+                return tx.Error;
+            }
+
+            txRepo.Add(tx.Value);
+            await accountRepo.SaveChangesAsync(ct);
             return Result.Success();
-        }
-
-        var account = await accountRepo.GetByTypeAsync(FinancialAccountType.CashBox, cancellationToken) ?? await accountRepo.GetDefaultAsync(cancellationToken);
-        if (account is null)
-        {
-            account = new FinancialAccount(tenant.RequireTenantId(), establishmentId: null, name: "Caixa Geral", type: FinancialAccountType.CashBox, initialBalance: 0, isDefault: true);
-            accountRepo.Add(account);
-            await accountRepo.SaveChangesAsync(cancellationToken);
-        }
-
-        var tx = difference < 0
-            ? account.Withdraw(-difference, description, at, categoryId: null, originType: "cash_shortage", originId: sessionId)
-            : account.Deposit(difference, description, at, categoryId: null, originType: "cash_overage", originId: sessionId);
-        if (tx.IsFailure)
-        {
-            return tx.Error;
-        }
-
-        txRepo.Add(tx.Value);
-        await accountRepo.SaveChangesAsync(cancellationToken);
-        return Result.Success();
+        }, cancellationToken);
     }
 
     public async Task<Result> RegisterSaleOnAccountAsync(
@@ -210,32 +218,18 @@ public sealed class FinanceService(
 
 // ---------- Outbox Integration Event Handlers ----------
 
-internal sealed class OrderPaidIntegrationEventHandler(IFinanceService finance, IClock clock) : IIntegrationEventHandler<OrderPaidIntegrationEvent>
+internal sealed class OrderPaidIntegrationEventHandler(FinanceService finance, IClock clock) : IIntegrationEventHandler<OrderPaidIntegrationEvent>
 {
+    // Pedido pago sem pagamento lançado direto (ex.: marcado como pago no painel) recebe o total; com pagamentos lançados, só a diferença.
     public Task Handle(OrderPaidIntegrationEvent e, CancellationToken cancellationToken) =>
-        finance.RegisterSalePaymentAsync(
-            e.OrderId,
-            e.Number,
-            customerId: null,
-            customerName: null,
-            paymentMethod: "Order",
-            amount: e.Total,
-            paidAt: clock.UtcNow,
-            cancellationToken);
+        finance.CompleteOrderReceiptAsync(e.OrderId, e.Number, "Order", e.Total, clock.UtcNow, cancellationToken);
 }
 
-internal sealed class PaymentConfirmedIntegrationEventHandler(IFinanceService finance, IClock clock) : IIntegrationEventHandler<PaymentConfirmedIntegrationEvent>
+internal sealed class PaymentConfirmedIntegrationEventHandler(FinanceService finance, IClock clock) : IIntegrationEventHandler<PaymentConfirmedIntegrationEvent>
 {
+    // Pix confirmado: o evento "pedido pago" que vem em seguida não lança de novo (e vice-versa).
     public Task Handle(PaymentConfirmedIntegrationEvent e, CancellationToken cancellationToken) =>
-        finance.RegisterSalePaymentAsync(
-            e.OrderId,
-            orderNumber: 0,
-            customerId: null,
-            customerName: null,
-            paymentMethod: e.Method,
-            amount: e.Amount,
-            paidAt: clock.UtcNow,
-            cancellationToken);
+        finance.CompleteOrderReceiptAsync(e.OrderId, 0, e.Method, e.Amount, clock.UtcNow, cancellationToken);
 }
 
 internal sealed class OrderCanceledIntegrationEventHandler(IFinanceService finance) : IIntegrationEventHandler<OrderCanceledIntegrationEvent>

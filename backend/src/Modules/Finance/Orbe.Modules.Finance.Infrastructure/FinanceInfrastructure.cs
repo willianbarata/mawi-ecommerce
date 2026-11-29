@@ -157,6 +157,29 @@ internal sealed class FinancialAccountRepository(FinanceDbContext db) : IFinanci
     public void Add(FinancialAccount account) => db.Accounts.Add(account);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+
+    public async Task<Result> SaveWithRetryAsync(Func<CancellationToken, Task<Result>> operation, CancellationToken cancellationToken)
+    {
+        const int attempts = 5;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                var result = await operation(cancellationToken);
+                if (result.IsFailure)
+                {
+                    db.ChangeTracker.Clear();
+                }
+
+                return result;
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < attempts)
+            {
+                db.ChangeTracker.Clear();
+                await Task.Delay(Random.Shared.Next(5, 25) * attempt, cancellationToken);
+            }
+        }
+    }
 }
 
 internal sealed class FinancialTransactionRepository(FinanceDbContext db) : IFinancialTransactionRepository
@@ -171,6 +194,10 @@ internal sealed class FinancialTransactionRepository(FinanceDbContext db) : IFin
         await db.Transactions.OrderByDescending(t => t.Date)
             .Take(limit)
             .ToListAsync(cancellationToken);
+
+    public async Task<decimal> SumByOriginAsync(string originType, Guid originId, CancellationToken cancellationToken) =>
+        await db.Transactions.Where(t => t.OriginType == originType && t.OriginId == originId)
+            .SumAsync(t => t.Kind == TransactionKind.Credit ? t.Amount : -t.Amount, cancellationToken);
 
     public void Add(FinancialTransaction transaction) => db.Transactions.Add(transaction);
 
@@ -338,7 +365,8 @@ public sealed class FinanceModule : IModule, IModuleMigrator
         services.AddScoped<IReceivableRepository, ReceivableRepository>();
         services.AddScoped<IPayableRepository, PayableRepository>();
         services.AddScoped<IFinancialCategoryRepository, FinancialCategoryRepository>();
-        services.AddScoped<IFinanceService, FinanceService>();
+        services.AddScoped<FinanceService>();
+        services.AddScoped<IFinanceService>(sp => sp.GetRequiredService<FinanceService>());
         services.AddHandlersFromAssembly(typeof(IFinancialAccountRepository).Assembly);
 
         if (configuration.GetValue("Outbox:Enabled", true))

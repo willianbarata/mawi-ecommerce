@@ -8,6 +8,7 @@ using Orbe.Api.IntegrationTests.Infrastructure;
 using Orbe.Infrastructure.Outbox;
 using Orbe.Modules.Fiscal.Infrastructure;
 using Orbe.Modules.Pos.Domain;
+using Orbe.Modules.Sales.Infrastructure;
 using Shouldly;
 using Xunit;
 
@@ -195,8 +196,20 @@ public sealed class PosEndpointTests(ApiFixture fixture)
 
         var batch = Enumerable.Range(0, 20).Select(_ => Sale(w, Guid.CreateVersion7(), [new { itemId = w.A, quantity = 1m }], [new { method = "Cash", amount = 10m, received = 10m }])).ToArray();
 
+        // A fila de eventos (pedido pago → financeiro) roda junto com o lote: os dois lançam na mesma conta "Caixa Geral".
+        var scopes = fixture.Factory.Services.GetRequiredService<IServiceScopeFactory>();
+        using var stop = new CancellationTokenSource();
+        var outbox = Task.Run(async () =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                await OutboxProcessor<SalesDbContext>.ProcessBatchAsync(scopes, NullLogger.Instance, CancellationToken.None);
+            }
+        });
         var first = await Ok(await w.Cashier.PostAsJsonAsync("/api/v1/pos/sales/batch", new { sales = batch }));
-        first.EnumerateArray().Count(r => r.GetProperty("ok").GetBoolean()).ShouldBeGreaterThanOrEqualTo(19); // pendência: conflito de concorrência no financeiro em lote
+        await stop.CancelAsync();
+        await outbox;
+        first.EnumerateArray().ShouldAllBe(r => r.GetProperty("ok").GetBoolean());
 
         // Conexão caiu antes da resposta: o aparelho reenvia tudo.
         var again = await Ok(await w.Cashier.PostAsJsonAsync("/api/v1/pos/sales/batch", new { sales = batch }));
@@ -204,9 +217,17 @@ public sealed class PosEndpointTests(ApiFixture fixture)
 
         var sales = await Ok(await w.Cashier.GetAsync($"/api/v1/pos/terminals/{w.Terminal}/sales"));
         sales.GetArrayLength().ShouldBe(22);
-        sales.EnumerateArray().ShouldAllBe(s => s.GetProperty("offline").GetBoolean());
+        sales.EnumerateArray().Count(s => s.GetProperty("offline").GetBoolean()).ShouldBe(20);
         var orders = await Ok(await w.Owner.GetAsync("/api/v1/sales/orders?pageSize=100"));
         orders.GetProperty("totalCount").GetInt64().ShouldBeGreaterThanOrEqualTo(22);
+
+        // Cada venda entra uma única vez no saldo: o evento "pedido pago" não repete o recebimento já lançado pela venda.
+        for (var i = 0; i < 40 && await OutboxProcessor<SalesDbContext>.ProcessBatchAsync(scopes, NullLogger.Instance, CancellationToken.None) > 0; i++)
+        {
+        }
+
+        var accounts = await Ok(await w.Owner.GetAsync("/api/v1/finance/accounts"));
+        accounts.EnumerateArray().Sum(a => a.GetProperty("balance").GetDecimal()).ShouldBe(220m);
     }
 
     [Fact]

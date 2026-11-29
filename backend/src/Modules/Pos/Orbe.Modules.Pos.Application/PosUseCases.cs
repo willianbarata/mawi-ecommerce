@@ -922,6 +922,11 @@ internal sealed class ListPrintAgentsHandler(IPosRepository repository) : IQuery
 {
     public async Task<Result<IReadOnlyList<PrintAgentDto>>> Handle(ListPrintAgentsQuery r, CancellationToken cancellationToken)
     {
+        if (await repository.GetTerminalAsync(r.TerminalId, cancellationToken) is null)
+        {
+            return PosErrors.TerminalNotFound;
+        }
+
         IReadOnlyList<PrintAgentDto> list = (await repository.ListAgentsAsync(r.TerminalId, cancellationToken)).Select(PosMapping.ToDto).ToList();
         return Result.Success(list);
     }

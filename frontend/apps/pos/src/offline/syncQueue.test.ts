@@ -25,6 +25,25 @@ describe('fila de vendas offline (CA-POS-03)', () => {
     expect(received).toEqual([...Array(20).keys()]);
   });
 
+  it('não envia a mesma venda duas vezes quando a sincronização é iniciada em paralelo', async () => {
+    await enqueueSale(db, { total: 43.7 }, 1_000);
+    let sends = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const send = async () => {
+      sends++;
+      await gate;
+      return 'ok' as const;
+    };
+
+    const first = flushQueue(db, send, 2_000);
+    const second = flushQueue(db, send, 2_000);
+    release();
+
+    expect(await Promise.all([first, second])).toEqual([{ sent: 1, remaining: 0 }, { sent: 1, remaining: 0 }]);
+    expect(sends).toBe(1);
+  });
+
   it('falha de rede reagenda com backoff e reenvia com a mesma chave', async () => {
     const id = await enqueueSale(db, { total: 43.7 }, 1_000);
     const keys: string[] = [];

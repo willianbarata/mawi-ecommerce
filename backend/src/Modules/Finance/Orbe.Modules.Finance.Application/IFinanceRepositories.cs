@@ -17,6 +17,12 @@ public interface IFinancialAccountRepository
     void Add(FinancialAccount account);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Executa um lançamento e salva; se outro lançamento mudou a mesma conta ao mesmo tempo (o saldo é uma linha disputada),
+    /// descarta o que foi carregado e repete a operação inteira com os dados atuais.
+    /// </summary>
+    Task<Result> SaveWithRetryAsync(Func<CancellationToken, Task<Result>> operation, CancellationToken cancellationToken);
 }
 
 public interface IFinancialTransactionRepository
@@ -24,6 +30,9 @@ public interface IFinancialTransactionRepository
     Task<IReadOnlyList<FinancialTransaction>> ListByAccountAsync(Guid accountId, int limit, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<FinancialTransaction>> ListRecentAsync(int limit, CancellationToken cancellationToken);
+
+    /// <summary>Total já lançado (créditos − débitos) para uma origem, ex.: recebimentos de um pedido.</summary>
+    Task<decimal> SumByOriginAsync(string originType, Guid originId, CancellationToken cancellationToken);
 
     void Add(FinancialTransaction transaction);
 

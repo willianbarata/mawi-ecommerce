@@ -3,6 +3,8 @@ import { uuidv7 } from './uuidv7';
 
 export type SendSale = (sale: PendingSale) => Promise<'ok' | 'retry' | 'rejected'>;
 
+const activeFlushes = new WeakMap<PosDatabase, Promise<{ sent: number; remaining: number }>>();
+
 /** Enfileira uma venda feita no caixa (online ou offline). */
 export async function enqueueSale(db: PosDatabase, payload: unknown, now = Date.now()): Promise<string> {
   const id = uuidv7(now);
@@ -16,6 +18,22 @@ export async function enqueueSale(db: PosDatabase, payload: unknown, now = Date.
  * Repetição exponencial: 2, 4, 8... segundos (máx. 5 min).
  */
 export async function flushQueue(db: PosDatabase, send: SendSale, now = Date.now()): Promise<{ sent: number; remaining: number }> {
+  const active = activeFlushes.get(db);
+  if (active) return active;
+
+  // Web Locks serializa também abas diferentes do mesmo caixa; o WeakMap cobre chamadas no mesmo contexto.
+  const flush = typeof navigator !== 'undefined' && navigator.locks
+    ? navigator.locks.request(`orbe-pos-sync-${db.name}`, () => flushPendingSales(db, send, now))
+    : flushPendingSales(db, send, now);
+  activeFlushes.set(db, flush);
+  try {
+    return await flush;
+  } finally {
+    activeFlushes.delete(db);
+  }
+}
+
+async function flushPendingSales(db: PosDatabase, send: SendSale, now: number): Promise<{ sent: number; remaining: number }> {
   const due = await db.pendingSales.where('nextAttemptAt').belowOrEqual(now).sortBy('createdAt');
   let sent = 0;
 
