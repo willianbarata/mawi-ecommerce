@@ -7,7 +7,7 @@ import { ForbiddenState, LoadingSkeleton, PageContainer, PageHeader } from '@orb
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { AgendaDay, CommissionsPanel, PackagesPanel, ProfessionalsPanel, SchedulingSettingsPanel, ServicesPanel } from '@/features/scheduling/AgendaScreens';
+import { AgendaDay, CommissionsPanel, PackagesPanel, ProfessionalsPanel, SchedulingSettingsPanel, ServicesPanel, WaitlistPanel } from '@/features/scheduling/AgendaScreens';
 import { can } from '@/lib/permissions';
 
 const bookingUrl = (domain?: string | null) =>
@@ -29,6 +29,7 @@ function Agenda() {
     { key: 'profissionais', label: t('tabProfessionals'), show: manage },
     { key: 'servicos', label: t('tabServices'), show: manage },
     { key: 'pacotes', label: t('tabPackages'), show: true },
+    { key: 'espera', label: t('tabWaitlist'), show: true },
     { key: 'comissoes', label: t('tabCommissions'), show: can(p, 'scheduling.commissions.read') },
     { key: 'configuracoes', label: t('tabSettings'), show: manage },
   ].filter((x) => x.show);
@@ -45,6 +46,7 @@ function Agenda() {
       {current === 'profissionais' && <ProfessionalsPanel />}
       {current === 'servicos' && <ServicesPanel />}
       {current === 'pacotes' && <PackagesPanel />}
+      {current === 'espera' && <WaitlistPanel />}
       {current === 'comissoes' && <CommissionsPanel />}
       {current === 'configuracoes' && <SchedulingSettingsPanel bookingUrl={bookingUrl(store?.primaryDomain)} />}
     </>

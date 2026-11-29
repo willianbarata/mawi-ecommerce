@@ -554,7 +554,7 @@ internal sealed class RescheduleAppointmentHandler(ISchedulingRepository reposit
 /// <summary>Muda a etapa: confirm, check-in, start, no-show, cancel, pay-deposit.</summary>
 public sealed record ChangeAppointmentStatusCommand(Guid Id, string Action, string? Reason) : ICommand<AppointmentDto>;
 
-internal sealed class ChangeAppointmentStatusHandler(ISchedulingRepository repository, IClock clock) : ICommandHandler<ChangeAppointmentStatusCommand, AppointmentDto>
+internal sealed class ChangeAppointmentStatusHandler(ISchedulingRepository repository, WaitlistNotifier waitlist, IClock clock) : ICommandHandler<ChangeAppointmentStatusCommand, AppointmentDto>
 {
     public async Task<Result<AppointmentDto>> Handle(ChangeAppointmentStatusCommand r, CancellationToken cancellationToken)
     {
@@ -581,6 +581,12 @@ internal sealed class ChangeAppointmentStatusHandler(ISchedulingRepository repos
         }
 
         await repository.SaveChangesAsync(cancellationToken);
+        if (r.Action is "cancel" or "no-show")
+        {
+            // F9-BE-06: horário liberado → avisa a lista de espera do dia.
+            await waitlist.NotifyAsync(DateOnly.FromDateTime(SchedulingSettings.ToLocal(a.StartAt)), cancellationToken);
+        }
+
         return SchedulingMapping.ToDto(a);
     }
 }
@@ -770,7 +776,7 @@ internal sealed class GetPublicAppointmentHandler(ISchedulingRepository reposito
 /// <summary>Cliente confirma (CA-SCH-05: botão do lembrete) ou cancela dentro da política (RN-SCH-07) pelo link.</summary>
 public sealed record PublicAppointmentActionCommand(string Token, string Action) : ICommand<PublicAppointmentDto>;
 
-internal sealed class PublicAppointmentActionHandler(ISchedulingRepository repository, SchedulingSettingsProvider settings, IClock clock, IDispatcher dispatcher) : ICommandHandler<PublicAppointmentActionCommand, PublicAppointmentDto>
+internal sealed class PublicAppointmentActionHandler(ISchedulingRepository repository, SchedulingSettingsProvider settings, WaitlistNotifier waitlist, IClock clock, IDispatcher dispatcher) : ICommandHandler<PublicAppointmentActionCommand, PublicAppointmentDto>
 {
     public async Task<Result<PublicAppointmentDto>> Handle(PublicAppointmentActionCommand r, CancellationToken cancellationToken)
     {
@@ -798,6 +804,11 @@ internal sealed class PublicAppointmentActionHandler(ISchedulingRepository repos
         }
 
         await repository.SaveChangesAsync(cancellationToken);
+        if (r.Action != "confirm")
+        {
+            await waitlist.NotifyAsync(DateOnly.FromDateTime(SchedulingSettings.ToLocal(a.StartAt)), cancellationToken);
+        }
+
         return await dispatcher.Send(new GetPublicAppointmentQuery(r.Token), cancellationToken);
     }
 }

@@ -32,6 +32,7 @@ import type {
   PublicAppointmentDto,
   PublicBookingServiceDto,
   PublicProfessionalDto,
+  PublicWaitlistRequest,
   SlotDto
 } from '../../model';
 
@@ -724,6 +725,90 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getCancelPublicAppointmentMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type joinPublicWaitlistResponse204 = {
+  data: void
+  status: 204
+}
+
+export type joinPublicWaitlistResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type joinPublicWaitlistResponseSuccess = (joinPublicWaitlistResponse204) & {
+  headers: Headers;
+};
+export type joinPublicWaitlistResponseError = (joinPublicWaitlistResponse400) & {
+  headers: Headers;
+};
+
+export type joinPublicWaitlistResponse = (joinPublicWaitlistResponseSuccess | joinPublicWaitlistResponseError)
+
+export const getJoinPublicWaitlistUrl = () => {
+
+
+  
+
+  return `/api/v1/public/booking/waitlist`
+}
+
+export const joinPublicWaitlist = async (publicWaitlistRequest: PublicWaitlistRequest, options?: RequestInit): Promise<joinPublicWaitlistResponse> => {
+  
+  return orbeFetch<joinPublicWaitlistResponse>(getJoinPublicWaitlistUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      publicWaitlistRequest,)
+  }
+);}
+
+
+
+
+export const getJoinPublicWaitlistMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof joinPublicWaitlist>>, TError,{data: PublicWaitlistRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof joinPublicWaitlist>>, TError,{data: PublicWaitlistRequest}, TContext> => {
+
+const mutationKey = ['joinPublicWaitlist'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof joinPublicWaitlist>>, {data: PublicWaitlistRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  joinPublicWaitlist(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type JoinPublicWaitlistMutationResult = NonNullable<Awaited<ReturnType<typeof joinPublicWaitlist>>>
+    export type JoinPublicWaitlistMutationBody = PublicWaitlistRequest
+    export type JoinPublicWaitlistMutationError = HttpValidationProblemDetails
+
+    export const useJoinPublicWaitlist = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof joinPublicWaitlist>>, TError,{data: PublicWaitlistRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof joinPublicWaitlist>>,
+        TError,
+        {data: PublicWaitlistRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getJoinPublicWaitlistMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

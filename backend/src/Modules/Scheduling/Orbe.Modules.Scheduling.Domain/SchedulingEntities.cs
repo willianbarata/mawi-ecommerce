@@ -510,6 +510,61 @@ public static class SlotEngine
     }
 }
 
+public enum WaitlistStatus
+{
+    Waiting = 0,
+    Notified = 1,
+    Removed = 2,
+}
+
+/// <summary>Cliente que quer um horário num dia lotado: avisado quando abrir vaga (F9-BE-06).</summary>
+public sealed class WaitlistEntry : AggregateRoot<Guid>
+{
+    private WaitlistEntry()
+    {
+    }
+
+    private WaitlistEntry(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    public string CustomerName { get; private set; } = string.Empty;
+
+    public string CustomerPhone { get; private set; } = string.Empty;
+
+    public Guid ServiceItemId { get; private set; }
+
+    public Guid? ProfessionalId { get; private set; }
+
+    public DateOnly Date { get; private set; }
+
+    public WaitlistStatus Status { get; private set; }
+
+    public DateTimeOffset RequestedAt { get; private set; }
+
+    public DateTimeOffset? NotifiedAt { get; private set; }
+
+    public static Result<WaitlistEntry> Create(Guid tenantId, string customerName, string customerPhone, Guid serviceItemId, Guid? professionalId, DateOnly date, DateTimeOffset now)
+    {
+        var phone = new string((customerPhone ?? string.Empty).Where(char.IsDigit).ToArray());
+        if (string.IsNullOrWhiteSpace(customerName) || customerName.Trim().Length > 120 || phone.Length is < 10 or > 13)
+        {
+            return SchedulingErrors.CustomerRequired;
+        }
+
+        return new WaitlistEntry(tenantId) { CustomerName = customerName.Trim(), CustomerPhone = phone, ServiceItemId = serviceItemId, ProfessionalId = professionalId, Date = date, Status = WaitlistStatus.Waiting, RequestedAt = now };
+    }
+
+    public void Notify(DateTimeOffset now)
+    {
+        Status = WaitlistStatus.Notified;
+        NotifiedAt = now;
+    }
+
+    public void Remove() => Status = WaitlistStatus.Removed;
+}
+
 public static class SchedulingErrors
 {
     public static readonly Error InvalidSettings = Error.Validation("scheduling.invalid_settings", "Configuração inválida da agenda.");

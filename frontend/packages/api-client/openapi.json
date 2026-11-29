@@ -15729,6 +15729,141 @@
         }
       }
     },
+    "/api/v1/scheduling/appointments/recurring": {
+      "post": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "CreateRecurringAppointments",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRecurringAppointmentsCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecurringResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/waitlist": {
+      "get": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "ListWaitlist",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WaitlistEntryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "AddToWaitlist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddToWaitlistCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistEntryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/scheduling/waitlist/{id}": {
+      "delete": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "RemoveFromWaitlist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/public/booking/services": {
       "get": {
         "tags": [
@@ -15970,6 +16105,39 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicAppointmentDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/booking/waitlist": {
+      "post": {
+        "tags": [
+          "Scheduling - Public"
+        ],
+        "operationId": "JoinPublicWaitlist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicWaitlistRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -16541,6 +16709,41 @@
           "cityIbgeCode": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "AddToWaitlistCommand": {
+        "required": [
+          "customerName",
+          "customerPhone",
+          "serviceItemId",
+          "professionalId",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "serviceItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "professionalId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "online": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -19235,6 +19438,51 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CreateRecurringAppointmentsCommand": {
+        "required": [
+          "serviceItemId",
+          "professionalId",
+          "startAt",
+          "intervalDays",
+          "count",
+          "customerName",
+          "customerPhone",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "serviceItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "professionalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "intervalDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
           },
           "notes": {
             "type": "string",
@@ -28322,6 +28570,37 @@
           }
         }
       },
+      "PublicWaitlistRequest": {
+        "required": [
+          "customerName",
+          "customerPhone",
+          "serviceItemId",
+          "professionalId",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "serviceItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "professionalId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "QuoteDeliveryFeeQuery": {
         "required": [
           "address"
@@ -28910,6 +29189,28 @@
           "add": {
             "type": "boolean",
             "nullable": true
+          }
+        }
+      },
+      "RecurringResultDto": {
+        "required": [
+          "created",
+          "skipped"
+        ],
+        "type": "object",
+        "properties": {
+          "created": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppointmentDto"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date-time"
+            }
           }
         }
       },
@@ -34672,6 +34973,57 @@
           "sessionToken": {
             "type": "string",
             "default": null,
+            "nullable": true
+          }
+        }
+      },
+      "WaitlistEntryDto": {
+        "required": [
+          "id",
+          "customerName",
+          "customerPhone",
+          "serviceItemId",
+          "professionalId",
+          "date",
+          "status",
+          "requestedAt",
+          "notifiedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "serviceItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "professionalId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notifiedAt": {
+            "type": "string",
+            "format": "date-time",
             "nullable": true
           }
         }

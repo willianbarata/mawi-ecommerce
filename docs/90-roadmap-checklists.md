@@ -398,7 +398,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F9-BE-03 **Motor de disponibilidade** (slots) — CA-SCH-01 — com cache e testes extensivos. _(função pura testada; sem cache por enquanto)_
 - [x] F9-BE-04 Agendamentos com máquina de estados, `EXCLUDE USING gist` contra sobreposição (CA-SCH-02), encaixe autorizado.
 - [x] F9-BE-05 Reserva com sinal e expiração (CA-SCH-03); políticas de no-show (RN-SCH-05). _(sinal registrado pela recepção; Pix automático do sinal pendente)_
-- [ ] F9-BE-06 Recorrência, lista de espera, atendimento a domicílio.
+- [ ] F9-BE-06 Recorrência, lista de espera, atendimento a domicílio. *(parcial: recorrência a cada N dias (2–52 vezes) criando os que cabem e devolvendo os horários ocupados; lista de espera pelo painel e pela loja, avisada por WhatsApp (fila de notificações) quando um agendamento do dia é cancelado ou vira falta; atendimento a domicílio pendente)*
 - [x] F9-BE-07 Conclusão → venda no núcleo; pacotes e saldos (CA-SCH-04). _(saldo de pacote lançado no painel; venda do pacote pelo PDV pendente)_
 - [ ] F9-BE-08 Comissões (regras e fechamento) — CA-SCH-06. *(parcial: % por profissional e extrato por período; regra por serviço e fechamento em contas a pagar pendentes)*
 - [ ] F9-BE-09 Lembretes e confirmação por WhatsApp interativo (CA-SCH-05). *(parcial: confirmação pelo link da reserva muda para Confirmado; envio do lembrete e WhatsApp interativo dependem do provedor oficial)*
@@ -410,7 +410,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F9-FE-02 Novo agendamento em 3 toques (drawer/bottom sheet) e detalhe.
 - [ ] F9-FE-03 Cadastros: profissionais, recursos, horários, bloqueios, configurações.
 - [ ] F9-FE-04 Fluxo público de agendamento + minha reserva (remarcar/cancelar) + sinal Pix.
-- [ ] F9-FE-05 Pacotes, comissões (extrato), turmas, lista de espera.
+- [ ] F9-FE-05 Pacotes, comissões (extrato), turmas, lista de espera. *(parcial: pacotes, extrato de comissões e lista de espera (aba no painel + "Me avise se abrir vaga" na loja quando o dia está lotado); turmas pendentes)*
 - [ ] F9-FE-06 Editor de formulários/anamnese e preenchimento pelo cliente.
 - [ ] F9-FE-07 App do profissional (agenda, ficha, evolução, comissões).
 

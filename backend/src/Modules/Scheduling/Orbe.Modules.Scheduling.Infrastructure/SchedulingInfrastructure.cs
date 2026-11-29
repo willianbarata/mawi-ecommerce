@@ -41,6 +41,8 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
 
     public DbSet<CommissionEntry> Commissions => Set<CommissionEntry>();
 
+    public DbSet<WaitlistEntry> Waitlist => Set<WaitlistEntry>();
+
     protected override void BeforeConfigurations(ModelBuilder modelBuilder)
     {
         modelBuilder.Ignore<WorkingHours>();
@@ -152,6 +154,31 @@ internal sealed class CommissionEntryConfiguration : IEntityTypeConfiguration<Co
     }
 }
 
+internal sealed class WaitlistEntryConfiguration : IEntityTypeConfiguration<WaitlistEntry>
+{
+    public void Configure(EntityTypeBuilder<WaitlistEntry> b)
+    {
+        b.ToTable("waitlist");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.CustomerName).HasMaxLength(120);
+        b.Property(x => x.CustomerPhone).HasMaxLength(20);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.HasIndex(x => new { x.TenantId, x.Date });
+    }
+}
+
+internal sealed class WaitlistRepository(SchedulingDbContext db) : IWaitlistRepository
+{
+    public async Task<IReadOnlyList<WaitlistEntry>> ListAsync(DateOnly? date, CancellationToken cancellationToken) =>
+        await db.Waitlist.Where(x => date == null || x.Date == date).OrderBy(x => x.RequestedAt).Take(500).ToListAsync(cancellationToken);
+
+    public Task<WaitlistEntry?> GetAsync(Guid id, CancellationToken cancellationToken) => db.Waitlist.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+    public void Add(WaitlistEntry entry) => db.Add(entry);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
+
 internal sealed class SchedulingRepository(SchedulingDbContext db) : ISchedulingRepository
 {
     private static readonly AppointmentStatus[] Inactive = [AppointmentStatus.Canceled, AppointmentStatus.NoShow, AppointmentStatus.Expired];
@@ -237,6 +264,8 @@ public sealed record AppointmentStatusRequest(string Action, string? Reason);
 
 public sealed record RescheduleRequest(Guid? ProfessionalId, DateTimeOffset StartAt);
 
+public sealed record PublicWaitlistRequest(string CustomerName, string CustomerPhone, Guid ServiceItemId, Guid? ProfessionalId, DateOnly Date);
+
 public sealed record CompleteRequest(bool UsePackage, IReadOnlyList<CompletePayment>? Payments);
 
 public sealed class SchedulingModule : IModule, IModuleMigrator
@@ -253,6 +282,8 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
         services.AddScoped<ServicePricing>();
         services.AddScoped<SlotFinder>();
         services.AddScoped<Booker>();
+        services.AddScoped<IWaitlistRepository, WaitlistRepository>();
+        services.AddScoped<WaitlistNotifier>();
         services.AddHandlersFromAssembly(typeof(ISchedulingRepository).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {
@@ -316,6 +347,16 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
         g.MapGet("/commissions", async (Guid? professionalId, DateOnly from, DateOnly to, IDispatcher d, CancellationToken ct) => (await d.Send(new GetCommissionStatementQuery(professionalId, from, to), ct)).ToHttp())
             .RequirePermission(SchedulingPermissions.CommissionsRead).Produces<CommissionStatementDto>().WithName("GetCommissionStatement");
 
+        // Recorrência e lista de espera (F9-BE-06).
+        g.MapPost("/appointments/recurring", async (CreateRecurringAppointmentsCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .RequirePermission(Write).Produces<RecurringResultDto>().ProducesValidationProblem().WithName("CreateRecurringAppointments");
+        g.MapGet("/waitlist", async (DateOnly? date, IDispatcher d, CancellationToken ct) => (await d.Send(new ListWaitlistQuery(date), ct)).ToHttp())
+            .RequirePermission(Read).Produces<IReadOnlyList<WaitlistEntryDto>>().WithName("ListWaitlist");
+        g.MapPost("/waitlist", async (AddToWaitlistCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body with { Online = false }, ct)).ToHttp())
+            .RequirePermission(Write).Produces<WaitlistEntryDto>().ProducesValidationProblem().WithName("AddToWaitlist");
+        g.MapDelete("/waitlist/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new RemoveFromWaitlistCommand(id), ct)).ToHttp())
+            .RequirePermission(Write).Produces(StatusCodes.Status204NoContent).WithName("RemoveFromWaitlist");
+
         // Público (agendamento online): empresa pelo domínio; reserva pelo link secreto.
         var pub = api.MapGroup("/public/booking").WithTags("Scheduling - Public").AllowAnonymous();
         pub.MapGet("/services", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GetPublicBookingServicesQuery(), ct)).ToHttp())
@@ -332,5 +373,8 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
             .Produces<PublicAppointmentDto>().WithName("ConfirmPublicAppointment");
         pub.MapPost("/appointments/{token}/cancel", async (string token, IDispatcher d, CancellationToken ct) => (await d.Send(new PublicAppointmentActionCommand(token, "cancel"), ct)).ToHttp())
             .Produces<PublicAppointmentDto>().WithName("CancelPublicAppointment");
+        pub.MapPost("/waitlist", async (PublicWaitlistRequest body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new AddToWaitlistCommand(body.CustomerName, body.CustomerPhone, body.ServiceItemId, body.ProfessionalId, body.Date, Online: true), ct)) is { IsFailure: true } failed ? ResultExtensions.Problem(failed.Error) : Results.NoContent())
+            .Produces(StatusCodes.Status204NoContent).ProducesValidationProblem().WithName("JoinPublicWaitlist");
     }
 }

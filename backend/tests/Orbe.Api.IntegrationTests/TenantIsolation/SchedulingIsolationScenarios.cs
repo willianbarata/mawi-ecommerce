@@ -109,5 +109,18 @@ public static class SchedulingIsolationScenarios
             (await a.PostAsJsonAsync($"{S}/appointments/{P(ids, 0)}/complete", new { usePackage = false, payments = new[] { new { method = "Pix", amount = 50m } } })).EnsureSuccessStatusCode();
             return string.Empty;
         }, (b, _) => b.GetAsync($"{S}/commissions?from={Day.AddDays(-10):yyyy-MM-dd}&to={Day.AddDays(10):yyyy-MM-dd}"), async r => (await Json(r)).GetProperty("total").GetDecimal().ShouldBe(0m)),
+        new("POST", $"{S}/appointments/recurring", Setup, (b, ids) => b.PostAsJsonAsync($"{S}/appointments/recurring", new { serviceItemId = Guid.Parse(P(ids, 0)), professionalId = Guid.Parse(P(ids, 1)), startAt = SchedulingSettings.FromLocal(Day.ToDateTime(new TimeOnly(11, 0))), intervalDays = 7, count = 3, customerName = "B", customerPhone = "11977776666" }), Refused),
+        new("GET", $"{S}/waitlist", async a =>
+        {
+            var ids = await Setup(a);
+            (await a.PostAsJsonAsync($"{S}/waitlist", new { customerName = $"Cliente {Secret}", customerPhone = "11988887777", serviceItemId = Guid.Parse(P(ids, 0)), date = Day })).EnsureSuccessStatusCode();
+            return string.Empty;
+        }, (b, _) => b.GetAsync($"{S}/waitlist"), Clean),
+        new("POST", $"{S}/waitlist", Setup, (b, ids) => b.PostAsJsonAsync($"{S}/waitlist", new { customerName = "B", customerPhone = "11977776666", serviceItemId = Guid.Parse(P(ids, 0)), date = Day }), Is404),
+        new("DELETE", $"{S}/waitlist/{{id:guid}}", async a =>
+        {
+            var ids = await Setup(a);
+            return (await Json(await a.PostAsJsonAsync($"{S}/waitlist", new { customerName = "A", customerPhone = "11988887777", serviceItemId = Guid.Parse(P(ids, 0)), date = Day }))).GetProperty("id").GetString()!;
+        }, (b, id) => b.DeleteAsync($"{S}/waitlist/{id}"), Is404),
     ];
 }

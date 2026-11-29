@@ -184,4 +184,53 @@ public sealed class SchedulingEndpointTests(ApiFixture fixture)
         (await reception.PostAsJsonAsync("/api/v1/scheduling/appointments", new { serviceItemId = w.Barba, professionalId = w.Joao, startAt = At(w.Day, 9, 10), customerName = "Sem encaixe", customerPhone = "11955554444" })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", overlap))).GetProperty("overbooked").GetBoolean().ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task F9_BE_06_recorrente_semanal_cria_os_que_cabem_e_devolve_o_que_bateu()
+    {
+        var w = await WorldAsync();
+        var third = w.Day.AddDays(14);
+        await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", new { serviceItemId = w.Corte, professionalId = w.Joao, startAt = At(third, 11, 0), customerName = "Já marcado", customerPhone = "11911112222" }));
+
+        var request = new { serviceItemId = w.Corte, professionalId = w.Joao, startAt = At(w.Day, 11, 0), intervalDays = 7, count = 4, customerName = "Paciente Fixo", customerPhone = "11933334444", notes = (string?)null };
+        var result = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments/recurring", request));
+        result.GetProperty("created").EnumerateArray().Select(a => a.GetProperty("startAt").GetDateTimeOffset())
+            .ShouldBe([At(w.Day, 11, 0), At(w.Day.AddDays(7), 11, 0), At(w.Day.AddDays(21), 11, 0)]);
+        result.GetProperty("skipped").EnumerateArray().Select(s => s.GetDateTimeOffset()).ShouldBe([At(third, 11, 0)]);
+
+        (await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments/recurring", request with { count = 1 })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task F9_BE_06_lista_de_espera_e_avisada_quando_o_horario_abre()
+    {
+        var w = await WorldAsync();
+
+        // Dia lotado: o João só tem 10:00–10:40 livre e esse horário já está reservado.
+        foreach (var (from, to) in new[] { ((9, 0), (10, 0)), ((10, 40), (18, 0)) })
+        {
+            await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/blocks", new { professionalId = w.Joao, startAt = At(w.Day, from.Item1, from.Item2), endAt = At(w.Day, to.Item1, to.Item2), reason = "Curso" }));
+        }
+
+        var appt = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", Booking(w, 10, 0)));
+        var pub = Public(w.Host);
+        (await Ok(await pub.GetAsync($"/api/v1/public/booking/slots?serviceId={w.Corte}&date={w.Day:yyyy-MM-dd}"))).EnumerateArray().ShouldBeEmpty();
+
+        // Cliente entra na lista pelo site.
+        var join = new { serviceItemId = w.Corte, professionalId = (Guid?)null, date = w.Day, customerName = "Maria Espera", customerPhone = "(11) 95555-4444" };
+        (await pub.PostAsJsonAsync("/api/v1/public/booking/waitlist", join)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var waiting = (await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/waitlist?date={w.Day:yyyy-MM-dd}"))).EnumerateArray().ShouldHaveSingleItem();
+        waiting.GetProperty("status").GetString().ShouldBe("Waiting");
+        waiting.GetProperty("customerPhone").GetString().ShouldBe("11955554444");
+
+        // Cancelou → horário abre → a fila é avisada.
+        await Ok(await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/appointments/{appt.GetProperty("id").GetGuid()}/status", new { action = "cancel", reason = "Imprevisto" }));
+        var notified = (await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/waitlist?date={w.Day:yyyy-MM-dd}"))).EnumerateArray().ShouldHaveSingleItem();
+        notified.GetProperty("status").GetString().ShouldBe("Notified");
+        notified.GetProperty("notifiedAt").ValueKind.ShouldNotBe(JsonValueKind.Null);
+
+        // Remover tira da lista.
+        (await w.Admin.DeleteAsync($"/api/v1/scheduling/waitlist/{notified.GetProperty("id").GetGuid()}")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await Ok(await w.Admin.GetAsync("/api/v1/scheduling/waitlist"))).EnumerateArray().ShouldBeEmpty();
+    }
 }

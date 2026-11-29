@@ -126,7 +126,9 @@ O seed cria a barbearia com loja publicada em **http://navalha.localhost:3001** 
 5. **Agendamento online**: http://navalha.localhost:3001/agendar → serviço → barbeiro → dia → horário → nome e celular → página "Sua reserva" com **Confirmar presença** (na agenda vira Confirmado) e **Cancelar** (até 4 h antes).
 6. **Dois clientes no mesmo horário**: abra o mesmo horário em duas abas e confirme nas duas: só uma reserva; a outra recebe "Esse horário acabou de ser reservado" (o banco impede a sobreposição).
 7. **Sinal**: agende online "Corte + barba": a reserva fica **Aguardando sinal** por 15 min; na agenda, **Sinal pago** confirma; se ninguém pagar, ela expira e o horário volta.
-8. **Configurações** (aba): grade de horários, antecedência mínima, prazo do sinal, cancelamento e faltas para exigir sinal; o link de agendamento online aparece no topo.
+8. **Lista de espera**: em http://navalha.localhost:3001/agendar escolha um dia sem horários (domingo, ou um dia lotado) → **Me avise se abrir vaga** com nome e celular. No painel, aba **Lista de espera**: o cliente aparece como *Aguardando*; ao cancelar um agendamento desse dia na agenda, vira *Avisado* (mensagem de WhatsApp na fila de notificações, provedor simulado).
+9. **Agendamento recorrente**: **Novo agendamento** → escolha o barbeiro → ligue **Repetir** (toda semana, a cada 2 ou 4 semanas; quantas vezes). Os horários que batem com outro agendamento voltam listados como "não agendados".
+10. **Configurações** (aba): grade de horários, antecedência mínima, prazo do sinal, cancelamento e faltas para exigir sinal; o link de agendamento online aparece no topo.
 
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).

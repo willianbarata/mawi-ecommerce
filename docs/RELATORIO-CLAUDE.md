@@ -275,3 +275,12 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 **Testes**: backend completo verde (595 de integração + 80 de arquitetura antes das telas da F9), novos `SlotEngineTests`, `SchedulingEndpointTests` (CA-SCH-02..06, encaixe), `RecipeEndpointTests` (CA-INV-02) e isolamento de todas as rotas novas, públicas inclusive. Frontend: backoffice 32, storefront 15, ui 16, pos 10.
 
 **Pendências F9**: recursos (salas/equipamentos), recorrência, lista de espera, atendimento a domicílio (F9-BE-06), formulários/anamnese e evolução com dados sensíveis (F9-BE-10/FE-06), turmas (F9-BE-11), app do profissional (F9-FE-07), lembretes automáticos por WhatsApp (precisa do provedor), Pix automático do sinal, arrastar para remarcar e visões semana/mês.
+
+## F9-BE-06 — Recorrência e lista de espera — 29/11/2026 (sessão da noite)
+- **Recorrência**: `POST /scheduling/appointments/recurring` repete o mesmo horário local a cada 1–60 dias (2–52 vezes) usando o mesmo reservador do agendamento avulso; cria os que cabem e devolve em `skipped` os que bateram com outro horário (o `EXCLUDE USING gist` continua sendo a garantia). No painel: chave **Repetir** no novo agendamento.
+- **Lista de espera**: tabela `scheduling.waitlist` (RLS + permissões do app, migração `AddWaitlist`). Entrada pelo painel (`/scheduling/waitlist`) ou pela loja (`POST /public/booking/waitlist`, só serviços com agendamento online). Ao cancelar (painel ou link do cliente) ou marcar falta, quem está *Aguardando* naquele dia é avisado por WhatsApp pela fila de notificações (provedor simulado) se agora houver horário, e passa a *Avisado*.
+- **Correção de tela**: no novo agendamento, o seletor de profissional ficava com largura zero ao lado da data; agora quebra em coluna no celular.
+- Isolamento: 4 cenários novos (recorrência, listar/incluir/remover da lista) e o POST público na suíte da loja. Testes `F9_BE_06_*` (recorrência com conflito na 3ª semana; lista de espera do site → cancelamento → Avisado → remoção).
+- Verificado no navegador: loja da barbearia num domingo mostra "Dia lotado?" e inclui na lista; o painel mostra a entrada na aba **Lista de espera**; a chave Repetir mostra frequência e quantidade.
+- Suítes: integração 602 + 1 ignorado, arquitetura 80, backoffice 32, storefront 15, i18n 3.
+- **Pendente em F9-BE-06**: atendimento a domicílio (endereço, deslocamento entre atendimentos).

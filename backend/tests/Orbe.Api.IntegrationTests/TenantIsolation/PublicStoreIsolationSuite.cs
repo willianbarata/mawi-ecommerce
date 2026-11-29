@@ -285,6 +285,7 @@ public static class PublicIsolationScenarios
             await Blocked(await b.PostAsync($"/api/v1/public/booking/appointments/{w.AppointmentTokenA}/cancel", null), HttpStatusCode.NotFound);
             (await anon(w.HostA).GetFromJsonAsync<JsonElement>($"/api/v1/public/booking/appointments/{w.AppointmentTokenA}")).GetProperty("status").GetString().ShouldBe("Scheduled");
         }),
+        new("POST", "/api/v1/public/booking/waitlist", async (w, b, _) => await Blocked(await b.PostAsJsonAsync("/api/v1/public/booking/waitlist", new { serviceItemId = w.BookingServiceA, professionalId = w.BookingProfessionalA, date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3), customerName = "Invasor", customerPhone = "11966665555" }), HttpStatusCode.NotFound)),
     ];
 
     /// <summary>Rotas públicas sem dados de empresa (cadastro de novas empresas e catálogo de planos/segmentos).</summary>

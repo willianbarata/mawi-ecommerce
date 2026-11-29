@@ -19,6 +19,7 @@ import {
   getPublicBookingProfessionals,
   getPublicBookingServices,
   getPublicBookingSlots,
+  joinPublicWaitlist,
   okData,
   placePublicAppointment,
   type PublicAppointmentDto,
@@ -50,6 +51,7 @@ export function BookingView() {
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [waitlisted, setWaitlisted] = useState(false);
 
   useEffect(() => {
     getPublicBookingServices().then((r) => setServices(okData(r) ?? [])).catch(() => setServices([]));
@@ -65,6 +67,7 @@ export function BookingView() {
     if (!service) return;
     setSlots(null);
     setStart(null);
+    setWaitlisted(false);
     getPublicBookingSlots({ serviceId: service.itemId, professionalId: professionalId || undefined, date })
       .then((r) => setSlots(okData(r) ?? []))
       .catch(() => setSlots([]));
@@ -84,6 +87,22 @@ export function BookingView() {
       setSending(false);
     }
   };
+
+  /** F9-BE-06: dia sem vaga → lista de espera, avisada quando abrir horário. */
+  const joinWaitlist = async () => {
+    if (!service) return;
+    setSending(true);
+    setError(null);
+    try {
+      await joinPublicWaitlist({ serviceItemId: service.itemId, professionalId: professionalId || null, date, customerName: name, customerPhone: phone });
+      setWaitlisted(true);
+    } catch {
+      setError(t('booking.error'));
+    } finally {
+      setSending(false);
+    }
+  };
+  const contactOk = name.trim().length > 0 && phone.replace(/\D/g, '').length >= 10;
 
   if (!services) {
     return (
@@ -149,9 +168,29 @@ export function BookingView() {
           {!slots ? (
             <CircularProgress size={24} />
           ) : slots.length === 0 ? (
-            <Typography color="text.secondary" sx={{ mb: 2 }}>
-              {t('booking.noTimes')}
-            </Typography>
+            <Stack spacing={1.5} sx={{ mb: 2 }}>
+              <Typography color="text.secondary">{t('booking.noTimes')}</Typography>
+              <Card variant="outlined">
+                <Stack spacing={1.5} sx={{ p: 2 }}>
+                  <Typography fontWeight={700}>{t('booking.waitlistTitle')}</Typography>
+                  {waitlisted ? (
+                    <Alert severity="success">{t('booking.waitlistDone')}</Alert>
+                  ) : (
+                    <>
+                      <Typography variant="body2" color="text.secondary">
+                        {t('booking.waitlistHint')}
+                      </Typography>
+                      {error && <Alert severity="error">{error}</Alert>}
+                      <TextField label={t('booking.name')} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+                      <PhoneField label={t('booking.phone')} value={phone} onChange={setPhone} />
+                      <Button variant="outlined" disabled={sending || !contactOk} onClick={() => void joinWaitlist()}>
+                        {t('booking.waitlistJoin')}
+                      </Button>
+                    </>
+                  )}
+                </Stack>
+              </Card>
+            </Stack>
           ) : (
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 1, mb: 3 }}>
               {slots.map((s) => (
@@ -170,7 +209,7 @@ export function BookingView() {
           <TextField label={t('booking.name')} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
           <PhoneField label={t('booking.phone')} value={phone} onChange={setPhone} />
           {service && service.depositPercent > 0 && <Alert severity="info">{t('booking.deposit', { value: formatMoney((service.price * service.depositPercent) / 100), minutes: 15 })}</Alert>}
-          <Button variant="contained" size="large" disabled={sending || !name.trim() || phone.replace(/\D/g, '').length < 10} onClick={() => void book()}>
+          <Button variant="contained" size="large" disabled={sending || !contactOk} onClick={() => void book()}>
             {t('booking.confirm')}
           </Button>
         </Stack>

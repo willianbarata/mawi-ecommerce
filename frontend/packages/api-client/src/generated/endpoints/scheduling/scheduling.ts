@@ -24,6 +24,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddToWaitlistCommand,
   AppointmentDto,
   AppointmentStatusRequest,
   BookableServiceDto,
@@ -32,21 +33,25 @@ import type {
   CreateAppointmentCommand,
   CreateBlockCommand,
   CreatePackageCommand,
+  CreateRecurringAppointmentsCommand,
   GetCommissionStatementParams,
   GetSchedulingCalendarParams,
   GetSchedulingSlotsParams,
   HttpValidationProblemDetails,
   ListScheduleBlocksParams,
   ListServicePackagesParams,
+  ListWaitlistParams,
   PackageBalanceDto,
   ProfessionalDto,
+  RecurringResultDto,
   RescheduleRequest,
   SaveBookableServiceCommand,
   SaveProfessionalCommand,
   ScheduleBlockDto,
   SchedulingSettingsDto,
   SlotDto,
-  UpdateSchedulingSettingsCommand
+  UpdateSchedulingSettingsCommand,
+  WaitlistEntryDto
 } from '../../model';
 
 import { orbeFetch } from '../../../http';
@@ -1955,3 +1960,361 @@ export function useGetCommissionStatement<TData = Awaited<ReturnType<typeof getC
 
 
 
+export type createRecurringAppointmentsResponse200 = {
+  data: RecurringResultDto
+  status: 200
+}
+
+export type createRecurringAppointmentsResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type createRecurringAppointmentsResponseSuccess = (createRecurringAppointmentsResponse200) & {
+  headers: Headers;
+};
+export type createRecurringAppointmentsResponseError = (createRecurringAppointmentsResponse400) & {
+  headers: Headers;
+};
+
+export type createRecurringAppointmentsResponse = (createRecurringAppointmentsResponseSuccess | createRecurringAppointmentsResponseError)
+
+export const getCreateRecurringAppointmentsUrl = () => {
+
+
+  
+
+  return `/api/v1/scheduling/appointments/recurring`
+}
+
+export const createRecurringAppointments = async (createRecurringAppointmentsCommand: CreateRecurringAppointmentsCommand, options?: RequestInit): Promise<createRecurringAppointmentsResponse> => {
+  
+  return orbeFetch<createRecurringAppointmentsResponse>(getCreateRecurringAppointmentsUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createRecurringAppointmentsCommand,)
+  }
+);}
+
+
+
+
+export const getCreateRecurringAppointmentsMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRecurringAppointments>>, TError,{data: CreateRecurringAppointmentsCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createRecurringAppointments>>, TError,{data: CreateRecurringAppointmentsCommand}, TContext> => {
+
+const mutationKey = ['createRecurringAppointments'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createRecurringAppointments>>, {data: CreateRecurringAppointmentsCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createRecurringAppointments(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateRecurringAppointmentsMutationResult = NonNullable<Awaited<ReturnType<typeof createRecurringAppointments>>>
+    export type CreateRecurringAppointmentsMutationBody = CreateRecurringAppointmentsCommand
+    export type CreateRecurringAppointmentsMutationError = HttpValidationProblemDetails
+
+    export const useCreateRecurringAppointments = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createRecurringAppointments>>, TError,{data: CreateRecurringAppointmentsCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createRecurringAppointments>>,
+        TError,
+        {data: CreateRecurringAppointmentsCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateRecurringAppointmentsMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type listWaitlistResponse200 = {
+  data: WaitlistEntryDto[]
+  status: 200
+}
+    
+export type listWaitlistResponseSuccess = (listWaitlistResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listWaitlistResponse = (listWaitlistResponseSuccess)
+
+export const getListWaitlistUrl = (params?: ListWaitlistParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/scheduling/waitlist?${stringifiedParams}` : `/api/v1/scheduling/waitlist`
+}
+
+export const listWaitlist = async (params?: ListWaitlistParams, options?: RequestInit): Promise<listWaitlistResponse> => {
+  
+  return orbeFetch<listWaitlistResponse>(getListWaitlistUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListWaitlistQueryKey = (params?: ListWaitlistParams,) => {
+    return [
+    `/api/v1/scheduling/waitlist`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getListWaitlistQueryOptions = <TData = Awaited<ReturnType<typeof listWaitlist>>, TError = unknown>(params?: ListWaitlistParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWaitlist>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListWaitlistQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listWaitlist>>> = ({ signal }) => listWaitlist(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWaitlist>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListWaitlistQueryResult = NonNullable<Awaited<ReturnType<typeof listWaitlist>>>
+export type ListWaitlistQueryError = unknown
+
+
+export function useListWaitlist<TData = Awaited<ReturnType<typeof listWaitlist>>, TError = unknown>(
+ params: undefined |  ListWaitlistParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWaitlist>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWaitlist>>,
+          TError,
+          Awaited<ReturnType<typeof listWaitlist>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWaitlist<TData = Awaited<ReturnType<typeof listWaitlist>>, TError = unknown>(
+ params?: ListWaitlistParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWaitlist>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWaitlist>>,
+          TError,
+          Awaited<ReturnType<typeof listWaitlist>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWaitlist<TData = Awaited<ReturnType<typeof listWaitlist>>, TError = unknown>(
+ params?: ListWaitlistParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWaitlist>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListWaitlist<TData = Awaited<ReturnType<typeof listWaitlist>>, TError = unknown>(
+ params?: ListWaitlistParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWaitlist>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListWaitlistQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type addToWaitlistResponse200 = {
+  data: WaitlistEntryDto
+  status: 200
+}
+
+export type addToWaitlistResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type addToWaitlistResponseSuccess = (addToWaitlistResponse200) & {
+  headers: Headers;
+};
+export type addToWaitlistResponseError = (addToWaitlistResponse400) & {
+  headers: Headers;
+};
+
+export type addToWaitlistResponse = (addToWaitlistResponseSuccess | addToWaitlistResponseError)
+
+export const getAddToWaitlistUrl = () => {
+
+
+  
+
+  return `/api/v1/scheduling/waitlist`
+}
+
+export const addToWaitlist = async (addToWaitlistCommand: AddToWaitlistCommand, options?: RequestInit): Promise<addToWaitlistResponse> => {
+  
+  return orbeFetch<addToWaitlistResponse>(getAddToWaitlistUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      addToWaitlistCommand,)
+  }
+);}
+
+
+
+
+export const getAddToWaitlistMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addToWaitlist>>, TError,{data: AddToWaitlistCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addToWaitlist>>, TError,{data: AddToWaitlistCommand}, TContext> => {
+
+const mutationKey = ['addToWaitlist'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addToWaitlist>>, {data: AddToWaitlistCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  addToWaitlist(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddToWaitlistMutationResult = NonNullable<Awaited<ReturnType<typeof addToWaitlist>>>
+    export type AddToWaitlistMutationBody = AddToWaitlistCommand
+    export type AddToWaitlistMutationError = HttpValidationProblemDetails
+
+    export const useAddToWaitlist = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addToWaitlist>>, TError,{data: AddToWaitlistCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addToWaitlist>>,
+        TError,
+        {data: AddToWaitlistCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getAddToWaitlistMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type removeFromWaitlistResponse204 = {
+  data: void
+  status: 204
+}
+    
+export type removeFromWaitlistResponseSuccess = (removeFromWaitlistResponse204) & {
+  headers: Headers;
+};
+;
+
+export type removeFromWaitlistResponse = (removeFromWaitlistResponseSuccess)
+
+export const getRemoveFromWaitlistUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/scheduling/waitlist/${id}`
+}
+
+export const removeFromWaitlist = async (id: string, options?: RequestInit): Promise<removeFromWaitlistResponse> => {
+  
+  return orbeFetch<removeFromWaitlistResponse>(getRemoveFromWaitlistUrl(id),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getRemoveFromWaitlistMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeFromWaitlist>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeFromWaitlist>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['removeFromWaitlist'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeFromWaitlist>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  removeFromWaitlist(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveFromWaitlistMutationResult = NonNullable<Awaited<ReturnType<typeof removeFromWaitlist>>>
+    
+    export type RemoveFromWaitlistMutationError = unknown
+
+    export const useRemoveFromWaitlist = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeFromWaitlist>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeFromWaitlist>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getRemoveFromWaitlistMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    

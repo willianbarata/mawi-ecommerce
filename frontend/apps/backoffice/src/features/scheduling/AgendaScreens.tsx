@@ -3,6 +3,7 @@
 import AddIcon from '@mui/icons-material/Add';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -19,12 +20,15 @@ import Tabs from '@mui/material/Tabs';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import {
+  addToWaitlist,
   changeAppointmentStatus,
   completeAppointment,
   createAppointment,
   createProfessional,
+  createRecurringAppointments,
   createServicePackage,
   okData,
+  removeFromWaitlist,
   saveBookableService,
   updateProfessional,
   updateSchedulingSettings,
@@ -35,12 +39,13 @@ import {
   useListBookableServices,
   useListProfessionals,
   useListServicePackages,
+  useListWaitlist,
   useSearchCatalogItems,
   type AppointmentDto,
   type ProfessionalDto,
 } from '@orbe/api-client';
 import { DateField, EmptyState, LoadingSkeleton, PhoneField, ResponsiveDialog, StatusChip } from '@orbe/ui';
-import { formatMoney, formatTime } from '@orbe/utils';
+import { formatDate, formatMoney, formatTime } from '@orbe/utils';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { apiMessage } from '@/features/storefront/store';
@@ -162,6 +167,10 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [repeat, setRepeat] = useState(false);
+  const [interval, setIntervalDays] = useState(7);
+  const [count, setCount] = useState(4);
+  const [result, setResult] = useState<string | null>(null);
 
   useEffect(() => {
     if (value) {
@@ -169,6 +178,8 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
       setDay(date);
       setStart('');
       setError(null);
+      setResult(null);
+      setRepeat(false);
     }
   }, [value, date]);
 
@@ -176,6 +187,18 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
 
   const submit = async () => {
     try {
+      if (repeat) {
+        // F9-BE-06: mesmo horário a cada N dias; os que batem com outro agendamento voltam como "não agendados".
+        const r = okData(await createRecurringAppointments({ serviceItemId: serviceId, professionalId, startAt: start, intervalDays: interval, count, customerName: name, customerPhone: phone, notes: null }));
+        const skipped = r?.skipped ?? [];
+        if (skipped.length === 0) {
+          onDone();
+          return;
+        }
+        setError(null);
+        setResult(`${t('recurringCreated', { count: r?.created.length ?? 0 })} ${t('recurringSkipped', { dates: skipped.map((s) => `${formatDate(s).slice(0, 5)} ${formatTime(s)}`).join(', ') })}`);
+        return;
+      }
       await createAppointment({ serviceItemId: serviceId, professionalId: professionalId || null, startAt: start, customerName: name, customerPhone: phone, customerId: null, notes: null });
       setName('');
       setPhone('');
@@ -186,9 +209,10 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
   };
 
   return (
-    <ResponsiveDialog open={Boolean(value)} title={t('newAppointment')} onClose={onClose} actions={<Button variant="contained" disabled={!serviceId || !start || !name || !phone} onClick={() => void submit()}>{t('book')}</Button>}>
+    <ResponsiveDialog open={Boolean(value)} title={t('newAppointment')} onClose={onClose} actions={<Button variant="contained" disabled={!serviceId || !start || !name || !phone || (repeat && !professionalId)} onClick={() => void submit()}>{t('book')}</Button>}>
       <Stack spacing={1.5} sx={{ minWidth: { sm: 440 } }}>
         {error && <Alert severity="error">{error}</Alert>}
+        {result && <Alert severity="warning">{result}</Alert>}
         <TextField select label={t('service')} value={serviceId} onChange={(e) => { setServiceId(e.target.value); setStart(''); }}>
           {services.map((s) => (
             <MenuItem key={s.itemId} value={s.itemId}>
@@ -196,8 +220,8 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
             </MenuItem>
           ))}
         </TextField>
-        <Stack direction="row" spacing={1}>
-          <TextField select label={t('professional')} value={professionalId} onChange={(e) => { setProfessionalId(e.target.value); setStart(''); }} sx={{ flex: 1 }} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+          <TextField select label={t('professional')} value={professionalId} onChange={(e) => { setProfessionalId(e.target.value); setStart(''); }} sx={{ flex: 1, minWidth: 200 }} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
             <MenuItem value="">{t('anyProfessional')}</MenuItem>
             {professionals.map((p) => (
               <MenuItem key={p.id} value={p.id}>
@@ -205,7 +229,9 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
               </MenuItem>
             ))}
           </TextField>
-          <DateField label={t('date')} value={day} onChange={(v) => { setDay(v); setStart(''); }} />
+          <Box sx={{ flex: 1 }}>
+            <DateField label={t('date')} value={day} onChange={(v) => { setDay(v); setStart(''); }} />
+          </Box>
         </Stack>
         {serviceId && (
           <Box>
@@ -225,6 +251,20 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
         )}
         <TextField label={t('customer')} value={name} onChange={(e) => setName(e.target.value)} />
         <PhoneField label={t('phone')} value={phone} onChange={setPhone} />
+        <FormControlLabel control={<Switch checked={repeat} onChange={(e) => setRepeat(e.target.checked)} />} label={t('repeat')} />
+        {repeat && (
+          <Stack direction="row" spacing={1}>
+            <TextField select size="small" label={t('repeatEvery')} value={interval} onChange={(e) => setIntervalDays(Number(e.target.value))} sx={{ flex: 1 }}>
+              {[7, 14, 28].map((d) => (
+                <MenuItem key={d} value={d}>
+                  {t(`repeat${d as 7}`)}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField size="small" type="number" label={t('repeatCount')} value={count} onChange={(e) => setCount(Math.min(52, Math.max(2, Number(e.target.value) || 2)))} sx={{ width: 130 }} />
+          </Stack>
+        )}
+        {repeat && !professionalId && <Typography variant="body2" color="warning.main">{t('repeatNeedsProfessional')}</Typography>}
       </Stack>
     </ResponsiveDialog>
   );
@@ -470,6 +510,86 @@ export function PackagesPanel() {
             {p.customerName} · {p.name}
           </Typography>
           <Typography fontWeight={700}>{t('remaining', { count: p.remaining })}</Typography>
+        </Paper>
+      ))}
+    </Stack>
+  );
+}
+
+/** Lista de espera (F9-BE-06): avisada por WhatsApp quando um horário do dia abre. */
+export function WaitlistPanel() {
+  const t = useTranslations('agenda');
+  const [day, setDay] = useState('');
+  const query = useListWaitlist(day ? { date: day } : undefined);
+  const entries = okData(query.data) ?? [];
+  const services = okData(useListBookableServices().data) ?? [];
+  const professionals = okData(useListProfessionals().data) ?? [];
+  const [form, setForm] = useState({ customer: '', phone: '', serviceItemId: '', professionalId: '', date: localDate(new Date()) });
+  const [error, setError] = useState<string | null>(null);
+  const run = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+      setError(null);
+      void query.refetch();
+    } catch (e) {
+      setError(apiMessage(e, t('error')));
+    }
+  };
+  const serviceName = (id: string) => services.find((s) => s.itemId === id)?.name ?? '';
+  return (
+    <Stack spacing={1.5}>
+      <Alert severity="info">{t('waitlistHint')}</Alert>
+      {error && <Alert severity="error">{error}</Alert>}
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} flexWrap="wrap" useFlexGap>
+          <TextField size="small" label={t('customer')} value={form.customer} onChange={(e) => setForm({ ...form, customer: e.target.value })} />
+          <PhoneField size="small" label={t('phone')} value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
+          <TextField select size="small" label={t('service')} value={form.serviceItemId} onChange={(e) => setForm({ ...form, serviceItemId: e.target.value })} sx={{ minWidth: 180 }}>
+            {services.map((s) => (
+              <MenuItem key={s.itemId} value={s.itemId}>
+                {s.name}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField select size="small" label={t('professional')} value={form.professionalId} onChange={(e) => setForm({ ...form, professionalId: e.target.value })} sx={{ minWidth: 160, flex: 1 }} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
+            <MenuItem value="">{t('anyProfessional')}</MenuItem>
+            {professionals.map((p) => (
+              <MenuItem key={p.id} value={p.id}>
+                {p.name}
+              </MenuItem>
+            ))}
+          </TextField>
+          <DateField label={t('date')} value={form.date} onChange={(v) => setForm({ ...form, date: v })} size="small" />
+          <Button
+            variant="contained"
+            sx={{ whiteSpace: 'nowrap' }}
+            disabled={!form.customer || !form.phone || !form.serviceItemId || !form.date}
+            onClick={() => void run(() => addToWaitlist({ customerName: form.customer, customerPhone: form.phone, serviceItemId: form.serviceItemId, professionalId: form.professionalId || null, date: form.date }))}
+          >
+            {t('waitlistAdd')}
+          </Button>
+        </Stack>
+      </Paper>
+      <Stack direction="row" spacing={1} alignItems="center">
+        <DateField label={t('date')} value={day} onChange={setDay} size="small" />
+        {day && <Button onClick={() => setDay('')}>{t('waitlistAllDays')}</Button>}
+      </Stack>
+      {entries.length === 0 && <EmptyState title={t('waitlistEmpty')} />}
+      {entries.map((e) => (
+        <Paper key={e.id} variant="outlined" sx={{ p: 1.5, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+          <Box sx={{ flex: 1, minWidth: 200 }}>
+            <Typography fontWeight={600}>
+              {e.customerName} · {e.customerPhone}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {formatDate(`${e.date}T12:00:00`)} · {serviceName(e.serviceItemId)}
+              {e.professionalId ? ` · ${professionals.find((p) => p.id === e.professionalId)?.name ?? ''}` : ''}
+            </Typography>
+          </Box>
+          <StatusChip label={t(e.status === 'Notified' ? 'waitlistStatusNotified' : 'waitlistStatusWaiting')} tone={e.status === 'Notified' ? 'success' : 'warning'} />
+          <IconButton aria-label={t('waitlistRemove')} onClick={() => void run(() => removeFromWaitlist(e.id))}>
+            <DeleteOutlineIcon />
+          </IconButton>
         </Paper>
       ))}
     </Stack>
