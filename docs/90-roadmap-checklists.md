@@ -375,12 +375,12 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F8-BE-09 Rodízio e fila de espera com aviso.
 
 ### Frontend
-- [ ] F8-FE-01 Mapa de mesas (backoffice e garçom) e editor de áreas/mesas.
-- [ ] F8-FE-02 **App do garçom** (PIN, mesas, lançamento rápido, envio, transferências, conta, Pix na mesa) offline.
-- [ ] F8-FE-03 **KDS** (cards por praça, cores por tempo, som, modo escuro, expedição) e painel de senhas.
-- [ ] F8-FE-04 Fechamento de conta com divisão (por pessoa, por itens, valores livres).
+- [x] F8-FE-01 Mapa de mesas (backoffice e garçom) e editor de áreas/mesas. _(painel → Salão: cores por status, tempo, total, chamados e pedidos do QR; editor com QR para imprimir)_
+- [ ] F8-FE-02 **App do garçom** (PIN, mesas, lançamento rápido, envio, transferências, conta, Pix na mesa) offline. *(parcial: no painel (PWA) — mapa, lançamento com tamanho/sabores/complementos (componente compartilhado com a loja), envio, aprovação do QR, cancelamento, transferência e conta; itens sem internet ficam no aparelho e são reenviados sem duplicar; login por PIN e Pix com QR na mesa pendentes)*
+- [ ] F8-FE-03 **KDS** (cards por praça, cores por tempo, som, modo escuro, expedição) e painel de senhas. *(parcial: KDS completo em painel → Cozinha; painel de senhas pendente)*
+- [ ] F8-FE-04 Fechamento de conta com divisão (por pessoa, por itens, valores livres). *(parcial: por pessoa e valores livres, taxa recusável, pagamentos parciais; divisão por itens pendente)*
 - [ ] F8-FE-05 Encomendas e produção do dia; ficha técnica e relatório de CMV.
-- [ ] F8-FE-06 Pedido na mesa pelo cliente (QR).
+- [x] F8-FE-06 Pedido na mesa pelo cliente (QR). _(loja → /mesa/{código})_
 
 ### Testes
 - [ ] F8-QA-01 CA-FOOD-03 (com impressão), 04, 05, 07.

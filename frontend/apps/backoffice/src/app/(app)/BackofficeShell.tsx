@@ -19,6 +19,8 @@ import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
+import SoupKitchenIcon from '@mui/icons-material/SoupKitchen';
+import TableRestaurantIcon from '@mui/icons-material/TableRestaurant';
 import PointOfSaleIcon from '@mui/icons-material/PointOfSale';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
@@ -70,6 +72,12 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
       : []),
     ...(can(permissions, 'foodservice.deliveries.own') && !can(permissions, 'foodservice.orders.read')
       ? [{ key: 'entregas', label: t('food.courierApp'), href: '/entregas', icon: <TwoWheelerIcon />, primary: true, group: 'Operação' }]
+      : []),
+    ...(can(permissions, 'foodservice.tables.read')
+      ? [{ key: 'salao', label: t('dining.nav'), href: '/salao', icon: <TableRestaurantIcon />, primary: true, group: 'Operação' }]
+      : []),
+    ...(can(permissions, 'foodservice.kds.read')
+      ? [{ key: 'cozinha', label: t('dining.kitchenNav'), href: '/cozinha', icon: <SoupKitchenIcon />, group: 'Operação' }]
       : []),
     ...(['pos.terminals.manage', 'pos.reports.read'].some((p) => can(permissions, p))
       ? [{ key: 'caixas', label: t('posAdmin.nav'), href: '/caixas', icon: <CalculateOutlinedIcon />, group: 'Operação' }]
