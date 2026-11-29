@@ -188,7 +188,7 @@ internal static class ResourcePicker
 }
 
 /// <summary>Disponibilidade por profissional (motor de slots + agenda + bloqueios + agendamentos ativos).</summary>
-internal sealed class SlotFinder(ISchedulingRepository repository, SchedulingSettingsProvider settingsProvider, IClock clock)
+internal sealed class SlotFinder(ISchedulingRepository repository, IClassRepository classes, SchedulingSettingsProvider settingsProvider, IClock clock)
 {
     public async Task<IReadOnlyList<SlotDto>> FindAsync(BookableService service, Guid? professionalId, DateOnly date, bool online, CancellationToken cancellationToken, Guid? ignoreAppointmentId = null)
     {
@@ -205,6 +205,8 @@ internal sealed class SlotFinder(ISchedulingRepository repository, SchedulingSet
         var dayEnd = dayStart.AddDays(1);
         var appointments = (await repository.ListAppointmentsAsync(dayStart.AddHours(-12), dayEnd, cancellationToken)).Where(a => a.Active && a.Id != ignoreAppointmentId).ToList();
         var blocks = await repository.ListBlocksAsync(dayStart, dayEnd, cancellationToken);
+        // Aula coletiva ocupa o instrutor (F9-BE-11).
+        var lessons = (await classes.ListSessionsAsync(dayStart.AddHours(-12), dayEnd, cancellationToken)).Where(c => c.Status == ClassSessionStatus.Scheduled).ToList();
         var earliest = online ? now.AddMinutes(settings.MinAdvanceMinutes) : now.AddMinutes(-60 * 24 * 365);
         var professionals = (await repository.ListProfessionalsAsync(cancellationToken))
             .Where(p => p.Performs(service.ItemId) && (professionalId is null || p.Id == professionalId)).ToList();
@@ -214,7 +216,8 @@ internal sealed class SlotFinder(ISchedulingRepository repository, SchedulingSet
         foreach (var p in professionals)
         {
             var busy = appointments.Where(a => a.ProfessionalId == p.Id).Select(a => (a.StartAt, a.BlockedUntil))
-                .Concat(blocks.Where(b => b.ProfessionalId == p.Id).Select(b => (b.StartAt, b.EndAt))).ToList();
+                .Concat(blocks.Where(b => b.ProfessionalId == p.Id).Select(b => (b.StartAt, b.EndAt)))
+                .Concat(lessons.Where(c => c.ProfessionalId == p.Id).Select(c => (c.StartAt, c.EndAt))).ToList();
             var span = service.DurationFor(p.Id) + service.GapMinutes;
             foreach (var slot in SlotEngine.Slots(date, p.Hours, busy, span, settings.SlotStepMinutes, earliest))
             {

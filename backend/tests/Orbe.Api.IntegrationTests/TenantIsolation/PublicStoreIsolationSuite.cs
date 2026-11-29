@@ -32,7 +32,8 @@ public sealed record PublicWorld(
     string PreorderTokenA,
     Guid BookingServiceA,
     Guid BookingProfessionalA,
-    string AppointmentTokenA);
+    string AppointmentTokenA,
+    Guid ClassA);
 
 public sealed record PublicIsolationScenario(string Method, string RoutePattern, Func<PublicWorld, HttpClient, Func<string, HttpClient>, Task> ActAndAssert);
 
@@ -285,6 +286,13 @@ public static class PublicIsolationScenarios
             await Blocked(await b.PostAsync($"/api/v1/public/booking/appointments/{w.AppointmentTokenA}/cancel", null), HttpStatusCode.NotFound);
             (await anon(w.HostA).GetFromJsonAsync<JsonElement>($"/api/v1/public/booking/appointments/{w.AppointmentTokenA}")).GetProperty("status").GetString().ShouldBe("Scheduled");
         }),
+        new("GET", "/api/v1/public/booking/classes", async (w, b, _) => await NoSecret(await b.GetAsync("/api/v1/public/booking/classes"))),
+        new("POST", "/api/v1/public/booking/classes/{id:guid}/bookings", async (w, b, anon) =>
+        {
+            await Blocked(await b.PostAsJsonAsync($"/api/v1/public/booking/classes/{w.ClassA}/bookings", new { customerName = "Invasor", customerPhone = "11966665555" }), HttpStatusCode.NotFound);
+            var spots = (await anon(w.HostA).GetFromJsonAsync<JsonElement>("/api/v1/public/booking/classes")).EnumerateArray().Single(c => c.GetProperty("id").GetGuid() == w.ClassA).GetProperty("spotsLeft").GetInt32();
+            spots.ShouldBe(5);
+        }),
         new("POST", "/api/v1/public/booking/waitlist", async (w, b, _) => await Blocked(await b.PostAsJsonAsync("/api/v1/public/booking/waitlist", new { serviceItemId = w.BookingServiceA, professionalId = w.BookingProfessionalA, date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3), customerName = "Invasor", customerPhone = "11966665555" }), HttpStatusCode.NotFound)),
     ];
 
@@ -463,8 +471,11 @@ public sealed class PublicStoreIsolationSuite(ApiFixture fixture)
             var booking = await pubA.PostAsJsonAsync("/api/v1/public/booking/appointments", new { serviceItemId = serviceA, professionalId = professionalA, startAt = Orbe.Modules.Scheduling.Domain.SchedulingSettings.FromLocal(bookingDay.ToDateTime(new TimeOnly(10, 0))), customerName = "Cliente Segredo A", customerPhone = "11977776666" });
             booking.IsSuccessStatusCode.ShouldBeTrue(await booking.Content.ReadAsStringAsync());
             var appointmentToken = (await booking.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
+            var lesson = await a.PostAsJsonAsync("/api/v1/scheduling/classes", new { serviceItemId = serviceA, professionalId = professionalA, startAt = Orbe.Modules.Scheduling.Domain.SchedulingSettings.FromLocal(bookingDay.ToDateTime(new TimeOnly(7, 0))), durationMinutes = 60, capacity = 5 });
+            lesson.IsSuccessStatusCode.ShouldBeTrue(await lesson.Content.ReadAsStringAsync());
+            var classA = (await lesson.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("created")[0].GetProperty("id").GetGuid();
 
-            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken, preorderToken, serviceA, professionalA, appointmentToken);
+            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken, preorderToken, serviceA, professionalA, appointmentToken, classA);
             return world;
         }
         finally

@@ -201,6 +201,100 @@ public sealed class SchedulingEndpointTests(ApiFixture fixture)
         (await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments/recurring", request with { count = 1 })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    private async Task<(Guid Session, Guid Item)> ClassAsync(World w, int capacity, int hour = 7, int repeatWeeks = 1)
+    {
+        var item = await (await w.Admin.PostAsJsonAsync("/api/v1/catalog/items", new { name = "Pilates em grupo", type = "Service", unit = "UN", price = 60m, trackStock = false, channels = new[] { "scheduling" } })).Content.ReadFromJsonAsync<Guid>();
+        var created = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/classes", new { serviceItemId = item, professionalId = w.Joao, startAt = At(w.Day, hour, 0), durationMinutes = 60, capacity, repeatWeeks }));
+        return (created.GetProperty("created")[0].GetProperty("id").GetGuid(), item);
+    }
+
+    private async Task<JsonElement> ClassOf(World w, Guid session) =>
+        (await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/classes?from={At(w.Day, 0, 0):O}&to={At(w.Day, 23, 0):O}".Replace("+", "%2B", StringComparison.Ordinal)))).EnumerateArray().Single(c => c.GetProperty("id").GetGuid() == session);
+
+    [Fact]
+    public async Task F9_BE_11_turma_lotada_manda_para_lista_de_espera_e_cancelamento_promove_o_primeiro()
+    {
+        var w = await WorldAsync();
+        var (session, _) = await ClassAsync(w, capacity: 2);
+        var statuses = new List<string>();
+        for (var i = 0; i < 3; i++)
+        {
+            statuses.Add((await Ok(await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/classes/{session}/bookings", new { customerName = $"Aluno {i}", customerPhone = $"1190000000{i}" }))).GetProperty("status").GetString()!);
+        }
+
+        statuses.ShouldBe(["Booked", "Booked", "Waitlisted"]);
+        var lesson = await ClassOf(w, session);
+        lesson.GetProperty("booked").GetInt32().ShouldBe(2);
+        lesson.GetProperty("waitlisted").GetInt32().ShouldBe(1);
+
+        // O mesmo celular não pega duas vagas.
+        (await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/classes/{session}/bookings", new { customerName = "Aluno 0 de novo", customerPhone = "(11) 90000-0000" })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        // Cancelou uma vaga → o primeiro da espera sobe.
+        var roster = (await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/classes/{session}/bookings"))).EnumerateArray().ToList();
+        await Ok(await w.Admin.PostAsync($"/api/v1/scheduling/class-bookings/{roster.First(b => b.GetProperty("customerName").GetString() == "Aluno 0").GetProperty("id").GetGuid()}/cancel", null));
+        roster = (await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/classes/{session}/bookings"))).EnumerateArray().ToList();
+        roster.Single(b => b.GetProperty("customerName").GetString() == "Aluno 2").GetProperty("status").GetString().ShouldBe("Booked");
+        lesson = await ClassOf(w, session);
+        lesson.GetProperty("booked").GetInt32().ShouldBe(2);
+        lesson.GetProperty("waitlisted").GetInt32().ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task F9_BE_11_reservas_simultaneas_pela_loja_nao_passam_da_capacidade()
+    {
+        var w = await WorldAsync();
+        var (session, _) = await ClassAsync(w, capacity: 3);
+        var pub = Public(w.Host);
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(i => pub.PostAsJsonAsync($"/api/v1/public/booking/classes/{session}/bookings", new { customerName = $"Aluno {i}", customerPhone = $"1198000000{i}" })));
+        var statuses = new List<string>();
+        foreach (var r in responses)
+        {
+            statuses.Add((await Ok(r)).GetProperty("status").GetString()!);
+        }
+
+        statuses.Count(s => s == "Booked").ShouldBe(3);
+        statuses.Count(s => s == "Waitlisted").ShouldBe(5);
+        (await ClassOf(w, session)).GetProperty("booked").GetInt32().ShouldBe(3);
+        (await Ok(await pub.GetAsync("/api/v1/public/booking/classes"))).EnumerateArray().Single(c => c.GetProperty("id").GetGuid() == session).GetProperty("spotsLeft").GetInt32().ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task F9_BE_11_checkin_consome_credito_do_pacote_de_aulas()
+    {
+        var w = await WorldAsync();
+        var (session, item) = await ClassAsync(w, capacity: 6);
+        await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/packages", new { customerName = "Aluna Pacote", customerPhone = "11933332222", serviceItemId = item, name = "8 aulas", total = 8, used = 0, expiresOn = (string?)null }));
+        var booking = await Ok(await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/classes/{session}/bookings", new { customerName = "Aluna Pacote", customerPhone = "11933332222" }));
+        var checkedIn = await Ok(await w.Admin.PostAsync($"/api/v1/scheduling/class-bookings/{booking.GetProperty("id").GetGuid()}/check-in", null));
+        checkedIn.GetProperty("status").GetString().ShouldBe("CheckedIn");
+        checkedIn.GetProperty("packageBalanceId").ValueKind.ShouldNotBe(JsonValueKind.Null);
+        (await Ok(await w.Admin.GetAsync("/api/v1/scheduling/packages?phone=11933332222")))[0].GetProperty("remaining").GetInt32().ShouldBe(7);
+        (await w.Admin.PostAsync($"/api/v1/scheduling/class-bookings/{booking.GetProperty("id").GetGuid()}/check-in", null)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task F9_BE_11_grade_semanal_ocupa_o_instrutor_e_nao_sobrepoe()
+    {
+        var w = await WorldAsync();
+        var item = await (await w.Admin.PostAsJsonAsync("/api/v1/catalog/items", new { name = "Funcional", type = "Service", unit = "UN", price = 40m, trackStock = false, channels = new[] { "scheduling" } })).Content.ReadFromJsonAsync<Guid>();
+        var lesson = new { serviceItemId = item, professionalId = w.Joao, startAt = At(w.Day, 10, 0), durationMinutes = 60, capacity = 10, repeatWeeks = 3 };
+        var created = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/classes", lesson));
+        created.GetProperty("created").EnumerateArray().Select(c => c.GetProperty("startAt").GetDateTimeOffset()).ShouldBe([At(w.Day, 10, 0), At(w.Day.AddDays(7), 10, 0), At(w.Day.AddDays(14), 10, 0)]);
+
+        // O João está dando aula das 10h às 11h: nada de corte (30 + 10 min) entre 9h30 e 10h50.
+        var times = (await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/slots?serviceItemId={w.Corte}&professionalId={w.Joao}&date={w.Day:yyyy-MM-dd}"))).EnumerateArray().Select(s => s.GetProperty("start").GetDateTimeOffset()).ToList();
+        times.ShouldNotContain(At(w.Day, 9, 30));
+        times.ShouldNotContain(At(w.Day, 10, 30));
+        times.ShouldContain(At(w.Day, 9, 20));
+        times.ShouldContain(At(w.Day, 11, 0));
+
+        // Outra aula no mesmo horário do mesmo instrutor é pulada.
+        var again = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/classes", lesson with { repeatWeeks = 1 }));
+        again.GetProperty("created").GetArrayLength().ShouldBe(0);
+        again.GetProperty("skipped").GetArrayLength().ShouldBe(1);
+    }
+
     [Fact]
     public async Task F9_BE_01_sala_exclusiva_entre_profissionais_e_segunda_sala_libera_o_horario()
     {

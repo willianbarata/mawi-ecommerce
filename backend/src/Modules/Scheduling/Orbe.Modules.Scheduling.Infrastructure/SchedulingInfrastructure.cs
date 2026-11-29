@@ -45,6 +45,10 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
 
     public DbSet<Resource> Resources => Set<Resource>();
 
+    public DbSet<ClassSession> ClassSessions => Set<ClassSession>();
+
+    public DbSet<ClassBooking> ClassBookings => Set<ClassBooking>();
+
     protected override void BeforeConfigurations(ModelBuilder modelBuilder)
     {
         modelBuilder.Ignore<WorkingHours>();
@@ -157,6 +161,84 @@ internal sealed class CommissionEntryConfiguration : IEntityTypeConfiguration<Co
         b.Property(x => x.Amount).HasPrecision(18, 2);
         b.HasIndex(x => new { x.TenantId, x.AppointmentId }).IsUnique();
         b.HasIndex(x => new { x.TenantId, x.ProfessionalId, x.At });
+    }
+}
+
+internal sealed class ClassSessionConfiguration : IEntityTypeConfiguration<ClassSession>
+{
+    public void Configure(EntityTypeBuilder<ClassSession> b)
+    {
+        b.ToTable("class_sessions");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Name).HasMaxLength(200);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Ignore(x => x.SpotsLeft);
+        b.HasIndex(x => new { x.TenantId, x.StartAt });
+    }
+}
+
+internal sealed class ClassBookingConfiguration : IEntityTypeConfiguration<ClassBooking>
+{
+    public void Configure(EntityTypeBuilder<ClassBooking> b)
+    {
+        b.ToTable("class_bookings");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.CustomerName).HasMaxLength(120);
+        b.Property(x => x.CustomerPhone).HasMaxLength(20);
+        b.Property(x => x.Source).HasMaxLength(20);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Ignore(x => x.Holds);
+        b.HasIndex(x => new { x.TenantId, x.ClassSessionId });
+
+        // Um celular por aula (fora as reservas canceladas).
+        b.HasIndex(x => new { x.TenantId, x.ClassSessionId, x.CustomerPhone }).IsUnique().HasFilter("status <> 'Canceled'");
+    }
+}
+
+internal sealed class ClassRepository(SchedulingDbContext db) : IClassRepository
+{
+    public async Task<IReadOnlyList<ClassSession>> ListSessionsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        await db.ClassSessions.Where(x => x.StartAt < to && x.EndAt > from).Take(1000).ToListAsync(cancellationToken);
+
+    public Task<ClassSession?> GetSessionAsync(Guid id, CancellationToken cancellationToken) => db.ClassSessions.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<ClassBooking>> ListBookingsAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        await db.ClassBookings.Where(x => x.ClassSessionId == sessionId).ToListAsync(cancellationToken);
+
+    public Task<ClassBooking?> GetBookingAsync(Guid id, CancellationToken cancellationToken) => db.ClassBookings.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, int>> CountWaitlistedAsync(IReadOnlyCollection<Guid> sessionIds, CancellationToken cancellationToken) =>
+        await db.ClassBookings.Where(x => sessionIds.Contains(x.ClassSessionId) && x.Status == ClassBookingStatus.Waitlisted)
+            .GroupBy(x => x.ClassSessionId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, cancellationToken);
+
+    public void Add<T>(T entity)
+        where T : class => db.Add(entity);
+
+    public async Task<bool> TrySaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (Exception ex) when (ex is DbUpdateConcurrencyException || Unique(ex))
+        {
+            db.ChangeTracker.Clear();
+            return false;
+        }
+    }
+
+    private static bool Unique(Exception ex)
+    {
+        for (var e = ex; e is not null; e = e.InnerException)
+        {
+            if (e is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.DeadlockDetected })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
 
@@ -301,6 +383,8 @@ public sealed record AppointmentStatusRequest(string Action, string? Reason);
 
 public sealed record RescheduleRequest(Guid? ProfessionalId, DateTimeOffset StartAt);
 
+public sealed record ClassBookingRequest(string CustomerName, string CustomerPhone);
+
 public sealed record PublicWaitlistRequest(string CustomerName, string CustomerPhone, Guid ServiceItemId, Guid? ProfessionalId, DateOnly Date);
 
 public sealed record CompleteRequest(bool UsePackage, IReadOnlyList<CompletePayment>? Payments);
@@ -321,6 +405,9 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
         services.AddScoped<Booker>();
         services.AddScoped<IWaitlistRepository, WaitlistRepository>();
         services.AddScoped<WaitlistNotifier>();
+        services.AddScoped<IClassRepository, ClassRepository>();
+        services.AddScoped<ClassBooker>();
+        services.AddScoped<ClassSpotReleaser>();
         services.AddHandlersFromAssembly(typeof(ISchedulingRepository).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {
@@ -392,6 +479,22 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
         g.MapPut("/resources/{id:guid}", async (Guid id, SaveResourceCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body with { Id = id }, ct)).ToHttp())
             .RequirePermission(Manage).Produces<ResourceDto>().ProducesValidationProblem().WithName("UpdateSchedulingResource");
 
+        // Turmas / aulas coletivas (F9-BE-11).
+        g.MapGet("/classes", async (DateTimeOffset from, DateTimeOffset to, IDispatcher d, CancellationToken ct) => (await d.Send(new ListClassSessionsQuery(from, to), ct)).ToHttp())
+            .RequirePermission(Read).Produces<IReadOnlyList<ClassSessionDto>>().WithName("ListClassSessions");
+        g.MapPost("/classes", async (CreateClassSessionsCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .RequirePermission(Manage).Produces<CreatedClassesDto>().ProducesValidationProblem().WithName("CreateClassSessions");
+        g.MapPost("/classes/{id:guid}/cancel", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new CancelClassSessionCommand(id), ct)).ToHttp())
+            .RequirePermission(Manage).Produces<ClassSessionDto>().WithName("CancelClassSession");
+        g.MapGet("/classes/{id:guid}/bookings", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new ListClassBookingsQuery(id), ct)).ToHttp())
+            .RequirePermission(Read).Produces<IReadOnlyList<ClassBookingDto>>().WithName("ListClassBookings");
+        g.MapPost("/classes/{id:guid}/bookings", async (Guid id, ClassBookingRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new BookClassCommand(id, body.CustomerName, body.CustomerPhone), ct)).ToHttp())
+            .RequirePermission(Write).Produces<ClassBookingDto>().ProducesValidationProblem().WithName("BookClass");
+        g.MapPost("/class-bookings/{id:guid}/check-in", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new CheckInClassBookingCommand(id), ct)).ToHttp())
+            .RequirePermission(Write).Produces<ClassBookingDto>().WithName("CheckInClassBooking");
+        g.MapPost("/class-bookings/{id:guid}/cancel", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new CancelClassBookingCommand(id), ct)).ToHttp())
+            .RequirePermission(Write).Produces<ClassBookingDto>().WithName("CancelClassBooking");
+
         // Recorrência e lista de espera (F9-BE-06).
         g.MapPost("/appointments/recurring", async (CreateRecurringAppointmentsCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
             .RequirePermission(Write).Produces<RecurringResultDto>().ProducesValidationProblem().WithName("CreateRecurringAppointments");
@@ -418,6 +521,10 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
             .Produces<PublicAppointmentDto>().WithName("ConfirmPublicAppointment");
         pub.MapPost("/appointments/{token}/cancel", async (string token, IDispatcher d, CancellationToken ct) => (await d.Send(new PublicAppointmentActionCommand(token, "cancel"), ct)).ToHttp())
             .Produces<PublicAppointmentDto>().WithName("CancelPublicAppointment");
+        pub.MapGet("/classes", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GetPublicClassesQuery(), ct)).ToHttp())
+            .Produces<IReadOnlyList<PublicClassDto>>().WithName("GetPublicClasses");
+        pub.MapPost("/classes/{id:guid}/bookings", async (Guid id, ClassBookingRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new BookPublicClassCommand(id, body.CustomerName, body.CustomerPhone), ct)).ToHttp())
+            .Produces<PublicClassBookingDto>().ProducesValidationProblem().WithName("BookPublicClass");
         pub.MapPost("/waitlist", async (PublicWaitlistRequest body, IDispatcher d, CancellationToken ct) =>
                 (await d.Send(new AddToWaitlistCommand(body.CustomerName, body.CustomerPhone, body.ServiceItemId, body.ProfessionalId, body.Date, Online: true), ct)) is { IsFailure: true } failed ? ResultExtensions.Problem(failed.Error) : Results.NoContent())
             .Produces(StatusCodes.Status204NoContent).ProducesValidationProblem().WithName("JoinPublicWaitlist");

@@ -637,11 +637,192 @@ public sealed class WaitlistEntry : AggregateRoot<Guid>
     public void Remove() => Status = WaitlistStatus.Removed;
 }
 
+public enum ClassSessionStatus
+{
+    Scheduled = 0,
+    Canceled = 1,
+}
+
+public enum ClassBookingStatus
+{
+    Booked = 0,
+    Waitlisted = 1,
+    CheckedIn = 2,
+    Canceled = 3,
+}
+
+/// <summary>
+/// Aula coletiva (F9-BE-11): horário com instrutor e capacidade. <see cref="BookedCount"/> é o contador de vagas
+/// ocupadas; a concorrência otimista (xmin) da própria aula impede passar da capacidade com reservas simultâneas.
+/// </summary>
+public sealed class ClassSession : AggregateRoot<Guid>
+{
+    private ClassSession()
+    {
+    }
+
+    private ClassSession(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    public Guid ServiceItemId { get; private set; }
+
+    public string Name { get; private set; } = string.Empty;
+
+    public Guid ProfessionalId { get; private set; }
+
+    public Guid? ResourceId { get; private set; }
+
+    public DateTimeOffset StartAt { get; private set; }
+
+    public DateTimeOffset EndAt { get; private set; }
+
+    public int Capacity { get; private set; }
+
+    public int BookedCount { get; private set; }
+
+    public ClassSessionStatus Status { get; private set; }
+
+    public int SpotsLeft => Math.Max(0, Capacity - BookedCount);
+
+    public static Result<ClassSession> Create(Guid tenantId, Guid serviceItemId, string name, Guid professionalId, Guid? resourceId, DateTimeOffset start, int durationMinutes, int capacity)
+    {
+        if (capacity is < 1 or > 500 || durationMinutes is < 10 or > 600 || string.IsNullOrWhiteSpace(name))
+        {
+            return SchedulingErrors.InvalidClass;
+        }
+
+        return new ClassSession(tenantId)
+        {
+            ServiceItemId = serviceItemId,
+            Name = name.Trim()[..Math.Min(name.Trim().Length, 200)],
+            ProfessionalId = professionalId,
+            ResourceId = resourceId,
+            StartAt = start,
+            EndAt = start.AddMinutes(durationMinutes),
+            Capacity = capacity,
+            Status = ClassSessionStatus.Scheduled,
+        };
+    }
+
+    /// <summary>Ocupa uma vaga se houver; false = lotada (vai para a lista de espera).</summary>
+    public bool TakeSpot()
+    {
+        if (Status != ClassSessionStatus.Scheduled || BookedCount >= Capacity)
+        {
+            return false;
+        }
+
+        BookedCount++;
+        return true;
+    }
+
+    public void ReleaseSpot() => BookedCount = Math.Max(0, BookedCount - 1);
+
+    public Result Cancel()
+    {
+        if (Status == ClassSessionStatus.Canceled)
+        {
+            return SchedulingErrors.InvalidTransition;
+        }
+
+        Status = ClassSessionStatus.Canceled;
+        return Result.Success();
+    }
+}
+
+/// <summary>Vaga do cliente numa aula (ou lugar na lista de espera dela).</summary>
+public sealed class ClassBooking : AggregateRoot<Guid>
+{
+    private ClassBooking()
+    {
+    }
+
+    private ClassBooking(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    public Guid ClassSessionId { get; private set; }
+
+    public string CustomerName { get; private set; } = string.Empty;
+
+    public string CustomerPhone { get; private set; } = string.Empty;
+
+    public ClassBookingStatus Status { get; private set; }
+
+    public DateTimeOffset BookedAt { get; private set; }
+
+    public DateTimeOffset? CheckedInAt { get; private set; }
+
+    /// <summary>Pacote do qual saiu o crédito da aula no check-in.</summary>
+    public Guid? PackageBalanceId { get; private set; }
+
+    public string Source { get; private set; } = "panel";
+
+    public bool Holds => Status is ClassBookingStatus.Booked or ClassBookingStatus.CheckedIn;
+
+    public static string Digits(string? phone) => new((phone ?? string.Empty).Where(char.IsDigit).ToArray());
+
+    public static Result<ClassBooking> Create(Guid tenantId, Guid sessionId, string customerName, string customerPhone, bool gotSpot, string source, DateTimeOffset now)
+    {
+        var phone = Digits(customerPhone);
+        if (string.IsNullOrWhiteSpace(customerName) || customerName.Trim().Length > 120 || phone.Length is < 10 or > 13)
+        {
+            return SchedulingErrors.CustomerRequired;
+        }
+
+        return new ClassBooking(tenantId)
+        {
+            ClassSessionId = sessionId,
+            CustomerName = customerName.Trim(),
+            CustomerPhone = phone,
+            Status = gotSpot ? ClassBookingStatus.Booked : ClassBookingStatus.Waitlisted,
+            BookedAt = now,
+            Source = source,
+        };
+    }
+
+    public Result CheckIn(DateTimeOffset now, Guid? packageBalanceId)
+    {
+        if (Status != ClassBookingStatus.Booked)
+        {
+            return SchedulingErrors.InvalidTransition;
+        }
+
+        Status = ClassBookingStatus.CheckedIn;
+        CheckedInAt = now;
+        PackageBalanceId = packageBalanceId;
+        return Result.Success();
+    }
+
+    public Result Cancel()
+    {
+        if (Status is not (ClassBookingStatus.Booked or ClassBookingStatus.Waitlisted))
+        {
+            return SchedulingErrors.InvalidTransition;
+        }
+
+        Status = ClassBookingStatus.Canceled;
+        return Result.Success();
+    }
+
+    /// <summary>Sai da lista de espera e ocupa a vaga liberada.</summary>
+    public void Promote() => Status = ClassBookingStatus.Booked;
+}
+
 public static class SchedulingErrors
 {
     public static readonly Error InvalidSettings = Error.Validation("scheduling.invalid_settings", "Configuração inválida da agenda.");
     public static readonly Error InvalidProfessional = Error.Validation("scheduling.invalid_professional", "Informe o nome (até 80 caracteres) e a comissão de 0 a 100%.");
     public static readonly Error InvalidHours = Error.Validation("scheduling.invalid_hours", "Horário inválido: o fim deve ser depois do início.");
+    public static readonly Error InvalidClass = Error.Validation("scheduling.invalid_class", "Aula com capacidade de 1 a 500 e duração de 10 min a 10 h.");
+
+    public static readonly Error ClassStarted = Error.Validation("scheduling.class_started", "Essa aula já começou ou foi cancelada.");
+
+    public static readonly Error AlreadyBooked = Error.Conflict("scheduling.already_booked", "Esse celular já tem vaga (ou está na lista de espera) nesta aula.");
+
     public static readonly Error InvalidResource = Error.Validation("scheduling.invalid_resource", "Informe o nome do recurso (até 80 caracteres).");
 
     public static readonly Error ResourceBusy = Error.Conflict("scheduling.resource_busy", "Nenhuma sala/equipamento livre nesse horário.");

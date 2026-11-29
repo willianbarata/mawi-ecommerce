@@ -62,6 +62,21 @@ public static class SchedulingIsolationScenarios
 
     private static string P(string ids, int i) => ids.Split('|')[i];
 
+    /// <summary>Aula da A às 7h: "aula|servico|profissional".</summary>
+    private static async Task<string> Lesson(HttpClient a)
+    {
+        var ids = await Setup(a);
+        var created = await Json(await a.PostAsJsonAsync($"{S}/classes", new { serviceItemId = Guid.Parse(P(ids, 0)), professionalId = Guid.Parse(P(ids, 1)), startAt = SchedulingSettings.FromLocal(Day.ToDateTime(new TimeOnly(7, 0))), durationMinutes = 60, capacity = 4 }));
+        return $"{created.GetProperty("created")[0].GetProperty("id").GetString()}|{ids}";
+    }
+
+    /// <summary>Vaga reservada numa aula da A: id da reserva.</summary>
+    private static async Task<string> LessonBooking(HttpClient a)
+    {
+        var lesson = await Lesson(a);
+        return (await Json(await a.PostAsJsonAsync($"{S}/classes/{P(lesson, 0)}/bookings", new { customerName = $"Aluno {Secret}", customerPhone = "11988887777" }))).GetProperty("id").GetString()!;
+    }
+
     private static readonly Func<HttpClient, Task<string>> Nothing = _ => Task.FromResult(string.Empty);
 
     public static IReadOnlyList<IsolationScenario> All { get; } =
@@ -117,6 +132,13 @@ public static class SchedulingIsolationScenarios
         new("POST", $"{S}/resources", Nothing, (b, _) => b.PostAsJsonAsync($"{S}/resources", new { name = "Sala B", kind = "Room" }), Clean),
         new("PUT", $"{S}/resources/{{id:guid}}", async a => (await Json(await a.PostAsJsonAsync($"{S}/resources", new { name = "Sala A", kind = "Room" }))).GetProperty("id").GetString()!,
             (b, id) => b.PutAsJsonAsync($"{S}/resources/{id}", new { name = "Invasão", kind = "Room", isActive = false }), Is404),
+        new("GET", $"{S}/classes", Lesson, (b, _) => b.GetAsync($"{S}/classes?from={Iso(0)}&to={Iso(23)}"), Clean),
+        new("POST", $"{S}/classes", Setup, (b, ids) => b.PostAsJsonAsync($"{S}/classes", new { serviceItemId = Guid.Parse(P(ids, 0)), professionalId = Guid.Parse(P(ids, 1)), startAt = SchedulingSettings.FromLocal(Day.ToDateTime(new TimeOnly(8, 0))), durationMinutes = 60, capacity = 4 }), Is404),
+        new("POST", $"{S}/classes/{{id:guid}}/cancel", Lesson, (b, ids) => b.PostAsync($"{S}/classes/{P(ids, 0)}/cancel", null), Is404),
+        new("GET", $"{S}/classes/{{id:guid}}/bookings", Lesson, (b, ids) => b.GetAsync($"{S}/classes/{P(ids, 0)}/bookings"), Is404),
+        new("POST", $"{S}/classes/{{id:guid}}/bookings", Lesson, (b, ids) => b.PostAsJsonAsync($"{S}/classes/{P(ids, 0)}/bookings", new { customerName = "Invasor", customerPhone = "11977776666" }), Is404),
+        new("POST", $"{S}/class-bookings/{{id:guid}}/check-in", LessonBooking, (b, id) => b.PostAsync($"{S}/class-bookings/{id}/check-in", null), Is404),
+        new("POST", $"{S}/class-bookings/{{id:guid}}/cancel", LessonBooking, (b, id) => b.PostAsync($"{S}/class-bookings/{id}/cancel", null), Is404),
         new("POST", $"{S}/appointments/recurring", Setup, (b, ids) => b.PostAsJsonAsync($"{S}/appointments/recurring", new { serviceItemId = Guid.Parse(P(ids, 0)), professionalId = Guid.Parse(P(ids, 1)), startAt = SchedulingSettings.FromLocal(Day.ToDateTime(new TimeOnly(11, 0))), intervalDays = 7, count = 3, customerName = "B", customerPhone = "11977776666" }), Refused),
         new("GET", $"{S}/waitlist", async a =>
         {
