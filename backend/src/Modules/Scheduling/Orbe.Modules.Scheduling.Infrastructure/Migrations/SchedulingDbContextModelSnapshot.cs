@@ -168,6 +168,10 @@ namespace Orbe.Modules.Scheduling.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("professional_id");
 
+                    b.Property<DateTimeOffset?>("ReminderSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reminder_sent_at");
+
                     b.Property<Guid?>("ResourceId")
                         .HasColumnType("uuid")
                         .HasColumnName("resource_id");

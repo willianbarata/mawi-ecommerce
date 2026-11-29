@@ -151,6 +151,7 @@ public static class SchedulingIsolationScenarios
         new("POST", $"{S}/resources", Nothing, (b, _) => b.PostAsJsonAsync($"{S}/resources", new { name = "Sala B", kind = "Room" }), Clean),
         new("PUT", $"{S}/resources/{{id:guid}}", async a => (await Json(await a.PostAsJsonAsync($"{S}/resources", new { name = "Sala A", kind = "Room" }))).GetProperty("id").GetString()!,
             (b, id) => b.PutAsJsonAsync($"{S}/resources/{id}", new { name = "Invasão", kind = "Room", isActive = false }), Is404),
+        new("POST", $"{S}/reminders", Appointment, (b, _) => b.PostAsJsonAsync($"{S}/reminders", new { date = Day }), async r => (await Json(r)).GetProperty("sent").GetInt32().ShouldBe(0)),
         new("POST", $"{S}/commissions/close", Setup, (b, ids) => b.PostAsJsonAsync($"{S}/commissions/close", new { professionalId = Guid.Parse(P(ids, 1)), from = Day.AddDays(-10), to = Day.AddDays(10) }), Is404),
         new("GET", $"{S}/commissions/closings", async a =>
         {

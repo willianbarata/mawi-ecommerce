@@ -595,6 +595,10 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
         g.MapGet("/records", async (string phone, IDispatcher d, CancellationToken ct) => (await d.Send(new GetCustomerRecordsQuery(phone), ct)).ToHttp())
             .RequirePermission(RecordsRead).Produces<CustomerRecordsDto>().WithName("GetCustomerRecords");
 
+        // Lembretes por WhatsApp (F9-BE-09): um por agendamento, com o link da reserva.
+        g.MapPost("/reminders", async (SendRemindersCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
+            .RequirePermission(Write).Produces<RemindersResultDto>().WithName("SendAppointmentReminders");
+
         // Fechamento de comissões (F9-BE-08): vira conta a pagar no Financeiro.
         g.MapPost("/commissions/close", async (CloseCommissionsCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
             .RequirePermission(Manage).Produces<CommissionClosingDto>().ProducesValidationProblem().WithName("CloseCommissions");

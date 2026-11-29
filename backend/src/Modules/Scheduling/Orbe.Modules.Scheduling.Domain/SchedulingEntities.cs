@@ -366,6 +366,11 @@ public sealed class Appointment : AggregateRoot<Guid>
     /// <summary>Sala/equipamento ocupado pelo atendimento (F9-BE-01).</summary>
     public Guid? ResourceId { get; private set; }
 
+    /// <summary>Quando o lembrete foi enviado (F9-BE-09): não manda duas vezes.</summary>
+    public DateTimeOffset? ReminderSentAt { get; private set; }
+
+    public void MarkReminded(DateTimeOffset now) => ReminderSentAt = now;
+
     public Guid? OrderId { get; private set; }
 
     public Guid? PackageBalanceId { get; private set; }

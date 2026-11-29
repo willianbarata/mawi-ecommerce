@@ -511,6 +511,7 @@ public sealed class StorefrontModule : IModule, IModuleMigrator
 
         services.AddSingleton<IStorefrontCacheService, StorefrontDistributedCacheService>();
         services.AddScoped<IStorefrontHostResolver, StorefrontHostResolver>();
+        services.AddScoped<IStorefrontLinks, StorefrontLinks>();
         services.AddScoped<IStorefrontDomainIndex, StorefrontDomainIndex>();
         services.AddScoped<ITenantHostResolver, StorefrontTenantHostResolver>();
 

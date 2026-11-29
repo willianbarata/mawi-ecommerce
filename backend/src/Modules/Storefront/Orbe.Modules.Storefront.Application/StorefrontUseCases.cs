@@ -94,6 +94,23 @@ public interface IStorefrontCacheService
     Task InvalidateStorefrontAsync(Guid storefrontId, string primaryDomain, string? customDomain = null, CancellationToken ct = default);
 }
 
+// ---------- Links públicos ----------
+
+/// <summary>Domínio principal da loja da empresa atual; em desenvolvimento (*.localhost) usa a porta da loja local.</summary>
+public sealed class StorefrontLinks(IStorefrontRepository storefrontRepo) : IStorefrontLinks
+{
+    public async Task<string?> GetPublicBaseUrlAsync(CancellationToken ct = default)
+    {
+        var domain = (await storefrontRepo.GetCurrentAsync(ct))?.PrimaryDomain;
+        if (string.IsNullOrWhiteSpace(domain))
+        {
+            return null;
+        }
+
+        return domain.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase) ? $"http://{domain}:3001" : $"https://{domain}";
+    }
+}
+
 // ---------- Host Resolution & Caching ----------
 
 public sealed class StorefrontHostResolver(

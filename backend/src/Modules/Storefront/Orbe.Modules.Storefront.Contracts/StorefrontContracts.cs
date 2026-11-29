@@ -25,6 +25,12 @@ public interface IStorefrontHostResolver
     Task<StorefrontResolution?> ResolveByHostAsync(string host, CancellationToken ct = default);
 }
 
+/// <summary>Endereço público da loja da empresa atual (links em mensagens: reserva, pedido). Null sem loja/domínio.</summary>
+public interface IStorefrontLinks
+{
+    Task<string?> GetPublicBaseUrlAsync(CancellationToken ct = default);
+}
+
 public record StorefrontPublicDto(
     Guid Id,
     string Name,

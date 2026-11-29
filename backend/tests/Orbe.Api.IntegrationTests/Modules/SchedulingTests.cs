@@ -37,6 +37,72 @@ public sealed class SlotEngineTests
         var earliest = SchedulingSettings.FromLocal(monday.AddDays(1).ToDateTime(new TimeOnly(11, 0)));
         SlotEngine.Slots(monday.AddDays(1), hours, [], 30, 15, earliest).Select(s => SchedulingSettings.ToLocal(s).ToString("HH:mm")).ShouldBe(["11:00", "11:15", "11:30"]);
     }
+
+    /// <summary>
+    /// F9-QA-01 (propriedades do motor de slots, com sementes fixas — sem dependência nova): para agendas aleatórias,
+    /// todo slot cabe no expediente, está alinhado ao passo e não encosta em nada ocupado; e todo horário alinhado livre aparece.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(7)]
+    [InlineData(42)]
+    [InlineData(2026)]
+    public void F9_QA_01_propriedades_do_motor_de_slots_em_agendas_aleatorias(int seed)
+    {
+        var random = new Random(seed);
+        for (var run = 0; run < 150; run++)
+        {
+            var date = new DateOnly(2026, 1, 5).AddDays(random.Next(0, 360));
+            var step = new[] { 5, 10, 15, 20, 30 }[random.Next(5)];
+            var occupy = random.Next(1, 13) * 10;
+            var shifts = Enumerable.Range(0, random.Next(1, 3)).Select(_ =>
+            {
+                var startHalfHour = random.Next(12, 36);
+                return new WorkingHours(date.DayOfWeek, new TimeOnly(0, 0).AddMinutes(startHalfHour * 30), new TimeOnly(0, 0).AddMinutes(Math.Min(47, startHalfHour + random.Next(2, 14)) * 30));
+            }).ToList();
+            var at = (int minutes) => SchedulingSettings.FromLocal(date.ToDateTime(TimeOnly.MinValue).AddMinutes(minutes));
+            var busy = Enumerable.Range(0, random.Next(0, 7)).Select(_ =>
+            {
+                var start = random.Next(6 * 60, 22 * 60);
+                return (at(start), at(start + random.Next(10, 121)));
+            }).ToList();
+
+            var slots = SlotEngine.Slots(date, shifts, busy, occupy, step, DateTimeOffset.MinValue);
+
+            slots.ShouldBe(slots.Distinct().OrderBy(s => s).ToList());
+            foreach (var slot in slots)
+            {
+                var end = slot.AddMinutes(occupy);
+                busy.ShouldNotContain(b => b.Item1 < end && slot < b.Item2, $"semente {seed}, rodada {run}");
+                shifts.ShouldContain(
+                    h => slot >= SchedulingSettings.FromLocal(date.ToDateTime(h.Start)) && end <= SchedulingSettings.FromLocal(date.ToDateTime(h.End))
+                        && (slot - SchedulingSettings.FromLocal(date.ToDateTime(h.Start))).TotalMinutes % step == 0,
+                    $"semente {seed}, rodada {run}");
+            }
+
+            // Completo: todo início alinhado que cabe e está livre foi oferecido.
+            foreach (var h in shifts)
+            {
+                var shiftEnd = SchedulingSettings.FromLocal(date.ToDateTime(h.End));
+                for (var start = SchedulingSettings.FromLocal(date.ToDateTime(h.Start)); start.AddMinutes(occupy) <= shiftEnd; start = start.AddMinutes(step))
+                {
+                    var free = !busy.Any(b => b.Item1 < start.AddMinutes(occupy) && start < b.Item2);
+                    slots.Contains(start).ShouldBe(free, $"semente {seed}, rodada {run}, {start:O}");
+                }
+            }
+        }
+    }
+
+    /// <summary>F9-QA-01: dias de troca do horário de verão histórico de São Paulo não deslocam a grade do expediente.</summary>
+    [Theory]
+    [InlineData(2018, 11, 4)]
+    [InlineData(2019, 2, 17)]
+    public void F9_QA_01_horario_de_verao_historico_nao_desloca_a_grade(int year, int month, int day)
+    {
+        var date = new DateOnly(year, month, day);
+        var slots = SlotEngine.Slots(date, [new WorkingHours(date.DayOfWeek, new TimeOnly(9, 0), new TimeOnly(12, 0))], [], 30, 30, DateTimeOffset.MinValue);
+        slots.Select(s => SchedulingSettings.ToLocal(s).ToString("HH:mm")).ShouldBe(["09:00", "09:30", "10:00", "10:30", "11:00", "11:30"]);
+    }
 }
 
 [Collection(ApiCollection.Name)]
@@ -173,6 +239,67 @@ public sealed class SchedulingEndpointTests(ApiFixture fixture)
 
         var statement = await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/commissions?professionalId={w.Joao}&from={w.Day.AddDays(-5):yyyy-MM-dd}&to={w.Day.AddDays(5):yyyy-MM-dd}"));
         statement.GetProperty("total").GetDecimal().ShouldBe(20m);
+    }
+
+    /// <summary>F9-QA-02 (carga): 100 reservas simultâneas no mesmo dia e profissional, em horários que se cruzam — nenhuma sobreposição.</summary>
+    [Fact]
+    public async Task F9_QA_02_cem_reservas_simultaneas_no_mesmo_dia_sem_sobreposicao()
+    {
+        var w = await WorldAsync();
+        var pub = Public(w.Host);
+        var random = new Random(100);
+        var responses = await Task.WhenAll(Enumerable.Range(0, 100).Select(i =>
+        {
+            var minutes = 9 * 60 + (random.Next(0, 48) * 10);
+            return pub.PostAsJsonAsync("/api/v1/public/booking/appointments", new
+            {
+                serviceItemId = w.Corte,
+                professionalId = w.Joao,
+                startAt = At(w.Day, minutes / 60, minutes % 60),
+                customerName = $"Cliente {i}",
+                customerPhone = $"1197{i:0000000}",
+            });
+        }));
+
+        var codes = string.Join(", ", responses.GroupBy(r => (int)r.StatusCode).Select(g => $"{g.Key}×{g.Count()}"));
+        responses.ShouldAllBe(r => r.StatusCode == HttpStatusCode.OK || r.StatusCode == HttpStatusCode.Conflict, codes);
+        responses.Count(r => r.IsSuccessStatusCode).ShouldBeGreaterThan(0);
+
+        var range = $"from={At(w.Day, 0, 0):O}&to={At(w.Day, 23, 0):O}".Replace("+", "%2B", StringComparison.Ordinal);
+        var booked = (await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/calendar?{range}"))).EnumerateArray()
+            .Where(a => a.GetProperty("status").GetString() is "Scheduled" or "Pending")
+            .Select(a => (Start: a.GetProperty("startAt").GetDateTimeOffset(), End: a.GetProperty("blockedUntil").GetDateTimeOffset()))
+            .OrderBy(a => a.Start).ToList();
+        booked.Count.ShouldBe(responses.Count(r => r.IsSuccessStatusCode));
+        for (var i = 1; i < booked.Count; i++)
+        {
+            booked[i].Start.ShouldBeGreaterThanOrEqualTo(booked[i - 1].End);
+        }
+    }
+
+    [Fact]
+    public async Task CA_SCH_05_lembrete_por_whatsapp_leva_o_link_da_reserva_e_sai_uma_vez()
+    {
+        var w = await WorldAsync();
+        var pub = Public(w.Host);
+        var token = (await Ok(await pub.PostAsJsonAsync("/api/v1/public/booking/appointments", Booking(w, 15, 0, "Rita Lembrete", "11955550001")))).GetProperty("token").GetString();
+        var canceled = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", Booking(w, 16, 0, "Cancelado", "11955550002")));
+        await Ok(await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/appointments/{canceled.GetProperty("id").GetGuid()}/status", new { action = "cancel", reason = "teste" }));
+
+        var first = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/reminders", new { date = w.Day }));
+        first.GetProperty("sent").GetInt32().ShouldBe(1);
+        (await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/reminders", new { date = w.Day }))).GetProperty("sent").GetInt32().ShouldBe(0);
+
+        var messages = (await Ok(await w.Admin.GetAsync("/api/v1/notifications/messages?take=50"))).EnumerateArray()
+            .Where(m => m.GetProperty("referenceType").GetString() == "appointment_reminder").ToList();
+        var reminder = messages.ShouldHaveSingleItem();
+        reminder.GetProperty("channel").GetString().ShouldBe("WhatsApp");
+        reminder.GetProperty("recipient").GetString().ShouldBe("+5511955550001");
+        reminder.GetProperty("body").GetString()!.ShouldContain($"https://{w.Host}/reserva/{token}");
+        reminder.GetProperty("body").GetString()!.ShouldContain("15:00");
+
+        // O cliente confirma pelo link do lembrete (CA-SCH-05).
+        (await Ok(await pub.PostAsync($"/api/v1/public/booking/appointments/{token}/confirm", null))).GetProperty("status").GetString().ShouldBe("Confirmed");
     }
 
     [Fact]
