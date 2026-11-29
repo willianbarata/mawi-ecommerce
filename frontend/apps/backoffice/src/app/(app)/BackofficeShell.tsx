@@ -35,7 +35,7 @@ import { AppShell, OfflineBanner, type NavItem } from '@orbe/ui';
 import { useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { can } from '@/lib/permissions';
+import { can, withActiveModules } from '@/lib/permissions';
 
 /**
  * Shell do backoffice: menu montado a partir de GET /me/context
@@ -127,7 +127,7 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
   return (
     <AppShell
       brand={brand}
-      items={items}
+      items={withActiveModules(items, context?.modules)}
       activeKey={active}
       onNavigate={(item) => router.push(item.href)}
       headerActions={
