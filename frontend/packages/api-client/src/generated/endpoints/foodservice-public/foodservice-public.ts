@@ -33,6 +33,8 @@ import type {
   ProblemDetails,
   PublicMenuDto,
   PublicOrderTrackingDto,
+  PublicTableDto,
+  PublicTableOrderRequest,
   QuoteDeliveryFeeQuery
 } from '../../model';
 
@@ -525,3 +527,354 @@ export function useGetPublicMenuOrder<TData = Awaited<ReturnType<typeof getPubli
 
 
 
+export type getPublicTableResponse200 = {
+  data: PublicTableDto
+  status: 200
+}
+
+export type getPublicTableResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getPublicTableResponseSuccess = (getPublicTableResponse200) & {
+  headers: Headers;
+};
+export type getPublicTableResponseError = (getPublicTableResponse404) & {
+  headers: Headers;
+};
+
+export type getPublicTableResponse = (getPublicTableResponseSuccess | getPublicTableResponseError)
+
+export const getGetPublicTableUrl = (token: string,) => {
+
+
+  
+
+  return `/api/v1/public/tables/${token}`
+}
+
+export const getPublicTable = async (token: string, options?: RequestInit): Promise<getPublicTableResponse> => {
+  
+  return orbeFetch<getPublicTableResponse>(getGetPublicTableUrl(token),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetPublicTableQueryKey = (token?: string,) => {
+    return [
+    `/api/v1/public/tables/${token}`
+    ] as const;
+    }
+
+    
+export const getGetPublicTableQueryOptions = <TData = Awaited<ReturnType<typeof getPublicTable>>, TError = ProblemDetails>(token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicTable>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicTableQueryKey(token);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicTable>>> = ({ signal }) => getPublicTable(token, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(token), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicTable>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicTableQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicTable>>>
+export type GetPublicTableQueryError = ProblemDetails
+
+
+export function useGetPublicTable<TData = Awaited<ReturnType<typeof getPublicTable>>, TError = ProblemDetails>(
+ token: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicTable>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicTable>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicTable>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicTable<TData = Awaited<ReturnType<typeof getPublicTable>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicTable>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicTable>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicTable>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicTable<TData = Awaited<ReturnType<typeof getPublicTable>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicTable>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPublicTable<TData = Awaited<ReturnType<typeof getPublicTable>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicTable>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicTableQueryOptions(token,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type placePublicTableOrderResponse200 = {
+  data: PublicTableDto
+  status: 200
+}
+
+export type placePublicTableOrderResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type placePublicTableOrderResponseSuccess = (placePublicTableOrderResponse200) & {
+  headers: Headers;
+};
+export type placePublicTableOrderResponseError = (placePublicTableOrderResponse400) & {
+  headers: Headers;
+};
+
+export type placePublicTableOrderResponse = (placePublicTableOrderResponseSuccess | placePublicTableOrderResponseError)
+
+export const getPlacePublicTableOrderUrl = (token: string,) => {
+
+
+  
+
+  return `/api/v1/public/tables/${token}/orders`
+}
+
+export const placePublicTableOrder = async (token: string,
+    publicTableOrderRequest: PublicTableOrderRequest, options?: RequestInit): Promise<placePublicTableOrderResponse> => {
+  
+  return orbeFetch<placePublicTableOrderResponse>(getPlacePublicTableOrderUrl(token),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      publicTableOrderRequest,)
+  }
+);}
+
+
+
+
+export const getPlacePublicTableOrderMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof placePublicTableOrder>>, TError,{token: string;data: PublicTableOrderRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof placePublicTableOrder>>, TError,{token: string;data: PublicTableOrderRequest}, TContext> => {
+
+const mutationKey = ['placePublicTableOrder'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof placePublicTableOrder>>, {token: string;data: PublicTableOrderRequest}> = (props) => {
+          const {token,data} = props ?? {};
+
+          return  placePublicTableOrder(token,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PlacePublicTableOrderMutationResult = NonNullable<Awaited<ReturnType<typeof placePublicTableOrder>>>
+    export type PlacePublicTableOrderMutationBody = PublicTableOrderRequest
+    export type PlacePublicTableOrderMutationError = HttpValidationProblemDetails
+
+    export const usePlacePublicTableOrder = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof placePublicTableOrder>>, TError,{token: string;data: PublicTableOrderRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof placePublicTableOrder>>,
+        TError,
+        {token: string;data: PublicTableOrderRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getPlacePublicTableOrderMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type callWaiterFromTableResponse200 = {
+  data: PublicTableDto
+  status: 200
+}
+    
+export type callWaiterFromTableResponseSuccess = (callWaiterFromTableResponse200) & {
+  headers: Headers;
+};
+;
+
+export type callWaiterFromTableResponse = (callWaiterFromTableResponseSuccess)
+
+export const getCallWaiterFromTableUrl = (token: string,) => {
+
+
+  
+
+  return `/api/v1/public/tables/${token}/call-waiter`
+}
+
+export const callWaiterFromTable = async (token: string, options?: RequestInit): Promise<callWaiterFromTableResponse> => {
+  
+  return orbeFetch<callWaiterFromTableResponse>(getCallWaiterFromTableUrl(token),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getCallWaiterFromTableMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof callWaiterFromTable>>, TError,{token: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof callWaiterFromTable>>, TError,{token: string}, TContext> => {
+
+const mutationKey = ['callWaiterFromTable'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof callWaiterFromTable>>, {token: string}> = (props) => {
+          const {token} = props ?? {};
+
+          return  callWaiterFromTable(token,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CallWaiterFromTableMutationResult = NonNullable<Awaited<ReturnType<typeof callWaiterFromTable>>>
+    
+    export type CallWaiterFromTableMutationError = unknown
+
+    export const useCallWaiterFromTable = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof callWaiterFromTable>>, TError,{token: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof callWaiterFromTable>>,
+        TError,
+        {token: string},
+        TContext
+      > => {
+
+      const mutationOptions = getCallWaiterFromTableMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type requestBillFromTableResponse200 = {
+  data: PublicTableDto
+  status: 200
+}
+    
+export type requestBillFromTableResponseSuccess = (requestBillFromTableResponse200) & {
+  headers: Headers;
+};
+;
+
+export type requestBillFromTableResponse = (requestBillFromTableResponseSuccess)
+
+export const getRequestBillFromTableUrl = (token: string,) => {
+
+
+  
+
+  return `/api/v1/public/tables/${token}/request-bill`
+}
+
+export const requestBillFromTable = async (token: string, options?: RequestInit): Promise<requestBillFromTableResponse> => {
+  
+  return orbeFetch<requestBillFromTableResponse>(getRequestBillFromTableUrl(token),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getRequestBillFromTableMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestBillFromTable>>, TError,{token: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestBillFromTable>>, TError,{token: string}, TContext> => {
+
+const mutationKey = ['requestBillFromTable'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestBillFromTable>>, {token: string}> = (props) => {
+          const {token} = props ?? {};
+
+          return  requestBillFromTable(token,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestBillFromTableMutationResult = NonNullable<Awaited<ReturnType<typeof requestBillFromTable>>>
+    
+    export type RequestBillFromTableMutationError = unknown
+
+    export const useRequestBillFromTable = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestBillFromTable>>, TError,{token: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestBillFromTable>>,
+        TError,
+        {token: string},
+        TContext
+      > => {
+
+      const mutationOptions = getRequestBillFromTableMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    

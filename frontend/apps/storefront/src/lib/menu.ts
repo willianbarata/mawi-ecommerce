@@ -1,19 +1,9 @@
-import type { MenuOrderLineRequest, PublicMenuGroupDto, PublicMenuItemDto } from '@orbe/api-client';
-import { estimateExtra, toChoices, type ModifierSelection } from './modifiers';
+import type { MenuOrderLineRequest, PublicMenuItemDto } from '@orbe/api-client';
+import { toChoices, type ModifierSelection } from './modifiers';
 
-/**
- * Grupo de complementos ajustado ao tamanho escolhido (F5-FE-02): preço do sabor e nº máximo de sabores
- * do tamanho. Só para exibir — o servidor recalcula tudo no pedido.
- */
-export function forVariant(group: PublicMenuGroupDto, variantId: string | null): PublicMenuGroupDto {
-  if (!variantId) return group;
-  const limit = group.variantLimits?.find((l) => l.variantId === variantId)?.max;
-  return {
-    ...group,
-    max: limit ?? group.max,
-    options: group.options.map((o) => ({ ...o, price: o.variantPrices?.find((p) => p.variantId === variantId)?.price ?? o.price })),
-  };
-}
+export { describeSelection as describe, estimateUnit, forVariant } from '@orbe/ui';
+import { forVariant } from '@orbe/ui';
+
 
 /** Preço mostrado no card: o menor tamanho disponível, ou o preço do item. */
 export function startingPrice(item: PublicMenuItemDto): { price: number; fromLabel: boolean } {
@@ -51,30 +41,7 @@ export function lineKey(itemId: string, variantId: string | null, selection: Mod
   return [itemId, variantId ?? '-', choices, (notes ?? '').trim().toLowerCase()].join('#');
 }
 
-/** Estimativa do preço unitário (tamanho + complementos) só para a tela. */
-export function estimateUnit(item: PublicMenuItemDto, variantId: string | null, selection: ModifierSelection): number {
-  const base = variantId ? (item.variants.find((v) => v.id === variantId)?.price ?? item.price) : item.price;
-  const groups = item.modifierGroups.map((g) => forVariant(g, variantId));
-  return Math.round((base + estimateExtra(groups, selection)) * 100) / 100;
-}
 
-/** "Sabores: Calabresa, Camarão · Borda: Catupiry". */
-export function describe(item: PublicMenuItemDto, variantId: string | null, selection: ModifierSelection): string | null {
-  const parts = item.modifierGroups
-    .map((g) => {
-      const names = Object.entries(selection[g.id] ?? {})
-        .filter(([, q]) => q > 0)
-        .map(([optionId, q]) => {
-          const name = g.options.find((o) => o.id === optionId)?.name ?? '';
-          return q > 1 ? `${q}x ${name}` : name;
-        });
-      return names.length ? `${g.name}: ${names.join(', ')}` : null;
-    })
-    .filter((x): x is string => !!x);
-  const size = variantId ? item.variants.find((v) => v.id === variantId)?.label : null;
-  const all = size ? [size, ...parts] : parts;
-  return all.length ? all.join(' · ') : null;
-}
 
 export function addLine(bag: BagLine[], line: BagLine): BagLine[] {
   const existing = bag.find((l) => l.key === line.key);

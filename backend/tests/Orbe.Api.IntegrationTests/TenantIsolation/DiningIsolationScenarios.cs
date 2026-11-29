@@ -91,6 +91,7 @@ public static class DiningIsolationScenarios
         new("POST", $"{F}/tables/{{id:guid}}/qr", Table, (b, id) => b.PostAsync($"{F}/tables/{id}/qr", null), Is404),
         new("POST", $"{F}/tables/{{id:guid}}/attend", Table, (b, id) => b.PostAsync($"{F}/tables/{id}/attend", null), Is404),
 
+        new("GET", $"{F}/waiter/menu", async a => (await MenuItem(a)).ToString(), (b, _) => b.GetAsync($"{F}/waiter/menu"), Clean),
         new("GET", $"{F}/tabs", Tab, (b, _) => b.GetAsync($"{F}/tabs"), Clean),
         new("POST", $"{F}/tabs", Table, (b, table) => b.PostAsJsonAsync($"{F}/tabs", new { tableId = Guid.Parse(table), people = 1 }), Is404),
         new("GET", $"{F}/tabs/{{id:guid}}", Tab, (b, ids) => b.GetAsync($"{F}/tabs/{P(ids, 0)}"), Is404),

@@ -9,3 +9,7 @@ export * from './components/data/DataDisplay';
 export * from './components/form/Fields';
 export * from './components/form/BarcodeScanner';
 export * from './components/form/Keypad';
+export * from './components/menu/modifiers';
+export * from './components/menu/ModifierGroups';
+export * from './components/menu/PizzaBuilder';
+export * from './components/menu/MenuItemPicker';

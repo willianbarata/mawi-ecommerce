@@ -198,6 +198,10 @@ internal static class DiningEndpoints
         fs.MapPost("/tables/{id:guid}/attend", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new AttendTableCommand(id), ct)).ToHttp())
             .RequirePermission(FoodservicePermissions.TabsWrite).Produces(StatusCodes.Status204NoContent).WithName("AttendDiningTable");
 
+        // Cardápio para o garçom lançar (mesmos itens, tamanhos e complementos do cardápio digital, empresa do login).
+        fs.MapGet("/waiter/menu", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GetPublicMenuQuery(), ct)).ToHttp())
+            .RequirePermission(FoodservicePermissions.TabsWrite).Produces<PublicMenuDto>().WithName("GetWaiterMenu");
+
         fs.MapGet("/tabs", async (IDispatcher d, CancellationToken ct) => (await d.Send(new ListOpenTabsQuery(), ct)).ToHttp())
             .RequirePermission(FoodservicePermissions.TabsRead).Produces<IReadOnlyList<TabDto>>().WithName("ListOpenTabs");
         fs.MapPost("/tabs", async (OpenTabCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())

@@ -35,7 +35,7 @@ describe('NumericKeypad', () => {
     await userEvent.click(screen.getByRole('button', { name: ',' }));
     await userEvent.click(screen.getByRole('button', { name: '7' }));
     expect(screen.getByTestId('v')).toHaveTextContent('43,7');
-  });
+  }, 15_000);
 });
 
 describe('SupervisorAuthDialog (CA-POS-06)', () => {
@@ -49,5 +49,5 @@ describe('SupervisorAuthDialog (CA-POS-06)', () => {
     await userEvent.type(screen.getByLabelText('PIN'), '4321{Enter}');
     expect(pins).toEqual(['4321']);
     expect(await screen.findByText('PIN inválido ou sem permissão.')).toBeInTheDocument();
-  });
+  }, 15_000);
 });

@@ -10997,6 +10997,1353 @@
         }
       }
     },
+    "/api/v1/foodservice/dining/settings": {
+      "get": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "GetDiningSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiningSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "UpdateDiningSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDiningSettingsCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiningSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/areas": {
+      "get": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "ListDiningAreas",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiningAreaDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "CreateDiningArea",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAreaCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiningAreaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/areas/{id}": {
+      "put": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "UpdateDiningArea",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAreaCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiningAreaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "DeleteDiningArea",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tables": {
+      "get": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "ListDiningTables",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DiningTableDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "CreateDiningTable",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTableCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiningTableDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tables/{id}": {
+      "put": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "UpdateDiningTable",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTableCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiningTableDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "DeleteDiningTable",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tables/{id}/qr": {
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "RegenerateDiningTableQr",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tables/{id}/attend": {
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "AttendDiningTable",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/waiter/menu": {
+      "get": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "GetWaiterMenu",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicMenuDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tabs": {
+      "get": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "ListOpenTabs",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TabDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "OpenTab",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenTabCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tabs/{id}": {
+      "get": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "GetTab",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "parts",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "UpdateTab",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TabUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tabs/{id}/items": {
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "AddTabItems",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TabItemsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tabs/{id}/send": {
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "SendTabToKitchen",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tabs/{id}/approve": {
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "ApproveTabItems",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tabs/{id}/items/{itemId}/cancel": {
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "CancelTabItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TabItemCancelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tabs/{id}/transfer": {
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "TransferTab",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TabTransferRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tabs/{id}/merge": {
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "MergeTabs",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TabMergeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tabs/{id}/request-bill": {
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "RequestTabBill",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tabs/{id}/payments": {
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "AddTabPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TabPaymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tabs/{id}/payments/{paymentId}": {
+      "delete": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "RemoveTabPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tabs/{id}/close": {
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "CloseTab",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TabDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/tabs/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "CancelTab",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/stations": {
+      "get": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "ListKitchenStations",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KitchenStationDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "CreateKitchenStation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveStationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenStationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/stations/{id}": {
+      "put": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "UpdateKitchenStation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveStationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenStationDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "DeleteKitchenStation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/kds/tickets": {
+      "get": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "ListKitchenTickets",
+        "parameters": [
+          {
+            "name": "stationId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "includeDone",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KitchenTicketDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/foodservice/kds/tickets/{id}/status": {
+      "post": {
+        "tags": [
+          "Foodservice - Dining"
+        ],
+        "operationId": "AdvanceKitchenTicket",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KitchenTicketStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KitchenTicketDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/tables/{token}": {
+      "get": {
+        "tags": [
+          "Foodservice - Public"
+        ],
+        "operationId": "GetPublicTable",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicTableDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/tables/{token}/orders": {
+      "post": {
+        "tags": [
+          "Foodservice - Public"
+        ],
+        "operationId": "PlacePublicTableOrder",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicTableOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicTableDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/tables/{token}/call-waiter": {
+      "post": {
+        "tags": [
+          "Foodservice - Public"
+        ],
+        "operationId": "CallWaiterFromTable",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicTableDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/tables/{token}/request-bill": {
+      "post": {
+        "tags": [
+          "Foodservice - Public"
+        ],
+        "operationId": "RequestBillFromTable",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicTableDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/foodservice/settings": {
       "get": {
         "tags": [
@@ -16653,6 +18000,129 @@
         },
         "nullable": true
       },
+      "DiningAreaDto": {
+        "required": [
+          "id",
+          "name",
+          "order"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DiningSettingsDto": {
+        "required": [
+          "serviceFeePercent",
+          "couvertPerPerson",
+          "approveQrOrders",
+          "kdsWarnMinutes",
+          "kdsLateMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "serviceFeePercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "couvertPerPerson": {
+            "type": "number",
+            "format": "double"
+          },
+          "approveQrOrders": {
+            "type": "boolean"
+          },
+          "kdsWarnMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kdsLateMinutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DiningTableDto": {
+        "required": [
+          "id",
+          "areaId",
+          "number",
+          "seats",
+          "isActive",
+          "qrToken",
+          "status",
+          "tabId",
+          "people",
+          "openedAt",
+          "total",
+          "waiterCalled",
+          "awaitingApproval"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "areaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "qrToken": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tabId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "people": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "waiterCalled": {
+            "type": "boolean"
+          },
+          "awaitingApproval": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "DisableMfaRequest": {
         "required": [
           "currentPassword",
@@ -19026,6 +20496,158 @@
           }
         }
       },
+      "KitchenStationDto": {
+        "required": [
+          "id",
+          "name",
+          "isDefault",
+          "printTerminalId",
+          "showOnKds",
+          "categoryIds",
+          "itemIds"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "printTerminalId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "showOnKds": {
+            "type": "boolean"
+          },
+          "categoryIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "KitchenTicketDto": {
+        "required": [
+          "id",
+          "stationId",
+          "stationName",
+          "source",
+          "label",
+          "status",
+          "createdAt",
+          "startedAt",
+          "readyAt",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stationName": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "readyAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KitchenTicketItemDto"
+            }
+          }
+        }
+      },
+      "KitchenTicketItemDto": {
+        "required": [
+          "sourceItemId",
+          "name",
+          "quantity",
+          "modifiers",
+          "notes",
+          "canceled"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceItemId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "canceled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "KitchenTicketStatusRequest": {
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        }
+      },
       "KitComponentDto": {
         "required": [
           "itemId",
@@ -20293,6 +21915,34 @@
             "format": "double"
           },
           "operatorName": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "OpenTabCommand": {
+        "required": [
+          "tableId",
+          "label",
+          "people",
+          "customerName"
+        ],
+        "type": "object",
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "people": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "customerName": {
             "type": "string",
             "nullable": true
           }
@@ -23898,6 +25548,91 @@
           }
         }
       },
+      "PublicTableDto": {
+        "required": [
+          "number",
+          "hasTab",
+          "items",
+          "total",
+          "billRequested",
+          "waiterCalled",
+          "approvalRequired"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "hasTab": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicTableItemDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "billRequested": {
+            "type": "boolean"
+          },
+          "waiterCalled": {
+            "type": "boolean"
+          },
+          "approvalRequired": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PublicTableItemDto": {
+        "required": [
+          "name",
+          "quantity",
+          "modifiers",
+          "total",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "PublicTableOrderRequest": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TabItemRequest"
+            }
+          }
+        }
+      },
       "PublicVariantDto": {
         "required": [
           "id",
@@ -24659,6 +26394,28 @@
           "toReceive": {
             "type": "number",
             "format": "double"
+          }
+        }
+      },
+      "SaveAreaCommand": {
+        "required": [
+          "id",
+          "name",
+          "order"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "order": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -26039,6 +27796,55 @@
           }
         }
       },
+      "SaveStationCommand": {
+        "required": [
+          "id",
+          "name",
+          "isDefault",
+          "printTerminalId",
+          "showOnKds",
+          "categoryIds",
+          "itemIds"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "printTerminalId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "showOnKds": {
+            "type": "boolean"
+          },
+          "categoryIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          },
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          }
+        }
+      },
       "SaveStorefrontBannerRequest": {
         "required": [
           "title",
@@ -26378,6 +28184,37 @@
             "type": "string",
             "default": null,
             "nullable": true
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "SaveTableCommand": {
+        "required": [
+          "id",
+          "areaId",
+          "number",
+          "seats"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "areaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "seats": {
+            "type": "integer",
+            "format": "int32"
           },
           "isActive": {
             "type": "boolean",
@@ -28446,6 +30283,426 @@
           }
         }
       },
+      "TabBillDto": {
+        "required": [
+          "items",
+          "serviceFeePercent",
+          "serviceFee",
+          "couvert",
+          "total",
+          "paid",
+          "balance",
+          "parts"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "serviceFeePercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "serviceFee": {
+            "type": "number",
+            "format": "double"
+          },
+          "couvert": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "paid": {
+            "type": "number",
+            "format": "double"
+          },
+          "balance": {
+            "type": "number",
+            "format": "double"
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        }
+      },
+      "TabDto": {
+        "required": [
+          "id",
+          "tableId",
+          "label",
+          "people",
+          "customerName",
+          "status",
+          "openedAt",
+          "closedAt",
+          "serviceFeeRemoved",
+          "items",
+          "payments",
+          "bill",
+          "orderId",
+          "orderNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tableId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "label": {
+            "type": "string"
+          },
+          "people": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "customerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "serviceFeeRemoved": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TabItemDto"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TabPaymentDto"
+            }
+          },
+          "bill": {
+            "$ref": "#/components/schemas/TabBillDto"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "orderNumber": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        }
+      },
+      "TabItemCancelRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "TabItemDto": {
+        "required": [
+          "id",
+          "clientId",
+          "itemId",
+          "variantId",
+          "name",
+          "quantity",
+          "unitPrice",
+          "total",
+          "notes",
+          "modifiers",
+          "status",
+          "source",
+          "addedAt",
+          "sentAt",
+          "cancelReason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancelReason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "TabItemRequest": {
+        "required": [
+          "clientId",
+          "itemId",
+          "variantId",
+          "quantity",
+          "notes",
+          "modifiers"
+        ],
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TabModifierRequest"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "TabItemsRequest": {
+        "required": [
+          "items",
+          "send"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TabItemRequest"
+            }
+          },
+          "send": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TabMergeRequest": {
+        "required": [
+          "otherTabId"
+        ],
+        "type": "object",
+        "properties": {
+          "otherTabId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "TabModifierRequest": {
+        "required": [
+          "groupId",
+          "optionId",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "optionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "TabPaymentDto": {
+        "required": [
+          "id",
+          "method",
+          "amount",
+          "received",
+          "reference",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "received": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TabPaymentRequest": {
+        "required": [
+          "method",
+          "amount",
+          "received",
+          "reference"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "received": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "TabTransferRequest": {
+        "required": [
+          "tableId",
+          "itemIds"
+        ],
+        "type": "object",
+        "properties": {
+          "tableId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          }
+        }
+      },
+      "TabUpdateRequest": {
+        "required": [
+          "people",
+          "serviceFeeRemoved"
+        ],
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serviceFeeRemoved": {
+            "type": "boolean"
+          }
+        }
+      },
       "TaxRuleDto": {
         "required": [
           "id",
@@ -28951,6 +31208,37 @@
           }
         }
       },
+      "UpdateDiningSettingsCommand": {
+        "required": [
+          "serviceFeePercent",
+          "couvertPerPerson",
+          "approveQrOrders",
+          "kdsWarnMinutes",
+          "kdsLateMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "serviceFeePercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "couvertPerPerson": {
+            "type": "number",
+            "format": "double"
+          },
+          "approveQrOrders": {
+            "type": "boolean"
+          },
+          "kdsWarnMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kdsLateMinutes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "UpdateLeadStatusRequest": {
         "required": [
           "status"
@@ -29346,6 +31634,9 @@
     },
     {
       "name": "Ecommerce - Marketing"
+    },
+    {
+      "name": "Foodservice - Dining"
     },
     {
       "name": "Foodservice"
