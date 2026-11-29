@@ -1012,6 +1012,8 @@ public static class FoodserviceErrors
     public static readonly Error PreorderTooSoon = Error.Validation("foodservice.preorder_too_soon", "Esta data não respeita a antecedência mínima da encomenda.");
     public static readonly Error PreorderFull = Error.Conflict("foodservice.preorder_full", "A produção desta data já está completa. Escolha outra data.");
 
+    public static readonly Error InvalidRecipe = Error.Validation("foodservice.invalid_recipe", "Ficha técnica inválida: rendimento maior que zero e insumos diferentes do prato, com quantidade e perda de 0 a 90%.");
+
     public static Error BelowMinimum(decimal minimum) =>
         Error.Validation("foodservice.below_minimum", $"Pedido mínimo de {minimum.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}.");
 }

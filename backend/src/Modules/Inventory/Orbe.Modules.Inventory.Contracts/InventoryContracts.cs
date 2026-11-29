@@ -28,6 +28,9 @@ public static class StockDocumentTypes
     public const string PurchaseEntry = "purchase_entry";
     public const string InventoryCount = "inventory_count";
     public const string Transfer = "transfer";
+
+    /// <summary>RN-INV-05: baixa de insumos pela ficha técnica do prato vendido.</summary>
+    public const string RecipeConsumption = "recipe_consumption";
 }
 
 public sealed record StockLevel(Guid ItemId, Guid? VariantId, Guid LocationId, decimal OnHand, decimal Reserved, decimal Available);

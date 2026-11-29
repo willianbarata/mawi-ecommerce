@@ -490,6 +490,10 @@ public sealed class CatalogModule : IModule, IModuleMigrator
 /// <summary>Expõe a implementação interna da Application como contrato público.</summary>
 internal sealed class CatalogQueriesAdapter(ICatalogRepository repository) : ICatalogQueries
 {
+    public async Task<IReadOnlyList<ItemCostSnapshot>> GetCostsAsync(IEnumerable<Guid> itemIds, CancellationToken cancellationToken) =>
+        (await repository.GetItemsAsync(itemIds.Distinct(), cancellationToken))
+            .Select(i => new ItemCostSnapshot(i.Id, i.Name, i.Type.ToString(), i.Unit, i.CostPrice, i.PriceOf(null), i.TrackStock)).ToList();
+
     public async Task<IReadOnlyList<CatalogItemSnapshot>> GetForSaleAsync(IEnumerable<(Guid ItemId, Guid? VariantId)> items, CancellationToken cancellationToken)
     {
         var requested = items.ToList();

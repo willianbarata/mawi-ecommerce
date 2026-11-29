@@ -43,9 +43,15 @@ public sealed record CatalogItemSnapshot(
     bool TrackStock,
     IReadOnlyList<KitComponentSnapshot>? KitComponents = null);
 
+/// <summary>Custo e unidade do item (ficha técnica / CMV — F8-BE-08).</summary>
+public sealed record ItemCostSnapshot(Guid ItemId, string Name, string Type, string Unit, decimal? CostPrice, decimal Price, bool TrackStock);
+
 /// <summary>API síncrona do catálogo para outros módulos.</summary>
 public interface ICatalogQueries
 {
+    /// <summary>Custo de compra, unidade e preço dos itens (insumos e pratos) para a ficha técnica.</summary>
+    Task<IReadOnlyList<ItemCostSnapshot>> GetCostsAsync(IEnumerable<Guid> itemIds, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<CatalogItemSnapshot>> GetForSaleAsync(IEnumerable<(Guid ItemId, Guid? VariantId)> items, CancellationToken cancellationToken);
 
     /// <summary>

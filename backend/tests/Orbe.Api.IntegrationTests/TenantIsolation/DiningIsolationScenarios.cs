@@ -84,6 +84,15 @@ public static class DiningIsolationScenarios
         return created.GetProperty("id").GetString()!;
     }
 
+    /// <summary>Ficha técnica da A: devolve "receita|prato|insumo".</summary>
+    private static async Task<string> RecipeA(HttpClient a)
+    {
+        var dish = await MenuItem(a);
+        var cheese = await (await a.PostAsJsonAsync("/api/v1/catalog/items", new { type = "Ingredient", name = $"Insumo {Secret}", price = 0m, costPrice = 10m, unit = "KG", trackStock = true })).Content.ReadFromJsonAsync<Guid>();
+        var recipe = await Json(await a.PutAsJsonAsync($"{F}/recipes", new { itemId = dish, variantId = (Guid?)null, yield = 1m, notes = $"Ficha {Secret}", deductStock = true, ingredients = new[] { new { itemId = cheese, quantity = 0.2m, lossPercent = 0m } } }));
+        return $"{recipe.GetProperty("id").GetString()}|{dish}|{cheese}";
+    }
+
     private static readonly Func<HttpClient, Task<string>> Nothing = _ => Task.FromResult(string.Empty);
 
     private static object Item(Guid itemId) => new { clientId = Guid.NewGuid(), itemId, quantity = 1m };
@@ -168,5 +177,9 @@ public static class DiningIsolationScenarios
         new("POST", $"{F}/preorders/{{id:guid}}/payments", Preorder, (b, id) => b.PostAsJsonAsync($"{F}/preorders/{id}/payments", new { method = "Pix", amount = 1m }), Is404),
         new("POST", $"{F}/preorders/{{id:guid}}/status", Preorder, (b, id) => b.PostAsJsonAsync($"{F}/preorders/{id}/status", new { status = "Canceled" }), Is404),
         new("GET", $"{F}/production-plan", Preorder, (b, _) => b.GetAsync($"{F}/production-plan?date={Day(5)}"), Clean),
+        new("GET", $"{F}/recipes", RecipeA, (b, _) => b.GetAsync($"{F}/recipes"), Clean),
+        new("PUT", $"{F}/recipes", RecipeA, (b, ids) => b.PutAsJsonAsync($"{F}/recipes", new { itemId = Guid.Parse(P(ids, 1)), yield = 1m, deductStock = true, ingredients = new[] { new { itemId = Guid.Parse(P(ids, 2)), quantity = 1m, lossPercent = 0m } } }), Is404),
+        new("DELETE", $"{F}/recipes/{{id:guid}}", RecipeA, (b, ids) => b.DeleteAsync($"{F}/recipes/{P(ids, 0)}"), Is404),
+        new("GET", $"{F}/cmv", RecipeA, (b, _) => b.GetAsync($"{F}/cmv?from={Day(-1)}&to={Day(1)}"), async r => (await Json(r)).GetProperty("orders").GetInt32().ShouldBe(0)),
     ];
 }

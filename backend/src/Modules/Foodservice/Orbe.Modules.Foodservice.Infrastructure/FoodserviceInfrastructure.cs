@@ -67,6 +67,10 @@ public sealed class FoodserviceDbContext(DbContextOptions<FoodserviceDbContext> 
 
     public DbSet<Preorder> Preorders => Set<Preorder>();
 
+    public DbSet<Recipe> Recipes => Set<Recipe>();
+
+    public DbSet<RecipeConsumption> RecipeConsumptions => Set<RecipeConsumption>();
+
     protected override void BeforeConfigurations(ModelBuilder modelBuilder)
     {
         modelBuilder.Ignore<OpeningHours>();
@@ -80,6 +84,7 @@ public sealed class FoodserviceDbContext(DbContextOptions<FoodserviceDbContext> 
         modelBuilder.Ignore<KitchenTicketItem>();
         modelBuilder.Ignore<PreorderLine>();
         modelBuilder.Ignore<PreorderPayment>();
+        modelBuilder.Ignore<RecipeIngredient>();
     }
 }
 
@@ -432,6 +437,8 @@ public sealed class FoodserviceModule : IModule, IModuleMigrator
         services.AddScoped<KitchenDispatcher>();
         services.AddScoped<IPreorderRepository, PreorderRepository>();
         services.AddScoped<PreorderCapacity>();
+        services.AddScoped<IRecipeRepository, RecipeRepository>();
+        services.AddScoped<RecipeCosting>();
         services.AddHandlersFromAssembly(typeof(IFoodserviceRepository).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {
@@ -448,6 +455,7 @@ public sealed class FoodserviceModule : IModule, IModuleMigrator
         MapPublic(api);
         DiningEndpoints.Map(api);
         PreorderEndpoints.Map(api);
+        RecipeEndpoints.Map(api);
 
         var fs = api.MapGroup("/foodservice").WithTags("Foodservice");
 
