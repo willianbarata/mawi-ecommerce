@@ -719,6 +719,57 @@ async function seedPos(email, terminals) {
   console.log(`  • ${email}: ${terminals.length} caixa(s) no PDV e PIN de supervisor do dono.`);
 }
 
+// ---------------------------------------------------------------- Salão e cozinha (F8)
+
+/**
+ * Salão da pizzaria: áreas e mesas com QR, praças (forno, cozinha e bar — o bar imprime no Caixa Balcão),
+ * pedidos do QR com aprovação do garçom e duas mesas em uso (uma já pediu a conta). Idempotente.
+ */
+async function seedDining(email) {
+  const api = await loginAs(email);
+  if (!api) return console.log(`  • ${email}: não foi possível entrar — pulando salão.`);
+  const probe = await api.call('GET', '/foodservice/areas', undefined, { allow: [403, 404] });
+  if (probe.status !== 200) return console.log(`  • ${email}: módulo de salão indisponível nesta API — pulando.`);
+
+  await api.put('/foodservice/dining/settings', { serviceFeePercent: 10, couvertPerPerson: 0, approveQrOrders: true, kdsWarnMinutes: 10, kdsLateMinutes: 20 });
+  if (probe.data.length === 0) {
+    const salao = await api.post('/foodservice/areas', { name: 'Salão', order: 0 });
+    const varanda = await api.post('/foodservice/areas', { name: 'Varanda', order: 1 });
+    for (let n = 1; n <= 12; n++) {
+      await api.post('/foodservice/tables', { areaId: n <= 8 ? salao.id : varanda.id, number: String(n), seats: n % 3 === 0 ? 6 : 4 });
+    }
+  }
+
+  const stations = await api.get('/foodservice/stations');
+  if (stations.length === 0) {
+    const categories = await api.get('/catalog/categories');
+    const ids = (...names) => categories.filter((c) => names.includes(c.name)).map((c) => c.id);
+    const terminals = await api.call('GET', '/pos/terminals', undefined, { allow: [403, 404] });
+    const balcao = terminals.status === 200 ? terminals.data.find((t) => t.name === 'Caixa Balcão')?.id ?? null : null;
+    await api.post('/foodservice/stations', { name: 'Forno', isDefault: true, showOnKds: true, categoryIds: ids('Pizzas Salgadas', 'Pizzas Doces') });
+    await api.post('/foodservice/stations', { name: 'Cozinha', isDefault: false, showOnKds: true, categoryIds: ids('Porções', 'Sobremesas') });
+    await api.post('/foodservice/stations', { name: 'Bar', isDefault: false, showOnKds: true, printTerminalId: balcao, categoryIds: ids('Bebidas') });
+  }
+
+  // Mesas em uso (só quando não há nenhuma conta aberta).
+  const open = await api.get('/foodservice/tabs');
+  if (open.length === 0) {
+    const tables = await api.get('/foodservice/tables');
+    const menu = await api.get('/foodservice/waiter/menu');
+    const items = menu.categories.flatMap((c) => c.items).filter((i) => i.available && i.variants.length === 0 && i.modifierGroups.every((g) => g.min === 0));
+    const pick = (text) => items.find((i) => i.name.includes(text)) ?? items[0];
+    const line = (item, quantity, notes = null) => ({ clientId: crypto.randomUUID(), itemId: item.id, variantId: null, quantity, notes, modifiers: [] });
+    const t3 = tables.find((t) => t.number === '3');
+    const t7 = tables.find((t) => t.number === '7');
+    const tab3 = await api.post('/foodservice/tabs', { tableId: t3.id, people: 2, customerName: null });
+    await api.post(`/foodservice/tabs/${tab3.id}/items`, { items: [line(pick('Coca-Cola lata'), 2), line(pick('Batata frita'), 1, 'sem bacon')], send: true });
+    const tab7 = await api.post('/foodservice/tabs', { tableId: t7.id, people: 4, customerName: 'Família Souza' });
+    await api.post(`/foodservice/tabs/${tab7.id}/items`, { items: [line(pick('Guaraná'), 4), line(pick('Calabresa acebolada'), 1)], send: true });
+    await api.post(`/foodservice/tabs/${tab7.id}/request-bill`);
+  }
+  console.log(`  • ${email}: salão com 12 mesas (QR), praças Forno/Cozinha/Bar e 2 mesas em uso.`);
+}
+
 // ---------------------------------------------------------------- Fiscal em homologação (F6)
 
 /**
@@ -854,4 +905,6 @@ await seedPos('demo.modaurbana@orbe.test', [
   { name: 'Caixa 1', settings: { paperWidth: 80, openDrawer: true, quickMode: false, issueNfce: true, cashLimit: 1000, discountLimitPercent: 10 } },
   { name: 'Caixa 2 (tablet)', settings: { paperWidth: 58, openDrawer: false, quickMode: false, issueNfce: true, cashLimit: 800, discountLimitPercent: 5 } },
 ]);
+console.log('\n🍽️  Salão e cozinha');
+await seedDining('demo.pizzaria@orbe.test');
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');
