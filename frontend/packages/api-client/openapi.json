@@ -12110,6 +12110,954 @@
         }
       }
     },
+    "/api/v1/pos/terminals": {
+      "get": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "ListPosTerminals",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TerminalDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "CreatePosTerminal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTerminalCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/{id}": {
+      "put": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "UpdatePosTerminal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveTerminalCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/{id}/pairing-code": {
+      "post": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "NewPosPairingCode",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairingCodeDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/pair": {
+      "post": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "PairPosDevice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairDeviceCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairedDeviceDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/{id}/device": {
+      "get": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "GetPosDeviceTerminal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/{id}/print-jobs": {
+      "get": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "ListPosPrintJobs",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PrintJobDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/{id}/print-test": {
+      "post": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "PosPrintTest",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintJobDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/{id}/agents": {
+      "get": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "ListPosPrintAgents",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PrintAgentDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "CreatePosPrintAgent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAgentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintAgentCreatedDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/{id}/session": {
+      "get": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "GetPosSession",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashSessionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/{id}/session/suggested-opening": {
+      "get": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "GetPosSuggestedOpening",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "number",
+                  "format": "double"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/{id}/session/open": {
+      "post": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "OpenPosSession",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashSessionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/{id}/session/movements": {
+      "post": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "AddPosCashMovement",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CashMovementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashSessionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/{id}/session/close": {
+      "post": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "ClosePosSession",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashSessionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/sessions": {
+      "get": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "ListPosSessions",
+        "parameters": [
+          {
+            "name": "terminalId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CashSessionDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/sessions/{id}/report": {
+      "get": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "GetPosSessionReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashSessionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/sync/catalog": {
+      "get": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "SyncPosCatalog",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PosCatalogItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/{id}/lookup": {
+      "get": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "PosLookup",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosLookupDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/sales/preview": {
+      "post": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "PreviewPosSale",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PosPreviewCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosPreviewDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/sales": {
+      "post": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "CreatePosSale",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PosSaleCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PosSaleResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/sales/batch": {
+      "post": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "CreatePosSalesBatch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PosSaleBatchCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PosBatchItemResultDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/{id}/sales": {
+      "get": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "ListPosSessionSales",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PosSaleListItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pos/terminals/{id}/sales/{orderId}/cancel": {
+      "post": {
+        "tags": [
+          "Pos"
+        ],
+        "operationId": "CancelPosSale",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelSaleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/jobs/next": {
+      "get": {
+        "tags": [
+          "Pos - Print agent"
+        ],
+        "operationId": "AgentNextPrintJob",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintJobDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agent/jobs/{id}/result": {
+      "post": {
+        "tags": [
+          "Pos - Print agent"
+        ],
+        "operationId": "AgentPrintJobResult",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/template/items": {
       "get": {
         "tags": [
@@ -12677,6 +13625,22 @@
           }
         }
       },
+      "AgentResultRequest": {
+        "required": [
+          "ok",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "AlertDto": {
         "required": [
           "kind",
@@ -13119,6 +14083,17 @@
           }
         }
       },
+      "CancelSaleRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "CartDto": {
         "required": [
           "id",
@@ -13331,6 +14306,181 @@
           "quantity": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "CashCountDto": {
+        "required": [
+          "denomination",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "denomination": {
+            "type": "number",
+            "format": "double"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CashMovementDto": {
+        "required": [
+          "id",
+          "kind",
+          "method",
+          "amount",
+          "reason",
+          "orderId",
+          "at",
+          "authorizedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "authorizedBy": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "CashMovementRequest": {
+        "required": [
+          "kind",
+          "amount",
+          "reason",
+          "supervisorToken"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "supervisorToken": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CashSessionDto": {
+        "required": [
+          "id",
+          "terminalId",
+          "operatorName",
+          "status",
+          "openedAt",
+          "openingAmount",
+          "closedAt",
+          "expectedCash",
+          "countedCash",
+          "difference",
+          "blindCount",
+          "sales",
+          "needsWithdrawal",
+          "totals",
+          "movements"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "terminalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operatorName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "openingAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "expectedCash": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "countedCash": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "difference": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "blindCount": {
+            "type": "boolean"
+          },
+          "sales": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "needsWithdrawal": {
+            "type": "boolean"
+          },
+          "totals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MethodTotalDto"
+            }
+          },
+          "movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashMovementDto"
+            }
           }
         }
       },
@@ -13739,6 +14889,29 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "CloseSessionRequest": {
+        "required": [
+          "count",
+          "blind",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CashCountDto"
+            }
+          },
+          "blind": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -14374,6 +15547,17 @@
           "accountNumber": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "CreateAgentRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
           }
         }
       },
@@ -17497,6 +18681,45 @@
           }
         }
       },
+      "IssuedInvoiceSummary": {
+        "required": [
+          "documentId",
+          "type",
+          "status",
+          "number",
+          "series",
+          "accessKey",
+          "rejectionMessage"
+        ],
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "series": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "accessKey": {
+            "type": "string"
+          },
+          "rejectionMessage": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "IssueFiscalRequest": {
         "required": [
           "type",
@@ -18540,6 +19763,22 @@
           }
         }
       },
+      "MethodTotalDto": {
+        "required": [
+          "method",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "MfaSetupResult": {
         "required": [
           "secret",
@@ -19039,6 +20278,23 @@
           },
           "close": {
             "type": "string"
+          }
+        }
+      },
+      "OpenSessionRequest": {
+        "required": [
+          "openingAmount",
+          "operatorName"
+        ],
+        "type": "object",
+        "properties": {
+          "openingAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "operatorName": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -20094,6 +21350,53 @@
           }
         }
       },
+      "PairDeviceCommand": {
+        "required": [
+          "code",
+          "deviceName"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "deviceName": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PairedDeviceDto": {
+        "required": [
+          "terminal",
+          "deviceKey"
+        ],
+        "type": "object",
+        "properties": {
+          "terminal": {
+            "$ref": "#/components/schemas/TerminalDto"
+          },
+          "deviceKey": {
+            "type": "string"
+          }
+        }
+      },
+      "PairingCodeDto": {
+        "required": [
+          "code",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "PayableDto": {
         "required": [
           "id",
@@ -20568,6 +21871,478 @@
           }
         }
       },
+      "PosBatchItemResultDto": {
+        "required": [
+          "clientId",
+          "ok",
+          "errorCode",
+          "error",
+          "sale"
+        ],
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "sale": {
+            "$ref": "#/components/schemas/PosSaleResultDto2"
+          }
+        }
+      },
+      "PosCatalogItem": {
+        "required": [
+          "id",
+          "name",
+          "sku",
+          "barcodes",
+          "unit",
+          "fractional",
+          "type",
+          "price",
+          "trackStock",
+          "variants"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string",
+            "nullable": true
+          },
+          "barcodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unit": {
+            "type": "string"
+          },
+          "fractional": {
+            "type": "boolean"
+          },
+          "type": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "trackStock": {
+            "type": "boolean"
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PosCatalogVariant"
+            }
+          }
+        }
+      },
+      "PosCatalogVariant": {
+        "required": [
+          "id",
+          "label",
+          "sku",
+          "barcode",
+          "price"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string",
+            "nullable": true
+          },
+          "barcode": {
+            "type": "string",
+            "nullable": true
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "PosLineDto": {
+        "required": [
+          "itemId",
+          "variantId",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "PosLookupDto": {
+        "required": [
+          "item",
+          "variantId",
+          "quantity",
+          "labelPrice",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/PosCatalogItem"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "labelPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "PosPaymentDto": {
+        "required": [
+          "method",
+          "amount",
+          "received",
+          "reference"
+        ],
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "received": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PosPreviewCommand": {
+        "required": [
+          "lines",
+          "discountAmount",
+          "discountPercent"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PosLineDto"
+            }
+          },
+          "discountAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "discountPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        }
+      },
+      "PosPreviewDto": {
+        "required": [
+          "subtotal",
+          "discount",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "subtotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "PosSaleBatchCommand": {
+        "required": [
+          "sales"
+        ],
+        "type": "object",
+        "properties": {
+          "sales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PosSaleCommand"
+            }
+          }
+        }
+      },
+      "PosSaleCommand": {
+        "required": [
+          "clientId",
+          "terminalId",
+          "lines",
+          "payments",
+          "customerId",
+          "customerName",
+          "customerDocument",
+          "discountAmount",
+          "discountPercent",
+          "discountReason",
+          "supervisorToken",
+          "soldAt",
+          "offline"
+        ],
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "terminalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PosLineDto"
+            }
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PosPaymentDto"
+            }
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "customerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerDocument": {
+            "type": "string",
+            "nullable": true
+          },
+          "discountAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "discountPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "discountReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "supervisorToken": {
+            "type": "string",
+            "nullable": true
+          },
+          "soldAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "offline": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PosSaleListItemDto": {
+        "required": [
+          "clientId",
+          "orderId",
+          "number",
+          "total",
+          "change",
+          "offline",
+          "canceled",
+          "soldAt"
+        ],
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "change": {
+            "type": "number",
+            "format": "double"
+          },
+          "offline": {
+            "type": "boolean"
+          },
+          "canceled": {
+            "type": "boolean"
+          },
+          "soldAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PosSaleResultDto": {
+        "required": [
+          "clientId",
+          "orderId",
+          "number",
+          "total",
+          "change",
+          "duplicate",
+          "invoices"
+        ],
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "change": {
+            "type": "number",
+            "format": "double"
+          },
+          "duplicate": {
+            "type": "boolean"
+          },
+          "invoices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssuedInvoiceSummary"
+            }
+          }
+        }
+      },
+      "PosSaleResultDto2": {
+        "required": [
+          "clientId",
+          "orderId",
+          "number",
+          "total",
+          "change",
+          "duplicate",
+          "invoices"
+        ],
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "change": {
+            "type": "number",
+            "format": "double"
+          },
+          "duplicate": {
+            "type": "boolean"
+          },
+          "invoices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssuedInvoiceSummary"
+            }
+          }
+        },
+        "nullable": true
+      },
       "PostMovementCommand": {
         "required": [
           "itemId",
@@ -20960,6 +22735,124 @@
           }
         }
       },
+      "PrintAgentCreatedDto": {
+        "required": [
+          "agent",
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "agent": {
+            "$ref": "#/components/schemas/PrintAgentDto"
+          },
+          "key": {
+            "type": "string"
+          }
+        }
+      },
+      "PrintAgentDto": {
+        "required": [
+          "id",
+          "terminalId",
+          "name",
+          "pairedAt",
+          "lastSeenAt",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "terminalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pairedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "PrintJobDto": {
+        "required": [
+          "id",
+          "terminalId",
+          "kind",
+          "title",
+          "openDrawer",
+          "status",
+          "attempts",
+          "error",
+          "queuedAt",
+          "printedAt",
+          "lines",
+          "paperWidth"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "terminalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "openDrawer": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "queuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "printedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrintLine"
+            }
+          },
+          "paperWidth": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "PrintLabelsCommand": {
         "required": [
           "layout",
@@ -20979,6 +22872,35 @@
           "showPrice": {
             "type": "boolean",
             "default": true
+          }
+        }
+      },
+      "PrintLine": {
+        "required": [
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "align": {
+            "type": "string",
+            "default": "left"
+          },
+          "bold": {
+            "type": "boolean",
+            "default": false
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32",
+            "default": 1
           }
         }
       },
@@ -24575,6 +26497,60 @@
           }
         }
       },
+      "SaveTerminalCommand": {
+        "required": [
+          "id",
+          "name",
+          "establishmentId",
+          "settings"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "establishmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "settings": {
+            "$ref": "#/components/schemas/TerminalSettings2"
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "ScaleLabelMode": {
+        "type": "integer",
+        "default": 0
+      },
+      "ScaleLabelSettings": {
+        "type": "object",
+        "properties": {
+          "prefix": {
+            "type": "string",
+            "default": "2"
+          },
+          "itemCodeDigits": {
+            "type": "integer",
+            "format": "int32",
+            "default": 5
+          },
+          "mode": {
+            "$ref": "#/components/schemas/ScaleLabelMode"
+          }
+        },
+        "default": null,
+        "nullable": true
+      },
       "SegmentDto": {
         "required": [
           "name",
@@ -26741,6 +28717,126 @@
           }
         }
       },
+      "TerminalDto": {
+        "required": [
+          "id",
+          "name",
+          "establishmentId",
+          "settings",
+          "deviceName",
+          "pairedAt",
+          "paired",
+          "isActive",
+          "hasOpenSession"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "establishmentId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "settings": {
+            "$ref": "#/components/schemas/TerminalSettings"
+          },
+          "deviceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "pairedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "paired": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "hasOpenSession": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TerminalSettings": {
+        "type": "object",
+        "properties": {
+          "paperWidth": {
+            "type": "integer",
+            "format": "int32",
+            "default": 80
+          },
+          "openDrawer": {
+            "type": "boolean",
+            "default": true
+          },
+          "quickMode": {
+            "type": "boolean",
+            "default": false
+          },
+          "issueNfce": {
+            "type": "boolean",
+            "default": true
+          },
+          "cashLimit": {
+            "type": "number",
+            "format": "double",
+            "default": 1000
+          },
+          "discountLimitPercent": {
+            "type": "number",
+            "format": "double",
+            "default": 10
+          },
+          "scaleLabel": {
+            "$ref": "#/components/schemas/ScaleLabelSettings"
+          }
+        }
+      },
+      "TerminalSettings2": {
+        "type": "object",
+        "properties": {
+          "paperWidth": {
+            "type": "integer",
+            "format": "int32",
+            "default": 80
+          },
+          "openDrawer": {
+            "type": "boolean",
+            "default": true
+          },
+          "quickMode": {
+            "type": "boolean",
+            "default": false
+          },
+          "issueNfce": {
+            "type": "boolean",
+            "default": true
+          },
+          "cashLimit": {
+            "type": "number",
+            "format": "double",
+            "default": 1000
+          },
+          "discountLimitPercent": {
+            "type": "number",
+            "format": "double",
+            "default": 10
+          },
+          "scaleLabel": {
+            "$ref": "#/components/schemas/ScaleLabelSettings"
+          }
+        },
+        "nullable": true
+      },
       "TransferStockCommand": {
         "required": [
           "itemId",
@@ -27253,6 +29349,12 @@
     },
     {
       "name": "Foodservice"
+    },
+    {
+      "name": "Pos"
+    },
+    {
+      "name": "Pos - Print agent"
     },
     {
       "name": "Template"

@@ -88,6 +88,20 @@ Roteiro para vídeo:
 8. **Regras tributárias**: presets e o **simulador de NCM** (ex.: `22021000`, R$ 100 → CFOP 5102, CSOSN 102, CBS R$ 0,90, IBS R$ 0,10).
 9. **Área do contador**: resumo do mês e **Baixar ZIP com XMLs**; "Enviar resumo ao contador" cai em Configurações → Notificações.
 
+## PDV — frente de caixa (F7) — as duas empresas
+O seed cria os caixas (**Caixa Balcão** na pizzaria; **Caixa 1** e **Caixa 2 (tablet)** na loja) e define o **PIN de supervisor do dono: `2468`** (autoriza desconto e sangria acima do limite). O app do PDV roda em http://localhost:3002 (`pnpm --filter @orbe/pos dev`) — no computador, no tablet ou no celular.
+
+1. **Parear o aparelho**: painel → **Caixas (PDV)** → "Parear aparelho" no caixa → aparece um código de 6 dígitos (uso único, 10 min). No PDV, entre com o login da operadora de caixa (`carla.caixa@orbe.test` na pizzaria, `patricia.caixa@orbe.test` na loja) e digite o código.
+2. **Abrir o caixa**: fundo de troco sugerido (valor do último fechamento) → "Abrir caixa".
+3. **Vender com o leitor**: bipe ou digite o código (na loja, os acessórios têm EAN); `3*` + código multiplica; produto com grade (camiseta) abre os tamanhos; digitar parte do nome lista os itens. O total vem do servidor (promoções do canal PDV).
+4. **Pagamento**: **F6** ou "Pagar" → Dinheiro com as notas sugeridas (ex.: R$ 50) → troco em destaque → Enter finaliza → "Venda nº X" com a NFC-e de homologação e o troco. Para dividir, lance R$ 60 no Pix e o resto no Crédito (CA-POS-02).
+5. **Desconto com autorização**: **F4** → 25% → Pagar → o PDV pede o **PIN do supervisor** → `2468` → a venda sai com o desconto (CA-POS-06).
+6. **Venda em espera**: **F8** guarda a venda e libera o caixa; "Em espera" no topo retoma.
+7. **Sem internet**: desligue o Wi-Fi (ou "Offline" nas ferramentas do navegador) → o selo fica vermelho, a venda em dinheiro é salva no aparelho ("aguardando internet") → religue e ela sobe sozinha uma única vez (CA-POS-03).
+8. **Sangria/suprimento**: menu ☰ → Sangria → acima do limite do caixa pede o PIN do supervisor. O topo avisa quando o dinheiro passa do limite.
+9. **Fechamento cego**: menu ☰ → Fechar o caixa → conte por cédula → só depois aparece esperado × contado; falta vira lançamento de **quebra de caixa** no Financeiro (CA-POS-04). No painel, **Caixas (PDV) → Aberturas e fechamentos** mostra o relatório.
+10. **Impressão**: o cupom vai para a fila do caixa; "Agente de impressão" no painel gera a chave do agente (o agente Windows ainda não foi construído — os trabalhos ficam na fila, veja `GET /api/v1/agent/jobs/next`).
+
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).
 2. **Catálogo**: abrir uma pizza (fotos, complementos, dados fiscais) e uma camiseta (grade de variações).

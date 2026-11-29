@@ -18,6 +18,7 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
 import PointOfSaleIcon from '@mui/icons-material/PointOfSale';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
@@ -69,6 +70,9 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
       : []),
     ...(can(permissions, 'foodservice.deliveries.own') && !can(permissions, 'foodservice.orders.read')
       ? [{ key: 'entregas', label: t('food.courierApp'), href: '/entregas', icon: <TwoWheelerIcon />, primary: true, group: 'Operação' }]
+      : []),
+    ...(['pos.terminals.manage', 'pos.reports.read'].some((p) => can(permissions, p))
+      ? [{ key: 'caixas', label: t('posAdmin.nav'), href: '/caixas', icon: <CalculateOutlinedIcon />, group: 'Operação' }]
       : []),
     ...(['fiscal.documents.read', 'fiscal.config.manage', 'fiscal.exports.read'].some((p) => can(permissions, p))
       ? [{ key: 'fiscal', label: t('fiscal.nav'), href: '/fiscal', icon: <RequestQuoteOutlinedIcon />, group: 'Operação' }]

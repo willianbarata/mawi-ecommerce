@@ -326,13 +326,13 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 ## F7 — PDV e Agente de Impressão
 
 ### Backend
-- [ ] F7-BE-01 `pos`: terminais com pareamento por código, sessões de caixa, movimentos (sangria/suprimento), fechamento com conferência cega e quebra de caixa (CA-POS-04).
-- [ ] F7-BE-02 `POST /pos/sales` idempotente e `POST /pos/sales/batch` (offline).
-- [ ] F7-BE-03 Endpoints de sincronização incremental (catálogo, clientes, configurações, promoções).
+- [x] F7-BE-01 `pos`: terminais com pareamento por código, sessões de caixa, movimentos (sangria/suprimento), fechamento com conferência cega e quebra de caixa (CA-POS-04).
+- [x] F7-BE-02 `POST /pos/sales` idempotente e `POST /pos/sales/batch` (offline). _(lote: cada venda isolada; recebimento no financeiro com nova tentativa em conflito — CA-POS-03)_
+- [ ] F7-BE-03 Endpoints de sincronização incremental (catálogo, clientes, configurações, promoções). *(parcial: `GET /pos/sync/catalog` completo (cache de 60 s), sem `since`; clientes, configurações e promoções ainda não)*
 - [ ] F7-BE-04 Pré-venda/orçamento puxado pelo caixa; recebimento de fiado.
-- [ ] F7-BE-05 Regras RN-POS-01..08 (limites, autorizações, identificação na NFC-e).
-- [ ] F7-BE-06 Hub `print` + trabalhos de impressão (cupom, DANFE NFC-e, comprovante de sangria, fechamento).
-- [ ] F7-BE-07 Etiquetas de balança (EAN-13 prefixo 2, configurável preço/peso) — CA-POS-05.
+- [ ] F7-BE-05 Regras RN-POS-01..08 (limites, autorizações, identificação na NFC-e). *(parcial: RN-01/02/03/06/07/08 e limite de desconto/sangria com supervisor; RN-04 (fiado) e o valor de identificação obrigatória por UF (RN-05) pendentes — o CPF informado já vai para a NFC-e)*
+- [ ] F7-BE-06 Hub `print` + trabalhos de impressão (cupom, DANFE NFC-e, comprovante de sangria, fechamento). *(parcial: fila de trabalhos (cupom com QR da NFC-e, sangria/suprimento, fechamento, teste) e endpoints do agente por chave `/api/v1/agent/*` por consulta; hub SignalR `print` pendente)*
+- [x] F7-BE-07 Etiquetas de balança (EAN-13 prefixo 2, configurável preço/peso) — CA-POS-05.
 
 ### Agente de impressão (`agents/print-agent`)
 - [ ] F7-AG-01 .NET Worker Service com instalador Windows (e serviço Linux), pareamento por código.
@@ -342,18 +342,18 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F7-AG-05 Atualização automática e diagnóstico (página de teste de impressão).
 
 ### Frontend (`pos`)
-- [ ] F7-FE-01 Pareamento do dispositivo, login por PIN, abertura de caixa.
-- [ ] F7-FE-02 **Tela de venda** (desktop teclado + celular/tablet toque), leitor, câmera, multiplicador, peso, grade, complementos.
-- [ ] F7-FE-03 Pagamento (múltiplas formas, `NumericKeypad`, troco, Pix na tela, fiado com parcelas).
-- [ ] F7-FE-04 Descontos com `SupervisorAuthDialog`; vendas em espera; cancelamentos.
+- [ ] F7-FE-01 Pareamento do dispositivo, login por PIN, abertura de caixa. *(parcial: pareamento por código (chave do aparelho em cookie HttpOnly via BFF), login do operador com e-mail/senha e abertura com valor sugerido; login só por PIN e troca de operador com PIN pendentes)*
+- [ ] F7-FE-02 **Tela de venda** (desktop teclado + celular/tablet toque), leitor, câmera, multiplicador, peso, grade, complementos. *(parcial: busca sempre focada, leitor USB e câmera, `3*` multiplicador, etiqueta de balança, grade de variações; complementos (pizza) no PDV pendentes)*
+- [ ] F7-FE-03 Pagamento (múltiplas formas, `NumericKeypad`, troco, Pix na tela, fiado com parcelas). *(parcial: várias formas na mesma venda, teclado numérico com notas sugeridas, troco em destaque, CPF na nota; QR Pix dinâmico na tela e fiado pendentes — Pix é lançado como recebido)*
+- [x] F7-FE-04 Descontos com `SupervisorAuthDialog`; vendas em espera; cancelamentos. _(desconto no total; desconto por item pendente)_
 - [ ] F7-FE-05 Trocas/devoluções, pré-vendas, recebimento de fiado, consulta de preço/estoque.
-- [ ] F7-FE-06 Sangria, suprimento, fechamento (contagem por cédula) e relatório.
-- [ ] F7-FE-07 **Offline**: cache em IndexedDB, fila de vendas, indicador de status, sincronização.
-- [ ] F7-FE-08 Atalhos de teclado com legenda; modo "fila rápida" (mercado); busca por aplicação/OEM (autopeças).
-- [ ] F7-FE-09 Configurações do terminal (impressora, gaveta, balança, modo).
+- [x] F7-FE-06 Sangria, suprimento, fechamento (contagem por cédula) e relatório.
+- [x] F7-FE-07 **Offline**: cache em IndexedDB, fila de vendas, indicador de status, sincronização. _(total offline calculado no aparelho e confirmado pelo servidor ao sincronizar)_
+- [ ] F7-FE-08 Atalhos de teclado com legenda; modo "fila rápida" (mercado); busca por aplicação/OEM (autopeças). *(parcial: F4/F6/F8/Esc/Enter com legenda; fila rápida e busca OEM pendentes)*
+- [ ] F7-FE-09 Configurações do terminal (impressora, gaveta, balança, modo). *(parcial: no painel (Caixas → Configurações): bobina, gaveta, NFC-e, limites e modo; balança/etiqueta ainda só pela API)*
 
 ### Testes
-- [ ] F7-QA-01 CA-POS-01..06.
+- [x] F7-QA-01 CA-POS-01..06. _(integração `PosEndpointTests` + unidade da tela `cart.test.ts` e do `SupervisorAuthDialog`)_
 - [ ] F7-QA-02 E2E fluxos 7 e 8 (offline com rede derrubada pelo Playwright).
 - [ ] F7-QA-03 Teste de campo com hardware real (2 modelos de impressora térmica, 1 balança, leitor USB).
 

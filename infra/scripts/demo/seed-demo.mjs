@@ -698,6 +698,27 @@ async function seedFoodservice(email, host) {
   console.log(`  • Cardápio digital: http://${host}:3001/cardapio`);
 }
 
+// ---------------------------------------------------------------- PDV (F7)
+
+/** PIN do dono para autorizar desconto/sangria acima do limite no PDV (demonstração). */
+const SUPERVISOR_PIN = '2468';
+
+/**
+ * Caixas do PDV: cria os terminais (idempotente pelo nome) e define o PIN do dono, que autoriza
+ * desconto acima do limite e sangria grande. O pareamento do aparelho é feito ao vivo no vídeo (código de uso único).
+ */
+async function seedPos(email, terminals) {
+  const api = await loginAs(email);
+  if (!api) return console.log(`  • ${email}: não foi possível entrar — pulando PDV.`);
+  const probe = await api.call('GET', '/pos/terminals', undefined, { allow: [403, 404] });
+  if (probe.status !== 200) return console.log(`  • ${email}: módulo PDV indisponível nesta API — pulando.`);
+  for (const t of terminals) {
+    if (!probe.data.some((x) => x.name === t.name)) await api.post('/pos/terminals', { id: null, name: t.name, establishmentId: null, settings: t.settings, isActive: true });
+  }
+  await api.call('PUT', '/me/pin', { currentPassword: PASSWORD, pin: SUPERVISOR_PIN }, { allow: [400, 409] });
+  console.log(`  • ${email}: ${terminals.length} caixa(s) no PDV e PIN de supervisor do dono.`);
+}
+
 // ---------------------------------------------------------------- Fiscal em homologação (F6)
 
 /**
@@ -827,4 +848,10 @@ await seedFoodservice('demo.pizzaria@orbe.test', 'bellanapoli.localhost');
 console.log('\n🧾 Fiscal (homologação, provedor simulado)');
 await seedFiscal('demo.pizzaria@orbe.test', { stateRegistration: '110042490114', certificateDays: 25, accountantEmail: 'contador.pizzaria@orbe.test', autoIssue: [{ channel: 'Pos', type: 'Nfce' }, { channel: 'Menu', type: 'Nfce' }] });
 await seedFiscal('demo.modaurbana@orbe.test', { stateRegistration: '110042490115', certificateDays: 300, accountantEmail: 'contador.modaurbana@orbe.test', autoIssue: [{ channel: 'Pos', type: 'Nfce' }] });
+console.log('\n🧮 PDV (frente de caixa)');
+await seedPos('demo.pizzaria@orbe.test', [{ name: 'Caixa Balcão', settings: { paperWidth: 80, openDrawer: true, quickMode: false, issueNfce: true, cashLimit: 500, discountLimitPercent: 10 } }]);
+await seedPos('demo.modaurbana@orbe.test', [
+  { name: 'Caixa 1', settings: { paperWidth: 80, openDrawer: true, quickMode: false, issueNfce: true, cashLimit: 1000, discountLimitPercent: 10 } },
+  { name: 'Caixa 2 (tablet)', settings: { paperWidth: 58, openDrawer: false, quickMode: false, issueNfce: true, cashLimit: 800, discountLimitPercent: 5 } },
+]);
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');

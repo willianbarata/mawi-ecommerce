@@ -8,3 +8,4 @@ export * from './components/feedback/States';
 export * from './components/data/DataDisplay';
 export * from './components/form/Fields';
 export * from './components/form/BarcodeScanner';
+export * from './components/form/Keypad';
