@@ -102,6 +102,19 @@ O seed cria os caixas (**Caixa Balcão** na pizzaria; **Caixa 1** e **Caixa 2 (t
 9. **Fechamento cego**: menu ☰ → Fechar o caixa → conte por cédula → só depois aparece esperado × contado; falta vira lançamento de **quebra de caixa** no Financeiro (CA-POS-04). No painel, **Caixas (PDV) → Aberturas e fechamentos** mostra o relatório.
 10. **Impressão**: o cupom vai para a fila do caixa; "Agente de impressão" no painel gera a chave do agente (o agente Windows ainda não foi construído — os trabalhos ficam na fila, veja `GET /api/v1/agent/jobs/next`).
 
+## Restaurante: salão, cozinha, encomendas e ficha técnica (F8) — Pizzaria Bella Napoli
+O seed monta o salão (áreas **Salão** e **Varanda**, mesas 1 a 12 com QR), as praças **Forno** (pizzas, padrão), **Cozinha** (porções e sobremesas) e **Bar** (bebidas, imprime no Caixa Balcão), duas mesas em uso (mesa 3 e mesa 7, que já pediu a conta), as fichas técnicas das pizzas e o **pudim por encomenda** (24 h, até 8 por dia, sinal de 50%). Pedidos feitos pelo QR esperam a aprovação do garçom.
+
+1. **Mapa de mesas**: painel → **Salão**: cores por situação (livre, ocupada, conta pedida), tempo, total e o sino quando o cliente chama o garçom.
+2. **Garçom lança**: toque numa mesa livre → pessoas → **Adicionar itens** → pizza com tipo de massa obrigatório, borda e observação → **Enviar para a cozinha**. Sem internet os itens ficam "A enviar" e vão depois, sem duplicar.
+3. **Cozinha (KDS)**: painel → **Cozinha (KDS)** numa TV/tablet: cada praça só vê o que é dela; cores pelo tempo (amarelo a partir de 10 min, vermelho a partir de 20); **Iniciar → Pronto**; na **Expedição** (todas as praças) **Entregue**. O bar também sai impresso na fila do Caixa Balcão.
+4. **Cancelar item enviado**: na conta, lixeira num item "Na cozinha" → pede o motivo → o card da praça aparece riscado.
+5. **Conta e divisão**: **Conta** → dividir em 3 → receber Pix de uma parte, dinheiro de outra → "Falta" diminui; marcar "Cliente não quer pagar o serviço" tira os 10%; **Fechar a conta** gera o pedido (canal Mesa) com NFC-e de homologação.
+6. **Transferir / juntar**: **Transferir** itens para outra mesa (ela ganha conta) ou a conta inteira.
+7. **QR na mesa**: Salão → **Mesas e áreas** → ícone de QR da mesa → **Imprimir**. Abra o link do QR (http://bellanapoli.localhost:3001/mesa/…) no celular: o cliente vê o que já pediu, pede pelo cardápio, **Chamar o garçom** e **Pedir a conta** — no mapa a mesa fica laranja e o pedido aparece "para aprovar".
+8. **Encomendas**: painel → **Produção** → **Encomendas**: **Nova encomenda** (pudim) — datas antes de 24 h são recusadas; **Receber sinal** confirma e a encomenda entra na **Produção do dia**; **Pronta → Entregue** só com o saldo pago. Pela API pública da loja (`/api/v1/public/menu/preorders/options`) aparecem só as datas permitidas.
+9. **Ficha técnica e CMV**: **Produção → Ficha técnica e CMV**: custo de cada pizza pelos insumos (muçarela 300 g, farinha com 5% de perda…), CMV % e margem; feche uma mesa com pizza e veja o **CMV do período** e o estoque de muçarela baixar (Estoque).
+
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).
 2. **Catálogo**: abrir uma pizza (fotos, complementos, dados fiscais) e uma camiseta (grade de variações).
