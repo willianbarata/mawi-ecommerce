@@ -59,7 +59,7 @@ export function NumericKeypad({ value, onChange, decimal = false, shortcuts, dis
             disabled={disabled}
             onClick={() => onChange(applyKey(value, k, decimal))}
             aria-label={k === 'back' ? ptBR.keypad.backspace : k === 'clear' ? ptBR.keypad.clear : k}
-            sx={{ minHeight: 56, fontSize: 22, fontWeight: 700 }}
+            sx={{ minHeight: 52, fontSize: 22, fontWeight: 700 }}
           >
             {k === 'back' ? <BackspaceIcon /> : k === 'clear' ? 'C' : k}
           </Button>

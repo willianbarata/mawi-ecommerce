@@ -75,6 +75,18 @@ export function PaymentDialog({ open, total, online, onClose, onFinish }: Paymen
 
   const pixBlocked = method === 'Pix' && !online;
 
+  // Enter lança/finaliza mesmo quando o foco saiu do diálogo (ex.: o atalho de nota some ao quitar).
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.defaultPrevented) return;
+      e.preventDefault();
+      onEnter();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   return (
     <ResponsiveDialog
       open={open}
@@ -90,10 +102,7 @@ export function PaymentDialog({ open, total, online, onClose, onFinish }: Paymen
         spacing={2}
         sx={{ minWidth: { sm: 420 } }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            onEnter();
-          } else if (/^\d$/.test(e.key) && (e.target as HTMLElement).tagName !== 'INPUT') {
+          if (/^\d$/.test(e.key) && (e.target as HTMLElement).tagName !== 'INPUT') {
             setTyped((v) => (v + e.key).replace(/^0+(\d)/, '$1'));
           }
         }}
@@ -105,13 +114,13 @@ export function PaymentDialog({ open, total, online, onClose, onFinish }: Paymen
           </Typography>
         </Stack>
 
-        <ToggleButtonGroup exclusive fullWidth value={method} onChange={(_, m: PaymentMethod | null) => m && setMethod(m)} sx={{ flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(3, 1fr)', sm: 'repeat(5, 1fr)' }, gap: 1 }} role="radiogroup" aria-label={t('pos.paymentTitle')}>
           {PAYMENT_METHODS.map((m) => (
-            <ToggleButton key={m} value={m} sx={{ py: 1.5, fontWeight: 700 }}>
+            <Button key={m} role="radio" aria-checked={method === m} variant={method === m ? 'contained' : 'outlined'} onClick={() => setMethod(m)} sx={{ py: 1.25, fontWeight: 700 }}>
               {methodLabel(m)}
-            </ToggleButton>
+            </Button>
           ))}
-        </ToggleButtonGroup>
+        </Box>
 
         {pixBlocked && <Alert severity="warning">{t('pos.pixOffline')}</Alert>}
 
@@ -193,7 +202,7 @@ export function DiscountDialog({ open, value, onClose, onApply }: DiscountProps)
 
   const number = parseKeypad(typed);
   const apply = () => {
-    if (!(number > 0)) return;
+    if (!(number > 0) || !reason.trim()) return;
     onApply(mode === 'percent' ? { percent: Math.min(100, number), reason: reason || undefined } : { amount: number, reason: reason || undefined });
   };
 
@@ -205,7 +214,7 @@ export function DiscountDialog({ open, value, onClose, onApply }: DiscountProps)
       actions={
         <>
           {value && <Button onClick={() => onApply(undefined)}>{t('pos.removeDiscount')}</Button>}
-          <Button variant="contained" onClick={apply} disabled={!(number > 0)}>
+          <Button variant="contained" onClick={apply} disabled={!(number > 0) || !reason.trim()}>
             {t('pos.apply')}
           </Button>
         </>
@@ -220,7 +229,7 @@ export function DiscountDialog({ open, value, onClose, onApply }: DiscountProps)
           {mode === 'percent' ? `${typed || '0'} %` : `R$ ${typed || '0'}`}
         </Typography>
         <NumericKeypad value={typed} onChange={setTyped} decimal />
-        <TextField label={t('pos.discountReason')} value={reason} onChange={(e) => setReason(e.target.value)} />
+        <TextField label={t('pos.discountReason')} value={reason} onChange={(e) => setReason(e.target.value)} required />
       </Stack>
     </ResponsiveDialog>
   );

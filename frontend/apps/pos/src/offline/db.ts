@@ -46,3 +46,11 @@ export class PosDatabase extends Dexie {
     });
   }
 }
+
+let shared: PosDatabase | undefined;
+
+/** Banco único da página: abrir e fechar a cada montagem quebra no modo estrito do React (DatabaseClosedError). */
+export function getPosDatabase(): PosDatabase {
+  shared ??= new PosDatabase();
+  return shared;
+}

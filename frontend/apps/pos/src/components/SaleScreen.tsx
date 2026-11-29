@@ -31,7 +31,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { addLine, localTotals, looksLikeCode, parseScan, setQuantity, type CartLine, type Discount, type PaymentEntry } from '@/lib/cart';
 import { t } from '@/lib/i18n';
 import { authorizeSupervisor, errorCode, errorMessage, findByCode, isNetworkError, searchByName, sendQueuedSale, syncCatalog, type LocalItem } from '@/lib/pos';
-import { PosDatabase } from '@/offline/db';
+import { getPosDatabase } from '@/offline/db';
 import { enqueueSale, flushQueue } from '@/offline/syncQueue';
 import { uuidv7 } from '@/offline/uuidv7';
 import { CloseSessionDialog, MovementDialog, SalesDialog } from './CashDialogs';
@@ -59,7 +59,7 @@ interface Props {
 
 /** Tela de venda (docs/33 §6.3): desktop com busca e itens à esquerda e totais à direita; celular com barra fixa "Pagar". */
 export function SaleScreen({ terminal, session, onSessionChange, onLogout, onUnpair }: Props) {
-  const db = useMemo(() => new PosDatabase(), []);
+  const db = useMemo(() => getPosDatabase(), []);
   const online = useOnlineStatus();
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -86,7 +86,6 @@ export function SaleScreen({ terminal, session, onSessionChange, onLogout, onUnp
   useEffect(() => {
     void syncCatalog(db).catch(() => undefined);
     setHeld(JSON.parse(window.localStorage.getItem(HELD_KEY) ?? '[]') as HeldSale[]);
-    return () => db.close();
   }, [db]);
 
   const flush = useCallback(async () => {
@@ -198,6 +197,7 @@ export function SaleScreen({ terminal, session, onSessionChange, onLogout, onUnp
     const send = async (body: PosSaleCommand): Promise<boolean> => {
       try {
         const result = okData(await createPosSale(body));
+        setDialog(null);
         setDone({ result: result ?? null, change: result?.change ?? change });
         return true;
       } catch (e) {
@@ -208,6 +208,7 @@ export function SaleScreen({ terminal, session, onSessionChange, onLogout, onUnp
         if (isNetworkError(e)) {
           await enqueueSale(db, { ...body, offline: true });
           setPending((p) => p + 1);
+          setDialog(null);
           setDone({ result: null, change });
           return true;
         }

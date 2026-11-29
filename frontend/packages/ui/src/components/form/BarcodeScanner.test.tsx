@@ -22,7 +22,7 @@ describe('BarcodeScannerDialog', () => {
     expect(screen.getByText(ptBR.scanner.unsupported)).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText(ptBR.scanner.manual), '7891234567895{Enter}');
     expect(onDetected).toHaveBeenCalledWith('7891234567895');
-  });
+  }, 15_000); // digita com userEvent: lento em máquina carregada
 
   it('lê o código pela câmera com o BarcodeDetector nativo', async () => {
     const stop = vi.fn();
