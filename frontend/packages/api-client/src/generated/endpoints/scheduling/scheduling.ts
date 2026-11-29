@@ -28,16 +28,22 @@ import type {
   AppointmentDto,
   AppointmentStatusRequest,
   BookableServiceDto,
+  ClassBookingDto,
+  ClassBookingRequest,
+  ClassSessionDto,
   CommissionStatementDto,
   CompleteRequest,
   CreateAppointmentCommand,
   CreateBlockCommand,
+  CreateClassSessionsCommand,
   CreatePackageCommand,
   CreateRecurringAppointmentsCommand,
+  CreatedClassesDto,
   GetCommissionStatementParams,
   GetSchedulingCalendarParams,
   GetSchedulingSlotsParams,
   HttpValidationProblemDetails,
+  ListClassSessionsParams,
   ListScheduleBlocksParams,
   ListServicePackagesParams,
   ListWaitlistParams,
@@ -2234,6 +2240,622 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getUpdateSchedulingResourceMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type listClassSessionsResponse200 = {
+  data: ClassSessionDto[]
+  status: 200
+}
+    
+export type listClassSessionsResponseSuccess = (listClassSessionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listClassSessionsResponse = (listClassSessionsResponseSuccess)
+
+export const getListClassSessionsUrl = (params: ListClassSessionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/scheduling/classes?${stringifiedParams}` : `/api/v1/scheduling/classes`
+}
+
+export const listClassSessions = async (params: ListClassSessionsParams, options?: RequestInit): Promise<listClassSessionsResponse> => {
+  
+  return orbeFetch<listClassSessionsResponse>(getListClassSessionsUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListClassSessionsQueryKey = (params?: ListClassSessionsParams,) => {
+    return [
+    `/api/v1/scheduling/classes`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getListClassSessionsQueryOptions = <TData = Awaited<ReturnType<typeof listClassSessions>>, TError = unknown>(params: ListClassSessionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClassSessions>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListClassSessionsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listClassSessions>>> = ({ signal }) => listClassSessions(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClassSessions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListClassSessionsQueryResult = NonNullable<Awaited<ReturnType<typeof listClassSessions>>>
+export type ListClassSessionsQueryError = unknown
+
+
+export function useListClassSessions<TData = Awaited<ReturnType<typeof listClassSessions>>, TError = unknown>(
+ params: ListClassSessionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClassSessions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listClassSessions>>,
+          TError,
+          Awaited<ReturnType<typeof listClassSessions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListClassSessions<TData = Awaited<ReturnType<typeof listClassSessions>>, TError = unknown>(
+ params: ListClassSessionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClassSessions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listClassSessions>>,
+          TError,
+          Awaited<ReturnType<typeof listClassSessions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListClassSessions<TData = Awaited<ReturnType<typeof listClassSessions>>, TError = unknown>(
+ params: ListClassSessionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClassSessions>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListClassSessions<TData = Awaited<ReturnType<typeof listClassSessions>>, TError = unknown>(
+ params: ListClassSessionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClassSessions>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListClassSessionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type createClassSessionsResponse200 = {
+  data: CreatedClassesDto
+  status: 200
+}
+
+export type createClassSessionsResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type createClassSessionsResponseSuccess = (createClassSessionsResponse200) & {
+  headers: Headers;
+};
+export type createClassSessionsResponseError = (createClassSessionsResponse400) & {
+  headers: Headers;
+};
+
+export type createClassSessionsResponse = (createClassSessionsResponseSuccess | createClassSessionsResponseError)
+
+export const getCreateClassSessionsUrl = () => {
+
+
+  
+
+  return `/api/v1/scheduling/classes`
+}
+
+export const createClassSessions = async (createClassSessionsCommand: CreateClassSessionsCommand, options?: RequestInit): Promise<createClassSessionsResponse> => {
+  
+  return orbeFetch<createClassSessionsResponse>(getCreateClassSessionsUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createClassSessionsCommand,)
+  }
+);}
+
+
+
+
+export const getCreateClassSessionsMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClassSessions>>, TError,{data: CreateClassSessionsCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createClassSessions>>, TError,{data: CreateClassSessionsCommand}, TContext> => {
+
+const mutationKey = ['createClassSessions'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createClassSessions>>, {data: CreateClassSessionsCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createClassSessions(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateClassSessionsMutationResult = NonNullable<Awaited<ReturnType<typeof createClassSessions>>>
+    export type CreateClassSessionsMutationBody = CreateClassSessionsCommand
+    export type CreateClassSessionsMutationError = HttpValidationProblemDetails
+
+    export const useCreateClassSessions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClassSessions>>, TError,{data: CreateClassSessionsCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createClassSessions>>,
+        TError,
+        {data: CreateClassSessionsCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateClassSessionsMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type cancelClassSessionResponse200 = {
+  data: ClassSessionDto
+  status: 200
+}
+    
+export type cancelClassSessionResponseSuccess = (cancelClassSessionResponse200) & {
+  headers: Headers;
+};
+;
+
+export type cancelClassSessionResponse = (cancelClassSessionResponseSuccess)
+
+export const getCancelClassSessionUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/scheduling/classes/${id}/cancel`
+}
+
+export const cancelClassSession = async (id: string, options?: RequestInit): Promise<cancelClassSessionResponse> => {
+  
+  return orbeFetch<cancelClassSessionResponse>(getCancelClassSessionUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getCancelClassSessionMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelClassSession>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelClassSession>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['cancelClassSession'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelClassSession>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelClassSession(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelClassSessionMutationResult = NonNullable<Awaited<ReturnType<typeof cancelClassSession>>>
+    
+    export type CancelClassSessionMutationError = unknown
+
+    export const useCancelClassSession = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelClassSession>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelClassSession>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getCancelClassSessionMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type listClassBookingsResponse200 = {
+  data: ClassBookingDto[]
+  status: 200
+}
+    
+export type listClassBookingsResponseSuccess = (listClassBookingsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listClassBookingsResponse = (listClassBookingsResponseSuccess)
+
+export const getListClassBookingsUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/scheduling/classes/${id}/bookings`
+}
+
+export const listClassBookings = async (id: string, options?: RequestInit): Promise<listClassBookingsResponse> => {
+  
+  return orbeFetch<listClassBookingsResponse>(getListClassBookingsUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListClassBookingsQueryKey = (id?: string,) => {
+    return [
+    `/api/v1/scheduling/classes/${id}/bookings`
+    ] as const;
+    }
+
+    
+export const getListClassBookingsQueryOptions = <TData = Awaited<ReturnType<typeof listClassBookings>>, TError = unknown>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClassBookings>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListClassBookingsQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listClassBookings>>> = ({ signal }) => listClassBookings(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClassBookings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListClassBookingsQueryResult = NonNullable<Awaited<ReturnType<typeof listClassBookings>>>
+export type ListClassBookingsQueryError = unknown
+
+
+export function useListClassBookings<TData = Awaited<ReturnType<typeof listClassBookings>>, TError = unknown>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClassBookings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listClassBookings>>,
+          TError,
+          Awaited<ReturnType<typeof listClassBookings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListClassBookings<TData = Awaited<ReturnType<typeof listClassBookings>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClassBookings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listClassBookings>>,
+          TError,
+          Awaited<ReturnType<typeof listClassBookings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListClassBookings<TData = Awaited<ReturnType<typeof listClassBookings>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClassBookings>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListClassBookings<TData = Awaited<ReturnType<typeof listClassBookings>>, TError = unknown>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listClassBookings>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListClassBookingsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type bookClassResponse200 = {
+  data: ClassBookingDto
+  status: 200
+}
+
+export type bookClassResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type bookClassResponseSuccess = (bookClassResponse200) & {
+  headers: Headers;
+};
+export type bookClassResponseError = (bookClassResponse400) & {
+  headers: Headers;
+};
+
+export type bookClassResponse = (bookClassResponseSuccess | bookClassResponseError)
+
+export const getBookClassUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/scheduling/classes/${id}/bookings`
+}
+
+export const bookClass = async (id: string,
+    classBookingRequest: ClassBookingRequest, options?: RequestInit): Promise<bookClassResponse> => {
+  
+  return orbeFetch<bookClassResponse>(getBookClassUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      classBookingRequest,)
+  }
+);}
+
+
+
+
+export const getBookClassMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bookClass>>, TError,{id: string;data: ClassBookingRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bookClass>>, TError,{id: string;data: ClassBookingRequest}, TContext> => {
+
+const mutationKey = ['bookClass'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bookClass>>, {id: string;data: ClassBookingRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  bookClass(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BookClassMutationResult = NonNullable<Awaited<ReturnType<typeof bookClass>>>
+    export type BookClassMutationBody = ClassBookingRequest
+    export type BookClassMutationError = HttpValidationProblemDetails
+
+    export const useBookClass = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bookClass>>, TError,{id: string;data: ClassBookingRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bookClass>>,
+        TError,
+        {id: string;data: ClassBookingRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getBookClassMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type checkInClassBookingResponse200 = {
+  data: ClassBookingDto
+  status: 200
+}
+    
+export type checkInClassBookingResponseSuccess = (checkInClassBookingResponse200) & {
+  headers: Headers;
+};
+;
+
+export type checkInClassBookingResponse = (checkInClassBookingResponseSuccess)
+
+export const getCheckInClassBookingUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/scheduling/class-bookings/${id}/check-in`
+}
+
+export const checkInClassBooking = async (id: string, options?: RequestInit): Promise<checkInClassBookingResponse> => {
+  
+  return orbeFetch<checkInClassBookingResponse>(getCheckInClassBookingUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getCheckInClassBookingMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkInClassBooking>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkInClassBooking>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['checkInClassBooking'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkInClassBooking>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  checkInClassBooking(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckInClassBookingMutationResult = NonNullable<Awaited<ReturnType<typeof checkInClassBooking>>>
+    
+    export type CheckInClassBookingMutationError = unknown
+
+    export const useCheckInClassBooking = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkInClassBooking>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof checkInClassBooking>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getCheckInClassBookingMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type cancelClassBookingResponse200 = {
+  data: ClassBookingDto
+  status: 200
+}
+    
+export type cancelClassBookingResponseSuccess = (cancelClassBookingResponse200) & {
+  headers: Headers;
+};
+;
+
+export type cancelClassBookingResponse = (cancelClassBookingResponseSuccess)
+
+export const getCancelClassBookingUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/scheduling/class-bookings/${id}/cancel`
+}
+
+export const cancelClassBooking = async (id: string, options?: RequestInit): Promise<cancelClassBookingResponse> => {
+  
+  return orbeFetch<cancelClassBookingResponse>(getCancelClassBookingUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getCancelClassBookingMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelClassBooking>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelClassBooking>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['cancelClassBooking'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelClassBooking>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelClassBooking(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelClassBookingMutationResult = NonNullable<Awaited<ReturnType<typeof cancelClassBooking>>>
+    
+    export type CancelClassBookingMutationError = unknown
+
+    export const useCancelClassBooking = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelClassBooking>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelClassBooking>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getCancelClassBookingMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

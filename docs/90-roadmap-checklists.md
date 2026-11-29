@@ -403,14 +403,14 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F9-BE-08 Comissões (regras e fechamento) — CA-SCH-06. *(parcial: % por profissional e extrato por período; regra por serviço e fechamento em contas a pagar pendentes)*
 - [ ] F9-BE-09 Lembretes e confirmação por WhatsApp interativo (CA-SCH-05). *(parcial: confirmação pelo link da reserva muda para Confirmado; envio do lembrete e WhatsApp interativo dependem do provedor oficial)*
 - [ ] F9-BE-10 Formulários/anamnese, evolução com fotos, dados sensíveis criptografados.
-- [ ] F9-BE-11 Turmas/aulas coletivas com capacidade e check-in.
+- [x] F9-BE-11 Turmas/aulas coletivas com capacidade e check-in. _(grade semanal, capacidade garantida sob concorrência, lista de espera da aula com promoção e aviso, check-in consumindo crédito de pacote, aula ocupa instrutor; reserva pela loja em /aulas. Mensalidade/planos ficam para o módulo Recorrência)_
 
 ### Frontend
 - [ ] F9-FE-01 `CalendarView` (dia por profissional/recurso, semana, mês, lista; arrastar no desktop; abas no celular). *(parcial: dia por profissional com abas no celular, semana, mês e lista com filtro por profissional; arrastar para remarcar (dia, horário e profissional) no desktop; colunas por sala/equipamento no dia)*
 - [ ] F9-FE-02 Novo agendamento em 3 toques (drawer/bottom sheet) e detalhe.
 - [ ] F9-FE-03 Cadastros: profissionais, recursos, horários, bloqueios, configurações.
 - [ ] F9-FE-04 Fluxo público de agendamento + minha reserva (remarcar/cancelar) + sinal Pix.
-- [ ] F9-FE-05 Pacotes, comissões (extrato), turmas, lista de espera. *(parcial: pacotes, extrato de comissões e lista de espera (aba no painel + "Me avise se abrir vaga" na loja quando o dia está lotado); turmas pendentes)*
+- [x] F9-FE-05 Pacotes, comissões (extrato), turmas, lista de espera. _(pacotes, extrato de comissões, lista de espera (painel + loja) e turmas (aba Turmas com lista de chamada + página /aulas na loja))_
 - [ ] F9-FE-06 Editor de formulários/anamnese e preenchimento pelo cliente.
 - [ ] F9-FE-07 App do profissional (agenda, ficha, evolução, comissões).
 

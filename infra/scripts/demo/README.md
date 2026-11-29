@@ -20,6 +20,7 @@ Painel: http://localhost:3000/login
 | **Pizzaria Bella Napoli** | Alimentação | `demo.pizzaria@orbe.test` | `carla.caixa@orbe.test` (caixa), `rafael.garcom@orbe.test` (garçom), `lucia.cozinha@orbe.test` (cozinha), `marcos.entrega@orbe.test` (entregador) |
 | **Moda Urbana Store** | Varejo | `demo.modaurbana@orbe.test` | `thiago.vendas@orbe.test` (atendente), `patricia.caixa@orbe.test` (caixa), `lucas.estoque@orbe.test` (gerente) |
 | **Barbearia Navalha de Ouro** | Beleza e bem-estar | `demo.barbearia@orbe.test` | `ana.recepcao@orbe.test` (recepção) |
+| **Studio Equilíbrio Pilates** | Beleza e bem-estar | `demo.pilates@orbe.test` | — |
 
 ## Lojas virtuais (vitrine pública)
 Com o app da loja rodando (`node frontend/apps/storefront/node_modules/next/dist/bin/next dev frontend/apps/storefront --port 3001`):
@@ -131,6 +132,14 @@ O seed cria a barbearia com loja publicada em **http://navalha.localhost:3001** 
 10. **A domicílio**: o serviço **Corte em domicílio** (40 min + 30 min de deslocamento) pede o endereço no agendamento online e no painel; o barbeiro fica ocupado até o fim do deslocamento (o próximo horário livre começa 70 min depois). Em **Serviços**, a chave **A domicílio** define o tempo de deslocamento.
 11. **Agendamento recorrente**: **Novo agendamento** → escolha o barbeiro → ligue **Repetir** (toda semana, a cada 2 ou 4 semanas; quantas vezes). Os horários que batem com outro agendamento voltam listados como "não agendados".
 12. **Configurações** (aba): grade de horários, antecedência mínima, prazo do sinal, cancelamento e faltas para exigir sinal; o link de agendamento online aparece no topo.
+
+## Turmas / aulas coletivas (F9) — Studio Equilíbrio Pilates
+O seed cria o studio com loja em **http://pilates.localhost:3001**, a instrutora **Camila**, a **Sala de aparelhos** e a grade de **Pilates em grupo** (seg/qua/sex 7h e ter/qui 18h, 4 semanas, 6 vagas). A primeira aula já está lotada (6 inscritas + 1 na espera) e a Beatriz tem o **Plano 8 aulas**.
+
+1. **Grade**: painel (login do studio) → **Agenda** → aba **Turmas**: aulas da semana com vagas ocupadas e quantos estão na espera; setas trocam de semana. **Nova aula** cria uma aula ou a grade semanal (pula semanas em que a instrutora ou a sala já estão ocupadas).
+2. **Lista de chamada**: toque na aula → alunos com situação; **Presença** marca presente e, se o aluno tem pacote, consome 1 crédito (Beatriz: veja a aba **Pacotes**); **Cancelar vaga** passa a vaga para o primeiro da espera, que recebe aviso por WhatsApp (fila de notificações, provedor simulado).
+3. **Reserva pelo aluno**: http://pilates.localhost:3001/aulas → próximas aulas com vagas; **Reservar vaga** com nome e celular; aula lotada oferece **Entrar na lista de espera**. Duas pessoas reservando a última vaga ao mesmo tempo: só uma fica com ela, a outra vai para a espera.
+4. **Aula ocupa a instrutora**: na aba **Dia** da agenda, os horários de aula da Camila não aparecem para atendimentos avulsos.
 
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).

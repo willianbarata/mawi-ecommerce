@@ -841,6 +841,53 @@ async function barbearia() {
   console.log('  • Barbearia Navalha de Ouro: 6 serviços (1 a domicílio), 2 barbeiros, agenda dos próximos dias, pacote do Carlos e agendamento online em http://navalha.localhost:3001/agendar');
 }
 
+// ---------------------------------------------------------------- Turmas (F9-BE-11): Studio Equilíbrio Pilates
+
+async function studio() {
+  const api = await createCompany({ businessName: 'Studio Equilíbrio Pilates', profileCode: 'beauty_wellness', ownerName: 'Camila Equilíbrio', email: 'demo.pilates@orbe.test', phone: '11987650006', slug: 'equilibrio-pilates' });
+  if (!api) return;
+  const probe = await api.call('GET', '/scheduling/professionals', undefined, { allow: [403, 404] });
+  if (probe.status !== 200) return console.log('  • Studio: módulo de agenda indisponível nesta API — pulando.');
+  if (probe.data.length > 0) return console.log('  • Studio Equilíbrio Pilates: já existe — pulando.');
+
+  await api.put('/storefront', { name: 'Studio Equilíbrio Pilates', type: 'Ecommerce', primaryDomain: 'pilates.localhost', description: 'Pilates em grupo pequeno. Reserve sua vaga.' });
+  await api.post('/storefront/publish');
+
+  const pilates = await api.post('/catalog/items', { type: 'Service', name: 'Pilates em grupo', price: 60, unit: 'UN', trackStock: false, channels: ['scheduling', 'pos'] });
+  await api.put('/scheduling/services', { itemId: pilates, durationMinutes: 60, bufferMinutes: 0, depositPercent: 0, onlineBooking: false });
+  const hours = [1, 2, 3, 4, 5, 6].map((day) => ({ day, start: '06:00', end: '21:00' }));
+  const camila = await api.post('/scheduling/professionals', { name: 'Camila (instrutora)', commissionPercent: 30, hours, color: null });
+  const room = await api.post('/scheduling/resources', { id: null, name: 'Sala de aparelhos', kind: 'Room' });
+
+  // Grade: seg/qua/sex 7h e ter/qui 18h, 4 semanas, 6 vagas.
+  const nextDay = (weekday) => {
+    for (let i = 1; i <= 7; i++) {
+      const d = new Date(Date.now() - 3 * 3600000 + i * 86400000);
+      if (d.getUTCDay() === weekday) return i;
+    }
+    return 1;
+  };
+  const first = [];
+  for (const [weekday, hour] of [[1, 7], [3, 7], [5, 7], [2, 18], [4, 18]]) {
+    const created = await api.post('/scheduling/classes', { serviceItemId: pilates, professionalId: camila.id, resourceId: room.id, startAt: localIso(nextDay(weekday), hour, 0), durationMinutes: 60, capacity: 6, repeatWeeks: 4 });
+    if (created.created.length > 0) first.push(created.created[0]);
+  }
+
+  // Alunos na primeira aula (uma lotada para mostrar a lista de espera).
+  first.sort((a, b) => a.startAt.localeCompare(b.startAt));
+  const students = ['Beatriz Lima', 'Carla Souza', 'Daniela Reis', 'Elisa Martins', 'Fernanda Alves', 'Gabriela Nunes', 'Helena Costa'];
+  for (const [i, name] of students.entries()) {
+    await api.call('POST', `/scheduling/classes/${first[0].id}/bookings`, { customerName: name, customerPhone: `1197777000${i}` }, { allow: [400, 409] });
+  }
+  if (first[1]) {
+    for (const [i, name] of students.slice(0, 3).entries()) {
+      await api.call('POST', `/scheduling/classes/${first[1].id}/bookings`, { customerName: name, customerPhone: `1197777000${i}` }, { allow: [400, 409] });
+    }
+  }
+  await api.post('/scheduling/packages', { customerName: 'Beatriz Lima', customerPhone: '11977770000', serviceItemId: pilates, name: 'Plano 8 aulas', total: 8, used: 2, expiresOn: null });
+  console.log('  • Studio Equilíbrio Pilates: grade de aulas (4 semanas), sala de aparelhos, alunos inscritos e lista de espera; reserva em http://pilates.localhost:3001/aulas');
+}
+
 // ---------------------------------------------------------------- Fiscal em homologação (F6)
 
 /**
@@ -980,4 +1027,6 @@ console.log('\n🍽️  Salão e cozinha');
 await seedDining('demo.pizzaria@orbe.test');
 console.log('\n💈 Agenda (barbearia)');
 await barbearia();
+console.log('\n🧘 Turmas (studio de pilates)');
+await studio();
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');

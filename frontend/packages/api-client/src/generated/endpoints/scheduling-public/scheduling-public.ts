@@ -24,6 +24,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ClassBookingRequest,
   GetPublicBookingProfessionalsParams,
   GetPublicBookingSlotsParams,
   HttpValidationProblemDetails,
@@ -31,6 +32,8 @@ import type {
   ProblemDetails,
   PublicAppointmentDto,
   PublicBookingServiceDto,
+  PublicClassBookingDto,
+  PublicClassDto,
   PublicProfessionalDto,
   PublicWaitlistRequest,
   SlotDto
@@ -725,6 +728,197 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getCancelPublicAppointmentMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getPublicClassesResponse200 = {
+  data: PublicClassDto[]
+  status: 200
+}
+    
+export type getPublicClassesResponseSuccess = (getPublicClassesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getPublicClassesResponse = (getPublicClassesResponseSuccess)
+
+export const getGetPublicClassesUrl = () => {
+
+
+  
+
+  return `/api/v1/public/booking/classes`
+}
+
+export const getPublicClasses = async ( options?: RequestInit): Promise<getPublicClassesResponse> => {
+  
+  return orbeFetch<getPublicClassesResponse>(getGetPublicClassesUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetPublicClassesQueryKey = () => {
+    return [
+    `/api/v1/public/booking/classes`
+    ] as const;
+    }
+
+    
+export const getGetPublicClassesQueryOptions = <TData = Awaited<ReturnType<typeof getPublicClasses>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicClasses>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicClassesQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicClasses>>> = ({ signal }) => getPublicClasses({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicClasses>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicClassesQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicClasses>>>
+export type GetPublicClassesQueryError = unknown
+
+
+export function useGetPublicClasses<TData = Awaited<ReturnType<typeof getPublicClasses>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicClasses>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicClasses>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicClasses>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicClasses<TData = Awaited<ReturnType<typeof getPublicClasses>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicClasses>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicClasses>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicClasses>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicClasses<TData = Awaited<ReturnType<typeof getPublicClasses>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicClasses>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPublicClasses<TData = Awaited<ReturnType<typeof getPublicClasses>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicClasses>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicClassesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type bookPublicClassResponse200 = {
+  data: PublicClassBookingDto
+  status: 200
+}
+
+export type bookPublicClassResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type bookPublicClassResponseSuccess = (bookPublicClassResponse200) & {
+  headers: Headers;
+};
+export type bookPublicClassResponseError = (bookPublicClassResponse400) & {
+  headers: Headers;
+};
+
+export type bookPublicClassResponse = (bookPublicClassResponseSuccess | bookPublicClassResponseError)
+
+export const getBookPublicClassUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/public/booking/classes/${id}/bookings`
+}
+
+export const bookPublicClass = async (id: string,
+    classBookingRequest: ClassBookingRequest, options?: RequestInit): Promise<bookPublicClassResponse> => {
+  
+  return orbeFetch<bookPublicClassResponse>(getBookPublicClassUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      classBookingRequest,)
+  }
+);}
+
+
+
+
+export const getBookPublicClassMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bookPublicClass>>, TError,{id: string;data: ClassBookingRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bookPublicClass>>, TError,{id: string;data: ClassBookingRequest}, TContext> => {
+
+const mutationKey = ['bookPublicClass'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bookPublicClass>>, {id: string;data: ClassBookingRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  bookPublicClass(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BookPublicClassMutationResult = NonNullable<Awaited<ReturnType<typeof bookPublicClass>>>
+    export type BookPublicClassMutationBody = ClassBookingRequest
+    export type BookPublicClassMutationError = HttpValidationProblemDetails
+
+    export const useBookPublicClass = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bookPublicClass>>, TError,{id: string;data: ClassBookingRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bookPublicClass>>,
+        TError,
+        {id: string;data: ClassBookingRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getBookPublicClassMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
