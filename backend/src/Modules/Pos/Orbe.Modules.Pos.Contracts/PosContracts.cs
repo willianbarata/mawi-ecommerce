@@ -26,3 +26,13 @@ public static class PosHeaders
     public const string DeviceKey = "X-Pos-Device";
     public const string AgentKey = "X-Agent-Key";
 }
+
+/// <summary>Linha de impressão para outros módulos (comanda de cozinha, via do entregador): texto, linha, qr, feed, cut.</summary>
+public sealed record PosPrintLine(string Type, string? Text = null, string Align = "left", bool Bold = false, int Size = 1);
+
+/// <summary>Fila de impressão de um caixa, atendida pelo agente de impressão (F8-BE-06: comanda por praça).</summary>
+public interface IPosPrintQueue
+{
+    /// <summary>Enfileira no caixa; false quando o caixa não existe nesta empresa.</summary>
+    Task<bool> EnqueueAsync(Guid terminalId, string title, IReadOnlyList<PosPrintLine> lines, CancellationToken cancellationToken);
+}

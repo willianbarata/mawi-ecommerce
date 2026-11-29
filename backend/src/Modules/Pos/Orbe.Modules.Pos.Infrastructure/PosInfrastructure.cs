@@ -244,6 +244,7 @@ public sealed class PosModule : IModule, IModuleMigrator
         services.AddSingleton<IPosCatalogCache, MemoryPosCatalogCache>();
         services.AddScoped<DeviceGuard>();
         services.AddScoped<PosSaleProcessor>();
+        services.AddScoped<IPosPrintQueue, PosPrintQueue>();
         services.AddHandlersFromAssembly(typeof(IPosRepository).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {

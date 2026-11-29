@@ -364,12 +364,12 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 ## F8 — Restaurante: Salão, Garçom, KDS, Encomendas, Ficha técnica → **M2**
 
 ### Backend
-- [ ] F8-BE-01 Áreas, mesas (QR exclusivo), comandas (mesa/individual), status.
-- [ ] F8-BE-02 Lançamento, envio à cozinha, transferência, junção, cancelamento com motivo (RN-FOOD-05).
-- [ ] F8-BE-03 Fechamento: taxa de serviço, couvert, consumação mínima, divisão de conta (CA-FOOD-04), pagamentos parciais.
-- [ ] F8-BE-04 Pedido pela mesa via QR, chamar garçom, pedir a conta.
-- [ ] F8-BE-05 Praças de produção e roteamento; hub `kitchen`; tickets com status por item.
-- [ ] F8-BE-06 Impressão de comandas por praça e via do entregador (agente).
+- [x] F8-BE-01 Áreas, mesas (QR exclusivo), comandas (mesa/individual), status.
+- [x] F8-BE-02 Lançamento, envio à cozinha, transferência, junção, cancelamento com motivo (RN-FOOD-05).
+- [ ] F8-BE-03 Fechamento: taxa de serviço, couvert, consumação mínima, divisão de conta (CA-FOOD-04), pagamentos parciais. *(parcial: taxa de serviço recusável, couvert por pessoa, divisão igual com centavos distribuídos, pagamentos parciais e fechamento no canal Mesa (financeiro/NFC-e como qualquer venda); consumação mínima e divisão por itens pendentes)*
+- [x] F8-BE-04 Pedido pela mesa via QR, chamar garçom, pedir a conta. _(aprovação do garçom configurável)_
+- [ ] F8-BE-05 Praças de produção e roteamento; hub `kitchen`; tickets com status por item. *(parcial: praças com roteamento por item/categoria e praça padrão, tickets com status por ticket; KDS por consulta — hub SignalR e status por item pendentes)*
+- [ ] F8-BE-06 Impressão de comandas por praça e via do entregador (agente). *(parcial: comanda por praça (sem preços) e aviso de cancelamento na fila do caixa da praça, impressos pelo agente; via do entregador pendente)*
 - [ ] F8-BE-07 Encomendas: antecedência, capacidade diária, sinal, plano de produção (CA-FOOD-07).
 - [ ] F8-BE-08 Ficha técnica, CMV teórico, baixa de insumos (CA-INV-02).
 - [ ] F8-BE-09 Rodízio e fila de espera com aviso.

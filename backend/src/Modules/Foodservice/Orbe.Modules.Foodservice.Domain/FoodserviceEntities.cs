@@ -996,6 +996,17 @@ public static class FoodserviceErrors
     public static readonly Error Empty = Error.Validation("foodservice.empty", "Adicione itens ao pedido.");
     public static readonly Error ItemUnavailable = Error.Validation("foodservice.item_unavailable", "Um item do pedido não está disponível no cardápio agora.");
 
+    public static readonly Error InvalidTable = Error.Validation("foodservice.invalid_table", "Informe o número da mesa (até 20 caracteres) e de 1 a 100 lugares.");
+    public static readonly Error InvalidTab = Error.Validation("foodservice.invalid_tab", "Informe a mesa ou o número da comanda e de 1 a 100 pessoas.");
+    public static readonly Error TableBusy = Error.Conflict("foodservice.table_busy", "Esta mesa já tem uma conta aberta.");
+    public static readonly Error TabClosed = Error.Conflict("foodservice.tab_closed", "Esta conta já foi fechada.");
+    public static readonly Error TabNotEmpty = Error.Conflict("foodservice.tab_not_empty", "A conta tem itens enviados ou pagamentos: feche a conta em vez de cancelar.");
+    public static readonly Error CancelSentForbidden = Error.Forbidden("foodservice.cancel_sent_forbidden", "Item já foi para a cozinha: só quem tem permissão pode cancelar, com motivo.");
+    public static readonly Error InvalidPayment = Error.Validation("foodservice.invalid_payment", "Valor inválido: maior que zero e até o saldo da conta (troco só em dinheiro).");
+    public static readonly Error BalanceOpen = Error.Conflict("foodservice.balance_open", "A mesa ainda tem saldo em aberto.");
+    public static readonly Error PendingItems = Error.Conflict("foodservice.pending_items", "Há itens lançados que não foram enviados à cozinha nem aprovados.");
+    public static readonly Error StationOutput = Error.Validation("foodservice.station_output", "A praça precisa aparecer no KDS ou imprimir em algum caixa.");
+
     public static Error BelowMinimum(decimal minimum) =>
         Error.Validation("foodservice.below_minimum", $"Pedido mínimo de {minimum.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))}.");
 }

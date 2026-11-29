@@ -27,7 +27,8 @@ public sealed record PublicWorld(
     Guid ShippingRuleA,
     HttpClient AdminA,
     Guid FoodItemA,
-    string FoodTokenA);
+    string FoodTokenA,
+    string TableTokenA);
 
 public sealed record PublicIsolationScenario(string Method, string RoutePattern, Func<PublicWorld, HttpClient, Func<string, HttpClient>, Task> ActAndAssert);
 
@@ -249,6 +250,21 @@ public static class PublicIsolationScenarios
             await Blocked(r, HttpStatusCode.OK);
             (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("deliverable").GetBoolean().ShouldBeFalse();
         }),
+
+        // Mesa pelo QR (F8-BE-04): o código da mesa do A no domínio da B não existe.
+        new("GET", "/api/v1/public/tables/{token}", async (w, b, _) => await Blocked(await b.GetAsync($"/api/v1/public/tables/{w.TableTokenA}"), HttpStatusCode.NotFound)),
+        new("POST", "/api/v1/public/tables/{token}/orders", async (w, b, anon) =>
+        {
+            await Blocked(await b.PostAsJsonAsync($"/api/v1/public/tables/{w.TableTokenA}/orders", new { items = new[] { new { clientId = Guid.NewGuid(), itemId = w.FoodItemA, quantity = 1m } } }), HttpStatusCode.NotFound);
+            var mine = await anon(w.HostA).GetFromJsonAsync<JsonElement>($"/api/v1/public/tables/{w.TableTokenA}");
+            mine.GetProperty("items").GetArrayLength().ShouldBe(1);
+        }),
+        new("POST", "/api/v1/public/tables/{token}/call-waiter", async (w, b, _) => await Blocked(await b.PostAsync($"/api/v1/public/tables/{w.TableTokenA}/call-waiter", null), HttpStatusCode.NotFound)),
+        new("POST", "/api/v1/public/tables/{token}/request-bill", async (w, b, anon) =>
+        {
+            await Blocked(await b.PostAsync($"/api/v1/public/tables/{w.TableTokenA}/request-bill", null), HttpStatusCode.NotFound);
+            (await anon(w.HostA).GetFromJsonAsync<JsonElement>($"/api/v1/public/tables/{w.TableTokenA}")).GetProperty("billRequested").GetBoolean().ShouldBeFalse();
+        }),
     ];
 
     /// <summary>Rotas públicas sem dados de empresa (cadastro de novas empresas e catálogo de planos/segmentos).</summary>
@@ -406,7 +422,13 @@ public sealed class PublicStoreIsolationSuite(ApiFixture fixture)
             foodOrder.IsSuccessStatusCode.ShouldBeTrue(await foodOrder.Content.ReadAsStringAsync());
             var foodToken = (await foodOrder.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
 
-            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken);
+            // Mesa do A com QR (F8): conta aberta com item.
+            var area = await (await a.PostAsJsonAsync("/api/v1/foodservice/areas", new { name = "Salão Segredo", order = 0 })).Content.ReadFromJsonAsync<JsonElement>();
+            var table = await (await a.PostAsJsonAsync("/api/v1/foodservice/tables", new { areaId = area.GetProperty("id").GetGuid(), number = "Segredo 1", seats = 4 })).Content.ReadFromJsonAsync<JsonElement>();
+            var tableToken = table.GetProperty("qrToken").GetString()!;
+            (await pubA.PostAsJsonAsync($"/api/v1/public/tables/{tableToken}/orders", new { items = new[] { new { clientId = Guid.NewGuid(), itemId = foodItem, quantity = 1m } } })).EnsureSuccessStatusCode();
+
+            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken);
             return world;
         }
         finally

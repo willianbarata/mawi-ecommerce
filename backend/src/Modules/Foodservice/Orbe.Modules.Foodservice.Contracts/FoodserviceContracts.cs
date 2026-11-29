@@ -17,6 +17,18 @@ public static class FoodservicePermissions
 
     /// <summary>App do entregador: só as próprias entregas (papel Entregador).</summary>
     public const string DeliveriesOwn = "foodservice.deliveries.own";
+
+    // Salão e cozinha (F8). Garçom: "foodservice.tables.*" + "foodservice.tabs.*"; Cozinha: "foodservice.kds.*".
+    public const string TablesRead = "foodservice.tables.read";
+    public const string TablesManage = "foodservice.tables.manage";
+    public const string TabsRead = "foodservice.tabs.read";
+    public const string TabsWrite = "foodservice.tabs.write";
+
+    /// <summary>RN-FOOD-05: cancelar item que já foi para a cozinha.</summary>
+    public const string TabsCancelSent = "foodservice.tabs.cancel";
+    public const string StationsManage = "foodservice.stations.manage";
+    public const string KdsRead = "foodservice.kds.read";
+    public const string KdsWrite = "foodservice.kds.write";
 }
 
 /// <summary>Canal "orders" do hub de tempo real (docs/31 §9).</summary>

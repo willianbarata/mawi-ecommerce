@@ -51,6 +51,18 @@ public sealed class FoodserviceDbContext(DbContextOptions<FoodserviceDbContext> 
     /// <summary>Índice global sem RLS (ADR-008): só ids e o horário do aviso.</summary>
     public DbSet<PendingAcceptance> PendingAcceptances => Set<PendingAcceptance>();
 
+    public DbSet<DiningSettings> DiningSettings => Set<DiningSettings>();
+
+    public DbSet<DiningArea> DiningAreas => Set<DiningArea>();
+
+    public DbSet<DiningTable> DiningTables => Set<DiningTable>();
+
+    public DbSet<Tab> Tabs => Set<Tab>();
+
+    public DbSet<KitchenStation> KitchenStations => Set<KitchenStation>();
+
+    public DbSet<KitchenTicket> KitchenTickets => Set<KitchenTicket>();
+
     protected override void BeforeConfigurations(ModelBuilder modelBuilder)
     {
         modelBuilder.Ignore<OpeningHours>();
@@ -58,6 +70,10 @@ public sealed class FoodserviceDbContext(DbContextOptions<FoodserviceDbContext> 
         modelBuilder.Ignore<FoodOrderLine>();
         modelBuilder.Ignore<FoodOrderStatusChange>();
         modelBuilder.Ignore<FoodAddress>();
+        modelBuilder.Ignore<TabItem>();
+        modelBuilder.Ignore<TabPayment>();
+        modelBuilder.Ignore<TabModifier>();
+        modelBuilder.Ignore<KitchenTicketItem>();
     }
 }
 
@@ -404,6 +420,10 @@ public sealed class FoodserviceModule : IModule, IModuleMigrator
         services.AddScoped<MenuOrderCalculator>();
         services.AddScoped<FoodOrderEvents>();
         services.AddScoped<FoodOrderWorkflow>();
+        services.AddScoped<IDiningRepository, DiningRepository>();
+        services.AddScoped<DiningSettingsProvider>();
+        services.AddScoped<TabPricer>();
+        services.AddScoped<KitchenDispatcher>();
         services.AddHandlersFromAssembly(typeof(IFoodserviceRepository).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {
@@ -418,6 +438,7 @@ public sealed class FoodserviceModule : IModule, IModuleMigrator
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
         MapPublic(api);
+        DiningEndpoints.Map(api);
 
         var fs = api.MapGroup("/foodservice").WithTags("Foodservice");
 

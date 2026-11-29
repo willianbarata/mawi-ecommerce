@@ -13,8 +13,7 @@ internal sealed class SalesStorefrontService(
     IClock clock,
     IOrderRepository repository,
     OrderStock stock,
-    ICatalogQueries catalog,
-    IPricingService pricing,
+    OrderLinePricer pricer,
     CouponService coupons) : ISalesStorefrontService
 {
     /// <summary>
@@ -50,40 +49,17 @@ internal sealed class SalesStorefrontService(
                 null);
         }
 
-        var snapshots = (await catalog.GetForSaleAsync(r.Lines.Select(l => (l.ItemId, l.VariantId)), cancellationToken))
-            .DistinctBy(s => (s.ItemId, s.VariantId)).ToDictionary(s => (s.ItemId, s.VariantId));
-        if (r.Lines.Any(l => !snapshots.ContainsKey((l.ItemId, l.VariantId))))
+        var drafts = await pricer.PriceAsync(r.Lines, priceChannel, r.CustomerId, cancellationToken);
+        if (drafts.IsFailure)
         {
-            return SalesErrors.ItemUnavailable;
-        }
-
-        var quote = await pricing.QuoteAsync(
-            new PriceRequest(r.Lines.Select(l => new PriceRequestLine(l.ItemId, l.VariantId, l.Quantity)).ToList(), priceChannel, tenant.EstablishmentId, r.CustomerId, null, clock.UtcNow),
-            cancellationToken);
-        var drafts = new List<OrderLineDraft>();
-        for (var i = 0; i < r.Lines.Count; i++)
-        {
-            var l = r.Lines[i];
-            var snap = snapshots[(l.ItemId, l.VariantId)];
-            var q = i < quote.Lines.Count && quote.Lines[i].ItemId == l.ItemId && quote.Lines[i].VariantId == l.VariantId ? quote.Lines[i] : null;
-            var kit = snap.KitComponents?.Select(k => new OrderKitComponent(k.ItemId, k.Quantity));
-
-            // CA-FOOD-01/02: complementos validados e precificados de novo aqui com os preços atuais do catálogo.
-            var modifiers = await catalog.PriceModifiersAsync(l.ItemId, l.VariantId, (l.Modifiers ?? []).Select(m => new ModifierChoice(m.GroupId, m.OptionId, m.Quantity)).ToList(), cancellationToken);
-            if (modifiers.IsFailure)
-            {
-                return modifiers.Error;
-            }
-
-            var frozen = modifiers.Value.Choices.Select(c => new OrderLineModifier(c.GroupId, c.GroupName, c.OptionId, c.OptionName, c.Quantity)).ToList();
-            drafts.Add(new OrderLineDraft(l.ItemId, l.VariantId, q?.Name ?? snap.Name, snap.Sku, snap.Unit, snap.Ncm, snap.TrackStock, l.Quantity, (q?.UnitPrice ?? snap.Price) + modifiers.Value.Extra, q?.Discount ?? 0m, l.Notes, kit, frozen));
+            return drafts.Error;
         }
 
         var steps = new List<Result>
         {
             order.SetCustomer(r.CustomerId, r.CustomerName, r.CustomerPhone),
             order.SetDetails(serviceType, r.Notes, serviceType == ServiceType.Pickup ? null : delivery, r.ScheduledFor),
-            order.ReplaceLines(drafts),
+            order.ReplaceLines(drafts.Value),
             order.SetFees(r.ShippingAmount > 0 ? [new OrderFee(FeeKind.Delivery, decimal.Round(r.ShippingAmount, 2), r.ShippingMethod ?? "Frete")] : []),
         };
         var failure = steps.FirstOrDefault(s => s.IsFailure);

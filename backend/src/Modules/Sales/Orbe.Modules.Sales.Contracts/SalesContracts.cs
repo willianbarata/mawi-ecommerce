@@ -150,3 +150,28 @@ public interface ISalesPosService
 
     Task<SharedKernel.Results.Result> CancelSaleAsync(Guid orderId, string reason, bool supervisor, CancellationToken cancellationToken);
 }
+
+// ---------- Mesa / comanda (F8): conta fechada vira pedido no canal Mesa ----------
+
+/// <summary>Preço atual de uma linha da comanda (canal do cardápio, promoções e complementos calculados em Vendas).</summary>
+public sealed record TableLinePrice(Guid ItemId, Guid? VariantId, string Name, decimal UnitPrice, decimal Total, IReadOnlyList<string> Modifiers);
+
+public sealed record TableCloseRequest(
+    string Label,
+    Guid? CustomerId,
+    string? CustomerName,
+    IReadOnlyList<StorefrontOrderLineDraft> Lines,
+    decimal ServiceFee,
+    decimal Couvert,
+    IReadOnlyList<PosPaymentRequest> Payments,
+    string? Notes);
+
+public sealed record TableCloseResult(Guid OrderId, long Number, decimal Total);
+
+/// <summary>Conta da mesa (RN-FOOD-08): fechamento gera o pedido do núcleo (canal Mesa) com taxa de serviço, couvert e pagamentos.</summary>
+public interface ISalesTableService
+{
+    Task<SharedKernel.Results.Result<IReadOnlyList<TableLinePrice>>> PriceAsync(IReadOnlyList<StorefrontOrderLineDraft> lines, CancellationToken cancellationToken);
+
+    Task<SharedKernel.Results.Result<TableCloseResult>> CloseAsync(TableCloseRequest request, CancellationToken cancellationToken);
+}
