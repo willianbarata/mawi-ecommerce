@@ -383,6 +383,7 @@ export * from './publicProductCardDto';
 export * from './publicProductDto';
 export * from './publicProductDtoOptions';
 export * from './publicProfessionalDto';
+export * from './publicRescheduleRequest';
 export * from './publicStorefrontRedirectParams';
 export * from './publicTableDto';
 export * from './publicTableItemDto';

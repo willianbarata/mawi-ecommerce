@@ -114,7 +114,7 @@ public sealed record PublicBookingServiceDto(Guid ItemId, string Name, decimal P
 
 public sealed record PublicProfessionalDto(Guid Id, string Name);
 
-public sealed record PublicAppointmentDto(string Token, string ServiceName, string ProfessionalName, DateTimeOffset StartAt, DateTimeOffset EndAt, decimal Price, decimal Deposit, bool DepositPaid, DateTimeOffset? ExpiresAt, string Status, bool CanCancel, string? Address);
+public sealed record PublicAppointmentDto(string Token, string ServiceName, string ProfessionalName, DateTimeOffset StartAt, DateTimeOffset EndAt, decimal Price, decimal Deposit, bool DepositPaid, DateTimeOffset? ExpiresAt, string Status, bool CanCancel, string? Address, Guid ServiceItemId, Guid ProfessionalId);
 
 internal static class SchedulingMapping
 {
@@ -972,7 +972,47 @@ internal sealed class GetPublicAppointmentHandler(ISchedulingRepository reposito
         var s = await settings.GetAsync(cancellationToken);
         var professional = (await repository.ListProfessionalsAsync(cancellationToken)).FirstOrDefault(p => p.Id == a.ProfessionalId)?.Name ?? string.Empty;
         var canCancel = a.Status is AppointmentStatus.Pending or AppointmentStatus.Scheduled or AppointmentStatus.Confirmed && a.StartAt - clock.UtcNow >= TimeSpan.FromHours(s.CancelHours);
-        return new PublicAppointmentDto(a.Token, a.ServiceName, professional, a.StartAt, a.EndAt, a.Price, a.Deposit, a.DepositPaid, a.ExpiresAt, a.Status.ToString(), canCancel, a.Address);
+        return new PublicAppointmentDto(a.Token, a.ServiceName, professional, a.StartAt, a.EndAt, a.Price, a.Deposit, a.DepositPaid, a.ExpiresAt, a.Status.ToString(), canCancel, a.Address, a.ServiceItemId, a.ProfessionalId);
+    }
+}
+
+/// <summary>
+/// Cliente remarca pelo link (F9-FE-04): mesmo profissional, dentro do prazo da política de cancelamento e só em
+/// horário que o agendamento online ofereceria (antecedência, janela, sala); a gravação passa pela mesma regra do painel.
+/// </summary>
+public sealed record PublicRescheduleCommand(string Token, DateTimeOffset StartAt) : ICommand<PublicAppointmentDto>;
+
+internal sealed class PublicRescheduleHandler(ISchedulingRepository repository, SchedulingSettingsProvider settings, SlotFinder finder, IClock clock, IDispatcher dispatcher) : ICommandHandler<PublicRescheduleCommand, PublicAppointmentDto>
+{
+    public async Task<Result<PublicAppointmentDto>> Handle(PublicRescheduleCommand r, CancellationToken cancellationToken)
+    {
+        var a = string.IsNullOrWhiteSpace(r.Token) || r.Token.Length != 32 ? null : await repository.GetAppointmentByTokenAsync(r.Token.ToLowerInvariant(), cancellationToken);
+        var service = a is null ? null : (await repository.ListServicesAsync(cancellationToken)).FirstOrDefault(s => s.ItemId == a.ServiceItemId);
+        if (a is null || service is null || !service.OnlineBooking)
+        {
+            return SchedulingErrors.NotFound;
+        }
+
+        if (a.Status is not (AppointmentStatus.Pending or AppointmentStatus.Scheduled or AppointmentStatus.Confirmed))
+        {
+            return SchedulingErrors.InvalidTransition;
+        }
+
+        var s = await settings.GetAsync(cancellationToken);
+        if (a.StartAt - clock.UtcNow < TimeSpan.FromHours(s.CancelHours))
+        {
+            return SchedulingErrors.CancelTooLate;
+        }
+
+        var date = DateOnly.FromDateTime(SchedulingSettings.ToLocal(r.StartAt));
+        var offered = (await finder.FindAsync(service, a.ProfessionalId, date, online: true, cancellationToken, a.Id)).Any(x => x.Start == r.StartAt);
+        if (!offered)
+        {
+            return SchedulingErrors.SlotTaken;
+        }
+
+        var moved = await dispatcher.Send(new RescheduleAppointmentCommand(a.Id, a.ProfessionalId, r.StartAt), cancellationToken);
+        return moved.IsFailure ? moved.Error : await dispatcher.Send(new GetPublicAppointmentQuery(r.Token), cancellationToken);
     }
 }
 

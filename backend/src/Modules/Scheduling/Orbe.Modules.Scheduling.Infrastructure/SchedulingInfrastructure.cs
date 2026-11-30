@@ -471,6 +471,8 @@ public sealed record AppointmentStatusRequest(string Action, string? Reason);
 
 public sealed record RescheduleRequest(Guid? ProfessionalId, DateTimeOffset StartAt);
 
+public sealed record PublicRescheduleRequest(DateTimeOffset StartAt);
+
 public sealed record FormAnswersRequest(IReadOnlyDictionary<string, string>? Answers, bool ConsentAccepted);
 
 public sealed record ServiceRecordRequest(string Notes);
@@ -665,6 +667,8 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
             .Produces<PublicAppointmentDto>().WithName("ConfirmPublicAppointment");
         pub.MapPost("/appointments/{token}/cancel", async (string token, IDispatcher d, CancellationToken ct) => (await d.Send(new PublicAppointmentActionCommand(token, "cancel"), ct)).ToHttp())
             .Produces<PublicAppointmentDto>().WithName("CancelPublicAppointment");
+        pub.MapPost("/appointments/{token}/reschedule", async (string token, PublicRescheduleRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new PublicRescheduleCommand(token, body.StartAt), ct)).ToHttp())
+            .Produces<PublicAppointmentDto>().ProducesValidationProblem().WithName("ReschedulePublicAppointment");
         pub.MapGet("/appointments/{token}/forms", async (string token, IDispatcher d, CancellationToken ct) => (await d.Send(new GetPublicAppointmentFormsQuery(token), ct)).ToHttp())
             .Produces<IReadOnlyList<PublicFormDto>>().ProducesProblem(StatusCodes.Status404NotFound).WithName("GetPublicAppointmentForms");
         pub.MapPost("/appointments/{token}/forms/{templateId:guid}", async (string token, Guid templateId, FormAnswersRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new SubmitPublicFormCommand(token, templateId, body.Answers, body.ConsentAccepted), ct)).ToHttp())

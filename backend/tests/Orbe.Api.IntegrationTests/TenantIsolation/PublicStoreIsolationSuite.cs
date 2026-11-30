@@ -286,6 +286,11 @@ public static class PublicIsolationScenarios
             await Blocked(await b.PostAsync($"/api/v1/public/booking/appointments/{w.AppointmentTokenA}/cancel", null), HttpStatusCode.NotFound);
             (await anon(w.HostA).GetFromJsonAsync<JsonElement>($"/api/v1/public/booking/appointments/{w.AppointmentTokenA}")).GetProperty("status").GetString().ShouldBe("Scheduled");
         }),
+        new("POST", "/api/v1/public/booking/appointments/{token}/reschedule", async (w, b, anon) =>
+        {
+            await Blocked(await b.PostAsJsonAsync($"/api/v1/public/booking/appointments/{w.AppointmentTokenA}/reschedule", new { startAt = DateTimeOffset.UtcNow.AddDays(3) }), HttpStatusCode.NotFound);
+            (await anon(w.HostA).GetFromJsonAsync<JsonElement>($"/api/v1/public/booking/appointments/{w.AppointmentTokenA}")).GetProperty("status").GetString().ShouldBe("Scheduled");
+        }),
         new("GET", "/api/v1/public/booking/appointments/{token}/forms", async (w, b, _) => await Blocked(await b.GetAsync($"/api/v1/public/booking/appointments/{w.AppointmentTokenA}/forms"), HttpStatusCode.NotFound)),
         new("POST", "/api/v1/public/booking/appointments/{token}/forms/{templateId:guid}", async (w, b, _) =>
             await Blocked(await b.PostAsJsonAsync($"/api/v1/public/booking/appointments/{w.AppointmentTokenA}/forms/{Guid.NewGuid()}", new { answers = new Dictionary<string, string> { ["q"] = "Invasão" }, consentAccepted = true }), HttpStatusCode.NotFound)),

@@ -20,4 +20,6 @@ export interface PublicAppointmentDto {
   canCancel: boolean;
   /** @nullable */
   address: string | null;
+  serviceItemId: string;
+  professionalId: string;
 }

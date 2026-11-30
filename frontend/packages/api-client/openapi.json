@@ -17161,6 +17161,56 @@
         }
       }
     },
+    "/api/v1/public/booking/appointments/{token}/reschedule": {
+      "post": {
+        "tags": [
+          "Scheduling - Public"
+        ],
+        "operationId": "ReschedulePublicAppointment",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicRescheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicAppointmentDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/booking/appointments/{token}/forms": {
       "get": {
         "tags": [
@@ -29339,7 +29389,9 @@
           "expiresAt",
           "status",
           "canCancel",
-          "address"
+          "address",
+          "serviceItemId",
+          "professionalId"
         ],
         "type": "object",
         "properties": {
@@ -29385,6 +29437,14 @@
           "address": {
             "type": "string",
             "nullable": true
+          },
+          "serviceItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "professionalId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -30295,6 +30355,18 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "PublicRescheduleRequest": {
+        "required": [
+          "startAt"
+        ],
+        "type": "object",
+        "properties": {
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

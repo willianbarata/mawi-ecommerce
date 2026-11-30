@@ -25,6 +25,7 @@ import {
   joinPublicWaitlist,
   okData,
   placePublicAppointment,
+  reschedulePublicAppointment,
   submitPublicAppointmentForm,
   type PublicAppointmentDto,
   type PublicFormDto,
@@ -230,6 +231,7 @@ export function ReservationView({ token }: { token: string }) {
   const [a, setA] = useState<PublicAppointmentDto | null>(null);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [rescheduling, setRescheduling] = useState(false);
 
   useEffect(() => {
     getPublicAppointment(token).then((r) => (okData(r) ? setA(okData(r)!) : setMissing(true))).catch(() => setMissing(true));
@@ -279,9 +281,12 @@ export function ReservationView({ token }: { token: string }) {
                 </Button>
               )}
               {a.canCancel ? (
-                <Button color="error" onClick={() => void act(() => cancelPublicAppointment(token))}>
-                  {t('booking.cancel')}
-                </Button>
+                <>
+                  <Button onClick={() => setRescheduling(true)}>{t('booking.reschedule')}</Button>
+                  <Button color="error" onClick={() => void act(() => cancelPublicAppointment(token))}>
+                    {t('booking.cancel')}
+                  </Button>
+                </>
               ) : (
                 <Typography variant="body2" color="text.secondary">
                   {t('booking.cancelLate')}
@@ -291,8 +296,71 @@ export function ReservationView({ token }: { token: string }) {
           )}
         </Stack>
       </Card>
+      {active && a.canCancel && rescheduling && (
+        <Reschedule appointment={a} token={token} onDone={(updated) => { setA(updated); setRescheduling(false); }} onCancel={() => setRescheduling(false)} />
+      )}
       {active && <PreAppointmentForms token={token} />}
     </Container>
+  );
+}
+
+/** Remarcar pelo link (F9-FE-04): mesmo profissional, horários que o agendamento online ofereceria. */
+function Reschedule({ appointment, token, onDone, onCancel }: { appointment: PublicAppointmentDto; token: string; onDone: (a: PublicAppointmentDto) => void; onCancel: () => void }) {
+  const [date, setDate] = useState(localDate(new Date(appointment.startAt)));
+  const [slots, setSlots] = useState<SlotDto[] | null>(null);
+  const [start, setStart] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setSlots(null);
+    setStart(null);
+    getPublicBookingSlots({ serviceId: appointment.serviceItemId, professionalId: appointment.professionalId, date })
+      .then((r) => setSlots((okData(r) ?? []).filter((s) => s.start !== appointment.startAt)))
+      .catch(() => setSlots([]));
+  }, [appointment, date]);
+
+  const confirm = async () => {
+    if (!start) return;
+    try {
+      const r = okData(await reschedulePublicAppointment(token, { startAt: start }));
+      if (r) onDone(r);
+    } catch (e) {
+      setError(e instanceof ApiError && e.code === 'scheduling.slot_taken' ? t('booking.taken') : t('booking.error'));
+    }
+  };
+
+  return (
+    <Card variant="outlined" sx={{ mt: 2 }}>
+      <Stack spacing={1.5} sx={{ p: { xs: 3, md: 4 } }}>
+        <Typography variant="h6" fontWeight={700}>
+          {t('booking.reschedule')}
+        </Typography>
+        {error && <Alert severity="error">{error}</Alert>}
+        <Stack direction="row" spacing={1} sx={{ overflowX: 'auto', pb: 1 }}>
+          {days(21).map((d) => (
+            <Chip key={d} label={formatDate(`${d}T12:00:00`).slice(0, 5)} color={date === d ? 'primary' : 'default'} onClick={() => setDate(d)} />
+          ))}
+        </Stack>
+        {!slots ? (
+          <CircularProgress size={24} />
+        ) : slots.length === 0 ? (
+          <Typography color="text.secondary">{t('booking.noTimes')}</Typography>
+        ) : (
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 1 }}>
+            {slots.map((s) => (
+              <Button key={s.start} variant={start === s.start ? 'contained' : 'outlined'} onClick={() => setStart(s.start)}>
+                {formatTime(s.start)}
+              </Button>
+            ))}
+          </Box>
+        )}
+        <Stack direction="row" spacing={1}>
+          <Button variant="contained" disabled={!start} onClick={() => void confirm()}>
+            {t('booking.confirmReschedule')}
+          </Button>
+          <Button onClick={onCancel}>{t('booking.back')}</Button>
+        </Stack>
+      </Stack>
+    </Card>
   );
 }
 

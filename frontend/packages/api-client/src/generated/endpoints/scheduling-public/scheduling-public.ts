@@ -37,6 +37,7 @@ import type {
   PublicClassDto,
   PublicFormDto,
   PublicProfessionalDto,
+  PublicRescheduleRequest,
   PublicWaitlistRequest,
   SlotDto
 } from '../../model';
@@ -730,6 +731,91 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getCancelPublicAppointmentMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type reschedulePublicAppointmentResponse200 = {
+  data: PublicAppointmentDto
+  status: 200
+}
+
+export type reschedulePublicAppointmentResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type reschedulePublicAppointmentResponseSuccess = (reschedulePublicAppointmentResponse200) & {
+  headers: Headers;
+};
+export type reschedulePublicAppointmentResponseError = (reschedulePublicAppointmentResponse400) & {
+  headers: Headers;
+};
+
+export type reschedulePublicAppointmentResponse = (reschedulePublicAppointmentResponseSuccess | reschedulePublicAppointmentResponseError)
+
+export const getReschedulePublicAppointmentUrl = (token: string,) => {
+
+
+  
+
+  return `/api/v1/public/booking/appointments/${token}/reschedule`
+}
+
+export const reschedulePublicAppointment = async (token: string,
+    publicRescheduleRequest: PublicRescheduleRequest, options?: RequestInit): Promise<reschedulePublicAppointmentResponse> => {
+  
+  return orbeFetch<reschedulePublicAppointmentResponse>(getReschedulePublicAppointmentUrl(token),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      publicRescheduleRequest,)
+  }
+);}
+
+
+
+
+export const getReschedulePublicAppointmentMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reschedulePublicAppointment>>, TError,{token: string;data: PublicRescheduleRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reschedulePublicAppointment>>, TError,{token: string;data: PublicRescheduleRequest}, TContext> => {
+
+const mutationKey = ['reschedulePublicAppointment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reschedulePublicAppointment>>, {token: string;data: PublicRescheduleRequest}> = (props) => {
+          const {token,data} = props ?? {};
+
+          return  reschedulePublicAppointment(token,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReschedulePublicAppointmentMutationResult = NonNullable<Awaited<ReturnType<typeof reschedulePublicAppointment>>>
+    export type ReschedulePublicAppointmentMutationBody = PublicRescheduleRequest
+    export type ReschedulePublicAppointmentMutationError = HttpValidationProblemDetails
+
+    export const useReschedulePublicAppointment = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reschedulePublicAppointment>>, TError,{token: string;data: PublicRescheduleRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reschedulePublicAppointment>>,
+        TError,
+        {token: string;data: PublicRescheduleRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getReschedulePublicAppointmentMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

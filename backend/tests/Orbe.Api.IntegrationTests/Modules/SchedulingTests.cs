@@ -223,6 +223,30 @@ public sealed class SchedulingEndpointTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task F9_FE_04_cliente_remarca_pelo_link_so_para_horario_livre_e_dentro_do_prazo()
+    {
+        var w = await WorldAsync();
+        var pub = Public(w.Host);
+        var token = (await Ok(await pub.PostAsJsonAsync("/api/v1/public/booking/appointments", Booking(w, 10, 0, "Ana Remarca", "11933330000")))).GetProperty("token").GetString();
+        await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", Booking(w, 14, 0, "Outro", "11933330001")));
+
+        // Horário ocupado (14h) ou fora do expediente: recusado; 11h livre: remarcado, mesmo link.
+        (await pub.PostAsJsonAsync($"/api/v1/public/booking/appointments/{token}/reschedule", new { startAt = At(w.Day, 14, 0) })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await pub.PostAsJsonAsync($"/api/v1/public/booking/appointments/{token}/reschedule", new { startAt = At(w.Day, 20, 0) })).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        var moved = await Ok(await pub.PostAsJsonAsync($"/api/v1/public/booking/appointments/{token}/reschedule", new { startAt = At(w.Day, 11, 0) }));
+        moved.GetProperty("startAt").GetDateTimeOffset().ShouldBe(At(w.Day, 11, 0));
+        moved.GetProperty("status").GetString().ShouldBe("Scheduled");
+
+        // O horário antigo volta a aparecer.
+        (await Ok(await pub.GetAsync($"/api/v1/public/booking/slots?serviceId={w.Corte}&professionalId={w.Joao}&date={w.Day:yyyy-MM-dd}"))).EnumerateArray()
+            .Select(s => s.GetProperty("start").GetDateTimeOffset()).ShouldContain(At(w.Day, 10, 0));
+
+        // Fora do prazo da política (remarcar/cancelar pelo link até 168 h antes; a reserva é daqui a 3 dias): recusado.
+        await Ok(await w.Admin.PutAsJsonAsync("/api/v1/scheduling/settings", new { slotStepMinutes = 10, minAdvanceMinutes = 60, maxDays = 30, pendingMinutes = 15, cancelHours = 168, noShowLimit = 2 }));
+        (await pub.PostAsJsonAsync($"/api/v1/public/booking/appointments/{token}/reschedule", new { startAt = At(w.Day, 12, 0) })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task CA_SCH_06_comissao_de_40_porcento_em_corte_de_50_concluido_e_pago_gera_20()
     {
         var w = await WorldAsync();
