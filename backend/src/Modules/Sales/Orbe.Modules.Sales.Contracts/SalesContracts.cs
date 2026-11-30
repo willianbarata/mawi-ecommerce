@@ -41,7 +41,11 @@ public interface IOrderPayments
 }
 
 /// <summary>Linha pedida pela loja virtual: só item, variação e quantidade — preço, promoção e cupom são recalculados em Vendas.</summary>
-public sealed record StorefrontOrderLineDraft(Guid ItemId, Guid? VariantId, decimal Quantity, string? Notes = null, IReadOnlyList<StorefrontModifierChoice>? Modifiers = null);
+/// <param name="AgreedUnitPrice">
+/// Preço já combinado no servidor por outro módulo (orçamento aprovado da OS). Só vale no canal de preço
+/// "serviceorders", usado apenas pelo módulo de OS; em qualquer outro canal é ignorado (o preço vem do catálogo).
+/// </param>
+public sealed record StorefrontOrderLineDraft(Guid ItemId, Guid? VariantId, decimal Quantity, string? Notes = null, IReadOnlyList<StorefrontModifierChoice>? Modifiers = null, decimal? AgreedUnitPrice = null);
 
 /// <summary>Complemento escolhido na loja (grupo, opção e quantidade); o preço é do catálogo.</summary>
 public sealed record StorefrontModifierChoice(Guid GroupId, Guid OptionId, int Quantity);

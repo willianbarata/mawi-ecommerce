@@ -44,6 +44,13 @@ internal sealed class OrderLinePricer(ITenantContext tenant, IClock clock, ICata
             }
 
             var frozen = modifiers.Value.Choices.Select(c => new OrderLineModifier(c.GroupId, c.GroupName, c.OptionId, c.OptionName, c.Quantity)).ToList();
+            // OS (F10): o preço é o do orçamento aprovado, sem promoção do dia; nos demais canais o preço vem só do catálogo.
+            if (priceChannel == SalesChannels.ServiceOrders && l.AgreedUnitPrice is { } agreed && agreed >= 0)
+            {
+                drafts.Add(new OrderLineDraft(l.ItemId, l.VariantId, snap.Name, snap.Sku, snap.Unit, snap.Ncm, snap.TrackStock, l.Quantity, decimal.Round(agreed, 2), 0m, l.Notes, kit, frozen));
+                continue;
+            }
+
             drafts.Add(new OrderLineDraft(l.ItemId, l.VariantId, q?.Name ?? snap.Name, snap.Sku, snap.Unit, snap.Ncm, snap.TrackStock, l.Quantity, (q?.UnitPrice ?? snap.Price) + modifiers.Value.Extra, q?.Discount ?? 0m, l.Notes, kit, frozen));
         }
 

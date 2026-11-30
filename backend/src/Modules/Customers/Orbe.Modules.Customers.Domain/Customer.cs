@@ -380,7 +380,7 @@ public sealed class CustomerAsset : Entity<Guid>
     public IReadOnlyDictionary<string, string> Fields => _fields;
 
     /// <summary>Chave de busca (placa, IMEI/série, nome do pet) normalizada.</summary>
-    public string SearchKey => string.Join(' ', new[] { Name }.Concat(_fields.Where(f => f.Key is "plate" or "serial" or "vin" or "name" or "frame").Select(f => f.Value)))
+    public string SearchKey => string.Join(' ', new[] { Name }.Concat(_fields.Where(f => f.Key is "plate" or "serial" or "vin" or "name" or "frame" or "imei").Select(f => f.Value)))
         .ToUpperInvariant();
 
     internal static CustomerAsset Create(string assetType, string name, IReadOnlyDictionary<string, string> fields) => new(assetType, name, fields);

@@ -29,6 +29,16 @@ public static class ConsentPurposes
 
 public sealed record CustomerSummary(Guid Id, string Name, string? Document, string? Phone, string? Email);
 
+/// <summary>Ativo do cliente para outros módulos (OS): tipo, nome e campos públicos (sem senha).</summary>
+public sealed record CustomerAssetSummary(Guid Id, Guid CustomerId, string AssetType, string Name, IReadOnlyDictionary<string, string> Fields)
+{
+    /// <summary>Rótulo curto: nome + placa/IMEI/série quando houver.</summary>
+    public string Label => Fields.TryGetValue("plate", out var plate) ? $"{Name} · {plate}"
+        : Fields.TryGetValue("imei", out var imei) ? $"{Name} · IMEI {imei}"
+        : Fields.TryGetValue("serial", out var serial) ? $"{Name} · {serial}"
+        : Name;
+}
+
 /// <summary>Consulta síncrona para outros módulos (vendas, agenda, OS, CRM).</summary>
 public interface ICustomerQueries
 {
@@ -39,6 +49,9 @@ public interface ICustomerQueries
     Task<CustomerSummary?> FindByContactAsync(string? email, string? phone, string? document, CancellationToken cancellationToken);
 
     Task<Guid> GetOrCreateCustomerAsync(string name, string? email, string? phone, string? document, CancellationToken cancellationToken);
+
+    /// <summary>Ativo do cliente (null se não for dele ou não existir).</summary>
+    Task<CustomerAssetSummary?> GetAssetAsync(Guid customerId, Guid assetId, CancellationToken cancellationToken);
 }
 
 public sealed record CustomerCreatedIntegrationEvent(Guid TenantId, Guid CustomerId, string Name) : IntegrationEvent(TenantId);

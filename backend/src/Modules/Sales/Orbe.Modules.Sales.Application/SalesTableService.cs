@@ -45,14 +45,17 @@ internal sealed class SalesTableService(
     {
         // Agendamento (F9-BE-07) usa o mesmo fechamento: canal Agendamento, preço do canal "scheduling", balcão.
         var appointment = string.Equals(r.Channel, nameof(SalesChannel.Appointment), StringComparison.OrdinalIgnoreCase);
-        var drafts = await pricer.PriceAsync(r.Lines, appointment ? SalesChannels.Scheduling : SalesChannels.Menu, r.CustomerId, cancellationToken);
+        // OS (F10-BE-08): canal Ordem de Serviço com os preços do orçamento aprovado; peças já baixadas pela OS.
+        var serviceOrder = string.Equals(r.Channel, nameof(SalesChannel.ServiceOrder), StringComparison.OrdinalIgnoreCase);
+        var drafts = await pricer.PriceAsync(r.Lines, serviceOrder ? SalesChannels.ServiceOrders : appointment ? SalesChannels.Scheduling : SalesChannels.Menu, r.CustomerId, cancellationToken);
         if (drafts.IsFailure)
         {
             return drafts.Error;
         }
 
-        var serviceType = appointment ? ServiceType.Counter : ServiceType.DineIn;
-        var order = Order.Create(tenant.RequireTenantId(), appointment ? SalesChannel.Appointment : SalesChannel.Table, serviceType, tenant.EstablishmentId, user.UserId, clock.UtcNow);
+        var serviceType = appointment || serviceOrder ? ServiceType.Counter : ServiceType.DineIn;
+        var channel = serviceOrder ? SalesChannel.ServiceOrder : appointment ? SalesChannel.Appointment : SalesChannel.Table;
+        var order = Order.Create(tenant.RequireTenantId(), channel, serviceType, tenant.EstablishmentId, user.UserId, clock.UtcNow);
         var fees = new List<OrderFee>();
         if (r.ServiceFee > 0)
         {

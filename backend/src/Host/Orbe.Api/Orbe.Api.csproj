@@ -29,6 +29,7 @@
     <ProjectReference Include="..\..\Modules\Fiscal\Orbe.Modules.Fiscal.Infrastructure\Orbe.Modules.Fiscal.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Pos\Orbe.Modules.Pos.Infrastructure\Orbe.Modules.Pos.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Scheduling\Orbe.Modules.Scheduling.Infrastructure\Orbe.Modules.Scheduling.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\ServiceOrders\Orbe.Modules.ServiceOrders.Infrastructure\Orbe.Modules.ServiceOrders.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Orbe.Api.IntegrationTests" />

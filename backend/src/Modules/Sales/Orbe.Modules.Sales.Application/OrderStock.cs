@@ -46,6 +46,11 @@ internal sealed class OrderStock(IInventoryService inventory)
     private static List<StockRequestLine> Lines(Order order)
     {
         var list = new List<StockRequestLine>();
+        if (order.Channel == SalesChannel.ServiceOrder)
+        {
+            return list; // F10: as peças da OS já saíram do estoque ao serem aplicadas (CA-SO-03).
+        }
+
         foreach (var l in order.Lines)
         {
             if (l.KitComponents is { Count: > 0 } components)

@@ -33,7 +33,9 @@ public sealed record PublicWorld(
     Guid BookingServiceA,
     Guid BookingProfessionalA,
     string AppointmentTokenA,
-    Guid ClassA);
+    Guid ClassA,
+    string QuoteTokenA,
+    string TrackingTokenA);
 
 public sealed record PublicIsolationScenario(string Method, string RoutePattern, Func<PublicWorld, HttpClient, Func<string, HttpClient>, Task> ActAndAssert);
 
@@ -302,6 +304,15 @@ public static class PublicIsolationScenarios
             spots.ShouldBe(5);
         }),
         new("POST", "/api/v1/public/booking/waitlist", async (w, b, _) => await Blocked(await b.PostAsJsonAsync("/api/v1/public/booking/waitlist", new { serviceItemId = w.BookingServiceA, professionalId = w.BookingProfessionalA, date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3), customerName = "Invasor", customerPhone = "11966665555" }), HttpStatusCode.NotFound)),
+
+        // OS (F10): orçamento e acompanhamento pelos links secretos da A, chamados no domínio da B.
+        new("GET", "/api/v1/public/service-orders/quotes/{token}", async (w, b, _) => await Blocked(await b.GetAsync($"/api/v1/public/service-orders/quotes/{w.QuoteTokenA}"), HttpStatusCode.NotFound)),
+        new("POST", "/api/v1/public/service-orders/quotes/{token}/decision", async (w, b, anon) =>
+        {
+            await Blocked(await b.PostAsJsonAsync($"/api/v1/public/service-orders/quotes/{w.QuoteTokenA}/decision", new { version = 1, approvedItemIds = Array.Empty<Guid>(), approverName = "Invasor" }), HttpStatusCode.NotFound);
+            (await anon(w.HostA).GetAsync($"/api/v1/public/service-orders/quotes/{w.QuoteTokenA}")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }),
+        new("GET", "/api/v1/public/service-orders/tracking/{token}", async (w, b, _) => await Blocked(await b.GetAsync($"/api/v1/public/service-orders/tracking/{w.TrackingTokenA}"), HttpStatusCode.NotFound)),
     ];
 
     /// <summary>Rotas públicas sem dados de empresa (cadastro de novas empresas e catálogo de planos/segmentos).</summary>
@@ -483,7 +494,16 @@ public sealed class PublicStoreIsolationSuite(ApiFixture fixture)
             lesson.IsSuccessStatusCode.ShouldBeTrue(await lesson.Content.ReadAsStringAsync());
             var classA = (await lesson.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("created")[0].GetProperty("id").GetGuid();
 
-            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken, preorderToken, serviceA, professionalA, appointmentToken, classA);
+            // OS da A com orçamento enviado (F10).
+            var os = await a.PostAsJsonAsync("/api/v1/service-orders", new { customerName = "Cliente Segredo A", customerPhone = "11977776666", report = "Tela quebrada segredo A" });
+            os.IsSuccessStatusCode.ShouldBeTrue(await os.Content.ReadAsStringAsync());
+            var osId = (await os.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+            (await a.PostAsJsonAsync($"/api/v1/service-orders/{osId}/items", new { itemId = serviceA, quantity = 1m })).EnsureSuccessStatusCode();
+            var quoted = await (await a.PostAsync($"/api/v1/service-orders/{osId}/quote", null)).Content.ReadFromJsonAsync<JsonElement>();
+            var quoteToken = quoted.GetProperty("quoteToken").GetString()!;
+            var trackingToken = quoted.GetProperty("trackingToken").GetString()!;
+
+            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken, preorderToken, serviceA, professionalA, appointmentToken, classA, quoteToken, trackingToken);
             return world;
         }
         finally

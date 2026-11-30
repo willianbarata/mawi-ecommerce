@@ -334,6 +334,22 @@ internal sealed class CustomerQueriesAdapter(ICustomerRepository repository, ITe
     public async Task<CustomerSummary?> GetAsync(Guid customerId, CancellationToken cancellationToken) =>
         await repository.GetAsync(customerId, cancellationToken) is { } c ? new CustomerSummary(c.Id, c.Name, c.Document, c.Phone, c.Email) : null;
 
+    private static readonly string[] SensitiveAssetKeys = ["unlock", "password", "senha", "pin"];
+
+    public async Task<CustomerAssetSummary?> GetAssetAsync(Guid customerId, Guid assetId, CancellationToken cancellationToken)
+    {
+        var asset = (await repository.GetAsync(customerId, cancellationToken))?.Assets.FirstOrDefault(a => a.Id == assetId);
+        if (asset is null)
+        {
+            return null;
+        }
+
+        // Campos sensíveis (senha/padrão do aparelho: "unlock" no preset) nunca saem do módulo de clientes.
+        var fields = asset.Fields.Where(f => !SensitiveAssetKeys.Any(k => f.Key.Contains(k, StringComparison.OrdinalIgnoreCase)))
+            .ToDictionary(f => f.Key, f => f.Value);
+        return new CustomerAssetSummary(asset.Id, customerId, asset.AssetType, asset.Name, fields);
+    }
+
     public async Task<bool> HasConsentAsync(Guid customerId, string purpose, CancellationToken cancellationToken) =>
         await repository.GetAsync(customerId, cancellationToken) is { } c && c.HasConsent(purpose);
 
