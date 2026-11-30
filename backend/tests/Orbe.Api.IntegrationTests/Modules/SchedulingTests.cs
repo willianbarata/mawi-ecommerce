@@ -574,6 +574,29 @@ public sealed class SchedulingEndpointTests(ApiFixture fixture)
         (await db.ServiceRecords.AsNoTracking().SingleAsync()).NotesProtected.ShouldNotContain("calmante");
     }
 
+    [Fact]
+    public async Task F9_BE_10_fotos_antes_e_depois_na_evolucao_sao_privadas()
+    {
+        var w = await WorldAsync();
+        var id = (await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", Booking(w, 9, 0, "Lia Fotos", "11944446666")))).GetProperty("id").GetGuid();
+        var photo = (await Ok(await FilesEndpointTests.UploadAsync(w.Admin, FilesEndpointTests.Png(800, 600), "antes.png", "image/png", "clinical_photo"))).GetProperty("id").GetGuid();
+        var catalogImage = (await Ok(await FilesEndpointTests.UploadAsync(w.Admin, FilesEndpointTests.Png(400, 400), "produto.png", "image/png"))).GetProperty("id").GetGuid();
+
+        // Só foto clínica entra na evolução; foto com texto vazio é aceita (registro só de imagem).
+        (await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/appointments/{id}/records", new { notes = "x", photoFileIds = new[] { catalogImage } })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var record = await Ok(await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/appointments/{id}/records", new { notes = (string?)null, photoFileIds = new[] { photo } }));
+        var listed = record.GetProperty("photos").EnumerateArray().ShouldHaveSingleItem();
+        listed.GetProperty("fileId").GetGuid().ShouldBe(photo);
+        listed.GetProperty("url").GetString().ShouldNotBeNullOrEmpty();
+
+        // A recepção, mesmo com leitura de arquivos, não abre nem apaga a foto clínica; o dono abre.
+        var reception = fixture.Factory.ClientFor(w.Tenant, "scheduling.appointments.read", "files.files.read", "files.files.write");
+        (await reception.GetAsync($"/api/v1/files/{photo}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await reception.DeleteAsync($"/api/v1/files/{photo}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await w.Admin.GetAsync($"/api/v1/files/{photo}")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/appointments/{id}/records"))).EnumerateArray().ShouldHaveSingleItem().GetProperty("photos").GetArrayLength().ShouldBe(1);
+    }
+
     private async Task<(Guid Session, Guid Item)> ClassAsync(World w, int capacity, int hour = 7, int repeatWeeks = 1)
     {
         var item = await (await w.Admin.PostAsJsonAsync("/api/v1/catalog/items", new { name = "Pilates em grupo", type = "Service", unit = "UN", price = 60m, trackStock = false, channels = new[] { "scheduling" } })).Content.ReadFromJsonAsync<Guid>();

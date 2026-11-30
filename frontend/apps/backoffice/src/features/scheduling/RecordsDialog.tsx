@@ -16,6 +16,7 @@ import {
   addServiceRecord,
   okData,
   submitAppointmentForm,
+  uploadFile,
   useGetAppointmentForms,
   useGetMyAppointmentForms,
   useListFormTemplates,
@@ -24,7 +25,7 @@ import {
   type AppointmentDto,
   type FormTemplateDto,
 } from '@orbe/api-client';
-import { answerText, FormFiller, formComplete, ResponsiveDialog } from '@orbe/ui';
+import { answerText, FormFiller, formComplete, ImageUploader, ResponsiveDialog } from '@orbe/ui';
 import { formatDate, formatTime } from '@orbe/utils';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -54,8 +55,27 @@ export function RecordsDialog({ appointment, canWrite, onClose, mode = 'admin' }
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [consent, setConsent] = useState(false);
   const [notes, setNotes] = useState('');
+  const [photos, setPhotos] = useState<{ id: string; url: string }[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const labels = { yes: t('yes'), no: t('no'), signatureHint: t('signatureHint') };
+
+  /** Fotos antes/depois: arquivos privados (finalidade clinical_photo), só abertos por quem lê fichas. */
+  const addPhotos = async (files: File[]) => {
+    setUploading(true);
+    try {
+      for (const file of files.slice(0, 10 - photos.length)) {
+        const r = okData(await uploadFile({ file }, { purpose: 'clinical_photo' }));
+        const preview = r?.variants.find((v) => v.name === 'thumb')?.url ?? r?.url;
+        if (r && preview) setPhotos((list) => [...list, { id: r.id, url: preview }]);
+      }
+      setError(null);
+    } catch (e) {
+      setError(apiMessage(e, t('error')));
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const run = async (fn: () => Promise<unknown>, after: () => void) => {
     try {
@@ -139,14 +159,40 @@ export function RecordsDialog({ appointment, canWrite, onClose, mode = 'admin' }
             <Typography variant="caption" color="text.secondary">
               {formatDate(r.recordedAt)} {formatTime(r.recordedAt)}
             </Typography>
-            <Typography sx={{ whiteSpace: 'pre-wrap' }}>{r.notes}</Typography>
+            {r.notes && <Typography sx={{ whiteSpace: 'pre-wrap' }}>{r.notes}</Typography>}
+            {r.photos.length > 0 && (
+              <Stack direction="row" spacing={1} sx={{ mt: 1 }} flexWrap="wrap" useFlexGap>
+                {r.photos.map((p) => (
+                  <Box key={p.fileId} component="a" href={p.url ?? undefined} target="_blank" rel="noreferrer" sx={{ width: 88, height: 88, borderRadius: 1, overflow: 'hidden', display: 'block', border: 1, borderColor: 'divider' }}>
+                    {p.thumbUrl && <Box component="img" src={p.thumbUrl} alt={t('photo')} sx={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                  </Box>
+                ))}
+              </Stack>
+            )}
           </Paper>
         ))}
         {canWrite && (
           <Stack spacing={1}>
             <TextField multiline minRows={3} placeholder={t('evolutionPlaceholder')} value={notes} onChange={(e) => setNotes(e.target.value)} slotProps={{ htmlInput: { maxLength: 5000 } }} />
+            <ImageUploader images={photos} onAdd={(files) => void addPhotos(files)} onRemove={(id) => setPhotos(photos.filter((p) => p.id !== id))} max={10} label={t('addPhotos')} />
             <Box>
-              <Button variant="contained" disabled={!notes.trim()} onClick={() => void run(() => (own ? addMyServiceRecord(appointment.id, { notes }) : addServiceRecord(appointment.id, { notes })), () => { setNotes(''); void recordsQuery.refetch(); })}>
+              <Button
+                variant="contained"
+                disabled={uploading || (!notes.trim() && photos.length === 0)}
+                onClick={() =>
+                  void run(
+                    () => {
+                      const body = { notes: notes.trim() || null, photoFileIds: photos.map((p) => p.id) };
+                      return own ? addMyServiceRecord(appointment.id, body) : addServiceRecord(appointment.id, body);
+                    },
+                    () => {
+                      setNotes('');
+                      setPhotos([]);
+                      void recordsQuery.refetch();
+                    },
+                  )
+                }
+              >
                 {t('addEvolution')}
               </Button>
             </Box>

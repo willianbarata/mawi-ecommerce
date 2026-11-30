@@ -258,20 +258,27 @@ internal sealed class UploadFileHandler(ITenantContext tenant, ICurrentUser user
 
 public sealed record GetFileQuery(Guid Id) : IQuery<FileDto>;
 
-internal sealed class GetFileHandler(IFileRepository repository, FileMapper mapper) : IQueryHandler<GetFileQuery, FileDto>
+internal sealed class GetFileHandler(IFileRepository repository, FileMapper mapper, ICurrentUser user) : IQueryHandler<GetFileQuery, FileDto>
 {
     public async Task<Result<FileDto>> Handle(GetFileQuery r, CancellationToken cancellationToken) =>
-        await repository.GetAsync(r.Id, cancellationToken) is { } f ? await mapper.ToDtoAsync(f, cancellationToken) : FileErrors.NotFound;
+        await repository.GetAsync(r.Id, cancellationToken) is { } f && FileAccess.CanOpen(f, user) ? await mapper.ToDtoAsync(f, cancellationToken) : FileErrors.NotFound;
+}
+
+/// <summary>Finalidades restritas (fotos clínicas): sem a permissão, o arquivo "não existe" para o usuário.</summary>
+internal static class FileAccess
+{
+    public static bool CanOpen(StoredFile file, ICurrentUser user) =>
+        FilePolicies.For(file.Purpose) is { IsSuccess: true } policy && (policy.Value.ReadPermission is null || user.HasPermission(policy.Value.ReadPermission));
 }
 
 public sealed record DeleteFileCommand(Guid Id) : ICommand;
 
-internal sealed class DeleteFileHandler(IFileRepository repository, IFileStorage storage) : ICommandHandler<DeleteFileCommand>
+internal sealed class DeleteFileHandler(IFileRepository repository, IFileStorage storage, ICurrentUser user) : ICommandHandler<DeleteFileCommand>
 {
     public async Task<Result> Handle(DeleteFileCommand r, CancellationToken cancellationToken)
     {
         var file = await repository.GetAsync(r.Id, cancellationToken);
-        if (file is null)
+        if (file is null || !FileAccess.CanOpen(file, user))
         {
             return FileErrors.NotFound;
         }

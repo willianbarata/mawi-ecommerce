@@ -1244,6 +1244,11 @@ namespace Orbe.Modules.Scheduling.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<string>("_photoFileIds")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("photo_file_ids");
+
                     b.Property<DateTimeOffset>("created_at")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");

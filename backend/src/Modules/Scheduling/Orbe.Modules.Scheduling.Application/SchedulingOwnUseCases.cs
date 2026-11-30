@@ -81,14 +81,14 @@ internal sealed class ListMyServiceRecordsHandler(MyProfessional mine, IDispatch
     }
 }
 
-public sealed record AddMyServiceRecordCommand(Guid AppointmentId, string Notes) : ICommand<ServiceRecordDto>;
+public sealed record AddMyServiceRecordCommand(Guid AppointmentId, string? Notes, IReadOnlyList<Guid>? PhotoFileIds = null) : ICommand<ServiceRecordDto>;
 
 internal sealed class AddMyServiceRecordHandler(MyProfessional mine, IDispatcher dispatcher) : ICommandHandler<AddMyServiceRecordCommand, ServiceRecordDto>
 {
     public async Task<Result<ServiceRecordDto>> Handle(AddMyServiceRecordCommand r, CancellationToken cancellationToken)
     {
         var own = await mine.OwnAppointmentAsync(r.AppointmentId, cancellationToken);
-        return own.IsFailure ? own.Error : await dispatcher.Send(new AddServiceRecordCommand(r.AppointmentId, r.Notes), cancellationToken);
+        return own.IsFailure ? own.Error : await dispatcher.Send(new AddServiceRecordCommand(r.AppointmentId, r.Notes, r.PhotoFileIds), cancellationToken);
     }
 }
 

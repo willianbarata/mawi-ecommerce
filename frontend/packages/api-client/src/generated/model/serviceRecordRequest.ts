@@ -6,5 +6,8 @@
  */
 
 export interface ServiceRecordRequest {
-  notes: string;
+  /** @nullable */
+  notes: string | null;
+  /** @nullable */
+  photoFileIds?: string[] | null;
 }

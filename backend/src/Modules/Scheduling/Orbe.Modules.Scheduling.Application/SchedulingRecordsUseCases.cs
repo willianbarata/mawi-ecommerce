@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Orbe.Application.Abstractions;
 using Orbe.Application.Messaging;
+using Orbe.Modules.Files.Contracts;
 using Orbe.Modules.Scheduling.Domain;
 using Orbe.SharedKernel.Results;
 using Orbe.SharedKernel.Time;
@@ -30,7 +31,9 @@ public sealed record FormTemplateDto(Guid Id, string Name, bool Sensitive, strin
 
 public sealed record FormResponseDto(Guid Id, Guid TemplateId, string TemplateName, Guid? AppointmentId, string CustomerName, DateTimeOffset SubmittedAt, string Source, bool Sensitive, DateTimeOffset? ConsentAt, IReadOnlyDictionary<string, string> Answers);
 
-public sealed record ServiceRecordDto(Guid Id, Guid AppointmentId, Guid ProfessionalId, string CustomerName, DateTimeOffset RecordedAt, string Notes);
+public sealed record RecordPhotoDto(Guid FileId, Uri? Url, Uri? ThumbUrl);
+
+public sealed record ServiceRecordDto(Guid Id, Guid AppointmentId, Guid ProfessionalId, string CustomerName, DateTimeOffset RecordedAt, string Notes, IReadOnlyList<RecordPhotoDto> Photos);
 
 public sealed record AppointmentFormsDto(IReadOnlyList<FormTemplateDto> Pending, IReadOnlyList<FormResponseDto> Responses);
 
@@ -39,7 +42,7 @@ public sealed record CustomerRecordsDto(IReadOnlyList<FormResponseDto> Responses
 public sealed record PublicFormDto(Guid TemplateId, string Name, bool Sensitive, string? ConsentText, IReadOnlyList<FormQuestion> Questions, bool Answered);
 
 /// <summary>Cifra/decifra com o contexto da empresa e registra cada leitura na auditoria.</summary>
-internal sealed class SensitiveRecords(ISensitiveDataProtector protector, ITenantContext tenant, IAuditLog audit)
+internal sealed class SensitiveRecords(ISensitiveDataProtector protector, ITenantContext tenant, IAuditLog audit, IFileQueries files)
 {
     private string Context => $"scheduling:{tenant.RequireTenantId()}";
 
@@ -51,7 +54,31 @@ internal sealed class SensitiveRecords(ISensitiveDataProtector protector, ITenan
         new(r.Id, r.TemplateId, r.TemplateName, r.AppointmentId, r.CustomerName, r.SubmittedAt, r.Source, r.Sensitive, r.ConsentAt,
             JsonSerializer.Deserialize<Dictionary<string, string>>(Open(r.AnswersProtected) is { Length: > 0 } json ? json : "{}") ?? []);
 
-    public ServiceRecordDto ToDto(ServiceRecord r) => new(r.Id, r.AppointmentId, r.ProfessionalId, r.CustomerName, r.RecordedAt, Open(r.NotesProtected));
+    /// <summary>Evoluções decifradas com os links das fotos (assinados e temporários).</summary>
+    public async Task<IReadOnlyList<ServiceRecordDto>> ToDtosAsync(IEnumerable<ServiceRecord> records, CancellationToken cancellationToken)
+    {
+        var list = records.ToList();
+        var photos = (await files.GetAsync(list.SelectMany(r => r.PhotoFileIds), cancellationToken)).ToDictionary(f => f.Id);
+        return list.Select(r => new ServiceRecordDto(r.Id, r.AppointmentId, r.ProfessionalId, r.CustomerName, r.RecordedAt, Open(r.NotesProtected),
+            r.PhotoFileIds.Where(photos.ContainsKey).Select(id => new RecordPhotoDto(id, photos[id].Url, photos[id].Variants.OrderBy(v => v.Width).FirstOrDefault()?.Url ?? photos[id].Url)).ToList())).ToList();
+    }
+
+    /// <summary>Fotos aceitas na evolução: arquivos prontos da finalidade "clinical_photo" desta empresa (até 10).</summary>
+    public async Task<bool> ValidPhotosAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+        {
+            return true;
+        }
+
+        if (ids.Count > 10)
+        {
+            return false;
+        }
+
+        var found = await files.GetAsync(ids, cancellationToken);
+        return ids.Distinct().All(id => found.Any(f => f.Id == id && f.Ready && f.Purpose == "clinical_photo"));
+    }
 
     public Task AuditReadAsync(string entityType, string entityId, string customerName, CancellationToken cancellationToken) =>
         audit.RecordAsync("scheduling.records.view", entityType, entityId, $"Leitura de ficha/evolução de {customerName}", null, cancellationToken);
@@ -208,11 +235,11 @@ internal sealed class ListServiceRecordsHandler(ISchedulingRepository scheduling
             await sensitive.AuditReadAsync("Appointment", appointment.Id.ToString(), appointment.CustomerName, cancellationToken);
         }
 
-        return Result.Success<IReadOnlyList<ServiceRecordDto>>(list.OrderBy(x => x.RecordedAt).Select(sensitive.ToDto).ToList());
+        return Result.Success(await sensitive.ToDtosAsync(list.OrderBy(x => x.RecordedAt), cancellationToken));
     }
 }
 
-public sealed record AddServiceRecordCommand(Guid AppointmentId, string Notes) : ICommand<ServiceRecordDto>;
+public sealed record AddServiceRecordCommand(Guid AppointmentId, string? Notes, IReadOnlyList<Guid>? PhotoFileIds = null) : ICommand<ServiceRecordDto>;
 
 internal sealed class AddServiceRecordHandler(ISchedulingRepository scheduling, IRecordsRepository records, SensitiveRecords sensitive, ICurrentUser user, ITenantContext tenant, IClock clock) : ICommandHandler<AddServiceRecordCommand, ServiceRecordDto>
 {
@@ -224,15 +251,22 @@ internal sealed class AddServiceRecordHandler(ISchedulingRepository scheduling, 
             return SchedulingErrors.NotFound;
         }
 
-        if (string.IsNullOrWhiteSpace(r.Notes) || r.Notes.Trim().Length > 5000)
+        var photos = r.PhotoFileIds ?? [];
+        var notes = r.Notes?.Trim() ?? string.Empty;
+        if ((notes.Length == 0 && photos.Count == 0) || notes.Length > 5000)
         {
-            return Error.Validation("scheduling.invalid_record", "Escreva a evolução (até 5.000 caracteres).");
+            return Error.Validation("scheduling.invalid_record", "Escreva a evolução (até 5.000 caracteres) ou envie fotos.");
         }
 
-        var record = ServiceRecord.Create(tenant.RequireTenantId(), appointment, sensitive.Seal(r.Notes.Trim()), user.UserId, clock.UtcNow);
+        if (!await sensitive.ValidPhotosAsync(photos, cancellationToken))
+        {
+            return Error.Validation("scheduling.invalid_photos", "Envie até 10 fotos pela própria ficha (fotos clínicas).");
+        }
+
+        var record = ServiceRecord.Create(tenant.RequireTenantId(), appointment, sensitive.Seal(notes), user.UserId, clock.UtcNow, photos);
         records.Add(record);
         await records.SaveChangesAsync(cancellationToken);
-        return sensitive.ToDto(record);
+        return (await sensitive.ToDtosAsync([record], cancellationToken))[0];
     }
 }
 
@@ -258,7 +292,7 @@ internal sealed class GetCustomerRecordsHandler(IRecordsRepository records, Sens
 
         return new CustomerRecordsDto(
             responses.OrderByDescending(x => x.SubmittedAt).Select(sensitive.ToDto).ToList(),
-            notes.OrderByDescending(x => x.RecordedAt).Select(sensitive.ToDto).ToList());
+            await sensitive.ToDtosAsync(notes.OrderByDescending(x => x.RecordedAt), cancellationToken));
     }
 }
 

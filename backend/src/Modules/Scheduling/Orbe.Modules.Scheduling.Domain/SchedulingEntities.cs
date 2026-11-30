@@ -1089,9 +1089,11 @@ public sealed class FormResponse : AggregateRoot<Guid>
     }
 }
 
-/// <summary>Evolução/registro do atendimento (F9-BE-10): anotações do profissional, cifradas em coluna.</summary>
+/// <summary>Evolução/registro do atendimento (F9-BE-10): anotações do profissional, cifradas em coluna, e fotos antes/depois.</summary>
 public sealed class ServiceRecord : AggregateRoot<Guid>
 {
+    private List<Guid> _photoFileIds = [];
+
     private ServiceRecord()
     {
     }
@@ -1115,9 +1117,13 @@ public sealed class ServiceRecord : AggregateRoot<Guid>
 
     public DateTimeOffset RecordedAt { get; private set; }
 
-    public static ServiceRecord Create(Guid tenantId, Appointment appointment, string notesProtected, Guid? authorUserId, DateTimeOffset now) =>
+    /// <summary>Fotos (arquivos privados de finalidade "clinical_photo").</summary>
+    public IReadOnlyList<Guid> PhotoFileIds => _photoFileIds;
+
+    public static ServiceRecord Create(Guid tenantId, Appointment appointment, string notesProtected, Guid? authorUserId, DateTimeOffset now, IReadOnlyList<Guid>? photoFileIds = null) =>
         new(tenantId)
         {
+            _photoFileIds = (photoFileIds ?? []).Distinct().ToList(),
             AppointmentId = appointment.Id,
             ProfessionalId = appointment.ProfessionalId,
             CustomerName = appointment.CustomerName,

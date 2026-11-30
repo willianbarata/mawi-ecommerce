@@ -233,6 +233,8 @@ internal sealed class ServiceRecordConfiguration : IEntityTypeConfiguration<Serv
         b.Property(x => x.CustomerPhone).HasMaxLength(20);
         b.HasIndex(x => new { x.TenantId, x.AppointmentId });
         b.HasIndex(x => new { x.TenantId, x.CustomerPhone });
+        b.Ignore(x => x.PhotoFileIds);
+        b.Property<List<Guid>>("_photoFileIds").HasColumnName("photo_file_ids").HasJsonConversion();
     }
 }
 
@@ -478,7 +480,7 @@ public sealed record PublicRescheduleRequest(DateTimeOffset StartAt);
 
 public sealed record FormAnswersRequest(IReadOnlyDictionary<string, string>? Answers, bool ConsentAccepted);
 
-public sealed record ServiceRecordRequest(string Notes);
+public sealed record ServiceRecordRequest(string? Notes, IReadOnlyList<Guid>? PhotoFileIds = null);
 
 public sealed record ClassBookingRequest(string CustomerName, string CustomerPhone);
 
@@ -595,7 +597,7 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
             .RequirePermission(RecordsWrite).Produces(StatusCodes.Status204NoContent).ProducesValidationProblem().WithName("SubmitAppointmentForm");
         g.MapGet("/appointments/{id:guid}/records", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new ListServiceRecordsQuery(id), ct)).ToHttp())
             .RequirePermission(RecordsRead).Produces<IReadOnlyList<ServiceRecordDto>>().WithName("ListServiceRecords");
-        g.MapPost("/appointments/{id:guid}/records", async (Guid id, ServiceRecordRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new AddServiceRecordCommand(id, body.Notes), ct)).ToHttp())
+        g.MapPost("/appointments/{id:guid}/records", async (Guid id, ServiceRecordRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new AddServiceRecordCommand(id, body.Notes, body.PhotoFileIds), ct)).ToHttp())
             .RequirePermission(RecordsWrite).Produces<ServiceRecordDto>().ProducesValidationProblem().WithName("AddServiceRecord");
         g.MapGet("/records", async (string phone, IDispatcher d, CancellationToken ct) => (await d.Send(new GetCustomerRecordsQuery(phone), ct)).ToHttp())
             .RequirePermission(RecordsRead).Produces<CustomerRecordsDto>().WithName("GetCustomerRecords");
@@ -623,7 +625,7 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
             .RequirePermission(OwnRecords).Produces<AppointmentFormsDto>().WithName("GetMyAppointmentForms");
         g.MapGet("/me/appointments/{id:guid}/records", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new ListMyServiceRecordsQuery(id), ct)).ToHttp())
             .RequirePermission(OwnRecords).Produces<IReadOnlyList<ServiceRecordDto>>().WithName("ListMyServiceRecords");
-        g.MapPost("/me/appointments/{id:guid}/records", async (Guid id, ServiceRecordRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new AddMyServiceRecordCommand(id, body.Notes), ct)).ToHttp())
+        g.MapPost("/me/appointments/{id:guid}/records", async (Guid id, ServiceRecordRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new AddMyServiceRecordCommand(id, body.Notes, body.PhotoFileIds), ct)).ToHttp())
             .RequirePermission(OwnRecords).Produces<ServiceRecordDto>().ProducesValidationProblem().WithName("AddMyServiceRecord");
         g.MapGet("/me/commissions", async (DateOnly from, DateOnly to, IDispatcher d, CancellationToken ct) => (await d.Send(new GetMyCommissionsQuery(from, to), ct)).ToHttp())
             .RequirePermission(OwnRead).Produces<CommissionStatementDto>().WithName("GetMyCommissions");

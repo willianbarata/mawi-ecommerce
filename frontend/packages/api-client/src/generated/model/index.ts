@@ -404,6 +404,7 @@ export * from './recipeIngredientDto';
 export * from './recipeIngredientRequest';
 export * from './reconcilePendingChargesResult';
 export * from './recordCountRequest';
+export * from './recordPhotoDto';
 export * from './recurringResultDto';
 export * from './refreshRequest';
 export * from './remindersResultDto';

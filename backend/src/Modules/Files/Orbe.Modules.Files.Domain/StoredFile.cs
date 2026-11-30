@@ -10,7 +10,8 @@ public enum FileStatus
 }
 
 /// <summary>Regra por finalidade: tipos aceitos, tamanho máximo e se gera as versões WebP.</summary>
-public sealed record FilePolicy(string Purpose, IReadOnlyList<string> ContentTypes, long MaxBytes, bool ProcessImage);
+/// <summary>Regras por finalidade; <paramref name="ReadPermission"/> restringe quem abre/apaga (ex.: fotos clínicas).</summary>
+public sealed record FilePolicy(string Purpose, IReadOnlyList<string> ContentTypes, long MaxBytes, bool ProcessImage, string? ReadPermission = null);
 
 /// <summary>Tipos permitidos por contexto (docs/20 §20.12).</summary>
 public static class FilePolicies
@@ -26,6 +27,9 @@ public static class FilePolicies
         ["avatar"] = new("avatar", Images, 2 * MB, true),
         ["attachment"] = new("attachment", [.. Images, "application/pdf"], 20 * MB, false),
         ["document"] = new("document", ["application/pdf", "application/xml", "text/xml"], 10 * MB, false),
+
+        // Fotos antes/depois da evolução (F9-BE-10): dado sensível — só quem lê fichas abre ou apaga.
+        ["clinical_photo"] = new("clinical_photo", Images, 10 * MB, true, "scheduling.records.read"),
     };
 
     public static Result<FilePolicy> For(string? purpose) =>

@@ -4,6 +4,7 @@
  * Orbe.Api | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { RecordPhotoDto } from './recordPhotoDto';
 
 export interface ServiceRecordDto {
   id: string;
@@ -12,4 +13,5 @@ export interface ServiceRecordDto {
   customerName: string;
   recordedAt: string;
   notes: string;
+  photos: RecordPhotoDto[];
 }

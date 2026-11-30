@@ -1224,6 +1224,8 @@ export const ptBR = {
     tabForms: 'Fichas',
     myAgendaNav: 'Minha agenda',
     variant: 'Variação (porte/tamanho)',
+    addPhotos: 'Fotos antes/depois',
+    photo: 'Foto do atendimento',
     saveVariantDurations: 'Salvar durações',
     sendReminders: 'Enviar lembretes de amanhã',
     remindersSent: '{count, plural, =0 {Nenhum lembrete pendente para amanhã} one {# lembrete enviado por WhatsApp} other {# lembretes enviados por WhatsApp}}.',

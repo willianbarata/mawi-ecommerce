@@ -31163,6 +31163,30 @@
           }
         }
       },
+      "RecordPhotoDto": {
+        "required": [
+          "fileId",
+          "url",
+          "thumbUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "thumbUrl": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          }
+        }
+      },
       "RecurringResultDto": {
         "required": [
           "created",
@@ -34141,7 +34165,8 @@
           "professionalId",
           "customerName",
           "recordedAt",
-          "notes"
+          "notes",
+          "photos"
         ],
         "type": "object",
         "properties": {
@@ -34166,6 +34191,12 @@
           },
           "notes": {
             "type": "string"
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordPhotoDto"
+            }
           }
         }
       },
@@ -34176,7 +34207,17 @@
         "type": "object",
         "properties": {
           "notes": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
+          },
+          "photoFileIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "default": null,
+            "nullable": true
           }
         }
       },

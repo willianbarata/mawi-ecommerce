@@ -18,7 +18,7 @@ public static class SystemRoleCatalog
         new(SystemRoles.Attendant, "Atendente", ["sales.orders.read", "sales.orders.write", "sales.quotes.*", "customers.customers.*", "scheduling.appointments.*", "catalog.items.read"]),
         new(SystemRoles.Waiter, "Garçom", ["foodservice.tables.*", "foodservice.tabs.*", "catalog.items.read"]),
         new(SystemRoles.Kitchen, "Cozinha", ["foodservice.kds.*"]),
-        new(SystemRoles.Professional, "Profissional", ["scheduling.own.*", "customers.customers.read"]),
+        new(SystemRoles.Professional, "Profissional", ["scheduling.own.*", "customers.customers.read", "files.files.write"]),
         new(SystemRoles.Technician, "Técnico", ["serviceorders.own.*", "customers.customers.read", "catalog.items.read"]),
         new(SystemRoles.Courier, "Entregador", ["foodservice.deliveries.own"]),
         new(SystemRoles.Finance, "Financeiro", ["finance.*", "reports.*", "sales.orders.read"]),
