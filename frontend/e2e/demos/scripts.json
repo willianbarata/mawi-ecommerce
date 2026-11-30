@@ -58,5 +58,20 @@
       "Loja — painel de vendas"
     ],
     "intro": 3.5
+  },
+  "crm": {
+    "title": "CRM e funil de vendas",
+    "subtitle": "Assistência TecFix · do formulário do site ao negócio ganho",
+    "outroTitle": "Orbe",
+    "outroSubtitle": "Contatos · Funil · Atividades · Campanhas · Fidelidade · NPS",
+    "layout": [
+      "cliente",
+      "crm"
+    ],
+    "labels": [
+      "Empresa interessada — celular",
+      "TecFix — CRM"
+    ],
+    "intro": 3.5
   }
 }

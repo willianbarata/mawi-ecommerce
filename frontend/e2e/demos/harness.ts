@@ -101,6 +101,21 @@ export class Director {
     await this.pause(pauseAfter);
   }
 
+  /** Arrasta um elemento até outro (arrastar e soltar nativo do navegador), devagar para aparecer no vídeo. */
+  async drag(page: Page, source: Locator, target: Locator) {
+    const from = await source.boundingBox();
+    const to = await target.boundingBox();
+    if (!from || !to) throw new Error('Elemento para arrastar não está visível.');
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2, { steps: 15 });
+    await this.pause(300);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2 + 5, { steps: 5 });
+    await page.mouse.move(to.x + to.width / 2, to.y + Math.min(80, to.height / 2), { steps: 30 });
+    await this.pause(300);
+    await page.mouse.up();
+    await this.pause(1200);
+  }
+
   /** Digita como uma pessoa. */
   async type(page: Page, target: Locator, text: string, delay = 70) {
     await this.click(page, target, 200);
