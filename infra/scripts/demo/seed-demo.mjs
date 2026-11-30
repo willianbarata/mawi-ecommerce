@@ -908,6 +908,35 @@ async function studio() {
   console.log('  • Studio Equilíbrio Pilates: grade de aulas (4 semanas), sala de aparelhos, alunos inscritos e lista de espera; reserva em http://pilates.localhost:3001/aulas');
 }
 
+// ---------------------------------------------------------------- Variação de serviço (RN-SCH-06): Pet Shop Patas & Cia
+
+async function petshop() {
+  const api = await createCompany({ businessName: 'Pet Shop Patas & Cia', profileCode: 'beauty_wellness', ownerName: 'Paula Patas', email: 'demo.petshop@orbe.test', phone: '11987650007', slug: 'patas-e-cia' });
+  if (!api) return;
+  const probe = await api.call('GET', '/scheduling/professionals', undefined, { allow: [403, 404] });
+  if (probe.status !== 200) return console.log('  • Pet shop: módulo de agenda indisponível nesta API — pulando.');
+  if (probe.data.length > 0) return console.log('  • Pet Shop Patas & Cia: já existe — pulando.');
+
+  await api.put('/storefront', { name: 'Pet Shop Patas & Cia', type: 'Ecommerce', primaryDomain: 'pets.localhost', description: 'Banho e tosa com hora marcada.' });
+  await api.post('/storefront/publish');
+
+  // Banho e tosa por porte: preço e duração mudam com o tamanho do pet.
+  const bath = await api.post('/catalog/items', { type: 'Service', name: 'Banho e tosa', price: 50, unit: 'UN', trackStock: false, channels: ['scheduling', 'pos'] });
+  const grid = await api.post(`/catalog/items/${bath}/grid`, { attributes: [{ attribute: 'Porte', values: ['Pequeno', 'Médio', 'Grande'] }] });
+  const sizes = { Pequeno: [50, 40], Médio: [70, 60], Grande: [100, 90] };
+  const durations = [];
+  for (const v of grid) {
+    const size = Object.keys(sizes).find((k) => v.label.includes(k));
+    if (!size) continue;
+    await api.put(`/catalog/items/${bath}/variants/${v.id}`, { sku: null, barcode: null, price: sizes[size][0], isActive: true });
+    durations.push({ variantId: v.id, minutes: sizes[size][1] });
+  }
+  await api.put('/scheduling/services', { itemId: bath, durationMinutes: 60, bufferMinutes: 10, depositPercent: 0, onlineBooking: true, variantDurations: durations });
+  const hours = [1, 2, 3, 4, 5].map((day) => ({ day, start: '09:00', end: '18:00' })).concat([{ day: 6, start: '09:00', end: '13:00' }]);
+  await api.post('/scheduling/professionals', { name: 'Carla (tosadora)', commissionPercent: 30, hours, color: null });
+  console.log('  • Pet Shop Patas & Cia: banho e tosa por porte (P/M/G com preço e duração próprios); agendamento em http://pets.localhost:3001/agendar');
+}
+
 // ---------------------------------------------------------------- Fiscal em homologação (F6)
 
 /**
@@ -1049,4 +1078,6 @@ console.log('\n💈 Agenda (barbearia)');
 await barbearia();
 console.log('\n🧘 Turmas (studio de pilates)');
 await studio();
+console.log('\n🐶 Variação de serviço (pet shop)');
+await petshop();
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');

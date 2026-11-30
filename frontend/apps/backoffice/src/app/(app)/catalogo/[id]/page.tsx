@@ -157,7 +157,7 @@ export default function ItemPage() {
       <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
         <Tab label="Geral" />
         <Tab label="Preços" />
-        <Tab label="Variações" disabled={isNew || form.type === 'Service' || form.type === 'Kit'} />
+        <Tab label="Variações" disabled={isNew || form.type === 'Kit'} />
         <Tab label="Fiscal" />
         <Tab label="Canais" />
         <Tab label="Códigos" />

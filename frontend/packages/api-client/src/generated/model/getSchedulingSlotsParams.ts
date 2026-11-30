@@ -9,4 +9,5 @@ export type GetSchedulingSlotsParams = {
 serviceItemId: string;
 professionalId?: string;
 date: string;
+variantId?: string;
 };

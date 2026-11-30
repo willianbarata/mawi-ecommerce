@@ -47,10 +47,12 @@ public sealed class CatalogItemTests
     }
 
     [Fact]
-    public void Servico_nao_tem_grade_e_tem_agenda()
+    public void Servico_tem_grade_por_porte_e_agenda_kit_nao_tem_grade()
     {
-        var service = CatalogItem.Create(Tenant, ItemType.Service, "Corte masculino", null, 45m, "UN").Value;
-        service.GenerateGrid([("Tamanho", ["P"])]).IsFailure.ShouldBeTrue();
+        // RN-SCH-06: banho do pet por porte (decisão registrada em docs/32, histórico de 29/11/2026).
+        var service = CatalogItem.Create(Tenant, ItemType.Service, "Banho pet", null, 45m, "UN").Value;
+        service.GenerateGrid([("Porte", ["P", "G"])]).Value.Count.ShouldBe(2);
+        CatalogItem.Create(Tenant, ItemType.Kit, "Kit presente", null, 99m, "UN").Value.GenerateGrid([("Tamanho", ["P"])]).IsFailure.ShouldBeTrue();
         service.TrackStock.ShouldBeFalse();
         service.Channels.ShouldContain("scheduling");
         service.SetService(new ServiceSettings(30, 0, 10, false, 20)).IsSuccess.ShouldBeTrue();

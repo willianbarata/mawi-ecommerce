@@ -16,4 +16,6 @@ export interface PlacePublicAppointmentCommand {
   notes: string | null;
   /** @nullable */
   address?: string | null;
+  /** @nullable */
+  variantId?: string | null;
 }

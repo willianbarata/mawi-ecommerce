@@ -17,4 +17,6 @@ export interface CreateRecurringAppointmentsCommand {
   notes: string | null;
   /** @nullable */
   address?: string | null;
+  /** @nullable */
+  variantId?: string | null;
 }

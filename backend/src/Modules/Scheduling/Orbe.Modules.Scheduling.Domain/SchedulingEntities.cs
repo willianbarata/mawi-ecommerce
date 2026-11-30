@@ -8,6 +8,9 @@ public sealed record WorkingHours(DayOfWeek Day, TimeOnly Start, TimeOnly End);
 
 public sealed record ServiceDuration(Guid ProfessionalId, int Minutes);
 
+/// <summary>Duração por variação do serviço (RN-SCH-06): porte do pet, tamanho do veículo.</summary>
+public sealed record VariantDuration(Guid VariantId, int Minutes);
+
 public sealed record AppointmentStatusChange(AppointmentStatus Status, DateTimeOffset At, string? Note);
 
 public enum AppointmentStatus
@@ -172,6 +175,8 @@ public sealed class BookableService : AggregateRoot<Guid>
 
     private List<Guid> _resourceIds = [];
 
+    private List<VariantDuration> _variantDurations = [];
+
     private BookableService()
     {
     }
@@ -233,7 +238,25 @@ public sealed class BookableService : AggregateRoot<Guid>
     }
 
     /// <summary>RN-SCH-06: júnior 45 min, sênior 30 min.</summary>
-    public int DurationFor(Guid professionalId) => _durations.FirstOrDefault(d => d.ProfessionalId == professionalId)?.Minutes ?? DurationMinutes;
+    public IReadOnlyList<VariantDuration> VariantDurations => _variantDurations;
+
+    /// <summary>Duração: a da variação (porte/tamanho) vale primeiro; senão a do profissional; senão a do serviço.</summary>
+    public int DurationFor(Guid professionalId, Guid? variantId = null) =>
+        (variantId is { } v ? _variantDurations.FirstOrDefault(d => d.VariantId == v)?.Minutes : null)
+        ?? _durations.FirstOrDefault(d => d.ProfessionalId == professionalId)?.Minutes
+        ?? DurationMinutes;
+
+    public Result SetVariantDurations(IEnumerable<VariantDuration> durations)
+    {
+        var list = durations.DistinctBy(d => d.VariantId).ToList();
+        if (list.Any(d => d.Minutes is < 5 or > 1440))
+        {
+            return SchedulingErrors.InvalidService;
+        }
+
+        _variantDurations = list;
+        return Result.Success();
+    }
 }
 
 public enum ResourceKind
@@ -333,6 +356,9 @@ public sealed class Appointment : AggregateRoot<Guid>
 
     public Guid ServiceItemId { get; private set; }
 
+    /// <summary>Variação escolhida (porte/tamanho): define duração e preço.</summary>
+    public Guid? VariantId { get; private set; }
+
     public string ServiceName { get; private set; } = string.Empty;
 
     public DateTimeOffset StartAt { get; private set; }
@@ -381,7 +407,7 @@ public sealed class Appointment : AggregateRoot<Guid>
 
     public static Result<Appointment> Book(
         Guid tenantId, string customerName, string customerPhone, Guid? customerId, Guid professionalId, Guid serviceItemId, string serviceName,
-        DateTimeOffset start, int durationMinutes, int bufferMinutes, decimal price, decimal deposit, int pendingMinutes, bool overbook, string source, string? notes, DateTimeOffset now, string? address = null, Guid? resourceId = null)
+        DateTimeOffset start, int durationMinutes, int bufferMinutes, decimal price, decimal deposit, int pendingMinutes, bool overbook, string source, string? notes, DateTimeOffset now, string? address = null, Guid? resourceId = null, Guid? variantId = null)
     {
         var phone = new string((customerPhone ?? string.Empty).Where(char.IsDigit).ToArray());
         if (string.IsNullOrWhiteSpace(customerName) || customerName.Trim().Length > 120 || phone.Length is < 10 or > 13)
@@ -411,6 +437,7 @@ public sealed class Appointment : AggregateRoot<Guid>
             Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim()[..Math.Min(notes.Trim().Length, 500)],
             Address = string.IsNullOrWhiteSpace(address) ? null : address.Trim()[..Math.Min(address.Trim().Length, 300)],
             ResourceId = resourceId,
+            VariantId = variantId,
         };
         a._history = [new AppointmentStatusChange(a.Status, now, null)];
         return a;

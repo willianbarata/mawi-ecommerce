@@ -19,4 +19,6 @@ export interface CreateAppointmentCommand {
   overbook?: boolean;
   /** @nullable */
   address?: string | null;
+  /** @nullable */
+  variantId?: string | null;
 }

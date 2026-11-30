@@ -15337,6 +15337,14 @@
               "type": "string",
               "format": "date"
             }
+          },
+          {
+            "name": "variantId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -17002,6 +17010,14 @@
               "type": "string",
               "format": "date"
             }
+          },
+          {
+            "name": "variantId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -18137,7 +18153,8 @@
           "orderId",
           "packageBalanceId",
           "address",
-          "resourceId"
+          "resourceId",
+          "variantId"
         ],
         "type": "object",
         "properties": {
@@ -18221,6 +18238,11 @@
             "nullable": true
           },
           "resourceId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "variantId": {
             "type": "string",
             "format": "uuid",
             "nullable": true
@@ -18497,7 +18519,8 @@
           "durations",
           "atHome",
           "travelMinutes",
-          "resourceIds"
+          "resourceIds",
+          "variants"
         ],
         "type": "object",
         "properties": {
@@ -18549,6 +18572,12 @@
             "items": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceVariantDto"
             }
           }
         }
@@ -20583,6 +20612,12 @@
             "type": "string",
             "default": null,
             "nullable": true
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -21084,6 +21119,12 @@
           },
           "address": {
             "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
             "default": null,
             "nullable": true
           }
@@ -27669,6 +27710,12 @@
             "type": "string",
             "default": null,
             "nullable": true
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -29455,7 +29502,8 @@
           "price",
           "durationMinutes",
           "depositPercent",
-          "atHome"
+          "atHome",
+          "variants"
         ],
         "type": "object",
         "properties": {
@@ -29480,6 +29528,12 @@
           },
           "atHome": {
             "type": "boolean"
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceVariantDto"
+            }
           }
         }
       },
@@ -31561,6 +31615,14 @@
             "items": {
               "type": "string",
               "format": "uuid"
+            },
+            "default": null,
+            "nullable": true
+          },
+          "variantDurations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VariantDurationDto"
             },
             "default": null,
             "nullable": true
@@ -34115,6 +34177,32 @@
         "properties": {
           "notes": {
             "type": "string"
+          }
+        }
+      },
+      "ServiceVariantDto": {
+        "required": [
+          "variantId",
+          "label",
+          "price",
+          "durationMinutes"
+        ],
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "durationMinutes": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -37047,6 +37135,23 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "VariantDurationDto": {
+        "required": [
+          "variantId",
+          "minutes"
+        ],
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "minutes": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

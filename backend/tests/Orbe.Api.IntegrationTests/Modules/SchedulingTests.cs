@@ -223,6 +223,47 @@ public sealed class SchedulingEndpointTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task RN_SCH_06_duracao_e_preco_pela_variacao_do_servico_porte_do_pet()
+    {
+        var w = await WorldAsync();
+        var item = await (await w.Admin.PostAsJsonAsync("/api/v1/catalog/items", new { name = "Banho pet", type = "Service", unit = "UN", price = 50m, trackStock = false, channels = new[] { "scheduling" } })).Content.ReadFromJsonAsync<Guid>();
+        var grid = await w.Admin.PostAsJsonAsync($"/api/v1/catalog/items/{item}/grid", new { attributes = new[] { new { attribute = "Porte", values = new[] { "Pequeno", "Grande" } } } });
+        grid.EnsureSuccessStatusCode();
+        var variants = (await grid.Content.ReadFromJsonAsync<List<JsonElement>>(Json))!;
+        Guid Variant(string label) => variants.Single(v => v.GetProperty("label").GetString()!.Contains(label, StringComparison.Ordinal)).GetProperty("id").GetGuid();
+        var small = Variant("Pequeno");
+        var large = Variant("Grande");
+        await Ok(await w.Admin.PutAsJsonAsync($"/api/v1/catalog/items/{item}/variants/{small}", new { sku = (string?)null, barcode = (string?)null, price = 50m, isActive = true }));
+        await Ok(await w.Admin.PutAsJsonAsync($"/api/v1/catalog/items/{item}/variants/{large}", new { sku = (string?)null, barcode = (string?)null, price = 90m, isActive = true }));
+        await Ok(await w.Admin.PutAsJsonAsync("/api/v1/scheduling/services", new { itemId = item, durationMinutes = 40, bufferMinutes = 0, depositPercent = 0m, onlineBooking = true, variantDurations = new[] { new { variantId = small, minutes = 30 }, new { variantId = large, minutes = 90 } } }));
+
+        var listed = (await Ok(await w.Admin.GetAsync("/api/v1/scheduling/services"))).EnumerateArray().Single(s => s.GetProperty("itemId").GetGuid() == item);
+        listed.GetProperty("variants").EnumerateArray().Select(v => (v.GetProperty("price").GetDecimal(), v.GetProperty("durationMinutes").GetInt32())).OrderBy(x => x.Item1).ShouldBe([(50m, 30), (90m, 90)]);
+        (await Ok(await Public(w.Host).GetAsync("/api/v1/public/booking/services"))).EnumerateArray().Single(s => s.GetProperty("itemId").GetGuid() == item).GetProperty("variants").GetArrayLength().ShouldBe(2);
+
+        // Cão grande às 10h: 90 min e R$ 90.
+        var booked = await Ok(await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", new { serviceItemId = item, variantId = large, professionalId = w.Joao, startAt = At(w.Day, 10, 0), customerName = "Tutor do Thor", customerPhone = "11977778888" }));
+        booked.GetProperty("endAt").GetDateTimeOffset().ShouldBe(At(w.Day, 11, 30));
+        booked.GetProperty("price").GetDecimal().ShouldBe(90m);
+        booked.GetProperty("variantId").GetGuid().ShouldBe(large);
+
+        // Antes das 10h: cabe um pequeno às 9h30 (30 min), mas não um grande às 9h (90 min).
+        List<DateTimeOffset> Slots(JsonElement e) => e.EnumerateArray().Select(x => x.GetProperty("start").GetDateTimeOffset()).ToList();
+        var smallSlots = Slots(await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/slots?serviceItemId={item}&variantId={small}&professionalId={w.Joao}&date={w.Day:yyyy-MM-dd}")));
+        smallSlots.ShouldContain(At(w.Day, 9, 30));
+        smallSlots.ShouldNotContain(At(w.Day, 9, 40));
+        smallSlots.ShouldContain(At(w.Day, 11, 30));
+        Slots(await Ok(await w.Admin.GetAsync($"/api/v1/scheduling/slots?serviceItemId={item}&variantId={large}&professionalId={w.Joao}&date={w.Day:yyyy-MM-dd}"))).ShouldNotContain(At(w.Day, 9, 0));
+
+        // Variação que não existe: não reserva.
+        (await w.Admin.PostAsJsonAsync("/api/v1/scheduling/appointments", new { serviceItemId = item, variantId = Guid.NewGuid(), professionalId = w.Joao, startAt = At(w.Day, 14, 0), customerName = "X", customerPhone = "11977778889" })).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        // Concluir vende a variação certa.
+        var done = await Ok(await w.Admin.PostAsJsonAsync($"/api/v1/scheduling/appointments/{booked.GetProperty("id").GetGuid()}/complete", new { usePackage = false, payments = new[] { new { method = "Pix", amount = 90m } } }));
+        (await Ok(await w.Admin.GetAsync($"/api/v1/sales/orders/{done.GetProperty("orderId").GetGuid()}"))).GetProperty("total").GetDecimal().ShouldBe(90m);
+    }
+
+    [Fact]
     public async Task F9_FE_04_cliente_remarca_pelo_link_so_para_horario_livre_e_dentro_do_prazo()
     {
         var w = await WorldAsync();

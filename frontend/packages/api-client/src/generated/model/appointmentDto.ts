@@ -34,4 +34,6 @@ export interface AppointmentDto {
   address: string | null;
   /** @nullable */
   resourceId: string | null;
+  /** @nullable */
+  variantId: string | null;
 }

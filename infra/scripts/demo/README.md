@@ -21,6 +21,7 @@ Painel: http://localhost:3000/login
 | **Moda Urbana Store** | Varejo | `demo.modaurbana@orbe.test` | `thiago.vendas@orbe.test` (atendente), `patricia.caixa@orbe.test` (caixa), `lucas.estoque@orbe.test` (gerente) |
 | **Barbearia Navalha de Ouro** | Beleza e bem-estar | `demo.barbearia@orbe.test` | `ana.recepcao@orbe.test` (recepção), `diego.barbeiro@orbe.test` (profissional) |
 | **Studio Equilíbrio Pilates** | Beleza e bem-estar | `demo.pilates@orbe.test` | — |
+| **Pet Shop Patas & Cia** | Beleza e bem-estar | `demo.petshop@orbe.test` | — |
 
 ## Lojas virtuais (vitrine pública)
 Com o app da loja rodando (`node frontend/apps/storefront/node_modules/next/dist/bin/next dev frontend/apps/storefront --port 3001`):
@@ -143,6 +144,9 @@ O seed cria o studio com loja em **http://pilates.localhost:3001**, a instrutora
 2. **Lista de chamada**: toque na aula → alunos com situação; **Presença** marca presente e, se o aluno tem pacote, consome 1 crédito (Beatriz: veja a aba **Pacotes**); **Cancelar vaga** passa a vaga para o primeiro da espera, que recebe aviso por WhatsApp (fila de notificações, provedor simulado).
 3. **Reserva pelo aluno**: http://pilates.localhost:3001/aulas → próximas aulas com vagas; **Reservar vaga** com nome e celular; aula lotada oferece **Entrar na lista de espera**. Duas pessoas reservando a última vaga ao mesmo tempo: só uma fica com ela, a outra vai para a espera.
 4. **Aula ocupa a instrutora**: na aba **Dia** da agenda, os horários de aula da Camila não aparecem para atendimentos avulsos.
+
+## Variação de serviço (porte do pet) — Pet Shop Patas & Cia
+Loja em **http://pets.localhost:3001/agendar**: o "Banho e tosa" pede o **porte** (Pequeno R$ 50 / 40 min, Médio R$ 70 / 60 min, Grande R$ 100 / 90 min) antes de mostrar os horários — a agenda reserva a duração do porte e a venda sai com a variação. No painel, Agenda → **Serviços** mostra os minutos por porte (editáveis) e o **Novo agendamento** pede o porte. As variações são criadas no cadastro do item (aba **Variações**, agora liberada para serviços).
 
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).

@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { ServiceDurationDto } from './serviceDurationDto';
+import type { VariantDurationDto } from './variantDurationDto';
 
 export interface SaveBookableServiceCommand {
   itemId: string;
@@ -18,4 +19,6 @@ export interface SaveBookableServiceCommand {
   travelMinutes?: number;
   /** @nullable */
   resourceIds?: string[] | null;
+  /** @nullable */
+  variantDurations?: VariantDurationDto[] | null;
 }

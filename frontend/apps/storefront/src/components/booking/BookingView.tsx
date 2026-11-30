@@ -50,6 +50,7 @@ export function BookingView() {
   const [service, setService] = useState<PublicBookingServiceDto | null>(null);
   const [professionals, setProfessionals] = useState<PublicProfessionalDto[]>([]);
   const [professionalId, setProfessionalId] = useState<string>('');
+  const [variantId, setVariantId] = useState<string>('');
   const [date, setDate] = useState(localDate(new Date()));
   const [slots, setSlots] = useState<SlotDto[] | null>(null);
   const [start, setStart] = useState<string | null>(null);
@@ -67,25 +68,30 @@ export function BookingView() {
   useEffect(() => {
     if (!service) return;
     setProfessionalId('');
+    setVariantId('');
     getPublicBookingProfessionals({ serviceId: service.itemId }).then((r) => setProfessionals(okData(r) ?? [])).catch(() => setProfessionals([]));
   }, [service]);
 
+  const needsVariant = Boolean(service && service.variants.length > 0 && !variantId);
+  const variant = service?.variants.find((v) => v.variantId === variantId);
+  const price = variant?.price ?? service?.price ?? 0;
+
   useEffect(() => {
-    if (!service) return;
+    if (!service || needsVariant) return;
     setSlots(null);
     setStart(null);
     setWaitlisted(false);
-    getPublicBookingSlots({ serviceId: service.itemId, professionalId: professionalId || undefined, date })
+    getPublicBookingSlots({ serviceId: service.itemId, professionalId: professionalId || undefined, date, variantId: variantId || undefined })
       .then((r) => setSlots(okData(r) ?? []))
       .catch(() => setSlots([]));
-  }, [service, professionalId, date]);
+  }, [service, professionalId, date, variantId, needsVariant]);
 
   const book = async () => {
     if (!service || !start) return;
     setSending(true);
     setError(null);
     try {
-      const r = okData(await placePublicAppointment({ serviceItemId: service.itemId, professionalId: professionalId || null, startAt: start, customerName: name, customerPhone: phone, notes: null, address: service.atHome ? address : null }));
+      const r = okData(await placePublicAppointment({ serviceItemId: service.itemId, professionalId: professionalId || null, startAt: start, customerName: name, customerPhone: phone, notes: null, address: service.atHome ? address : null, variantId: variantId || null }));
       if (r) router.push(`/reserva/${r.token}`);
     } catch (e) {
       setError(e instanceof ApiError && e.code === 'scheduling.slot_taken' ? t('booking.taken') : t('booking.error'));
@@ -150,6 +156,18 @@ export function BookingView() {
 
       {service && (
         <>
+          {service.variants.length > 0 && (
+            <>
+              <Typography variant="subtitle1" fontWeight={700} gutterBottom>
+                {t('booking.variant')}
+              </Typography>
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 3 }}>
+                {service.variants.map((v) => (
+                  <Chip key={v.variantId} label={`${v.label} · ${v.durationMinutes} min · ${formatMoney(v.price)}`} color={variantId === v.variantId ? 'primary' : 'default'} onClick={() => setVariantId(v.variantId)} />
+                ))}
+              </Stack>
+            </>
+          )}
           <Typography variant="subtitle1" fontWeight={700} gutterBottom>
             {t('booking.professional')}
           </Typography>
@@ -172,7 +190,11 @@ export function BookingView() {
           <Typography variant="subtitle1" fontWeight={700} gutterBottom>
             {t('booking.times')}
           </Typography>
-          {!slots ? (
+          {needsVariant ? (
+            <Typography color="text.secondary" sx={{ mb: 2 }}>
+              {t('booking.pickVariant')}
+            </Typography>
+          ) : !slots ? (
             <CircularProgress size={24} />
           ) : slots.length === 0 ? (
             <Stack spacing={1.5} sx={{ mb: 2 }}>
@@ -216,7 +238,7 @@ export function BookingView() {
           <TextField label={t('booking.name')} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
           <PhoneField label={t('booking.phone')} value={phone} onChange={setPhone} />
           {service?.atHome && <TextField label={t('booking.address')} value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" required />}
-          {service && service.depositPercent > 0 && <Alert severity="info">{t('booking.deposit', { value: formatMoney((service.price * service.depositPercent) / 100), minutes: 15 })}</Alert>}
+          {service && service.depositPercent > 0 && <Alert severity="info">{t('booking.deposit', { value: formatMoney((price * service.depositPercent) / 100), minutes: 15 })}</Alert>}
           <Button variant="contained" size="large" disabled={sending || !contactOk || (Boolean(service?.atHome) && !address.trim())} onClick={() => void book()}>
             {t('booking.confirm')}
           </Button>

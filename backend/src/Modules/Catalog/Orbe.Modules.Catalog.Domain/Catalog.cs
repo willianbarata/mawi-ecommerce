@@ -382,7 +382,8 @@ public sealed partial class CatalogItem : AggregateRoot<Guid>
     /// </summary>
     public Result<IReadOnlyList<Variant>> GenerateGrid(IReadOnlyList<(string Attribute, IReadOnlyList<string> Values)> attributes)
     {
-        if (Type is ItemType.Service or ItemType.Kit)
+        // Serviço pode ter variação (porte do pet, tamanho do veículo — RN-SCH-06); kit não (componentes movem o estoque).
+        if (Type is ItemType.Kit)
         {
             return CatalogErrors.NoVariantsForType;
         }
@@ -751,7 +752,7 @@ public static class CatalogErrors
     public static readonly Error InvalidDuration = Error.Validation("catalog.invalid_duration", "Duração deve ser de 5 a 1440 minutos.");
     public static readonly Error NotAKit = Error.Validation("catalog.not_a_kit", "Somente kits têm componentes.");
     public static readonly Error InvalidKit = Error.Validation("catalog.invalid_kit", "Componentes do kit inválidos.");
-    public static readonly Error NoVariantsForType = Error.Validation("catalog.no_variants", "Serviços e kits não têm grade de variações.");
+    public static readonly Error NoVariantsForType = Error.Validation("catalog.no_variants", "Kits não têm grade de variações.");
     public static readonly Error InvalidGrid = Error.Validation("catalog.invalid_grid", "Informe atributos e valores para gerar a grade.");
     public static readonly Error GridTooLarge = Error.Validation("catalog.grid_too_large", "A grade passaria de 200 variações.");
     public static readonly Error VariantNotFound = Error.NotFound("catalog.variant_not_found", "Variação não encontrada.");

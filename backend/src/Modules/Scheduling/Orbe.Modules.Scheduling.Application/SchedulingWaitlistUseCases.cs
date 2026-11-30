@@ -129,7 +129,7 @@ internal sealed class RemoveFromWaitlistHandler(IWaitlistRepository repository) 
 }
 
 /// <summary>Agendamento recorrente (toda terça 10h por 10 semanas): cria os que cabem e devolve os que bateram com outro horário.</summary>
-public sealed record CreateRecurringAppointmentsCommand(Guid ServiceItemId, Guid ProfessionalId, DateTimeOffset StartAt, int IntervalDays, int Count, string CustomerName, string CustomerPhone, string? Notes, string? Address = null) : ICommand<RecurringResultDto>;
+public sealed record CreateRecurringAppointmentsCommand(Guid ServiceItemId, Guid ProfessionalId, DateTimeOffset StartAt, int IntervalDays, int Count, string CustomerName, string CustomerPhone, string? Notes, string? Address = null, Guid? VariantId = null) : ICommand<RecurringResultDto>;
 
 internal sealed class CreateRecurringAppointmentsHandler(Booker booker) : ICommandHandler<CreateRecurringAppointmentsCommand, RecurringResultDto>
 {
@@ -147,7 +147,7 @@ internal sealed class CreateRecurringAppointmentsHandler(Booker booker) : IComma
             // Mesmo horário local a cada repetição (o fuso pode mudar o deslocamento em UTC).
             var local = SchedulingSettings.ToLocal(r.StartAt).AddDays(r.IntervalDays * i);
             var start = SchedulingSettings.FromLocal(local);
-            var booked = await booker.BookAsync(r.ServiceItemId, r.ProfessionalId, start, r.CustomerName, r.CustomerPhone, null, r.Notes, online: false, overbook: false, cancellationToken, r.Address);
+            var booked = await booker.BookAsync(r.ServiceItemId, r.ProfessionalId, start, r.CustomerName, r.CustomerPhone, null, r.Notes, online: false, overbook: false, cancellationToken, r.Address, r.VariantId);
             if (booked.IsSuccess)
             {
                 created.Add(SchedulingMapping.ToDto(booked.Value));

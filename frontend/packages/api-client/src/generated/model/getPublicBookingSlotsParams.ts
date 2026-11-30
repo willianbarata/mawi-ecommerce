@@ -9,4 +9,5 @@ export type GetPublicBookingSlotsParams = {
 serviceId: string;
 professionalId?: string;
 date: string;
+variantId?: string;
 };

@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { ServiceDurationDto } from './serviceDurationDto';
+import type { ServiceVariantDto } from './serviceVariantDto';
 
 export interface BookableServiceDto {
   id: string;
@@ -19,4 +20,5 @@ export interface BookableServiceDto {
   atHome: boolean;
   travelMinutes: number;
   resourceIds: string[];
+  variants: ServiceVariantDto[];
 }

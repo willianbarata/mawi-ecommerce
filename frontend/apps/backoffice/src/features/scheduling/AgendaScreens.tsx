@@ -53,6 +53,7 @@ import {
   useListWaitlist,
   useSearchCatalogItems,
   type AppointmentDto,
+  type BookableServiceDto,
   type ProfessionalDto,
 } from '@orbe/api-client';
 import { DateField, EmptyState, LoadingSkeleton, PhoneField, ResponsiveDialog, StatusChip } from '@orbe/ui';
@@ -411,6 +412,7 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
   const [count, setCount] = useState(4);
   const [result, setResult] = useState<string | null>(null);
   const [address, setAddress] = useState('');
+  const [variantId, setVariantId] = useState('');
 
   useEffect(() => {
     if (value) {
@@ -423,14 +425,17 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
     }
   }, [value, date]);
 
-  const atHome = services.find((s) => s.itemId === serviceId)?.atHome ?? false;
-  const slots = okData(useGetSchedulingSlots({ serviceItemId: serviceId, professionalId: professionalId || undefined, date: day }, { query: { enabled: Boolean(value && serviceId) } }).data) ?? [];
+  const selected = services.find((s) => s.itemId === serviceId);
+  const atHome = selected?.atHome ?? false;
+  const variants = selected?.variants ?? [];
+  const needsVariant = variants.length > 0 && !variantId;
+  const slots = okData(useGetSchedulingSlots({ serviceItemId: serviceId, professionalId: professionalId || undefined, date: day, variantId: variantId || undefined }, { query: { enabled: Boolean(value && serviceId && !needsVariant) } }).data) ?? [];
 
   const submit = async () => {
     try {
       if (repeat) {
         // F9-BE-06: mesmo horário a cada N dias; os que batem com outro agendamento voltam como "não agendados".
-        const r = okData(await createRecurringAppointments({ serviceItemId: serviceId, professionalId, startAt: start, intervalDays: interval, count, customerName: name, customerPhone: phone, notes: null, address: atHome ? address : null }));
+        const r = okData(await createRecurringAppointments({ serviceItemId: serviceId, professionalId, startAt: start, intervalDays: interval, count, customerName: name, customerPhone: phone, notes: null, address: atHome ? address : null, variantId: variantId || null }));
         const skipped = r?.skipped ?? [];
         if (skipped.length === 0) {
           onDone();
@@ -440,7 +445,7 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
         setResult(`${t('recurringCreated', { count: r?.created.length ?? 0 })} ${t('recurringSkipped', { dates: skipped.map((s) => `${formatDate(s).slice(0, 5)} ${formatTime(s)}`).join(', ') })}`);
         return;
       }
-      await createAppointment({ serviceItemId: serviceId, professionalId: professionalId || null, startAt: start, customerName: name, customerPhone: phone, customerId: null, notes: null, address: atHome ? address : null });
+      await createAppointment({ serviceItemId: serviceId, professionalId: professionalId || null, startAt: start, customerName: name, customerPhone: phone, customerId: null, notes: null, address: atHome ? address : null, variantId: variantId || null });
       setName('');
       setAddress('');
       setPhone('');
@@ -451,17 +456,26 @@ function NewAppointmentDialog({ value, date, professionals, t, onClose, onDone }
   };
 
   return (
-    <ResponsiveDialog open={Boolean(value)} title={t('newAppointment')} onClose={onClose} actions={<Button variant="contained" disabled={!serviceId || !start || !name || !phone || (repeat && !professionalId) || (atHome && !address.trim())} onClick={() => void submit()}>{t('book')}</Button>}>
+    <ResponsiveDialog open={Boolean(value)} title={t('newAppointment')} onClose={onClose} actions={<Button variant="contained" disabled={!serviceId || needsVariant || !start || !name || !phone || (repeat && !professionalId) || (atHome && !address.trim())} onClick={() => void submit()}>{t('book')}</Button>}>
       <Stack spacing={1.5} sx={{ minWidth: { sm: 440 } }}>
         {error && <Alert severity="error">{error}</Alert>}
         {result && <Alert severity="warning">{result}</Alert>}
-        <TextField select label={t('service')} value={serviceId} onChange={(e) => { setServiceId(e.target.value); setStart(''); }}>
+        <TextField select label={t('service')} value={serviceId} onChange={(e) => { setServiceId(e.target.value); setVariantId(''); setStart(''); }}>
           {services.map((s) => (
             <MenuItem key={s.itemId} value={s.itemId}>
               {s.name} · {s.durationMinutes} min · {formatMoney(s.price)}
             </MenuItem>
           ))}
         </TextField>
+        {variants.length > 0 && (
+          <TextField select label={t('variant')} value={variantId} onChange={(e) => { setVariantId(e.target.value); setStart(''); }}>
+            {variants.map((v) => (
+              <MenuItem key={v.variantId} value={v.variantId}>
+                {v.label} · {v.durationMinutes} min · {formatMoney(v.price)}
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
           <TextField select label={t('professional')} value={professionalId} onChange={(e) => { setProfessionalId(e.target.value); setStart(''); }} sx={{ flex: 1, minWidth: 200 }} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
             <MenuItem value="">{t('anyProfessional')}</MenuItem>
@@ -601,6 +615,45 @@ function AppointmentDialog({ appointment, professionals, t, onClose, onChanged }
         )}
       </Stack>
     </ResponsiveDialog>
+  );
+}
+
+/** Duração por variação do serviço (RN-SCH-06): porte do pet, tamanho do veículo. */
+function VariantDurations({ service, t, onSaved }: { service: BookableServiceDto; t: T; onSaved: () => void }) {
+  const [minutes, setMinutes] = useState<Record<string, number>>(() => Object.fromEntries(service.variants.map((v) => [v.variantId, v.durationMinutes])));
+  const [error, setError] = useState<string | null>(null);
+  const save = async () => {
+    try {
+      await saveBookableService({
+        itemId: service.itemId,
+        durationMinutes: service.durationMinutes,
+        bufferMinutes: service.bufferMinutes,
+        depositPercent: service.depositPercent,
+        onlineBooking: service.onlineBooking,
+        durations: service.durations,
+        atHome: service.atHome,
+        travelMinutes: service.travelMinutes,
+        resourceIds: null,
+        variantDurations: Object.entries(minutes).map(([variantId, m]) => ({ variantId, minutes: m })),
+      });
+      setError(null);
+      onSaved();
+    } catch (e) {
+      setError(apiMessage(e, t('error')));
+    }
+  };
+  return (
+    <Stack spacing={1} sx={{ mt: 1 }}>
+      {error && <Alert severity="error">{error}</Alert>}
+      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
+        {service.variants.map((v) => (
+          <TextField key={v.variantId} size="small" type="number" label={`${v.label} (min)`} value={minutes[v.variantId] ?? service.durationMinutes} onChange={(e) => setMinutes({ ...minutes, [v.variantId]: Number(e.target.value) || 0 })} sx={{ width: 150 }} />
+        ))}
+        <Button size="small" onClick={() => void save()}>
+          {t('saveVariantDurations')}
+        </Button>
+      </Stack>
+    </Stack>
   );
 }
 
@@ -786,6 +839,7 @@ export function ServicesPanel() {
             {s.atHome ? ` · ${t('atHomeLine', { minutes: s.travelMinutes })}` : ''}
             {s.resourceIds.length > 0 ? ` · ${t('resourcesLine', { names: s.resourceIds.map(resourceName).join(', ') })}` : ''}
           </Typography>
+          {s.variants.length > 0 && <VariantDurations service={s} t={t} onSaved={() => void query.refetch()} />}
         </Paper>
       ))}
     </Stack>

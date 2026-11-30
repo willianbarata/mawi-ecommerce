@@ -212,6 +212,10 @@ namespace Orbe.Modules.Scheduling.Infrastructure.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("token");
 
+                    b.Property<Guid?>("VariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("variant_id");
+
                     b.Property<string>("_history")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -306,6 +310,11 @@ namespace Orbe.Modules.Scheduling.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("resource_ids");
+
+                    b.Property<string>("_variantDurations")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("variant_durations");
 
                     b.Property<DateTimeOffset>("created_at")
                         .HasColumnType("timestamp with time zone")

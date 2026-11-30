@@ -64,6 +64,7 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
         modelBuilder.Ignore<AppointmentStatusChange>();
         modelBuilder.Ignore<FormQuestion>();
         modelBuilder.Ignore<ServiceCommission>();
+        modelBuilder.Ignore<VariantDuration>();
     }
 }
 
@@ -106,6 +107,8 @@ internal sealed class BookableServiceConfiguration : IEntityTypeConfiguration<Bo
         b.Ignore(x => x.GapMinutes);
         b.Ignore(x => x.ResourceIds);
         b.Property<List<Guid>>("_resourceIds").HasColumnName("resource_ids").HasJsonConversion();
+        b.Ignore(x => x.VariantDurations);
+        b.Property<List<VariantDuration>>("_variantDurations").HasColumnName("variant_durations").HasJsonConversion();
         b.Property<List<ServiceDuration>>("_durations").HasColumnName("durations").HasJsonConversion();
         b.HasIndex(x => new { x.TenantId, x.ItemId }).IsUnique();
     }
@@ -547,7 +550,7 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
         g.MapDelete("/blocks/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new DeleteBlockCommand(id), ct)).ToHttp())
             .RequirePermission(Write).Produces(StatusCodes.Status204NoContent).WithName("DeleteScheduleBlock");
 
-        g.MapGet("/slots", async (Guid serviceItemId, Guid? professionalId, DateOnly date, IDispatcher d, CancellationToken ct) => (await d.Send(new GetSlotsQuery(serviceItemId, professionalId, date, false), ct)).ToHttp())
+        g.MapGet("/slots", async (Guid serviceItemId, Guid? professionalId, DateOnly date, Guid? variantId, IDispatcher d, CancellationToken ct) => (await d.Send(new GetSlotsQuery(serviceItemId, professionalId, date, false, variantId), ct)).ToHttp())
             .RequirePermission(Read).Produces<IReadOnlyList<SlotDto>>().WithName("GetSchedulingSlots");
         g.MapGet("/calendar", async (DateTimeOffset from, DateTimeOffset to, Guid? professionalId, IDispatcher d, CancellationToken ct) => (await d.Send(new GetCalendarQuery(from, to, professionalId), ct)).ToHttp())
             .RequirePermission(Read).Produces<IReadOnlyList<AppointmentDto>>().WithName("GetSchedulingCalendar");
@@ -657,7 +660,7 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
             .Produces<IReadOnlyList<PublicBookingServiceDto>>().WithName("GetPublicBookingServices");
         pub.MapGet("/professionals", async (Guid serviceId, IDispatcher d, CancellationToken ct) => (await d.Send(new GetPublicProfessionalsQuery(serviceId), ct)).ToHttp())
             .Produces<IReadOnlyList<PublicProfessionalDto>>().WithName("GetPublicBookingProfessionals");
-        pub.MapGet("/slots", async (Guid serviceId, Guid? professionalId, DateOnly date, IDispatcher d, CancellationToken ct) => (await d.Send(new GetSlotsQuery(serviceId, professionalId, date, true), ct)).ToHttp())
+        pub.MapGet("/slots", async (Guid serviceId, Guid? professionalId, DateOnly date, Guid? variantId, IDispatcher d, CancellationToken ct) => (await d.Send(new GetSlotsQuery(serviceId, professionalId, date, true, variantId), ct)).ToHttp())
             .Produces<IReadOnlyList<SlotDto>>().WithName("GetPublicBookingSlots");
         pub.MapPost("/appointments", async (PlacePublicAppointmentCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
             .Produces<PublicAppointmentDto>().ProducesValidationProblem().WithName("PlacePublicAppointment");

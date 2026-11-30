@@ -94,3 +94,9 @@ Público: `GET /public/booking/services` · `GET /public/booking/professionals?s
 - CA-SCH-04: Concluir agendamento de cliente com pacote de 10 sessões (3 usadas) consome 1 (saldo 6) e não gera cobrança.
 - CA-SCH-05: Cliente responde "Confirmar" no lembrete de WhatsApp → status muda para `Confirmed` na agenda em tempo real.
 - CA-SCH-06: Barbeiro com 40% de comissão em corte de R$ 50 concluído e pago gera R$ 20 no extrato do período.
+
+## Histórico de decisões (sessão de 29/11/2026)
+- **Variação de serviço (RN-SCH-06)**: o catálogo passa a aceitar grade de variações em itens do tipo Serviço (antes só produtos); kits continuam sem grade. A duração por variação fica no serviço agendável (`variantDurations`) e vale antes da duração por profissional; o preço vem da variação no catálogo e a venda da conclusão leva a variação.
+- **Dados sensíveis (F9-BE-10)**: respostas de ficha e evolução sempre cifradas em coluna (AES-GCM, contexto = empresa); leitura só com `scheduling.records.read` e sempre auditada; o link público só preenche.
+- **App do profissional (F9-FE-07)**: implementado como página "Minha agenda" do painel (mobile-first) com rotas `/scheduling/me`; PWA separado fica para depois.
+- **Lembretes (F9-BE-09)**: disparo pelo painel até existir job por empresa no Worker; provedor de WhatsApp simulado.

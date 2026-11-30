@@ -4,6 +4,7 @@
  * Orbe.Api | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { ServiceVariantDto } from './serviceVariantDto';
 
 export interface PublicBookingServiceDto {
   itemId: string;
@@ -12,4 +13,5 @@ export interface PublicBookingServiceDto {
   durationMinutes: number;
   depositPercent: number;
   atHome: boolean;
+  variants: ServiceVariantDto[];
 }
