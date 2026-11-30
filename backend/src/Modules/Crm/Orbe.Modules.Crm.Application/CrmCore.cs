@@ -304,10 +304,11 @@ internal sealed class GetCustomer360Handler(
 
         var timeline = new List<TimelineEntryDto>();
         timeline.AddRange(purchases.Select(p => new TimelineEntryDto(p.At, "Purchase", p.Number is { } n ? $"Pedido {n}" : "Pedido", string.Join(", ", p.Lines.Take(3).Select(l => l.Name)), p.Total, p.OrderId)));
-        timeline.AddRange(appointments.Select(a => new TimelineEntryDto(a.StartAt, "Appointment", a.ServiceName, a.Status, a.Price, a.Id)));
+        timeline.AddRange(appointments.Select(a => new TimelineEntryDto(a.StartAt, "Appointment", a.ServiceName, AppointmentStatusText(a.Status), a.Price, a.Id)));
         timeline.AddRange(orders.Select(o => new TimelineEntryDto(o.OpenedAt, "ServiceOrder", $"OS {o.Number}", o.AssetLabel ?? o.Report, o.Total, o.Id)));
         timeline.AddRange(activities.Select(a => new TimelineEntryDto(a.DoneAt ?? a.DueAt ?? a.RegisteredAt, "Activity", a.Title, a.Outcome ?? a.Notes, null, a.Id)));
-        timeline.AddRange(deals.Select(d => new TimelineEntryDto(d.ClosedAt ?? d.StageEnteredAt, "Deal", d.Title, d.Status.ToString(), d.Value, d.Id)));
+        timeline.AddRange(deals.Select(d => new TimelineEntryDto(d.ClosedAt ?? d.StageEnteredAt, "Deal", d.Title,
+            d.Status switch { DealStatus.Won => "Ganho", DealStatus.Lost => $"Perdido: {d.LostReason}", _ => pipelines.FirstOrDefault(p => p.Id == d.PipelineId)?.Stage(d.StageId)?.Name ?? "Em aberto" }, d.Value, d.Id)));
         timeline.AddRange(surveys.Where(s => s.AnsweredAt is not null).Select(s => new TimelineEntryDto(s.AnsweredAt!.Value, "Survey", $"NPS {s.Score}", s.Comment, null, s.Id)));
         timeline.AddRange(entries.Select(e => new TimelineEntryDto(e.At, "Loyalty", e.Description, e.Kind.ToString(), e.Amount, e.OrderId)));
         timeline.AddRange(messages.Where(m => m.Status == RecipientStatus.Sent).Select(m => new TimelineEntryDto(m.At, "Campaign", campaigns.TryGetValue(m.CampaignId, out var c) ? c.Name : "Campanha", null, null, m.CampaignId)));
@@ -330,6 +331,19 @@ internal sealed class GetCustomer360Handler(
             activities.Where(a => !a.Done).OrderBy(a => a.DueAt ?? DateTimeOffset.MaxValue).Select(a => CrmMapping.ToDto(a, now)).ToList(),
             timeline.OrderByDescending(t => t.At).Take(200).ToList());
     }
+
+    private static string AppointmentStatusText(string status) => status switch
+    {
+        "Pending" => "Aguardando sinal",
+        "Scheduled" => "Agendado",
+        "Confirmed" => "Confirmado",
+        "CheckedIn" => "Em atendimento",
+        "Completed" => "Concluído",
+        "Canceled" => "Cancelado",
+        "NoShow" => "Faltou",
+        "Expired" => "Expirado",
+        _ => status,
+    };
 
     internal static IReadOnlyList<StampProgressDto> StampProgress(IReadOnlyList<StampCard> cards, IReadOnlyList<StampEntry> entries) =>
         cards.Select(c =>

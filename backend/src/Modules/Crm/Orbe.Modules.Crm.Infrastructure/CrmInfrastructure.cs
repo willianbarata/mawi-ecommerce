@@ -503,11 +503,11 @@ public sealed class CrmModule : IModule, IModuleMigrator
             .RequirePermission(Write).Produces<ActivityDto>().WithName("CompleteActivity");
 
         g.MapGet("/segments", async (IDispatcher d, CancellationToken ct) => (await d.Send(new ListSegmentsQuery(), ct)).ToHttp())
-            .RequirePermission(Read).Produces<IReadOnlyList<SegmentDto>>().WithName("ListSegments");
+            .RequirePermission(Read).Produces<IReadOnlyList<CrmSegmentDto>>().WithName("ListSegments");
         g.MapPost("/segments", async (SaveSegmentCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body with { Id = null }, ct)).ToHttp())
-            .RequirePermission(Campaigns).Produces<SegmentDto>().ProducesValidationProblem().WithName("CreateSegment");
+            .RequirePermission(Campaigns).Produces<CrmSegmentDto>().ProducesValidationProblem().WithName("CreateSegment");
         g.MapPut("/segments/{id:guid}", async (Guid id, SaveSegmentCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body with { Id = id }, ct)).ToHttp())
-            .RequirePermission(Campaigns).Produces<SegmentDto>().ProducesValidationProblem().WithName("UpdateSegment");
+            .RequirePermission(Campaigns).Produces<CrmSegmentDto>().ProducesValidationProblem().WithName("UpdateSegment");
         g.MapPost("/segments/preview", async (SegmentFilter body, IDispatcher d, CancellationToken ct) => (await d.Send(new PreviewSegmentQuery(body), ct)).ToHttp())
             .RequirePermission(Read).Produces<SegmentPreviewDto>().ProducesValidationProblem().WithName("PreviewSegment");
         g.MapGet("/segments/{id:guid}/customers", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new PreviewSegmentQuery(new SegmentFilter(), id), ct)).ToHttp())

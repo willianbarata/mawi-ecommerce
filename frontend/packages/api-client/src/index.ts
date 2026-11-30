@@ -34,3 +34,5 @@ export * from './generated/endpoints/scheduling/scheduling';
 export * from './generated/endpoints/scheduling-public/scheduling-public';
 export * from './generated/endpoints/service-orders/service-orders';
 export * from './generated/endpoints/service-orders-public/service-orders-public';
+export * from './generated/endpoints/crm/crm';
+export * from './generated/endpoints/crm-public/crm-public';

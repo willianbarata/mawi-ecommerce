@@ -20,6 +20,7 @@ import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import CakeOutlinedIcon from '@mui/icons-material/CakeOutlined';
 import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined';
+import HandshakeOutlinedIcon from '@mui/icons-material/HandshakeOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
 import SoupKitchenIcon from '@mui/icons-material/SoupKitchen';
@@ -81,6 +82,9 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
       : []),
     ...(can(permissions, 'scheduling.appointments.read')
       ? [{ key: 'agenda', label: t('agenda.nav'), href: '/agenda', icon: <EventOutlinedIcon />, primary: true, group: 'Operação' }]
+      : []),
+    ...(can(permissions, 'crm.crm.read')
+      ? [{ key: 'crm', label: t('crm.nav'), href: '/crm', icon: <HandshakeOutlinedIcon />, group: 'Operação' }]
       : []),
     ...(can(permissions, 'serviceorders.own.read') && !can(permissions, 'serviceorders.orders.read')
       ? [{ key: 'minhas-os', label: t('serviceOrders.myNav'), href: '/minhas-os', icon: <BuildOutlinedIcon />, primary: true, group: 'Operação' }]

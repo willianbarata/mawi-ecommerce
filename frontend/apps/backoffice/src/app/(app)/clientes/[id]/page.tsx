@@ -34,6 +34,7 @@ import {
   updateCustomer,
   useFindCustomerDuplicates,
   useGetCustomer,
+  useGetMeContext,
   useGetCustomerStoreCredit,
   useListAssetTypes,
   type CustomerDto,
@@ -44,6 +45,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
+import { Customer360 } from '@/features/crm/Customer360';
+import { can } from '@/lib/permissions';
 
 /** Espelha Organization.CustomFieldType (serializado como número). */
 const FieldType = { Text: 0, Number: 1, Date: 2, Select: 3 } as const;
@@ -66,6 +69,7 @@ export default function ClientePage() {
   const creditQuery = useGetCustomerStoreCredit(id);
   const credit = okData(creditQuery.data);
   const [tab, setTab] = useState(0);
+  const canCrm = can(okData(useGetMeContext().data)?.permissions ?? [], 'crm.crm.read');
   const [toast, setToast] = useState<string | null>(null);
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: getGetCustomerQueryKey(id) });
@@ -103,12 +107,14 @@ export default function ClientePage() {
         <Tab label={t('nav.customers') === 'Pacientes' ? 'Dependentes' : 'Itens do cliente'} />
         <Tab label="Privacidade" />
         <Tab label="Crédito da loja" />
+        {canCrm && <Tab label={t('crm.tab360')} />}
       </Tabs>
       {tab === 0 && <ProfileTab customer={customer} readOnly={readOnly} onSaved={async () => { await refresh(); setToast('Dados salvos.'); }} />}
       {tab === 1 && <AddressesTab customer={customer} readOnly={readOnly} onChanged={refresh} />}
       {tab === 2 && <AssetsTab customer={customer} readOnly={readOnly} onChanged={refresh} />}
       {tab === 3 && <PrivacyTab customer={customer} readOnly={readOnly} onChanged={refresh} onMerged={() => setToast('Cadastros mesclados.')} />}
       {tab === 4 && <StoreCreditTab customerId={customer.id} />}
+      {tab === 5 && canCrm && <Customer360 customerId={customer.id} />}
       <Snackbar open={!!toast} autoHideDuration={3000} onClose={() => setToast(null)} message={toast} />
     </PageContainer>
   );

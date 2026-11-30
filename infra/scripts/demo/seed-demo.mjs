@@ -1079,6 +1079,48 @@ async function assistenciaCampo() {
   console.log('  • Assistência TecFix: técnico de campo tiago.tecnico@orbe.test (app em /minhas-os) com visita hoje na Rua Augusta e a OS do Rodrigo atribuída.');
 }
 
+// ---------------------------------------------------------------- CRM (F11)
+
+/** CRM de demonstração: cashback na Moda Urbana, cartão de selos na barbearia, funil e contatos na TecFix. Idempotente. */
+async function crmDemo() {
+  const loja = await loginAs('demo.modaurbana@orbe.test');
+  if (loja) {
+    const probe = await loja.call('GET', '/crm/segments', undefined, { allow: [403, 404] });
+    if (probe.status !== 200) return console.log('  • CRM indisponível nesta API — pulando.');
+    if (probe.data.length === 0) {
+      await loja.put('/crm/loyalty/program', { type: 'Cashback', active: true, cashbackPercent: 5, pointsPerReal: 1, pointValue: 0.05, expirationDays: 180, minimumRedeem: 10, excludedItemIds: [] });
+      await loja.post('/crm/segments', { name: 'Clientes em risco', filter: { classes: ['AtRisk', 'Lost'] } });
+      const vip = await loja.post('/crm/segments', { name: 'Compraram 2+ vezes (WhatsApp)', filter: { minOrders: 2, consent: 'marketing_whatsapp' } });
+      await loja.post('/crm/campaigns', { name: 'Volta às compras — 10% off', segmentId: vip.id, channel: 'WhatsApp', message: 'Oi {nome}! Sentimos sua falta: use o cupom {cupom} e ganhe 10% na próxima compra.', couponCode: 'BEMVINDO10' });
+      const n = await loja.post('/crm/metrics/refresh');
+      console.log(`  • Moda Urbana: cashback de 5% ligado, 2 segmentos e campanha em rascunho (${n} clientes com indicadores).`);
+    } else console.log('  • Moda Urbana: CRM já configurado — pulando.');
+  }
+
+  const barbearia = await loginAs('demo.barbearia@orbe.test');
+  if (barbearia && (await barbearia.get('/crm/stamp-cards')).length === 0) {
+    const items = (await barbearia.get('/catalog/items?pageSize=50')).items.filter((i) => i.type === 'Service' && /corte/i.test(i.name)).map((i) => i.id);
+    if (items.length > 0) await barbearia.post('/crm/stamp-cards', { name: 'Cartão fidelidade', itemIds: items, required: 10, reward: '1 corte grátis' });
+    const rules = (await barbearia.get('/catalog/items?pageSize=50')).items.filter((i) => i.type === 'Service').slice(0, 1).map((i) => ({ itemId: i.id, itemName: i.name, days: 21 }));
+    await barbearia.put('/crm/settings', { marketingIntervalDays: 3, quietStartHour: 21, quietEndHour: 8, surveyEnabled: true, surveyDelayHours: 2, surveyCooldownDays: 30, attributionDays: 7, returnRules: rules });
+    console.log('  • Barbearia: cartão "10 cortes = 1 grátis", retorno sugerido em 21 dias e NPS 2 h depois do atendimento.');
+  }
+
+  const tecfix = await loginAs('demo.assistencia@orbe.test');
+  if (tecfix && (await tecfix.get('/crm/leads')).length === 0) {
+    for (const lead of [
+      { name: 'Carla Mendes', phone: '11981110001', source: 'instagram', message: 'Vocês trocam tela de iPad?' },
+      { name: 'Escritório Alfa', phone: '1132220002', company: 'Alfa Contábil', source: 'site', message: 'Contrato de manutenção para 12 notebooks.' },
+    ]) await tecfix.post('/crm/leads', lead);
+    const customers = (await tecfix.get('/customers?q=Rodrigo&pageSize=1')).items;
+    if (customers[0]) {
+      const deal = await tecfix.post('/crm/deals', { title: 'Troca de 5 baterias da frota', customerId: customers[0].id, value: 1500, source: 'indicação' });
+      await tecfix.post('/crm/activities', { type: 'Call', title: 'Ligar para fechar a proposta', customerId: customers[0].id, dealId: deal.id, dueAt: new Date(Date.now() - 3600_000).toISOString() });
+    }
+    console.log('  • Assistência TecFix: 2 contatos novos, 1 negócio no funil e uma ligação vencida em "Hoje"; formulário em http://tecfix.localhost:3001/contato');
+  }
+}
+
 // ---------------------------------------------------------------- Fiscal em homologação (F6)
 
 /**
@@ -1225,4 +1267,5 @@ await petshop();
 await assistencia();
 await assistenciaExtras();
 await assistenciaCampo();
+await crmDemo();
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');

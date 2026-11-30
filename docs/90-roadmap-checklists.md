@@ -401,7 +401,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F9-BE-06 Recorrência, lista de espera, atendimento a domicílio. _(recorrência a cada N dias (2–52 vezes) criando os que cabem e devolvendo os horários ocupados; lista de espera pelo painel e pela loja, avisada por WhatsApp (fila de notificações) quando um agendamento do dia é cancelado ou vira falta; serviço a domicílio exige endereço e reserva o deslocamento depois do atendimento — sem cálculo de rota por distância)_
 - [x] F9-BE-07 Conclusão → venda no núcleo; pacotes e saldos (CA-SCH-04). _(saldo de pacote lançado no painel; venda do pacote pelo PDV pendente)_
 - [x] F9-BE-08 Comissões (regras e fechamento) — CA-SCH-06. _(% por profissional com regra por serviço; extrato por período; fechamento marca cada lançamento uma única vez e vira conta a pagar no Financeiro por evento de integração (outbox), idempotente pelo fechamento)_
-- [ ] F9-BE-09 Lembretes e confirmação por WhatsApp interativo (CA-SCH-05). *(parcial: lembrete por WhatsApp (fila de notificações, provedor simulado) com o link da reserva para confirmar/cancelar, um por agendamento, disparado pelo painel ("Enviar lembretes de amanhã"); confirmação pelo link muda para Confirmado. Pendentes: disparo automático pelo Worker (Quartz) e resposta interativa no WhatsApp, que dependem do provedor oficial)*
+- [ ] F9-BE-09 Lembretes e confirmação por WhatsApp interativo (CA-SCH-05). *(parcial: lembrete por WhatsApp (fila de notificações, provedor simulado) com o link da reserva para confirmar/cancelar, um por agendamento, disparado pelo painel ("Enviar lembretes de amanhã"); confirmação pelo link muda para Confirmado. O disparo automático roda no Worker a cada 30 min (rotina por empresa). Pendente: resposta interativa no WhatsApp, que depende do provedor oficial)*
 - [x] F9-BE-10 Formulários/anamnese, evolução com fotos, dados sensíveis criptografados. _(fichas configuráveis com consentimento; respostas e evolução cifradas em coluna (AES-GCM por empresa); fotos antes/depois como arquivos privados de finalidade `clinical_photo`, que só abrem com `scheduling.records.read`; leitura auditada; ficha pré-atendimento pelo link)_
 - [x] F9-BE-11 Turmas/aulas coletivas com capacidade e check-in. _(grade semanal, capacidade garantida sob concorrência, lista de espera da aula com promoção e aviso, check-in consumindo crédito de pacote, aula ocupa instrutor; reserva pela loja em /aulas. Mensalidade/planos ficam para o módulo Recorrência)_
 
@@ -434,7 +434,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F10-BE-07 Entrega, garantia, OS de garantia vinculada, cobrança de armazenagem.
 - [x] F10-BE-08 Pagamento + NF-e + NFS-e (CA-SO-06). _(homologação, provedor simulado)_
 - [x] F10-BE-09 Campo: visitas, check-in/out com geolocalização, relatório técnico em PDF.
-- [x] F10-BE-10 Contratos de manutenção com geração automática de OS (CA-SO-04). _(geração pelo painel até o job por empresa no Worker)_
+- [x] F10-BE-10 Contratos de manutenção com geração automática de OS (CA-SO-04). _(geração automática pela rotina por empresa no Worker a cada 6 h; avisos de armazenagem diários)_
 - [x] F10-BE-11 Projetos/produção (etapas, aprovação de arte/prova). _(aprovação de arte/prova versionada pelo link; etapas próprias de projeto ficam para depois)_
 - [x] F10-BE-12 Abertura de chamado público.
 
@@ -458,25 +458,25 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 ## F11 — CRM
 
 ### Backend
-- [ ] F11-BE-01 Indicadores do cliente e classificação RFM (CA-CRM-01) via job.
-- [ ] F11-BE-02 Funis, etapas, deals (ganhar/perder, ações ao ganhar — CA-CRM-04), leads com conversão.
-- [ ] F11-BE-03 Atividades e lembretes; lista "Hoje".
-- [ ] F11-BE-04 Segmentos dinâmicos com pré-visualização de contagem.
-- [ ] F11-BE-05 Campanhas com consentimento, limite de frequência e atribuição de receita (CA-CRM-02).
-- [ ] F11-BE-06 Fidelidade: pontos, cashback (CA-CRM-03), cartão de selos.
-- [ ] F11-BE-07 NPS automático; retornos sugeridos (RN-CRM-05).
-- [ ] F11-BE-08 Formulário público de leads com anti-spam.
+- [x] F11-BE-01 Indicadores do cliente e classificação RFM (CA-CRM-01) via job.
+- [x] F11-BE-02 Funis, etapas, deals (ganhar/perder, ações ao ganhar — CA-CRM-04), leads com conversão.
+- [x] F11-BE-03 Atividades e lembretes; lista "Hoje".
+- [x] F11-BE-04 Segmentos dinâmicos com pré-visualização de contagem.
+- [x] F11-BE-05 Campanhas com consentimento, limite de frequência e atribuição de receita (CA-CRM-02).
+- [x] F11-BE-06 Fidelidade: pontos, cashback (CA-CRM-03), cartão de selos.
+- [x] F11-BE-07 NPS automático; retornos sugeridos (RN-CRM-05).
+- [x] F11-BE-08 Formulário público de leads com anti-spam.
 
 ### Frontend
-- [ ] F11-FE-01 Ficha 360 completa (timeline unificada, indicadores, RFM).
-- [ ] F11-FE-02 `KanbanBoard` do funil (lista agrupada no celular) e detalhe do deal.
-- [ ] F11-FE-03 Leads, atividades, "Hoje".
-- [ ] F11-FE-04 Construtor de segmentos e assistente de campanha.
-- [ ] F11-FE-05 Configuração de fidelidade, extrato do cliente e consulta pública de saldo.
-- [ ] F11-FE-06 Painel de NPS.
+- [x] F11-FE-01 Ficha 360 completa (timeline unificada, indicadores, RFM).
+- [x] F11-FE-02 `KanbanBoard` do funil (lista agrupada no celular) e detalhe do deal.
+- [x] F11-FE-03 Leads, atividades, "Hoje".
+- [x] F11-FE-04 Construtor de segmentos e assistente de campanha.
+- [x] F11-FE-05 Configuração de fidelidade, extrato do cliente e consulta pública de saldo.
+- [x] F11-FE-06 Painel de NPS.
 
 ### Testes
-- [ ] F11-QA-01 CA-CRM-01..04; E2E fluxo 10.
+- [x] F11-QA-01 CA-CRM-01..04; E2E fluxo 10. _(`CrmTests`, `crm.spec.ts`)_
 
 **Critério de saída:** campanha real de um piloto com retorno medido e cashback funcionando.
 

@@ -9,7 +9,7 @@ using Orbe.SharedKernel.Time;
 
 namespace Orbe.Modules.Crm.Application;
 
-public sealed record SegmentDto(Guid Id, string Name, SegmentFilter Filter);
+public sealed record CrmSegmentDto(Guid Id, string Name, SegmentFilter Filter);
 
 public sealed record SegmentMemberDto(Guid CustomerId, string Name, string? Phone, string? Email, int Orders, decimal Total, DateTimeOffset? LastAt, string? Class);
 
@@ -42,7 +42,7 @@ public sealed record PublicSurveyDto(string FirstName, bool Answered);
 
 internal static class MarketingMapping
 {
-    public static SegmentDto ToDto(Segment s) => new(s.Id, s.Name, s.Filter);
+    public static CrmSegmentDto ToDto(Segment s) => new(s.Id, s.Name, s.Filter);
 
     public static SegmentMemberDto ToMember(SegmentCandidate c) => new(c.CustomerId, c.Name, c.Phone, c.Email, c.Orders, c.Total, c.LastAt, c.Class?.ToString());
 
@@ -59,19 +59,19 @@ internal static class MarketingMapping
 // Segmentos (F11-BE-04)
 // ============================================================
 
-public sealed record ListSegmentsQuery : IQuery<IReadOnlyList<SegmentDto>>;
+public sealed record ListSegmentsQuery : IQuery<IReadOnlyList<CrmSegmentDto>>;
 
-internal sealed class ListSegmentsHandler(ICrmRepository repository) : IQueryHandler<ListSegmentsQuery, IReadOnlyList<SegmentDto>>
+internal sealed class ListSegmentsHandler(ICrmRepository repository) : IQueryHandler<ListSegmentsQuery, IReadOnlyList<CrmSegmentDto>>
 {
-    public async Task<Result<IReadOnlyList<SegmentDto>>> Handle(ListSegmentsQuery r, CancellationToken cancellationToken) =>
-        Result.Success<IReadOnlyList<SegmentDto>>((await repository.ListSegmentsAsync(cancellationToken)).OrderBy(s => s.Name).Select(MarketingMapping.ToDto).ToList());
+    public async Task<Result<IReadOnlyList<CrmSegmentDto>>> Handle(ListSegmentsQuery r, CancellationToken cancellationToken) =>
+        Result.Success<IReadOnlyList<CrmSegmentDto>>((await repository.ListSegmentsAsync(cancellationToken)).OrderBy(s => s.Name).Select(MarketingMapping.ToDto).ToList());
 }
 
-public sealed record SaveSegmentCommand(Guid? Id, string Name, SegmentFilter Filter) : ICommand<SegmentDto>;
+public sealed record SaveSegmentCommand(Guid? Id, string Name, SegmentFilter Filter) : ICommand<CrmSegmentDto>;
 
-internal sealed class SaveSegmentHandler(ICrmRepository repository, ITenantContext tenant) : ICommandHandler<SaveSegmentCommand, SegmentDto>
+internal sealed class SaveSegmentHandler(ICrmRepository repository, ITenantContext tenant) : ICommandHandler<SaveSegmentCommand, CrmSegmentDto>
 {
-    public async Task<Result<SegmentDto>> Handle(SaveSegmentCommand r, CancellationToken cancellationToken)
+    public async Task<Result<CrmSegmentDto>> Handle(SaveSegmentCommand r, CancellationToken cancellationToken)
     {
         Segment segment;
         if (r.Id is { } id)

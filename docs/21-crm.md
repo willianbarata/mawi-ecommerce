@@ -1,6 +1,6 @@
 # 21 — CRM (`crm`)
 
-Status: Rascunho v0.1 · 2026-11-24
+Status: Implementada v1.0 · 2026-11-30
 
 ## 1. Objetivo
 Transformar o cadastro de clientes (núcleo `customers`) em **relacionamento e receita recorrente**:
@@ -67,3 +67,12 @@ Dois usos distintos, mesmo módulo:
 - CA-CRM-02: Campanha para segmento de 500 clientes, sendo 120 sem consentimento de WhatsApp, envia 380 mensagens e mostra os 120 excluídos com o motivo.
 - CA-CRM-03: Pedido de R$ 200 pago com cashback de 5% credita R$ 10; devolução total estorna R$ 10.
 - CA-CRM-04: Mover deal para "Ganho" com ação "Gerar OS" cria uma OS com cliente e itens do deal.
+
+## Histórico de decisões (sessão de 30/11/2026)
+- **Rotinas**: indicadores/RFM (6 h), campanhas agendadas (5 min), NPS (10 min) e vencimento de saldo (12 h) rodam no Worker pelo executor de rotinas por empresa (`ITenantRoutine`); na API local só com `Jobs:Enabled=true`.
+- **RFM (CA-CRM-01)**: "Em risco" quando a recência passa de 2× o intervalo médio; "Perdido" a partir de 4× ou mais de 365 dias; "Campeão" exige 5+ compras e gasto no top 20%.
+- **Anti-spam do formulário público (F11-BE-08)**: honeypot e limite de 3 contatos por telefone/e-mail em 24 h. Captcha não foi incluído nesta versão.
+- **Fidelidade**: resgate vira crédito na loja do núcleo de vendas; devolução estorna pontos/cashback proporcionalmente (CA-CRM-03). O estorno de selos em devoluções fica para depois.
+- **Atividades vencidas** aparecem na lista "Hoje"; notificação ativa (push/WhatsApp) ao vendedor fica para depois.
+- **Automações (régua de relacionamento) e indicação (referral)** — fase 2, não implementadas.
+- **Ações ao ganhar (CA-CRM-04)**: "Gerar OS" abre OS com cliente e itens do deal; "Gerar orçamento" cria orçamento no núcleo de vendas.

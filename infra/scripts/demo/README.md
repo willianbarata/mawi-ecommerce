@@ -162,6 +162,14 @@ Painel → **Ordens de serviço**: quadro por etapa com prazo colorido. O seed d
 
 **Nova OS**: busque o cliente por nome, telefone, placa ou IMEI (ex.: `356789`), escolha o aparelho (mostra as OS anteriores) ou cadastre um na hora. Aparelho na garantia de outra OS mostra o alerta no detalhe. Acompanhamento público: **Copiar link de acompanhamento** → `/os/...`.
 
+## CRM (F11)
+Painel → **CRM**: **Hoje** (tarefas vencidas, aniversariantes da semana, retornos sugeridos e clientes em risco), **Funil** (kanban: arraste o negócio entre etapas; ao **Ganhar**, escolha "Gerar ordem de serviço" ou "Gerar orçamento"), **Contatos** (formulário do site e WhatsApp, com **Converter** em cliente + negócio), **Segmentos** (filtros com contagem na hora), **Campanhas** (assistente público → mensagem → oferta → agendar → revisar; respeita consentimento, limite de 1 mensagem a cada 3 dias e horário de silêncio, e mostra os excluídos com o motivo), **Fidelidade** (cashback/pontos, cartões de selos e extrato do cliente com resgate como crédito na loja), **NPS** e **Configurações** (funis, silêncio, NPS e retornos sugeridos).
+- **Moda Urbana**: cashback de 5% ligado — conclua e receba um pedido de um cliente cadastrado e veja o crédito no extrato (ficha do cliente → aba **Relacionamento**); devolva o pedido e o cashback é estornado. Segmentos e uma campanha em rascunho.
+- **Barbearia**: cartão "10 cortes = 1 grátis", retorno sugerido em 21 dias e NPS 2 h depois do atendimento (link `/nps/...` no WhatsApp).
+- **TecFix**: contatos novos (um deles pelo site em `http://tecfix.localhost:3001/contato`), negócio no funil e ligação vencida em **Hoje**.
+- Saldo do cliente pelo link: na ficha → Relacionamento → **Link do cliente para ver o saldo** (`/fidelidade/...`).
+- As rotinas (indicadores, campanhas agendadas, NPS, vencimento de saldo, lembretes da agenda, OS preventivas, avisos de armazenagem) rodam sozinhas no Worker; na API local, ligue com `Jobs__Enabled=true`.
+
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).
 2. **Catálogo**: abrir uma pizza (fotos, complementos, dados fiscais) e uma camiseta (grade de variações).
