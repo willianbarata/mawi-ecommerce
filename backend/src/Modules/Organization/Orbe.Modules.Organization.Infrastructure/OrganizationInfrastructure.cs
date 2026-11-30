@@ -13,6 +13,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Orbe.Application;
+using Orbe.Application.Abstractions;
 using Orbe.Application.Messaging;
 using Orbe.Infrastructure;
 using Orbe.Infrastructure.Outbox;
@@ -234,6 +235,23 @@ internal sealed class BrasilApiLookup(HttpClient http, IMemoryCache cache, ILogg
     private sealed record ViaCep(string? Logradouro, string? Bairro, string? Localidade, string? Uf, string? Ibge, bool? Erro);
 }
 
+/// <summary>Unidade do cabeçalho X-Establishment-Id pertence à empresa (consulta sob RLS, com cache de 5 min).</summary>
+internal sealed class EstablishmentValidator(OrganizationDbContext db, IMemoryCache cache) : IEstablishmentValidator
+{
+    public async Task<bool> BelongsToTenantAsync(Guid tenantId, Guid establishmentId, CancellationToken cancellationToken)
+    {
+        var key = $"org.establishment:{tenantId}:{establishmentId}";
+        if (cache.TryGetValue(key, out bool known))
+        {
+            return known;
+        }
+
+        var exists = await db.Establishments.AsNoTracking().AnyAsync(e => e.Id == new EstablishmentId(establishmentId), cancellationToken);
+        cache.Set(key, exists, TimeSpan.FromMinutes(exists ? 5 : 1));
+        return exists;
+    }
+}
+
 internal sealed class OrganizationDbContextDesignFactory : IDesignTimeDbContextFactory<OrganizationDbContext>
 {
     public OrganizationDbContext CreateDbContext(string[] args)
@@ -260,6 +278,8 @@ public sealed class OrganizationModule : IModule, IModuleMigrator
             sp => sp.GetRequiredService<IOptions<DatabaseOptions>>().Value.ConnectionString);
         services.AddScoped<IOrganizationRepository, OrganizationRepository>();
         services.AddScoped<IOrganizationQueries, OrganizationQueries>();
+        services.AddMemoryCache();
+        services.AddScoped<IEstablishmentValidator, EstablishmentValidator>();
         services.AddHttpClient<IBrazilLookup, BrasilApiLookup>(c => c.Timeout = TimeSpan.FromSeconds(8));
         services.AddHandlersFromAssembly(typeof(IOrganizationRepository).Assembly);
 

@@ -25,6 +25,12 @@ public interface ITenantContextSetter
     void Clear();
 }
 
+/// <summary>Confere se a unidade (cabeçalho X-Establishment-Id) é da empresa já definida no contexto.</summary>
+public interface IEstablishmentValidator
+{
+    Task<bool> BelongsToTenantAsync(Guid tenantId, Guid establishmentId, CancellationToken cancellationToken);
+}
+
 /// <summary>Usuário autenticado da requisição atual.</summary>
 public interface ICurrentUser
 {

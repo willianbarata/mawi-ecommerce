@@ -22,8 +22,14 @@ public sealed class TenantResolutionMiddleware(RequestDelegate next)
         {
             if (Guid.TryParse(user.FindFirst(OrbeClaims.TenantId)?.Value, out var tenantId))
             {
-                Guid? establishment = Guid.TryParse(context.Request.Headers[EstablishmentHeader], out var e) ? e : null;
-                setter.SetTenant(tenantId, establishment);
+                setter.SetTenant(tenantId);
+                // A unidade vem do cliente: só vale se for desta empresa; senão a requisição segue sem unidade.
+                if (Guid.TryParse(context.Request.Headers[EstablishmentHeader], out var e)
+                    && context.RequestServices.GetService(typeof(IEstablishmentValidator)) is IEstablishmentValidator validator
+                    && await validator.BelongsToTenantAsync(tenantId, e, context.RequestAborted))
+                {
+                    setter.SetTenant(tenantId, e);
+                }
             }
         }
         else if (context.Request.Path.StartsWithSegments(PublicPrefix))
