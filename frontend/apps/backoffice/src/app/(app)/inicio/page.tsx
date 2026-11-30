@@ -33,9 +33,11 @@ import {
   okData,
   useGetCurrentTenant,
   useGetMeContext,
+  useGetMyCalendar,
   useGetOrgSettings,
   useGetPlatformCatalog,
   useGetSalesSummary,
+  useGetSchedulingCalendar,
   useGetStockAlerts,
   useListEstablishments,
   useListMembers,
@@ -60,8 +62,21 @@ const CHECKLIST_DISMISSED_KEY = 'orbe_activation_checklist_dismissed';
  * Painel inicial por perfil com cards de indicadores, alertas reais de estoque/catálogo/clientes
  * e checklist de ativação (docs/20 §20.13 e docs/50 §4 item 10 — F1-FE-03).
  */
+/** Card só aparece para quem pode ver o dado (senão mostraria zero enganoso). */
+const METRIC_PERMISSIONS: Record<DashboardMetricId, string[]> = {
+  sales_today: ['sales.orders.read'],
+  avg_ticket: ['sales.orders.read'],
+  open_orders: ['sales.orders.read'],
+  schedule_today: ['scheduling.appointments.read', 'scheduling.own.read'],
+  open_service_orders: ['serviceorders.orders.read', 'serviceorders.own.read'],
+  low_stock: ['inventory.stock.read'],
+  catalog_count: ['catalog.items.read'],
+  customers_count: ['customers.customers.read'],
+};
+
 export default function InicioPage() {
   const t = useTranslations();
+  const d = useTranslations('dashboard');
   const me = okData(useGetMeContext().data);
   const tenant = okData(useGetCurrentTenant().data);
   const catalogInfo = okData(useGetPlatformCatalog().data);
@@ -82,6 +97,15 @@ export default function InicioPage() {
   const stockAlerts = okData(useGetStockAlerts(undefined, { query: { enabled: canReadInventory } }).data) ?? [];
   const members = okData(useListMembers({ query: { enabled: canReadUsers } }).data) ?? [];
   const sales = okData(useGetSalesSummary({ query: { enabled: canReadSales, refetchInterval: 30_000 } }).data);
+  // Agenda de hoje: a recepção vê a agenda toda; o profissional, só a dele.
+  const canReadAgenda = can(permissions, 'scheduling.appointments.read');
+  const canReadOwnAgenda = !canReadAgenda && can(permissions, 'scheduling.own.read');
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const todayRange = { from: todayStart.toISOString(), to: new Date(todayStart.getTime() + 86_400_000).toISOString() };
+  const agendaToday = okData(useGetSchedulingCalendar(todayRange, { query: { enabled: canReadAgenda, refetchInterval: 60_000 } }).data);
+  const myAgendaToday = okData(useGetMyCalendar(todayRange, { query: { enabled: canReadOwnAgenda, refetchInterval: 60_000 } }).data);
+  const scheduledToday = (agendaToday ?? myAgendaToday ?? []).filter((a) => !['Canceled', 'Expired', 'NoShow'].includes(a.status)).length;
 
   const [checklistDismissed, setChecklistDismissed] = useState(false);
 
@@ -111,59 +135,59 @@ export default function InicioPage() {
     switch (metricId) {
       case 'sales_today':
         return {
-          label: 'Vendas hoje',
+          label: d('salesToday'),
           value: formatMoney(sales?.salesToday ?? 0),
-          hint: `${sales?.ordersToday ?? 0} ${sales?.ordersToday === 1 ? 'pedido' : 'pedidos'} · ontem ${formatMoney(sales?.salesYesterday ?? 0)}`,
+          hint: d('salesTodayHint', { count: sales?.ordersToday ?? 0, yesterday: formatMoney(sales?.salesYesterday ?? 0) }),
           icon: <PaymentsOutlinedIcon fontSize="small" />,
           delta: sales && sales.salesYesterday > 0 ? Math.round(((sales.salesToday - sales.salesYesterday) / sales.salesYesterday) * 100) : undefined,
         };
       case 'avg_ticket':
         return {
-          label: 'Ticket médio',
+          label: d('avgTicket'),
           value: formatMoney(sales?.averageTicket ?? 0),
-          hint: 'Média por venda concluída',
+          hint: d('avgTicketHint'),
           icon: <ReceiptLongOutlinedIcon fontSize="small" />,
         };
       case 'open_orders':
         return {
-          label: 'Pedidos em aberto',
+          label: d('openOrders'),
           value: String(sales?.openOrders ?? 0),
-          hint: sales && sales.toReceive > 0 ? `${formatMoney(sales.toReceive)} a receber` : 'Fila de preparo e entrega',
+          hint: sales && sales.toReceive > 0 ? d('toReceive', { value: formatMoney(sales.toReceive) }) : d('openOrdersHint'),
           icon: <ShoppingBagOutlinedIcon fontSize="small" />,
         };
       case 'schedule_today':
         return {
-          label: `${t('nav.schedule')} hoje`,
-          value: '0',
-          hint: 'Confirmados e aguardando atendimento',
+          label: d('scheduleToday', { term: t('nav.schedule') }),
+          value: String(scheduledToday),
+          hint: d('scheduleTodayHint'),
           icon: <CalendarMonthOutlinedIcon fontSize="small" />,
         };
       case 'open_service_orders':
         return {
-          label: `${t('nav.serviceOrders')} abertas`,
+          label: d('openServiceOrders', { term: t('nav.serviceOrders') }),
           value: '0',
-          hint: 'Em avaliação, orçamento ou execução',
+          hint: d('openServiceOrdersHint'),
           icon: <BuildOutlinedIcon fontSize="small" />,
         };
       case 'low_stock':
         return {
-          label: 'Alertas de estoque',
+          label: d('lowStock'),
           value: String(stockAlerts.length),
-          hint: stockAlerts.length > 0 ? 'Abaixo do mínimo ou vencendo' : 'Estoque em dia',
+          hint: stockAlerts.length > 0 ? d('lowStockHint') : d('stockOk'),
           icon: <Inventory2OutlinedIcon fontSize="small" />,
         };
       case 'catalog_count':
         return {
-          label: `${t('nav.catalog')} ativos`,
+          label: d('catalogCount', { term: t('nav.catalog') }),
           value: String(catalogItems?.totalCount ?? 0),
-          hint: 'Cadastrados no catálogo',
+          hint: d('catalogCountHint'),
           icon: <CategoryOutlinedIcon fontSize="small" />,
         };
       case 'customers_count':
         return {
-          label: `${t('nav.customers')} cadastrados`,
+          label: d('customersCount', { term: t('nav.customers') }),
           value: String(customers?.totalCount ?? 0),
-          hint: 'Base ativa na conta',
+          hint: d('customersCountHint'),
           icon: <PeopleOutlineIcon fontSize="small" />,
         };
     }
@@ -172,14 +196,14 @@ export default function InicioPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={me?.name ? `Olá, ${me.name.split(' ')[0]}!` : t('nav.home')}
-        subtitle={preset.headline}
+        title={me?.name ? d('hello', { name: me.name.split(' ')[0] ?? me.name }) : t('nav.home')}
+        subtitle={d(`presets.${preset.profileCode}.headline` as 'presets.retail.headline')}
         actions={
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            {profileName && <Chip size="small" label={`Perfil: ${profileName}`} variant="outlined" />}
+            {profileName && <Chip size="small" label={d('profileChip', { name: profileName })} variant="outlined" />}
             {hq && (
               <StatusChip
-                label={hq.isPaused ? `${hq.name}: Pausada` : hq.isOpenNow ? `${hq.name}: Aberta agora` : `${hq.name}: Fechada agora`}
+                label={d(hq.isPaused ? 'unitPaused' : hq.isOpenNow ? 'unitOpen' : 'unitClosed', { name: hq.name })}
                 tone={hq.isPaused ? 'warning' : hq.isOpenNow ? 'success' : 'neutral'}
               />
             )}
@@ -193,11 +217,11 @@ export default function InicioPage() {
           sx={{ mb: 2.5 }}
           action={
             <Button component={NextLink} href="/configuracoes/modulos" color="inherit" size="small">
-              Ver assinatura
+              {d('seeSubscription')}
             </Button>
           }
         >
-          Sua conta está em modo somente leitura por pendência financeira (RN-PLT-02). Regularize a assinatura para liberar novas vendas e cadastros.
+          {d('readOnly')}
         </Alert>
       )}
 
@@ -208,16 +232,16 @@ export default function InicioPage() {
           sx={{ mb: 2.5 }}
           action={
             <Button component={NextLink} href="/configuracoes/modulos" color="inherit" size="small">
-              Módulos e plano
+              {d('modulesAndPlan')}
             </Button>
           }
         >
-          Período de teste gratuito ativo até <strong>{formatDate(tenant.trialEndsAt)}</strong>. Endereço da sua vitrine: <strong>{tenant.slug}.orbe.app</strong>
+          {d('trial', { date: formatDate(tenant.trialEndsAt), address: `${tenant.slug}.orbe.app` })}
         </Alert>
       )}
 
       <Grid container spacing={2} sx={{ mb: 3 }}>
-        {preset.metrics.map((metricId) => {
+        {preset.metrics.filter((metricId) => METRIC_PERMISSIONS[metricId].some((permission) => can(permissions, permission))).map((metricId) => {
           const card = renderMetricCard(metricId);
           return (
             <Grid key={metricId} size={{ xs: 12, sm: 6, md: 3 }}>
@@ -234,11 +258,11 @@ export default function InicioPage() {
           sx={{ mb: 3 }}
           action={
             <Button component={NextLink} href="/estoque" color="inherit" size="small">
-              Ver estoque
+              {d('seeStock')}
             </Button>
           }
         >
-          Você tem <strong>{stockAlerts.length}</strong> alerta(s) de estoque mínimo ou lote próximo do vencimento.
+          {d('stockAlert', { count: stockAlerts.length })}
         </Alert>
       )}
 
@@ -250,9 +274,9 @@ export default function InicioPage() {
                 <Stack spacing={2}>
                   <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
                     <div>
-                      <Typography variant="h6">Checklist de ativação da conta</Typography>
+                      <Typography variant="h6">{d('checklistTitle')}</Typography>
                       <Typography variant="body2" color="text.secondary">
-                        Conclua os primeiros passos para deixar sua operação pronta ({completedSteps} de {checklist.length} concluídos).
+                        {d('checklistProgress', { done: completedSteps, total: checklist.length })}
                       </Typography>
                     </div>
                     <Chip
@@ -282,10 +306,10 @@ export default function InicioPage() {
                                   variant="subtitle2"
                                   sx={{ textDecoration: step.completed ? 'line-through' : 'none', color: step.completed ? 'text.secondary' : 'text.primary' }}
                                 >
-                                  {step.title}
+                                  {d(`checklist.${step.id}.title`)}
                                 </Typography>
                               }
-                              secondary={step.description}
+                              secondary={d(`checklist.${step.id}.description`)}
                             />
                           </Stack>
                           <Button
@@ -296,7 +320,7 @@ export default function InicioPage() {
                             endIcon={<ArrowForwardIcon fontSize="small" />}
                             sx={{ alignSelf: { xs: 'flex-end', sm: 'center' }, whiteSpace: 'nowrap' }}
                           >
-                            {step.completed ? 'Revisar' : step.actionLabel}
+                            {step.completed ? d('review') : d(`checklist.${step.id}.action`)}
                           </Button>
                         </ListItem>
                       </Box>
@@ -306,7 +330,7 @@ export default function InicioPage() {
                   {progressPercent === 100 && (
                     <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', pt: 1 }}>
                       <Typography variant="body2" color="success.main">
-                        Parabéns! Sua conta concluiu todos os passos iniciais.
+                        {d('checklistDone')}
                       </Typography>
                       <Button
                         size="small"
@@ -315,7 +339,7 @@ export default function InicioPage() {
                           window.localStorage.setItem(CHECKLIST_DISMISSED_KEY, '1');
                         }}
                       >
-                        Ocultar checklist
+                        {d('hideChecklist')}
                       </Button>
                     </Stack>
                   )}
@@ -328,7 +352,7 @@ export default function InicioPage() {
         <Grid size={{ xs: 12, md: !canSetUp || checklistDismissed ? 12 : 5 }}>
           <Stack spacing={2}>
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-              <Typography variant="h6">Atalhos do seu perfil</Typography>
+              <Typography variant="h6">{d('shortcutsTitle')}</Typography>
               {canSetUp && checklistDismissed && (
                 <Button
                   size="small"
@@ -337,21 +361,21 @@ export default function InicioPage() {
                     window.localStorage.removeItem(CHECKLIST_DISMISSED_KEY);
                   }}
                 >
-                  Mostrar checklist de ativação
+                  {d('showChecklist')}
                 </Button>
               )}
             </Stack>
             <Grid container spacing={2}>
-              {preset.shortcuts.map((shortcut) => (
-                <Grid key={shortcut.href + shortcut.label} size={{ xs: 12, sm: checklistDismissed ? 6 : 12 }}>
+              {preset.shortcuts.filter((s) => can(permissions, s.permission)).map((shortcut) => (
+                <Grid key={shortcut.id} size={{ xs: 12, sm: checklistDismissed ? 6 : 12 }}>
                   <Card variant="outlined">
                     <CardActionArea component={NextLink} href={shortcut.href}>
                       <CardContent>
                         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
                           <div>
-                            <Typography variant="subtitle1">{shortcut.label}</Typography>
+                            <Typography variant="subtitle1">{d(`presets.${preset.profileCode}.shortcuts.${shortcut.id}.label` as 'presets.retail.shortcuts.s1.label')}</Typography>
                             <Typography variant="body2" color="text.secondary">
-                              {shortcut.description}
+                              {d(`presets.${preset.profileCode}.shortcuts.${shortcut.id}.description` as 'presets.retail.shortcuts.s1.description')}
                             </Typography>
                           </div>
                           <ArrowForwardIcon fontSize="small" color="action" />

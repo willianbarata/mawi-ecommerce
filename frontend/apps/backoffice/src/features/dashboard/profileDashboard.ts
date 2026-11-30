@@ -11,144 +11,139 @@ export type DashboardMetricId =
   | 'catalog_count'
   | 'customers_count';
 
+/** Atalho do perfil: textos em `dashboard.presets.<perfil>.shortcuts.<id>` (i18n); só aparece com a permissão. */
+export interface DashboardShortcut {
+  id: string;
+  href: string;
+  permission: string;
+}
+
+/** Cards e atalhos por perfil; a frase do topo fica em `dashboard.presets.<perfil>.headline`. */
 export interface ProfileDashboardPreset {
   profileCode: string;
-  headline: string;
   metrics: DashboardMetricId[];
-  shortcuts: { label: string; href: string; description: string }[];
+  shortcuts: DashboardShortcut[];
 }
 
 export const PROFILE_DASHBOARD_PRESETS: Record<string, ProfileDashboardPreset> = {
   food_service: {
     profileCode: 'food_service',
-    headline: 'Acompanhe pedidos do cardápio, vendas de balcão e estoque de insumos.',
     metrics: ['sales_today', 'open_orders', 'avg_ticket', 'low_stock'],
     shortcuts: [
-      { label: 'Cardápio e itens', href: '/catalogo', description: 'Pratos, pizzas, bebidas e adicionais.' },
-      { label: 'Promoções e happy hour', href: '/catalogo/promocoes', description: 'Descontos por horário e combos.' },
-      { label: 'Estoque e entradas', href: '/estoque', description: 'Saldos, validade e notas fiscais.' },
-      { label: 'Clientes', href: '/clientes', description: 'Cadastro rápido para delivery.' },
+      { id: 's1', href: '/catalogo', permission: 'catalog.items.read' },
+      { id: 's2', href: '/catalogo/promocoes', permission: 'catalog.items.read' },
+      { id: 's3', href: '/estoque', permission: 'inventory.stock.read' },
+      { id: 's4', href: '/clientes', permission: 'customers.customers.read' },
     ],
   },
   retail: {
     profileCode: 'retail',
-    headline: 'Visão rápida das vendas da loja, catálogo com grade e alertas de reposição.',
     metrics: ['sales_today', 'avg_ticket', 'low_stock', 'catalog_count'],
     shortcuts: [
-      { label: 'Produtos e variações', href: '/catalogo', description: 'Grade tamanho × cor, código de barras e fotos.' },
-      { label: 'Tabelas de preço e promoções', href: '/catalogo/precos', description: 'Atacado, varejo e leve X pague Y.' },
-      { label: 'Estoque e inventário', href: '/estoque', description: 'Saldos por local, XML de NF-e e contagem.' },
-      { label: 'Clientes', href: '/clientes', description: 'Histórico, endereços e LGPD.' },
+      { id: 's1', href: '/catalogo', permission: 'catalog.items.read' },
+      { id: 's2', href: '/catalogo/precos', permission: 'catalog.items.read' },
+      { id: 's3', href: '/estoque', permission: 'inventory.stock.read' },
+      { id: 's4', href: '/clientes', permission: 'customers.customers.read' },
     ],
   },
   auto_parts: {
     profileCode: 'auto_parts',
-    headline: 'Controle de peças, aplicação veicular, estoque por corredor e vendas.',
     metrics: ['sales_today', 'avg_ticket', 'low_stock', 'catalog_count'],
     shortcuts: [
-      { label: 'Catálogo de peças', href: '/catalogo', description: 'Aplicação por veículo e códigos OEM.' },
-      { label: 'Entrada por XML de NF-e', href: '/estoque/entradas', description: 'Importe notas de fornecedores com vínculo automático.' },
-      { label: 'Clientes e oficinas', href: '/clientes', description: 'Frotas, veículos e limite de crédito.' },
-      { label: 'Tabelas de preço', href: '/catalogo/precos', description: 'Preços especiais para mecânicos e balcão.' },
+      { id: 's1', href: '/catalogo', permission: 'catalog.items.read' },
+      { id: 's2', href: '/estoque/entradas', permission: 'inventory.stock.read' },
+      { id: 's3', href: '/clientes', permission: 'customers.customers.read' },
+      { id: 's4', href: '/catalogo/precos', permission: 'catalog.items.read' },
     ],
   },
   grocery: {
     profileCode: 'grocery',
-    headline: 'Operação de caixa rápido, validade de lotes (FEFO) e reposição de gôndola.',
     metrics: ['sales_today', 'avg_ticket', 'low_stock', 'catalog_count'],
     shortcuts: [
-      { label: 'Produtos e códigos', href: '/catalogo', description: 'EAN, produtos pesáveis e categorias.' },
-      { label: 'Promoções de gôndola', href: '/catalogo/promocoes', description: 'Leve 3 pague 2 e ofertas da semana.' },
-      { label: 'Lotes e validade', href: '/estoque', description: 'Alertas de vencimento próximo e estoque mínimo.' },
-      { label: 'Entrada de nota fiscal', href: '/estoque/entradas', description: 'Recebimento rápido via XML.' },
+      { id: 's1', href: '/catalogo', permission: 'catalog.items.read' },
+      { id: 's2', href: '/catalogo/promocoes', permission: 'catalog.items.read' },
+      { id: 's3', href: '/estoque', permission: 'inventory.stock.read' },
+      { id: 's4', href: '/estoque/entradas', permission: 'inventory.stock.read' },
     ],
   },
   beauty_wellness: {
     profileCode: 'beauty_wellness',
-    headline: 'Agenda do dia, atendimentos realizados, venda de produtos e retorno de clientes.',
     metrics: ['schedule_today', 'sales_today', 'customers_count', 'low_stock'],
     shortcuts: [
-      { label: 'Serviços e produtos', href: '/catalogo', description: 'Cortes, procedimentos, duração e cosméticos.' },
-      { label: 'Clientes', href: '/clientes', description: 'Ficha completa, preferências e histórico.' },
-      { label: 'Equipe e profissionais', href: '/configuracoes/equipe', description: 'Cabeleireiros, barbeiros, esteticistas e recepção.' },
-      { label: 'Horário de funcionamento', href: '/configuracoes/unidades', description: 'Expediente e feriados.' },
+      { id: 's1', href: '/catalogo', permission: 'catalog.items.read' },
+      { id: 's2', href: '/clientes', permission: 'customers.customers.read' },
+      { id: 's3', href: '/configuracoes/equipe', permission: 'identity.users.read' },
+      { id: 's4', href: '/configuracoes/unidades', permission: 'org.settings.write' },
     ],
   },
   health: {
     profileCode: 'health',
-    headline: 'Consultas do dia, prontuário/fichas de pacientes e faturamento da clínica.',
     metrics: ['schedule_today', 'customers_count', 'sales_today', 'avg_ticket'],
     shortcuts: [
-      { label: 'Pacientes', href: '/clientes', description: 'Cadastro, dependentes e consentimentos LGPD.' },
-      { label: 'Procedimentos e consultas', href: '/catalogo', description: 'Serviços clínicos e valores.' },
-      { label: 'Campos personalizados', href: '/configuracoes/campos-personalizados', description: 'Convênio, número da carteira e anamnese.' },
-      { label: 'Corpo clínico e equipe', href: '/configuracoes/equipe', description: 'Profissionais de saúde e secretárias.' },
+      { id: 's1', href: '/clientes', permission: 'customers.customers.read' },
+      { id: 's2', href: '/catalogo', permission: 'catalog.items.read' },
+      { id: 's3', href: '/configuracoes/campos-personalizados', permission: 'org.settings.write' },
+      { id: 's4', href: '/configuracoes/equipe', permission: 'identity.users.read' },
     ],
   },
   repair_shop: {
     profileCode: 'repair_shop',
-    headline: 'Ordens de serviço por etapa, peças reservadas e vendas de balcão.',
     metrics: ['open_service_orders', 'sales_today', 'low_stock', 'customers_count'],
     shortcuts: [
-      { label: 'Clientes e veículos/aparelhos', href: '/clientes', description: 'Busca por placa, IMEI, série ou telefone.' },
-      { label: 'Peças e mão de obra', href: '/catalogo', description: 'Catálogo unificado de produtos e serviços.' },
-      { label: 'Estoque de peças', href: '/estoque', description: 'Saldos, números de série e alertas de mínimo.' },
-      { label: 'Tipos de ativo', href: '/configuracoes/tipos-ativo', description: 'Configure fichas de veículos e aparelhos.' },
+      { id: 's1', href: '/clientes', permission: 'customers.customers.read' },
+      { id: 's2', href: '/catalogo', permission: 'catalog.items.read' },
+      { id: 's3', href: '/estoque', permission: 'inventory.stock.read' },
+      { id: 's4', href: '/configuracoes/tipos-ativo', permission: 'org.settings.write' },
     ],
   },
   field_service: {
     profileCode: 'field_service',
-    headline: 'Chamados e visitas técnicas em campo, equipamentos atendidos e estoque móvel.',
     metrics: ['open_service_orders', 'schedule_today', 'low_stock', 'customers_count'],
     shortcuts: [
-      { label: 'Clientes e equipamentos', href: '/clientes', description: 'Locais de atendimento e ativos instalados.' },
-      { label: 'Serviços e materiais', href: '/catalogo', description: 'Instalação, manutenção preventiva e peças.' },
-      { label: 'Estoque por local/veículo', href: '/estoque', description: 'Depósito central e carro do técnico.' },
-      { label: 'Equipe técnica', href: '/configuracoes/equipe', description: 'Técnicos de campo e atendentes.' },
+      { id: 's1', href: '/clientes', permission: 'customers.customers.read' },
+      { id: 's2', href: '/catalogo', permission: 'catalog.items.read' },
+      { id: 's3', href: '/estoque', permission: 'inventory.stock.read' },
+      { id: 's4', href: '/configuracoes/equipe', permission: 'identity.users.read' },
     ],
   },
   rental_booking: {
     profileCode: 'rental_booking',
-    headline: 'Reservas do dia, disponibilidade de espaços/itens e faturamento.',
     metrics: ['schedule_today', 'sales_today', 'customers_count', 'catalog_count'],
     shortcuts: [
-      { label: 'Espaços e itens locáveis', href: '/catalogo', description: 'Quadras, estúdios, equipamentos e diárias.' },
-      { label: 'Clientes', href: '/clientes', description: 'Cadastro rápido e histórico de reservas.' },
-      { label: 'Horários de funcionamento', href: '/configuracoes/unidades', description: 'Turnos e feriados.' },
-      { label: 'Promoções por horário', href: '/catalogo/promocoes', description: 'Tarifas reduzidas em horários de menor movimento.' },
+      { id: 's1', href: '/catalogo', permission: 'catalog.items.read' },
+      { id: 's2', href: '/clientes', permission: 'customers.customers.read' },
+      { id: 's3', href: '/configuracoes/unidades', permission: 'org.settings.write' },
+      { id: 's4', href: '/catalogo/promocoes', permission: 'catalog.items.read' },
     ],
   },
   education: {
     profileCode: 'education',
-    headline: 'Aulas do dia, alunos ativos e materiais didáticos.',
     metrics: ['schedule_today', 'customers_count', 'sales_today', 'catalog_count'],
     shortcuts: [
-      { label: 'Alunos', href: '/clientes', description: 'Matrículas, responsáveis e contatos.' },
-      { label: 'Cursos, aulas e materiais', href: '/catalogo', description: 'Modalidades, mensalidades e apostilas.' },
-      { label: 'Professores e equipe', href: '/configuracoes/equipe', description: 'Acessos e permissões.' },
-      { label: 'Terminologia', href: '/configuracoes/terminologia', description: 'Personalize termos como Aluno e Professor.' },
+      { id: 's1', href: '/clientes', permission: 'customers.customers.read' },
+      { id: 's2', href: '/catalogo', permission: 'catalog.items.read' },
+      { id: 's3', href: '/configuracoes/equipe', permission: 'identity.users.read' },
+      { id: 's4', href: '/configuracoes/terminologia', permission: 'org.settings.write' },
     ],
   },
   professional_services: {
     profileCode: 'professional_services',
-    headline: 'Reuniões agendadas, carteira de clientes e propostas em andamento.',
     metrics: ['schedule_today', 'customers_count', 'sales_today', 'avg_ticket'],
     shortcuts: [
-      { label: 'Carteira de clientes', href: '/clientes', description: 'Pessoas físicas, empresas e contatos.' },
-      { label: 'Serviços e honorários', href: '/catalogo', description: 'Catálogo de serviços consultivos.' },
-      { label: 'Campos personalizados', href: '/configuracoes/campos-personalizados', description: 'Dados específicos do seu segmento.' },
-      { label: 'Equipe', href: '/configuracoes/equipe', description: 'Consultores e atendimento.' },
+      { id: 's1', href: '/clientes', permission: 'customers.customers.read' },
+      { id: 's2', href: '/catalogo', permission: 'catalog.items.read' },
+      { id: 's3', href: '/configuracoes/campos-personalizados', permission: 'org.settings.write' },
+      { id: 's4', href: '/configuracoes/equipe', permission: 'identity.users.read' },
     ],
   },
   wholesale: {
     profileCode: 'wholesale',
-    headline: 'Pedidos de atacado, tabelas de preço por volume e giro de estoque.',
     metrics: ['sales_today', 'avg_ticket', 'low_stock', 'customers_count'],
     shortcuts: [
-      { label: 'Tabelas de preço por quantidade', href: '/catalogo/precos', description: 'Preços diferenciados para revenda e volume.' },
-      { label: 'Clientes PJ e rotas', href: '/clientes', description: 'Cadastro com CNPJ, endereço de entrega e tags.' },
-      { label: 'Estoque e lotes', href: '/estoque', description: 'Saldos em depósitos, XML de compra e kardex.' },
-      { label: 'Catálogo de produtos', href: '/catalogo', description: 'Caixas, fardos e unidades.' },
+      { id: 's1', href: '/catalogo/precos', permission: 'catalog.items.read' },
+      { id: 's2', href: '/clientes', permission: 'customers.customers.read' },
+      { id: 's3', href: '/estoque', permission: 'inventory.stock.read' },
+      { id: 's4', href: '/catalogo', permission: 'catalog.items.read' },
     ],
   },
 };
@@ -158,12 +153,10 @@ export function getProfileDashboardPreset(profileCode: string | undefined): Prof
   return found ?? PROFILE_DASHBOARD_PRESETS.retail!;
 }
 
+/** Passo do checklist; textos em `dashboard.checklist.<id>` (i18n). */
 export interface ActivationStep {
-  id: string;
-  title: string;
-  description: string;
+  id: 'company' | 'brand' | 'catalog' | 'customers' | 'team';
   href: string;
-  actionLabel: string;
   completed: boolean;
 }
 
@@ -193,45 +186,10 @@ export function buildActivationChecklist(input: ActivationChecklistInput): Activ
   const hasTeamOrPin = input.members.length > 1;
 
   return [
-    {
-      id: 'company',
-      title: 'Completar dados da unidade e horário',
-      description: 'Informe CNPJ/CPF, endereço, telefone e horário de funcionamento da sua unidade.',
-      href: '/configuracoes/unidades',
-      actionLabel: 'Configurar unidade',
-      completed: hasCompanyDetails,
-    },
-    {
-      id: 'brand',
-      title: 'Personalizar marca e terminologia',
-      description: 'Ajuste as cores, o logo e os termos do seu segmento para deixar o sistema com a sua cara.',
-      href: '/configuracoes/aparencia',
-      actionLabel: 'Personalizar marca',
-      completed: hasCustomBrand,
-    },
-    {
-      id: 'catalog',
-      title: 'Cadastrar seus primeiros itens no catálogo',
-      description: 'Adicione produtos ou serviços manualmente ou importe sua planilha CSV.',
-      href: '/catalogo',
-      actionLabel: 'Ir para o catálogo',
-      completed: hasCatalogItems,
-    },
-    {
-      id: 'customers',
-      title: 'Registrar seu primeiro cliente',
-      description: 'Cadastre um cliente (e seus veículos, aparelhos ou pets, quando aplicável).',
-      href: '/clientes',
-      actionLabel: 'Cadastrar cliente',
-      completed: hasCustomers,
-    },
-    {
-      id: 'team',
-      title: 'Convidar equipe e definir permissões',
-      description: 'Adicione vendedores, caixas, garçons ou técnicos com acesso controlado.',
-      href: '/configuracoes/equipe',
-      actionLabel: 'Gerenciar equipe',
-      completed: hasTeamOrPin,
-    },
+    { id: 'company', href: '/configuracoes/unidades', completed: hasCompanyDetails },
+    { id: 'brand', href: '/configuracoes/aparencia', completed: hasCustomBrand },
+    { id: 'catalog', href: '/catalogo', completed: hasCatalogItems },
+    { id: 'customers', href: '/clientes', completed: hasCustomers },
+    { id: 'team', href: '/configuracoes/equipe', completed: hasTeamOrPin },
   ];
 }
