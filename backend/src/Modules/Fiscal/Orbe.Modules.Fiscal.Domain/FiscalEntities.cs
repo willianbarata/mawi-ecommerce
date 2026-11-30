@@ -104,6 +104,9 @@ public sealed class FiscalConfig : AggregateRoot<Guid>
 
     public DateTimeOffset? CertificateAlertSentAt { get; private set; }
 
+    /// <summary>Último mês (AAAA-MM) enviado automaticamente ao contador (F6-BE-08).</summary>
+    public string? AccountantMonthSent { get; private set; }
+
     public IReadOnlyList<FiscalSeries> Series => _series;
 
     public IReadOnlyList<AutoIssueRule> AutoIssue => _autoIssue;
@@ -261,6 +264,8 @@ public sealed class FiscalConfig : AggregateRoot<Guid>
         CertificateDaysLeft(now) is { } days && days <= 30 && (CertificateAlertSentAt is null || now - CertificateAlertSentAt > TimeSpan.FromDays(7));
 
     public void MarkCertificateAlerted(DateTimeOffset now) => CertificateAlertSentAt = now;
+
+    public void MarkAccountantMonthSent(string month) => AccountantMonthSent = month;
 
     private static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 }

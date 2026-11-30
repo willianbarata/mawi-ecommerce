@@ -470,6 +470,9 @@ public sealed class FiscalModule : IModule, IModuleMigrator
         services.AddScoped<FiscalIssuance>();
         services.AddScoped<FiscalTransmitter>();
         services.AddScoped<IFiscalService, FiscalService>();
+        services.AddScoped<ITenantRoutine, CertificateCheckRoutine>();
+        services.AddScoped<ITenantRoutine, AccountantMonthRoutine>();
+        services.AddScoped<ITenantRoutine, ContingencyTransmitRoutine>();
         services.AddHandlersFromAssembly(typeof(IFiscalRepository).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {

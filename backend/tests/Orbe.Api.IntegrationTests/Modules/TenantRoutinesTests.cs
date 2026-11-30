@@ -28,12 +28,12 @@ public sealed class TenantRoutinesTests(ApiFixture fixture)
         await Task.Delay(1500);
 
         var runner = new TenantRoutinesBackgroundService(fixture.Factory.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<TenantRoutinesBackgroundService>.Instance);
-        (await runner.RunForTenantsAsync([tenant], CancellationToken.None)).ShouldBe(7); // lembretes, 2 de OS e 4 do CRM
+        (await runner.RunForTenantsAsync([tenant], CancellationToken.None)).ShouldBe(10); // lembretes, 2 de OS, 3 fiscais e 4 do CRM
         (await runner.RunForTenantsAsync([tenant], CancellationToken.None)).ShouldBe(0); // cada uma espera o próprio intervalo
 
         (await a.GetFromJsonAsync<JsonElement>($"/api/v1/service-orders?customerId={customer}")).GetArrayLength().ShouldBe(1);
         (await a.GetFromJsonAsync<JsonElement>("/api/v1/crm/campaigns")).EnumerateArray().Single().GetProperty("status").GetString().ShouldBe("Sent");
-        (await runner.RunForTenantsAsync([tenant], CancellationToken.None, force: true)).ShouldBe(7);
+        (await runner.RunForTenantsAsync([tenant], CancellationToken.None, force: true)).ShouldBe(10);
         (await a.GetFromJsonAsync<JsonElement>($"/api/v1/service-orders?customerId={customer}")).GetArrayLength().ShouldBe(1); // idempotente
     }
 }

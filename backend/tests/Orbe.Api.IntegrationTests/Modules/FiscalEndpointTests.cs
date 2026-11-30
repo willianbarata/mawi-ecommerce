@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Orbe.Api.IntegrationTests.Infrastructure;
+using Orbe.Infrastructure.Jobs;
 using Orbe.Infrastructure.Outbox;
 using Orbe.Modules.Fiscal.Domain;
 using Orbe.Modules.Fiscal.Infrastructure;
@@ -210,6 +211,30 @@ public sealed class FiscalEndpointTests(ApiFixture fixture)
         // Alerta do certificado vai por e-mail ao contador.
         (await Ok(await w.Admin.PostAsync("/api/v1/fiscal/config/certificate-check", null))).GetInt32().ShouldBeLessThanOrEqualTo(20);
         (await w.Admin.GetStringAsync("/api/v1/notifications/messages")).ShouldContain("Certificado digital vencendo");
+    }
+
+    [Fact]
+    public async Task F6_BE_08_fechamento_do_mes_anterior_vai_ao_contador_uma_vez_pela_rotina()
+    {
+        var w = await WorldAsync();
+        var cfg = await Ok(await w.Admin.GetAsync("/api/v1/fiscal/config"));
+        await Ok(await w.Admin.PutAsJsonAsync("/api/v1/fiscal/config", new
+        {
+            regime = "SimplesNacional", stateCode = "SP", stateRegistration = "110042490114", municipalRegistration = (string?)null, municipalServiceCode = (string?)null,
+            certificateExpiresAt = DateTimeOffset.UtcNow.AddDays(200), certificateSubject = "CN=Teste", cscId = "1", cscToken = (string?)null, accountantEmail = "contador@teste.com",
+            simulateSefazOutage = false, series = cfg.GetProperty("series"), autoIssue = cfg.GetProperty("autoIssue"),
+        }));
+
+        var tenant = Guid.Parse(JsonDocumentTenant(w.Admin));
+        var runner = new TenantRoutinesBackgroundService(fixture.Factory.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<TenantRoutinesBackgroundService>.Instance);
+        await runner.RunForTenantsAsync([tenant], CancellationToken.None, force: true);
+        await runner.RunForTenantsAsync([tenant], CancellationToken.None, force: true); // o mês já enviado não repete
+
+        var local = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo"));
+        var month = new DateTime(local.Year, local.Month, 1).AddMonths(-1).ToString("yyyy-MM");
+        var messages = await w.Admin.GetStringAsync("/api/v1/notifications/messages");
+        System.Text.RegularExpressions.Regex.Matches(messages, $"Fechamento fiscal {month}").Count.ShouldBe(1);
+        messages.ShouldNotContain("Certificado digital vencendo"); // certificado longe de vencer
     }
 
     [Fact]

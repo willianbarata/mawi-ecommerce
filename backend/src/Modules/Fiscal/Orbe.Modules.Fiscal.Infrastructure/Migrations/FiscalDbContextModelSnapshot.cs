@@ -105,6 +105,10 @@ namespace Orbe.Modules.Fiscal.Infrastructure.Migrations
                         .HasColumnType("character varying(150)")
                         .HasColumnName("accountant_email");
 
+                    b.Property<string>("AccountantMonthSent")
+                        .HasColumnType("text")
+                        .HasColumnName("accountant_month_sent");
+
                     b.Property<DateTimeOffset?>("CertificateAlertSentAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("certificate_alert_sent_at");

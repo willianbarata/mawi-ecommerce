@@ -1156,8 +1156,44 @@ internal sealed class SendFiscalMonthToAccountantHandler(IFiscalRepository repos
     }
 }
 
+/// <summary>
+/// Envio automático do fechamento do mês anterior ao contador (F6-BE-08), uma vez por mês:
+/// só quando há e-mail do contador e o mês ainda não foi enviado. Devolve o mês enviado ou nulo.
+/// </summary>
+public sealed record SendPreviousMonthToAccountantCommand : ICommand<string?>;
+
+internal sealed class SendPreviousMonthToAccountantHandler(IFiscalRepository repository, IDispatcher dispatcher, IClock clock) : ICommandHandler<SendPreviousMonthToAccountantCommand, string?>
+{
+    public async Task<Result<string?>> Handle(SendPreviousMonthToAccountantCommand request, CancellationToken cancellationToken)
+    {
+        var config = await repository.GetConfigAsync(Guid.Empty, cancellationToken);
+        var month = FiscalMonths.Previous(clock.UtcNow);
+        if (config?.AccountantEmail is null || config.AccountantMonthSent == month)
+        {
+            return Result.Success<string?>(null);
+        }
+
+        var sent = await dispatcher.Send(new SendFiscalMonthToAccountantCommand(month), cancellationToken);
+        if (sent.IsFailure)
+        {
+            return sent.Error;
+        }
+
+        config.MarkAccountantMonthSent(month);
+        await repository.SaveChangesAsync(cancellationToken);
+        return month;
+    }
+}
+
 internal static class FiscalMonths
 {
+    /// <summary>Mês anterior (AAAA-MM) no fuso de Brasília.</summary>
+    public static string Previous(DateTimeOffset nowUtc)
+    {
+        var local = TimeZoneInfo.ConvertTime(nowUtc, TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo"));
+        return new DateTime(local.Year, local.Month, 1).AddMonths(-1).ToString("yyyy-MM", CultureInfo.InvariantCulture);
+    }
+
     public static bool TryParse(string month, out DateTimeOffset fromUtc, out DateTimeOffset toUtc)
     {
         fromUtc = default;
