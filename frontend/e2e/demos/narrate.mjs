@@ -62,7 +62,7 @@ async function speakGoogle(text, style, file) {
       }),
     });
     if (res.status === 429 || res.status >= 500) {
-      if (attempt >= 8) throw new Error(`Google TTS ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      if (attempt >= 20) throw new Error(`Google TTS ${res.status}: ${(await res.text()).slice(0, 300)}`);
       const wait = Math.min(60_000, 5_000 * attempt);
       console.log(`  limite do Google (${res.status}) — aguardando ${wait / 1000}s…`);
       await sleep(wait);

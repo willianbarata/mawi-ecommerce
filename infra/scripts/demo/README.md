@@ -183,6 +183,9 @@ Demonstrações prontas: `cardapio` (Bella Napoli: pedido no celular → painel 
 
 Sai `frontend/e2e/demos/out/cardapio.mp4` (1920×1080): cliente no celular à esquerda, painel da pizzaria à direita. A cada gravação a cena é limpa (pedidos abertos seguem até "Entregue"; Pix não pago é cancelado) e a cliente fictícia muda. Textos de abertura e rótulos em `demos/scripts.json`.
 
+### Versões narradas (horizontal e vertical)
+`node demos/narrate.mjs cardapio` gera `out/cardapio-narrado.mp4` (1920×1080) e `out/cardapio-vertical-narrado.mp4` (1080×1920): gancho animado nos primeiros segundos, narração por passo e encerramento. Textos em `demos/narration.json`. Voz: Google AI Studio (chave em `demos/.env`, `GOOGLE_IA_STUDIO` ou `GOOGLE_API_KEY`; voz `GOOGLE_VOICE`, padrão Charon) ou ElevenLabs (`ELEVENLABS_API_KEY` com permissão de Text to Speech). As falas ficam em cache (`out/voz`). O plano gratuito do Google gera 100 falas por dia no modelo rápido; acima disso use `GOOGLE_TTS_MODEL=gemini-2.5-pro-preview-tts`. `DEMO_TTS=dry` ensaia sem voz.
+
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).
 2. **Catálogo**: abrir uma pizza (fotos, complementos, dados fiscais) e uma camiseta (grade de variações).
