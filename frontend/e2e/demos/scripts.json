@@ -101,5 +101,20 @@
       "Caixa 1 — computador do balcão"
     ],
     "intro": 3.5
+  },
+  "campanhas": {
+    "title": "CRM: campanhas e fidelidade",
+    "subtitle": "Moda Urbana Store · segmento, WhatsApp com consentimento e cashback",
+    "outroTitle": "Orbe",
+    "outroSubtitle": "Segmentos · Campanhas · Consentimento (LGPD) · Cashback · NPS",
+    "layout": [
+      "cliente",
+      "crm"
+    ],
+    "labels": [
+      "Cliente — celular",
+      "Moda Urbana — CRM"
+    ],
+    "intro": 3.5
   }
 }

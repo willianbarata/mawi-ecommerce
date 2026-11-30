@@ -148,11 +148,23 @@ internal static class CrmMapping
 // Serviços de apoio
 // ============================================================
 
-/// <summary>Configurações e funil padrão criados na primeira leitura.</summary>
+/// <summary>
+/// Configurações, funil e programa de fidelidade padrão criados na primeira leitura. Guarda o que criou na
+/// requisição: chamado de novo antes de salvar (ex.: envio de campanha), não cria um segundo registro.
+/// </summary>
 internal sealed class CrmDefaults(ICrmRepository repository, ITenantContext tenant)
 {
+    private CrmSettings? _settings;
+    private IReadOnlyList<Pipeline>? _pipelines;
+    private LoyaltyProgram? _loyalty;
+
     public async Task<CrmSettings> SettingsAsync(CancellationToken cancellationToken)
     {
+        if (_settings is not null)
+        {
+            return _settings;
+        }
+
         var s = await repository.GetSettingsAsync(cancellationToken);
         if (s is null)
         {
@@ -160,24 +172,34 @@ internal sealed class CrmDefaults(ICrmRepository repository, ITenantContext tena
             repository.Add(s);
         }
 
-        return s;
+        return _settings = s;
     }
 
     public async Task<IReadOnlyList<Pipeline>> PipelinesAsync(CancellationToken cancellationToken)
     {
+        if (_pipelines is not null)
+        {
+            return _pipelines;
+        }
+
         var list = await repository.ListPipelinesAsync(cancellationToken);
         if (list.Count > 0)
         {
-            return list;
+            return _pipelines = list;
         }
 
         var p = Pipeline.CreateDefault(tenant.RequireTenantId());
         repository.Add(p);
-        return [p];
+        return _pipelines = [p];
     }
 
     public async Task<LoyaltyProgram> LoyaltyAsync(CancellationToken cancellationToken)
     {
+        if (_loyalty is not null)
+        {
+            return _loyalty;
+        }
+
         var p = await repository.GetLoyaltyProgramAsync(cancellationToken);
         if (p is null)
         {
@@ -185,7 +207,7 @@ internal sealed class CrmDefaults(ICrmRepository repository, ITenantContext tena
             repository.Add(p);
         }
 
-        return p;
+        return _loyalty = p;
     }
 }
 

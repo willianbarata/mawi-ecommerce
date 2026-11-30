@@ -383,4 +383,22 @@ public sealed class CrmTests(ApiFixture fixture)
         used.GetProperty("stamps").GetArrayLength().ShouldBe(0);
         await Fails(await w.Admin.PostAsJsonAsync($"{S}/stamp-cards/{card}/redeem", new { customerId = customer }), HttpStatusCode.BadRequest, "crm.no_reward");
     }
+
+    [Fact]
+    public async Task Empresa_sem_configuracao_de_crm_envia_a_primeira_campanha_sem_erro()
+    {
+        // Regressão: o envio lê as configurações mais de uma vez antes de salvar; sem configuração gravada,
+        // a padrão era criada duas vezes e o banco recusava (chave única por empresa).
+        var c = fixture.Factory.ClientFor(Guid.CreateVersion7(), "*");
+        var customer = (await Ok(await c.PostAsJsonAsync("/api/v1/customers", new { type = "Individual", name = "Primeira Campanha", phone = "11977001100" }))).GetGuid();
+        await Ok(await c.PostAsJsonAsync($"/api/v1/customers/{customer}/consents", new { purpose = "marketing_whatsapp", granted = true, channel = "balcao", text = "Aceito ofertas." }));
+        var segment = Id(await Ok(await c.PostAsJsonAsync($"{S}/segments", new { name = "Todos", filter = new { } })));
+        var campaign = Id(await Ok(await c.PostAsJsonAsync($"{S}/campaigns", new { name = "Primeira", segmentId = segment, channel = "WhatsApp", message = "Oi {nome}" })));
+        await Ok(await c.PostAsJsonAsync($"{S}/campaigns/{campaign}/schedule", new { at = (DateTimeOffset?)null }));
+        (await Ok(await c.GetAsync($"{S}/settings"))).GetProperty("marketingIntervalDays").GetInt32().ShouldBeGreaterThan(0);
+
+        // A lista mostra a campanha mais nova primeiro.
+        await Ok(await c.PostAsJsonAsync($"{S}/campaigns", new { name = "Segunda", segmentId = segment, channel = "WhatsApp", message = "Oi {nome}" }));
+        (await Ok(await c.GetAsync($"{S}/campaigns"))).EnumerateArray().Select(x => x.GetProperty("name").GetString()).ShouldBe(["Segunda", "Primeira"]);
+    }
 }

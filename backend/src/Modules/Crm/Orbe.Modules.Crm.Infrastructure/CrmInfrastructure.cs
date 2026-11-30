@@ -338,9 +338,11 @@ internal sealed class CrmRepository(CrmDbContext db) : ICrmRepository
 
     public Task<Activity?> GetActivityAsync(Guid id, CancellationToken cancellationToken) => db.Activities.SingleOrDefaultAsync(a => a.Id == id, cancellationToken);
 
-    public async Task<IReadOnlyList<Segment>> ListSegmentsAsync(CancellationToken cancellationToken) => await db.Segments.ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<Segment>> ListSegmentsAsync(CancellationToken cancellationToken) => await db.Segments.OrderBy(s => s.Name).ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<Campaign>> ListCampaignsAsync(CancellationToken cancellationToken) => await db.Campaigns.ToListAsync(cancellationToken);
+    // As campanhas mais novas aparecem primeiro (coluna de auditoria de criação).
+    public async Task<IReadOnlyList<Campaign>> ListCampaignsAsync(CancellationToken cancellationToken) =>
+        await db.Campaigns.OrderByDescending(c => EF.Property<DateTimeOffset>(c, ModuleDbContext.CreatedAt)).ToListAsync(cancellationToken);
 
     public Task<Campaign?> GetCampaignAsync(Guid id, CancellationToken cancellationToken) => db.Campaigns.SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
 
