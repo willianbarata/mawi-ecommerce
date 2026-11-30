@@ -101,3 +101,11 @@ Fluxos simplificados por tipo: lava-rápido = `Na fila → Lavando → Pronto �
 - CA-SO-04: Contrato trimestral iniciado em 10/01 gera OS preventivas em 10/04, 10/07 e 10/10 (7 dias antes, com agendamento sugerido).
 - CA-SO-05: Técnico sem internet conclui checklist com 6 fotos e assinatura; ao reconectar, tudo é enviado e a OS muda para "Concluída".
 - CA-SO-06: OS concluída com R$ 300 em peças e R$ 200 em serviços emite NF-e de R$ 300 e NFS-e de R$ 200 ao pagar.
+
+## Histórico de decisões (sessão de 30/11/2026)
+- **Numeração (RN-SO-08)**: sequencial **por empresa**, com incremento atômico numa linha por empresa (sem corrida). Por unidade fica para quando a OS tiver unidade de atendimento.
+- **Fluxo (F10-BE-01)**: o fluxo padrão é fixo nesta versão; o tipo de OS configura se exige orçamento aprovado (RN-SO-01), prazo e garantia padrão. Fluxos simplificados por tipo (lava-rápido, dedetização) ficam para depois.
+- **Orçamento**: a versão do orçamento é um número na própria OS (os itens são da OS; enviar de novo gera nova versão e novo link; mudar item invalida o link). Opções são itens com o mesmo "grupo de opção".
+- **Entrega/pagamento (parte de F10-BE-08)**: a entrega gera a venda do núcleo no canal Ordem de Serviço com os preços do orçamento aprovado; a emissão de NF-e + NFS-e (CA-SO-06) ainda não está ligada.
+- **Endpoints**: troca de etapa é `POST /service-orders/{id}/stage`; orçamento é `POST /{id}/quote` (enviar) e `POST /{id}/decision` (aprovação presencial); públicos em `/public/service-orders/quotes/{token}` (+ `/decision`) e `/public/service-orders/tracking/{token}`.
+- **Senha do aparelho (RN-SO-07)**: continua no cadastro do ativo do cliente e nunca é entregue ao módulo de OS (campos sensíveis são filtrados no contrato).

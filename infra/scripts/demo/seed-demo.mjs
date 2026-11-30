@@ -937,6 +937,80 @@ async function petshop() {
   console.log('  • Pet Shop Patas & Cia: banho e tosa por porte (P/M/G com preço e duração próprios); agendamento em http://pets.localhost:3001/agendar');
 }
 
+// ---------------------------------------------------------------- Ordem de serviço (F10)
+
+/** Assistência técnica de celulares/notebooks: tipos de OS, peças com estoque e OS em várias etapas do fluxo. */
+async function assistencia() {
+  const api = await createCompany({ businessName: 'Assistência TecFix', profileCode: 'repair_shop', ownerName: 'Fábio Fix', email: 'demo.assistencia@orbe.test', phone: '11987650008', slug: 'tecfix' });
+  if (!api) return;
+  const probe = await api.call('GET', '/service-orders/types', undefined, { allow: [403, 404] });
+  if (probe.status !== 200) return console.log('  • Assistência: módulo de OS indisponível nesta API — pulando.');
+  if (probe.data.length > 0) return console.log('  • Assistência TecFix: já existe — pulando.');
+
+  await api.put('/storefront', { name: 'Assistência TecFix', type: 'Ecommerce', primaryDomain: 'tecfix.localhost', description: 'Conserto de celulares e notebooks com orçamento pelo WhatsApp.' });
+  await api.post('/storefront/publish');
+  await addTeam(api, [{ name: 'Bruno Balcão', email: 'bruno.balcao@orbe.test', role: 'attendant' }]);
+
+  const corrective = (await api.post('/service-orders/types', { name: 'Manutenção corretiva', requiresApproval: true, defaultDueDays: 3, warrantyDays: 90 })).id;
+  await api.post('/service-orders/types', { name: 'Garantia', requiresApproval: false, defaultDueDays: 2, warrantyDays: 90 });
+  const quick = (await api.post('/service-orders/types', { name: 'Balcão rápido', requiresApproval: false, defaultDueDays: 0, warrantyDays: 30 })).id;
+
+  const service = (name, price) => api.post('/catalog/items', { type: 'Service', name, price, unit: 'UN', trackStock: false, channels: ['serviceorders', 'pos'] });
+  const part = (name, price) => api.post('/catalog/items', { type: 'Product', name, sku: `TF-${randomUUID().slice(0, 6).toUpperCase()}`, price, unit: 'UN', trackStock: true, channels: ['serviceorders', 'pos'] });
+  const diagnosis = await service('Diagnóstico', 60);
+  const screenLabor = await service('Mão de obra — troca de tela', 120);
+  const batteryLabor = await service('Mão de obra — troca de bateria', 80);
+  const cleaning = await service('Limpeza interna e troca de pasta térmica', 150);
+  const screenOriginal = await part('Tela iPhone 11 (original)', 650);
+  const screenCompatible = await part('Tela iPhone 11 (compatível)', 380);
+  const battery = await part('Bateria Galaxy S21', 220);
+  const connector = await part('Conector de carga USB-C', 45);
+  const locations = await api.get('/inventory/locations');
+  const store = locations.find((l) => l.isDefault)?.id ?? locations[0]?.id;
+  for (const [item, qty, cost] of [[screenOriginal, 2, 420], [screenCompatible, 4, 210], [battery, 3, 120], [connector, 10, 18]]) await stockIn(api, store, item, qty, cost);
+
+  const [marina, rodrigo, julia, pedro] = await addCustomers(api, [
+    { name: 'Marina Costa', phone: '11991230001', asset: { assetType: 'device', name: 'iPhone 11 preto', fields: { kind: 'Celular', make: 'Apple', model: 'iPhone 11', serial: '356789110000011' } } },
+    { name: 'Rodrigo Alves', phone: '11991230002', asset: { assetType: 'device', name: 'Galaxy S21', fields: { kind: 'Celular', make: 'Samsung', model: 'S21', serial: '351234210000021' } } },
+    { name: 'Júlia Ramos', phone: '11991230003', asset: { assetType: 'device', name: 'Notebook Dell Inspiron', fields: { kind: 'Notebook', make: 'Dell', model: 'Inspiron 15', serial: 'DL5X9K2' } } },
+    { name: 'Pedro Lima', phone: '11991230004' },
+  ]);
+  const assetOf = async (id) => (await api.get(`/customers/${id}`)).assets[0]?.id ?? null;
+  const open = (customerId, assetId, report, typeId = corrective, priority = 'Normal') => api.post('/service-orders', { typeId, customerId, assetId, report, priority });
+  const add = (os, itemId, optionGroup = null) => api.post(`/service-orders/${os}/items`, { itemId, quantity: 1, optionGroup });
+  const stage = (os, status) => api.post(`/service-orders/${os}/stage`, { status });
+
+  // 1) Orçamento com opções (tela original × compatível) aguardando o cliente pelo link.
+  const os1 = (await open(marina, await assetOf(marina), 'Caiu no chão, tela trincada e touch falhando no canto.')).id;
+  await stage(os1, 'Diagnosing');
+  await add(os1, diagnosis);
+  await add(os1, screenOriginal, 'Tela');
+  await add(os1, screenCompatible, 'Tela');
+  await add(os1, screenLabor);
+  const quoted = await api.post(`/service-orders/${os1}/quote`);
+
+  // 2) Aprovada por telefone e em execução, com a bateria já aplicada (baixa no estoque).
+  const os2 = (await open(rodrigo, await assetOf(rodrigo), 'Bateria descarrega em 2 horas e esquenta.', corrective, 'High')).id;
+  await add(os2, battery);
+  await add(os2, batteryLabor);
+  const os2Items = (await api.post(`/service-orders/${os2}/quote`)).items.map((i) => i.id);
+  await api.post(`/service-orders/${os2}/decision`, { approvedItemIds: os2Items, approvedBy: 'Rodrigo (telefone)' });
+  await stage(os2, 'InProgress');
+  const os2Part = (await api.get(`/service-orders/${os2}`)).items.find((i) => i.kind === 'Part');
+  if (os2Part) await api.post(`/service-orders/${os2}/items/${os2Part.id}/apply`);
+
+  // 3) Balcão rápido (sem aprovação) concluída: pronta para entregar e receber.
+  const os3 = (await open(julia, await assetOf(julia), 'Notebook esquentando e desligando sozinho.', quick)).id;
+  await add(os3, cleaning);
+  await stage(os3, 'InProgress');
+  await stage(os3, 'Completed');
+
+  // 4) Recém-aberta com cadastro rápido do aparelho ainda por diagnosticar.
+  await open(pedro, null, 'Celular não carrega, só com o cabo em certa posição.', corrective, 'Urgent');
+
+  console.log(`  • Assistência TecFix: 3 tipos de OS, 4 OS no quadro; orçamento da Marina em http://tecfix.localhost:3001/orcamento/${quoted.quoteToken}`);
+}
+
 // ---------------------------------------------------------------- Fiscal em homologação (F6)
 
 /**
@@ -1080,4 +1154,5 @@ console.log('\n🧘 Turmas (studio de pilates)');
 await studio();
 console.log('\n🐶 Variação de serviço (pet shop)');
 await petshop();
+await assistencia();
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');

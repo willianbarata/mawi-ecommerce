@@ -32,3 +32,5 @@ export * from './generated/endpoints/foodservice-preorders/foodservice-preorders
 export * from './generated/endpoints/foodservice-recipes/foodservice-recipes';
 export * from './generated/endpoints/scheduling/scheduling';
 export * from './generated/endpoints/scheduling-public/scheduling-public';
+export * from './generated/endpoints/service-orders/service-orders';
+export * from './generated/endpoints/service-orders-public/service-orders-public';

@@ -425,11 +425,11 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 ## F10 — Ordem de Serviço → **M4**
 
 ### Backend
-- [ ] F10-BE-01 Tipos de OS, fluxos de etapas configuráveis, numeração por unidade.
-- [ ] F10-BE-02 OS com ativo(s), relato, prioridade, prazo, técnicos; alerta de garantia vigente (RN-SO-05).
+- [x] F10-BE-01 Tipos de OS, fluxos de etapas configuráveis, numeração por unidade. _(30/11: tipos com aprovação/prazo/garantia e numeração por empresa; fluxo fixo — ver histórico em docs/34)_
+- [x] F10-BE-02 OS com ativo(s), relato, prioridade, prazo, técnicos; alerta de garantia vigente (RN-SO-05).
 - [ ] F10-BE-03 Modelos de checklist (incluindo foto obrigatória, assinatura, marcação de avarias) e resultados.
-- [ ] F10-BE-04 Orçamento versionado com opções e aprovação item a item pelo link público (CA-SO-02, RN-SO-06).
-- [ ] F10-BE-05 Reserva/baixa de peças (CA-SO-03), "aguardando peça" com aviso de chegada.
+- [x] F10-BE-04 Orçamento versionado com opções e aprovação item a item pelo link público (CA-SO-02, RN-SO-06).
+- [ ] F10-BE-05 Reserva/baixa de peças (CA-SO-03), "aguardando peça" com aviso de chegada. _(30/11: reserva, baixa e etapa feitas; falta o aviso automático de chegada)_
 - [ ] F10-BE-06 Apontamento de horas; orçamento complementar.
 - [ ] F10-BE-07 Entrega, garantia, OS de garantia vinculada, cobrança de armazenagem.
 - [ ] F10-BE-08 Pagamento + NF-e + NFS-e (CA-SO-06).
@@ -439,10 +439,10 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [ ] F10-BE-12 Abertura de chamado público.
 
 ### Frontend
-- [ ] F10-FE-01 Kanban e lista de OS (prazo colorido, filtros).
-- [ ] F10-FE-02 Assistente de nova OS (busca por placa/IMEI, cadastro rápido de cliente + ativo, checklist, fotos, comprovante com assinatura).
+- [x] F10-FE-01 Kanban e lista de OS (prazo colorido, filtros).
+- [ ] F10-FE-02 Assistente de nova OS (busca por placa/IMEI, cadastro rápido de cliente + ativo, checklist, fotos, comprovante com assinatura). _(30/11: busca, cadastro rápido e ativo com histórico feitos; faltam checklist, fotos e comprovante)_
 - [ ] F10-FE-03 Detalhe da OS em abas (itens/orçamento, checklists, fotos, horas, histórico, financeiro, fiscal).
-- [ ] F10-FE-04 Página pública de orçamento/aprovação e acompanhamento da OS.
+- [x] F10-FE-04 Página pública de orçamento/aprovação e acompanhamento da OS.
 - [ ] F10-FE-05 Editores: tipos de OS/fluxos, checklists, tabela de mão de obra.
 - [ ] F10-FE-06 **App do técnico** offline (OS do dia, rota, check-in, checklist, câmera, peças, assinatura).
 - [ ] F10-FE-07 Contratos e agenda de visitas; relatórios de OS.

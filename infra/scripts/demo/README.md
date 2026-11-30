@@ -22,6 +22,7 @@ Painel: http://localhost:3000/login
 | **Barbearia Navalha de Ouro** | Beleza e bem-estar | `demo.barbearia@orbe.test` | `ana.recepcao@orbe.test` (recepção), `diego.barbeiro@orbe.test` (profissional) |
 | **Studio Equilíbrio Pilates** | Beleza e bem-estar | `demo.pilates@orbe.test` | — |
 | **Pet Shop Patas & Cia** | Beleza e bem-estar | `demo.petshop@orbe.test` | — |
+| **Assistência TecFix** | Oficinas e assistência técnica | `demo.assistencia@orbe.test` | `bruno.balcao@orbe.test` (atendente) |
 
 ## Lojas virtuais (vitrine pública)
 Com o app da loja rodando (`node frontend/apps/storefront/node_modules/next/dist/bin/next dev frontend/apps/storefront --port 3001`):
@@ -147,6 +148,15 @@ O seed cria o studio com loja em **http://pilates.localhost:3001**, a instrutora
 
 ## Variação de serviço (porte do pet) — Pet Shop Patas & Cia
 Loja em **http://pets.localhost:3001/agendar**: o "Banho e tosa" pede o **porte** (Pequeno R$ 50 / 40 min, Médio R$ 70 / 60 min, Grande R$ 100 / 90 min) antes de mostrar os horários — a agenda reserva a duração do porte e a venda sai com a variação. No painel, Agenda → **Serviços** mostra os minutos por porte (editáveis) e o **Novo agendamento** pede o porte. As variações são criadas no cadastro do item (aba **Variações**, agora liberada para serviços).
+
+## Ordem de serviço (F10) — Assistência TecFix
+Painel → **Ordens de serviço**: quadro por etapa com prazo colorido. O seed deixa 4 OS:
+1. **OS 1 — Marina (iPhone 11)**: orçamento enviado com opção de tela original (R$ 650) × compatível (R$ 380). O link sai no fim do seed (`http://tecfix.localhost:3001/orcamento/...`; no detalhe da OS, **Copiar link do orçamento**). Pelo link o cliente marca os itens, escolhe uma tela, digita o nome e envia: no painel a OS vira **Aprovada** só com o total do que foi aprovado.
+2. **OS 2 — Rodrigo (Galaxy S21)**: aprovada por telefone e em execução, bateria já aplicada (o estoque baixou com movimento da OS). **Concluir** → **Entregar** pede o pagamento e gera a venda.
+3. **OS 3 — Júlia (notebook)**: tipo "Balcão rápido" (sem aprovação), concluída — pronta para **Entregar** e receber.
+4. **OS 4 — Pedro**: recém-aberta e urgente, para diagnosticar e montar o orçamento (adicione peças e serviços, use "Grupo de opção" para alternativas e **Enviar orçamento**).
+
+**Nova OS**: busque o cliente por nome, telefone, placa ou IMEI (ex.: `356789`), escolha o aparelho (mostra as OS anteriores) ou cadastre um na hora. Aparelho na garantia de outra OS mostra o alerta no detalhe. Acompanhamento público: **Copiar link de acompanhamento** → `/os/...`.
 
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).

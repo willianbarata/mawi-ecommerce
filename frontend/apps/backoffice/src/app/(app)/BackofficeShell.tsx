@@ -19,6 +19,7 @@ import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import CakeOutlinedIcon from '@mui/icons-material/CakeOutlined';
+import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
 import CalculateOutlinedIcon from '@mui/icons-material/CalculateOutlined';
 import SoupKitchenIcon from '@mui/icons-material/SoupKitchen';
@@ -80,6 +81,9 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
       : []),
     ...(can(permissions, 'scheduling.appointments.read')
       ? [{ key: 'agenda', label: t('agenda.nav'), href: '/agenda', icon: <EventOutlinedIcon />, primary: true, group: 'Operação' }]
+      : []),
+    ...(can(permissions, 'serviceorders.orders.read')
+      ? [{ key: 'ordens-servico', label: t('serviceOrders.nav'), href: '/ordens-servico', icon: <BuildOutlinedIcon />, primary: true, group: 'Operação' }]
       : []),
     ...(can(permissions, 'foodservice.tables.read')
       ? [{ key: 'salao', label: t('dining.nav'), href: '/salao', icon: <TableRestaurantIcon />, primary: true, group: 'Operação' }]
