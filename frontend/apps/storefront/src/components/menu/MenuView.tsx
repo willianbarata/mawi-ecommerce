@@ -144,7 +144,7 @@ export function MenuView({ menu, host }: { menu: PublicMenuDto; host: string }) 
         <Paper elevation={8} sx={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 3, p: 1.5, pb: 'calc(12px + env(safe-area-inset-bottom))' }}>
           <Container maxWidth="md" disableGutters>
             <Button component={NextLink} href="/cardapio/checkout" variant="contained" size="large" fullWidth startIcon={<ShoppingBagIcon />}>
-              {t('menu.seeBag', { total: formatMoney(bagEstimate(bag)) })} · {t('menu.bagItems', { count })}
+              {t('menu.seeBag', { total: formatMoney(bagEstimate(bag)) })} · {count === 1 ? t('menu.bagItemsOne') : t('menu.bagItems', { count })}
             </Button>
           </Container>
         </Paper>

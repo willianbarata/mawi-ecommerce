@@ -542,6 +542,7 @@ export const ptBR = {
     bag: 'Sua sacola',
     bagEmpty: 'Sua sacola está vazia.',
     bagItems: '{count} itens',
+    bagItemsOne: '1 item',
     seeBag: 'Ver sacola · {total}',
     remove: 'Remover {name}',
     increase: 'Mais um {name}',

@@ -1,0 +1,11 @@
+{
+  "cardapio": {
+    "title": "Cardápio digital e delivery",
+    "subtitle": "Pizzaria Bella Napoli · do pedido no celular à entrega",
+    "outroTitle": "Orbe",
+    "outroSubtitle": "Cardápio digital · Delivery · Painel de pedidos · Entregadores",
+    "layout": ["cliente", "pizzaria"],
+    "labels": ["Cliente — celular", "Pizzaria — painel de pedidos"],
+    "intro": 3.5
+  }
+}

@@ -57,8 +57,9 @@ export function StoreShell({ store, categories, policies, hasMenu = false, child
         )}
         <AppBar position="sticky" color="primary" elevation={1}>
           <Container maxWidth="lg" disableGutters>
-            <Toolbar sx={{ gap: 2, flexWrap: { xs: 'wrap', md: 'nowrap' }, py: { xs: 1, md: 0 } }}>
-              <Link component={NextLink} href="/" color="inherit" underline="none" sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+            <Toolbar sx={{ gap: { xs: 0.5, md: 2 }, rowGap: 1, flexWrap: { xs: 'wrap', md: 'nowrap' }, py: { xs: 1, md: 0 } }}>
+              {/* No celular a marca ocupa a sobra da primeira linha e os ícones ficam ao lado; a busca desce para a segunda. */}
+              <Link component={NextLink} href="/" color="inherit" underline="none" sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0, flex: { xs: '1 1 0', md: '0 0 auto' } }}>
                 {logo && <Box component="img" src={logo} alt="" sx={{ height: 36, maxWidth: 120, objectFit: 'contain' }} />}
                 <Typography variant="h6" component="span" noWrap fontWeight={700}>
                   {store.name}
@@ -73,11 +74,13 @@ export function StoreShell({ store, categories, policies, hasMenu = false, child
                 ))}
               </Stack>
               {hasMenu && (
-                <Button component={NextLink} href="/cardapio" color="inherit" startIcon={<RestaurantMenuIcon />} sx={{ order: { xs: 2, md: 0 }, flexShrink: 0 }}>
-                  {t('menu.title')}
+                <Button component={NextLink} href="/cardapio" color="inherit" startIcon={<RestaurantMenuIcon />} aria-label={t('menu.title')} sx={{ order: { xs: 2, md: 0 }, flexShrink: 0, minWidth: 0, '& .MuiButton-startIcon': { mr: { xs: 0, sm: 1 } } }}>
+                  <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+                    {t('menu.title')}
+                  </Box>
                 </Button>
               )}
-              <IconButton component={NextLink} href="/conta" color="inherit" aria-label={t('account.open')} sx={{ order: { xs: 2, md: 0 }, ml: { xs: 'auto', md: 0 } }}>
+              <IconButton component={NextLink} href="/conta" color="inherit" aria-label={t('account.open')} sx={{ order: { xs: 2, md: 0 } }}>
                 <PersonOutlineIcon />
               </IconButton>
               <CartButton />

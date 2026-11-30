@@ -170,6 +170,17 @@ Painel → **CRM**: **Hoje** (tarefas vencidas, aniversariantes da semana, retor
 - Saldo do cliente pelo link: na ficha → Relacionamento → **Link do cliente para ver o saldo** (`/fidelidade/...`).
 - As rotinas (indicadores, campanhas agendadas, NPS, vencimento de saldo, lembretes da agenda, OS preventivas, avisos de armazenagem) rodam sozinhas no Worker; na API local, ligue com `Jobs__Enabled=true`.
 
+## Vídeos gravados automaticamente
+Roteiros em `frontend/e2e/demos/` executam a demonstração num navegador de verdade e gravam a tela (cursor visível e legendas). Precisa da API (5080), do painel em produção (3000) e da vitrine em produção (3001; `next build` + `next start`, sem o indicador do modo dev).
+
+```powershell
+cd frontend/e2e
+npx playwright test -c demos.config.ts cardapio
+node demos/compose.mjs cardapio
+```
+
+Sai `frontend/e2e/demos/out/cardapio.mp4` (1920×1080): cliente no celular à esquerda, painel da pizzaria à direita. A cada gravação a cena é limpa (pedidos abertos seguem até "Entregue"; Pix não pago é cancelado) e a cliente fictícia muda. Textos de abertura e rótulos em `demos/scripts.json`.
+
 ## Sugestões de roteiro para vídeos
 1. **Cadastro e aparência**: Configurações → Aparência (trocar a cor e ver o painel mudar).
 2. **Catálogo**: abrir uma pizza (fotos, complementos, dados fiscais) e uma camiseta (grade de variações).
