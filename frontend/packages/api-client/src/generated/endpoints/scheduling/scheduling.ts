@@ -62,6 +62,7 @@ import type {
   ProblemDetails,
   ProfessionalDto,
   RecurringResultDto,
+  RemindersResultDto,
   RescheduleRequest,
   ResourceDto,
   SaveBookableServiceCommand,
@@ -70,6 +71,7 @@ import type {
   SaveResourceCommand,
   ScheduleBlockDto,
   SchedulingSettingsDto,
+  SendRemindersCommand,
   ServiceRecordDto,
   ServiceRecordRequest,
   SlotDto,
@@ -3030,7 +3032,84 @@ export function useGetCustomerRecords<TData = Awaited<ReturnType<typeof getCusto
 
 
 
-export type closeCommissionsResponse200 = {
+export type sendAppointmentRemindersResponse200 = {
+  data: RemindersResultDto
+  status: 200
+}
+    
+export type sendAppointmentRemindersResponseSuccess = (sendAppointmentRemindersResponse200) & {
+  headers: Headers;
+};
+;
+
+export type sendAppointmentRemindersResponse = (sendAppointmentRemindersResponseSuccess)
+
+export const getSendAppointmentRemindersUrl = () => {
+
+
+  
+
+  return `/api/v1/scheduling/reminders`
+}
+
+export const sendAppointmentReminders = async (sendRemindersCommand: SendRemindersCommand, options?: RequestInit): Promise<sendAppointmentRemindersResponse> => {
+  
+  return orbeFetch<sendAppointmentRemindersResponse>(getSendAppointmentRemindersUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      sendRemindersCommand,)
+  }
+);}
+
+
+
+
+export const getSendAppointmentRemindersMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendAppointmentReminders>>, TError,{data: SendRemindersCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendAppointmentReminders>>, TError,{data: SendRemindersCommand}, TContext> => {
+
+const mutationKey = ['sendAppointmentReminders'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendAppointmentReminders>>, {data: SendRemindersCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendAppointmentReminders(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendAppointmentRemindersMutationResult = NonNullable<Awaited<ReturnType<typeof sendAppointmentReminders>>>
+    export type SendAppointmentRemindersMutationBody = SendRemindersCommand
+    export type SendAppointmentRemindersMutationError = unknown
+
+    export const useSendAppointmentReminders = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendAppointmentReminders>>, TError,{data: SendRemindersCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendAppointmentReminders>>,
+        TError,
+        {data: SendRemindersCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getSendAppointmentRemindersMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type closeCommissionsResponse200 = {
   data: CommissionClosingDto
   status: 200
 }

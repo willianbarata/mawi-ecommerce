@@ -325,3 +325,26 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 - **Telas**: Comissões → **Fechar período** (com o valor em aberto) e lista de fechamentos; lançamentos fechados marcados; Profissionais → **Comissão por serviço**.
 - Teste `CA_SCH_06_regra_por_servico_e_fechamento_do_periodo_vira_conta_a_pagar` (40% no corte, 50% na barba, fechamento de R$ 35, segundo fechamento recusado, conta a pagar no Financeiro após o outbox) + 2 cenários de isolamento. Suítes: integração 643 + 1 ignorado, arquitetura 80, backoffice 37.
 - Verificado no navegador: editor de regra por serviço e aba Comissões (a demo não tem atendimentos concluídos no período; o fluxo de fechamento está coberto pelo teste).
+
+## F9-BE-09/FE-03/QA — Lembretes, bloqueios e testes de qualidade — 29/11/2026 (sessão da noite)
+- **Lembretes (CA-SCH-05)**: `POST /scheduling/reminders` manda um WhatsApp por agendamento ativo do dia (fila de notificações, provedor simulado) com o link da reserva (`IStorefrontLinks` novo no contrato da Loja dá o endereço público da empresa); nunca repete (`ReminderSentAt`). Botão **Enviar lembretes de amanhã** na agenda. Disparo automático pelo Worker fica pendente (o Worker tem Quartz, mas ainda não há job por empresa).
+- **Folgas e bloqueios (F9-FE-03)**: seção em Profissionais (criar por período com motivo, listar 60 dias, remover).
+- **QA-01**: propriedades do motor de slots em 600 agendas aleatórias (sementes fixas) — dentro do expediente, alinhado ao passo, sem encostar no ocupado e completo — e dias de troca do horário de verão histórico.
+- **QA-02 (carga) achou falha real**: 100 reservas simultâneas davam **500** por esgotamento de conexões do PostgreSQL (53300): o pool padrão do Npgsql (100) é igual ao limite do servidor. Agora o pool dos módulos é limitado a 40 quando a cadeia de conexão não define o tamanho; o excesso espera no pool. Com isso: só 200/409 e nenhuma sobreposição.
+- Suítes: integração 652 + 1 ignorado, infraestrutura 29, arquitetura 80, backoffice 37.
+
+## Resumo do dia — sessão 19:25
+**Observação sobre a sessão agendada**: a tarefa das 19:25 iniciou, mas ficou parada esperando aprovação do primeiro comando (não estava em modo automático) e não alterou nada; esta sessão (retomada após a renovação dos créditos) fez o trabalho no lugar dela. Pausar a tarefa foi bloqueado pelo modo automático; ela ainda aparece como "em execução" até alguém responder ou encerrar.
+
+**Pronto hoje à noite (tudo commitado localmente, nada enviado)**
+- Base: criptografia de dados sensíveis em coluna (AES-GCM por empresa, chave por ambiente).
+- F9 Agendamento: fichas/anamnese com consentimento e respostas cifradas + leitura auditada; evolução do atendimento; ficha pré-atendimento pelo link da reserva; app do profissional ("Minha agenda"); comissão por serviço e fechamento que vira conta a pagar; lembretes por WhatsApp; folgas e bloqueios; testes de propriedade e de carga.
+- Correções: pool de conexões (500 sob carga), salvar profissional apagava o vínculo com o usuário, checklist de ativação aparecendo para profissional/caixa, plurais com zero, editor de ficha transbordando.
+
+**Como mostrar (empresas de demonstração, ver infra/scripts/demo/README.md)**
+- Barbearia (navalha.localhost:3001 / painel): ficha de pigmentação pela página da reserva → painel "Ficha e evolução"; login do Diego → "Minha agenda"; Comissões → regra por serviço e "Fechar período"; "Enviar lembretes de amanhã"; Profissionais → Folgas e bloqueios.
+- Studio Equilíbrio Pilates (pilates.localhost:3001/aulas): turmas.
+
+**Testes**: integração 652 + 1 ignorado, infraestrutura 29, arquitetura 80; painel 37, loja 15, ui 18, utils 11, PDV 10.
+
+**O que falta na F9**: fotos antes/depois na evolução; disparo automático dos lembretes e WhatsApp interativo (provedor oficial); remarcar pelo link da reserva e Pix automático do sinal (F9-FE-04); duração por variação do serviço (F9-BE-02); E2E com Playwright do fluxo 6. Depois: F10 — Ordem de Serviço.

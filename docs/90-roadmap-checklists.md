@@ -401,22 +401,22 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F9-BE-06 Recorrência, lista de espera, atendimento a domicílio. _(recorrência a cada N dias (2–52 vezes) criando os que cabem e devolvendo os horários ocupados; lista de espera pelo painel e pela loja, avisada por WhatsApp (fila de notificações) quando um agendamento do dia é cancelado ou vira falta; serviço a domicílio exige endereço e reserva o deslocamento depois do atendimento — sem cálculo de rota por distância)_
 - [x] F9-BE-07 Conclusão → venda no núcleo; pacotes e saldos (CA-SCH-04). _(saldo de pacote lançado no painel; venda do pacote pelo PDV pendente)_
 - [x] F9-BE-08 Comissões (regras e fechamento) — CA-SCH-06. _(% por profissional com regra por serviço; extrato por período; fechamento marca cada lançamento uma única vez e vira conta a pagar no Financeiro por evento de integração (outbox), idempotente pelo fechamento)_
-- [ ] F9-BE-09 Lembretes e confirmação por WhatsApp interativo (CA-SCH-05). *(parcial: confirmação pelo link da reserva muda para Confirmado; envio do lembrete e WhatsApp interativo dependem do provedor oficial)*
+- [ ] F9-BE-09 Lembretes e confirmação por WhatsApp interativo (CA-SCH-05). *(parcial: lembrete por WhatsApp (fila de notificações, provedor simulado) com o link da reserva para confirmar/cancelar, um por agendamento, disparado pelo painel ("Enviar lembretes de amanhã"); confirmação pelo link muda para Confirmado. Pendentes: disparo automático pelo Worker (Quartz) e resposta interativa no WhatsApp, que dependem do provedor oficial)*
 - [ ] F9-BE-10 Formulários/anamnese, evolução com fotos, dados sensíveis criptografados. *(parcial: fichas configuráveis por serviço (texto, sim/não, escolha, escala, assinatura digitada), consentimento obrigatório em ficha sensível, respostas e evolução cifradas em coluna com AES-GCM amarrado à empresa, permissão própria `scheduling.records.*` e toda leitura na auditoria, ficha pré-atendimento pelo link da reserva; fotos antes/depois na evolução pendentes)*
 - [x] F9-BE-11 Turmas/aulas coletivas com capacidade e check-in. _(grade semanal, capacidade garantida sob concorrência, lista de espera da aula com promoção e aviso, check-in consumindo crédito de pacote, aula ocupa instrutor; reserva pela loja em /aulas. Mensalidade/planos ficam para o módulo Recorrência)_
 
 ### Frontend
-- [ ] F9-FE-01 `CalendarView` (dia por profissional/recurso, semana, mês, lista; arrastar no desktop; abas no celular). *(parcial: dia por profissional com abas no celular, semana, mês e lista com filtro por profissional; arrastar para remarcar (dia, horário e profissional) no desktop; colunas por sala/equipamento no dia)*
-- [ ] F9-FE-02 Novo agendamento em 3 toques (drawer/bottom sheet) e detalhe.
-- [ ] F9-FE-03 Cadastros: profissionais, recursos, horários, bloqueios, configurações.
+- [x] F9-FE-01 `CalendarView` (dia por profissional/recurso, semana, mês, lista; arrastar no desktop; abas no celular). _(dia por profissional ou por sala, semana, mês e lista com filtro; arrastar para remarcar no desktop; abas no celular)_
+- [x] F9-FE-02 Novo agendamento em 3 toques (drawer/bottom sheet) e detalhe. _(diálogo responsivo (tela cheia no celular): serviço → profissional/horário → cliente; detalhe com etapas, cobrança, pacote, ficha e evolução)_
+- [x] F9-FE-03 Cadastros: profissionais, recursos, horários, bloqueios, configurações. _(profissionais com expediente, usuário do app e comissão por serviço; serviços; salas e equipamentos; folgas e bloqueios; configurações)_
 - [ ] F9-FE-04 Fluxo público de agendamento + minha reserva (remarcar/cancelar) + sinal Pix.
 - [x] F9-FE-05 Pacotes, comissões (extrato), turmas, lista de espera. _(pacotes, extrato de comissões, lista de espera (painel + loja) e turmas (aba Turmas com lista de chamada + página /aulas na loja))_
 - [x] F9-FE-06 Editor de formulários/anamnese e preenchimento pelo cliente. _(aba Fichas no painel, "Ficha e evolução" no detalhe do agendamento e "Ficha pré-atendimento" na página Sua reserva)_
 - [x] F9-FE-07 App do profissional (agenda, ficha, evolução, comissões). _(página "Minha agenda" no painel, mobile-first, para o papel Profissional: rotas `/scheduling/me` com a própria agenda, chegada/início, ficha e evolução só dos próprios atendimentos e comissões do mês; vínculo usuário ↔ profissional em Profissionais. PWA instalável separado fica para depois)_
 
 ### Testes
-- [ ] F9-QA-01 CA-SCH-01..06; testes de propriedade (*property-based*) do motor de slots com fusos e horário de verão histórico.
-- [ ] F9-QA-02 E2E fluxo 6; carga: 100 reservas simultâneas no mesmo dia sem sobreposição.
+- [x] F9-QA-01 CA-SCH-01..06; testes de propriedade (*property-based*) do motor de slots com fusos e horário de verão histórico. _(CA-SCH-01..06 com testes nomeados; propriedades do motor verificadas em 600 agendas aleatórias com sementes fixas, sem dependência nova; dias de troca do horário de verão de São Paulo em 2018 e 2019)_
+- [ ] F9-QA-02 E2E fluxo 6; carga: 100 reservas simultâneas no mesmo dia sem sobreposição. *(parcial: carga com 100 reservas simultâneas sem sobreposição — achou e corrigiu o esgotamento de conexões (pool limitado a 40); E2E com Playwright do fluxo 6 pendente)*
 
 **Critério de saída (M3):** barbearia/salão e uma clínica piloto operando agenda online, lembretes e comissões.
 

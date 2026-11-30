@@ -16150,6 +16150,36 @@
         }
       }
     },
+    "/api/v1/scheduling/reminders": {
+      "post": {
+        "tags": [
+          "Scheduling"
+        ],
+        "operationId": "SendAppointmentReminders",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendRemindersCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemindersResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/scheduling/commissions/close": {
       "post": {
         "tags": [
@@ -31040,6 +31070,23 @@
           }
         }
       },
+      "RemindersResultDto": {
+        "required": [
+          "sent",
+          "skipped"
+        ],
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "RescheduleRequest": {
         "required": [
           "professionalId",
@@ -33800,6 +33847,18 @@
           },
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "SendRemindersCommand": {
+        "required": [
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
           }
         }
       },

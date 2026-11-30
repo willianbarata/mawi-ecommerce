@@ -35,6 +35,7 @@ import {
   removeFromWaitlist,
   rescheduleAppointment,
   saveBookableService,
+  sendAppointmentReminders,
   updateProfessional,
   updateSchedulingResource,
   updateSchedulingSettings,
@@ -60,6 +61,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { apiMessage } from '@/features/storefront/store';
 import { can } from '@/lib/permissions';
+import { BlocksPanel } from './BlocksPanel';
 import { RecordsDialog } from './RecordsDialog';
 import { dayRange, dropTime, layoutDay, layoutDays, localDate, monthGrid, shiftDate, shiftMonth, spanRange, weekDays } from './agenda';
 
@@ -147,6 +149,16 @@ export function AgendaDay() {
       setNotice({ ok: false, text: apiMessage(e, t('error')) });
     }
     void calendar.refetch();
+  };
+
+  /** Lembretes por WhatsApp dos agendamentos de amanhã (F9-BE-09), um por agendamento. */
+  const sendReminders = async () => {
+    try {
+      const r = okData(await sendAppointmentReminders({ date: shiftDate(today, 1) }));
+      setNotice({ ok: true, text: t('remindersSent', { count: r?.sent ?? 0 }) });
+    } catch (e) {
+      setNotice({ ok: false, text: apiMessage(e, t('error')) });
+    }
   };
 
   /** Solta na coluna (dia + profissional): o topo do card, não o ponteiro, define o novo horário. */
@@ -358,6 +370,7 @@ export function AgendaDay() {
           </TextField>
         )}
         <Box sx={{ flex: 1 }} />
+        <Button onClick={() => void sendReminders()}>{t('sendReminders')}</Button>
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => setCreating({ professionalId: view === 'day' ? null : filterPro || null })}>
           {t('newAppointment')}
         </Button>
@@ -614,6 +627,7 @@ export function ProfessionalsPanel() {
         </Paper>
       ))}
       <ProfessionalDialog value={editing} t={t} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); void query.refetch(); }} />
+      <BlocksPanel />
     </Stack>
   );
 }
