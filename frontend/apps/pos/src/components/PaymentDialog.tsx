@@ -10,7 +10,7 @@ import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
-import { CpfCnpjField, NumericKeypad, parseKeypad, ResponsiveDialog } from '@orbe/ui';
+import { applyKey, CpfCnpjField, NumericKeypad, parseKeypad, ResponsiveDialog } from '@orbe/ui';
 import { formatMoney } from '@orbe/utils';
 import { useEffect, useState } from 'react';
 import { addPayment, cashShortcuts, changeAmount, PAYMENT_METHODS, remainingAmount, type Discount, type PaymentEntry, type PaymentMethod } from '@/lib/cart';
@@ -34,6 +34,8 @@ export function PaymentDialog({ open, total, online, onClose, onFinish }: Paymen
   const [payments, setPayments] = useState<PaymentEntry[]>([]);
   const [method, setMethod] = useState<PaymentMethod>('Cash');
   const [typed, setTyped] = useState('');
+  // Valor sugerido (total ou o que falta): a primeira tecla digitada começa um valor novo.
+  const [suggested, setSuggested] = useState(true);
   const [reference, setReference] = useState('');
   const [document, setDocument] = useState('');
   const [busy, setBusy] = useState(false);
@@ -46,6 +48,7 @@ export function PaymentDialog({ open, total, online, onClose, onFinish }: Paymen
       setPayments([]);
       setMethod('Cash');
       setTyped(toKeypad(total));
+      setSuggested(true);
       setReference('');
       setDocument('');
     }
@@ -57,6 +60,7 @@ export function PaymentDialog({ open, total, online, onClose, onFinish }: Paymen
     const next = addPayment(total, payments, method, value, reference || undefined);
     setPayments(next);
     setTyped(toKeypad(remainingAmount(total, next)));
+    setSuggested(true);
     setReference('');
   };
 
@@ -103,7 +107,8 @@ export function PaymentDialog({ open, total, online, onClose, onFinish }: Paymen
         sx={{ minWidth: { sm: 420 } }}
         onKeyDown={(e) => {
           if (/^\d$/.test(e.key) && (e.target as HTMLElement).tagName !== 'INPUT') {
-            setTyped((v) => (v + e.key).replace(/^0+(\d)/, '$1'));
+            setTyped((v) => applyKey(v, e.key, true, suggested));
+            setSuggested(false);
           }
         }}
       >
@@ -137,7 +142,11 @@ export function PaymentDialog({ open, total, online, onClose, onFinish }: Paymen
 
         <NumericKeypad
           value={typed}
-          onChange={setTyped}
+          onChange={(v) => {
+            setTyped(v);
+            setSuggested(false);
+          }}
+          replaceNext={suggested}
           decimal
           disabled={remaining <= 0}
           shortcuts={method === 'Cash' && remaining > 0 ? cashShortcuts(remaining).map((v) => ({ label: formatMoney(v), value: toKeypad(v) })) : undefined}

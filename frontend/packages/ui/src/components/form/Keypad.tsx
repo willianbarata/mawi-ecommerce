@@ -20,10 +20,16 @@ export interface NumericKeypadProps {
   /** Teclas extras de atalho, ex.: notas de R$ 50/100 no troco. */
   shortcuts?: { label: string; value: string }[];
   disabled?: boolean;
+  /**
+   * O valor atual é só uma sugestão (ex.: o total a pagar): a primeira tecla começa um valor novo
+   * em vez de completar o sugerido — como num caixa de verdade.
+   */
+  replaceNext?: boolean;
 }
 
 /** Aplica uma tecla ao texto do teclado numérico. */
-export function applyKey(value: string, key: string, decimal: boolean): string {
+export function applyKey(value: string, key: string, decimal: boolean, replace = false): string {
+  if (replace && (key === 'back' || key === ',' || /^\d$/.test(key))) return key === 'back' ? '' : applyKey('', key, decimal);
   if (key === 'back') return value.slice(0, -1);
   if (key === 'clear') return '';
   if (key === ',') return !decimal || value.includes(',') ? value : (value || '0') + ',';
@@ -37,7 +43,7 @@ export function applyKey(value: string, key: string, decimal: boolean): string {
 export const parseKeypad = (value: string): number => (value ? Number(value.replace(',', '.')) : Number.NaN);
 
 /** Teclado numérico grande para toque (PDV, PIN, troco) — docs/50 §3 / F7-FE-03. */
-export function NumericKeypad({ value, onChange, decimal = false, shortcuts, disabled }: NumericKeypadProps) {
+export function NumericKeypad({ value, onChange, decimal = false, shortcuts, disabled, replaceNext = false }: NumericKeypadProps) {
   const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', decimal ? ',' : 'clear', '0', 'back'];
   return (
     <Stack spacing={1}>
@@ -57,7 +63,7 @@ export function NumericKeypad({ value, onChange, decimal = false, shortcuts, dis
             variant={/^\d$/.test(k) ? 'contained' : 'outlined'}
             color={/^\d$/.test(k) ? 'inherit' : 'primary'}
             disabled={disabled}
-            onClick={() => onChange(applyKey(value, k, decimal))}
+            onClick={() => onChange(applyKey(value, k, decimal, replaceNext))}
             aria-label={k === 'back' ? ptBR.keypad.backspace : k === 'clear' ? ptBR.keypad.clear : k}
             sx={{ minHeight: 52, fontSize: 22, fontWeight: 700 }}
           >

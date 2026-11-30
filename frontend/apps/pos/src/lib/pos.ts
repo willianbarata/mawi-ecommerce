@@ -102,3 +102,5 @@ export const sendQueuedSale: SendSale = async (sale) => {
 };
 
 export type SaleOutcome = { kind: 'done'; result: PosSaleResultDto } | { kind: 'offline' };
+
+export { paymentMethodLabel, sortVariants } from './variants';

@@ -4,6 +4,18 @@ import { useState } from 'react';
 import { OrbeThemeProvider } from '../../theme/OrbeThemeProvider';
 import { applyKey, NumericKeypad, parseKeypad, SupervisorAuthDialog } from './Keypad';
 
+describe('teclado sobre valor sugerido', () => {
+  it('a primeira tecla substitui a sugestão', () => {
+    let v = applyKey('249,50', '1', true, true);
+    expect(v).toBe('1');
+    for (const k of ['0', '0']) v = applyKey(v, k, true);
+    expect(v).toBe('100');
+    expect(applyKey('249,50', 'back', true, true)).toBe('');
+    expect(applyKey('249,50', ',', true, true)).toBe('0,');
+    expect(applyKey('249,50', '1', true)).toBe('249,50'); // sem substituir, centavos completos bloqueiam
+  });
+});
+
 describe('NumericKeypad', () => {
   it('monta valores com vírgula e no máximo 2 casas', () => {
     let v = '';

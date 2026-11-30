@@ -30,7 +30,7 @@ import { formatMoney } from '@orbe/utils';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { addLine, localTotals, looksLikeCode, parseScan, setQuantity, type CartLine, type Discount, type PaymentEntry } from '@/lib/cart';
 import { t } from '@/lib/i18n';
-import { authorizeSupervisor, errorCode, errorMessage, findByCode, isNetworkError, searchByName, sendQueuedSale, syncCatalog, type LocalItem } from '@/lib/pos';
+import { authorizeSupervisor, errorCode, errorMessage, findByCode, isNetworkError, searchByName, sendQueuedSale, sortVariants, syncCatalog, type LocalItem } from '@/lib/pos';
 import { getPosDatabase } from '@/offline/db';
 import { enqueueSale, flushQueue } from '@/offline/syncQueue';
 import { uuidv7 } from '@/offline/uuidv7';
@@ -482,12 +482,12 @@ export function SaleScreen({ terminal, session, onSessionChange, onLogout, onUnp
 
       <ResponsiveDialog open={Boolean(variantsOf)} title={variantsOf?.item.name ?? ''} onClose={() => setVariantsOf(null)}>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 1 }}>
-          {variantsOf?.item.variants?.map((v) => (
+          {sortVariants(variantsOf?.item.variants ?? []).map((v) => (
             <Button
               key={v.id}
               variant="outlined"
               onClick={() => {
-                add(variantsOf.item, variantsOf.quantity, v.id, v.price);
+                if (variantsOf) add(variantsOf.item, variantsOf.quantity, v.id, v.price);
                 setVariantsOf(null);
               }}
               sx={{ flexDirection: 'column', py: 1.5 }}

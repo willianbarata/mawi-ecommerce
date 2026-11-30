@@ -31,36 +31,45 @@ const body = meta.duration / 1000 - start;
 const outro = 4;
 const total = intro + body + outro;
 
-// Layout: telas lado a lado abaixo dos rótulos; legenda numa faixa embaixo.
-const [phone, panel] = scripts.layout.map((screenName) => meta.screens.find((s) => s.name === screenName));
-const phoneH = 860, phoneW = Math.round((phone.width / phone.height) * phoneH);
-const panelW = W - phoneW - 3 * 50, panelH = Math.round((panel.height / panel.width) * panelW);
+// Layout: duas telas lado a lado (celular + painel) ou uma tela só centralizada; rótulos em cima, legenda embaixo.
+const screens = scripts.layout.map((screenName) => meta.screens.find((s) => s.name === screenName));
 const top = 70;
-const phoneX = 50, panelX = phoneX + phoneW + 50;
+const contentH = 860;
+const placed = [];
+if (screens.length === 1) {
+  const [s] = screens;
+  const h = Math.min(contentH, Math.round((s.height / s.width) * (W - 100)));
+  const w = Math.round((s.width / s.height) * h);
+  placed.push({ s, w, h, x: Math.round((W - w) / 2), y: top });
+} else {
+  const [phone, panel] = screens;
+  const phoneW = Math.round((phone.width / phone.height) * contentH);
+  const panelW = W - phoneW - 3 * 50, panelH = Math.round((panel.height / panel.width) * panelW);
+  placed.push({ s: phone, w: phoneW, h: contentH, x: 50, y: top });
+  placed.push({ s: panel, w: panelW, h: panelH, x: 50 + phoneW + 50, y: top + Math.round((contentH - panelH) / 2) });
+}
 
-const inputs = [meta.videos[phone.name], meta.videos[panel.name]];
+const inputs = placed.map((p) => meta.videos[p.s.name]);
 const f = [];
 f.push(`color=c=${BG}:s=${W}x${H}:r=30:d=${total.toFixed(2)}[bg]`);
 // Cada vídeo começa no seu offset; corta o carregamento e entra depois da abertura.
-const prep = (i, s, w, h) =>
-  `[${i}:v]fps=30,tpad=start_duration=${(s.offset / 1000).toFixed(3)}:start_mode=clone,trim=start=${start.toFixed(3)},setpts=PTS-STARTPTS+${intro}/TB,scale=${w}:${h}:flags=lanczos[v${i}]`;
-f.push(prep(0, phone, phoneW, phoneH));
-f.push(prep(1, panel, panelW, panelH));
-f.push(`[bg][v0]overlay=${phoneX}:${top}:eof_action=repeat[a]`);
-f.push(`[a][v1]overlay=${panelX}:${top + Math.round((phoneH - panelH) / 2)}:eof_action=repeat[b]`);
+let last = 'bg';
+placed.forEach((p, i) => {
+  f.push(`[${i}:v]fps=30,tpad=start_duration=${(p.s.offset / 1000).toFixed(3)}:start_mode=clone,trim=start=${start.toFixed(3)},setpts=PTS-STARTPTS+${intro}/TB,scale=${p.w}:${p.h}:flags=lanczos[v${i}]`);
+  f.push(`[${last}][v${i}]overlay=${p.x}:${p.y}:eof_action=repeat[o${i}]`);
+  last = `o${i}`;
+});
 
-let last = 'b';
 const draw = (opts) => {
   const out = `d${n}`;
   f.push(`[${last}]drawtext=expansion=none:${opts}[${out}]`);
   last = out;
 };
 // Rótulos das telas.
-draw(`fontfile='${BOLD}':textfile='${tf(scripts.labels[0])}':fontcolor=0xd9e2ec:fontsize=26:x=${phoneX}:y=${top - 44}`);
-draw(`fontfile='${BOLD}':textfile='${tf(scripts.labels[1])}':fontcolor=0xd9e2ec:fontsize=26:x=${panelX}:y=${top + Math.round((phoneH - panelH) / 2) - 44}`);
+placed.forEach((p, i) => draw(`fontfile='${BOLD}':textfile='${tf(scripts.labels[i])}':fontcolor=0xd9e2ec:fontsize=26:x=${p.x}:y=${p.y - 44}`));
 
 // Legendas: faixa inferior, centralizada.
-const capY = top + phoneH + 30;
+const capY = top + contentH + 30;
 for (const c of meta.captions) {
   const a = intro + Math.max(0, c.at / 1000 - start);
   const b = intro + Math.max(0, (c.until ?? meta.duration) / 1000 - start);

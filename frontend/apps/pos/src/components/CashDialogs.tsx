@@ -16,7 +16,7 @@ import { formatMoney } from '@orbe/utils';
 import { useEffect, useState } from 'react';
 import { countedTotal, DENOMINATIONS } from '@/lib/cart';
 import { t } from '@/lib/i18n';
-import { errorCode, errorMessage } from '@/lib/pos';
+import { errorCode, errorMessage, paymentMethodLabel } from '@/lib/pos';
 
 type AskSupervisor = (reason: string) => Promise<string | null>;
 
@@ -228,7 +228,7 @@ export function CloseSessionDialog({ open, terminalId, onClose, onClosed }: { op
             {diff < 0 ? t('pos.shortage', { value: formatMoney(-diff) }) : diff > 0 ? t('pos.overage', { value: formatMoney(diff) }) : t('pos.balanced')}
           </Alert>
           {result.totals.map((m) => (
-            <Row key={m.method} label={m.method} value={formatMoney(m.amount)} />
+            <Row key={m.method} label={paymentMethodLabel(m.method)} value={formatMoney(m.amount)} />
           ))}
         </Stack>
       </ResponsiveDialog>

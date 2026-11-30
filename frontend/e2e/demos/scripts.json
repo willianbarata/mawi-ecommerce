@@ -88,5 +88,18 @@
       "Pizzaria — salão e cozinha"
     ],
     "intro": 3.5
+  },
+  "caixa": {
+    "title": "Caixa (PDV)",
+    "subtitle": "Moda Urbana Store · leitor, grade, pagamento dividido e fechamento cego",
+    "outroTitle": "Orbe",
+    "outroSubtitle": "PDV · Código de barras · NFC-e · Fechamento cego · Funciona sem internet",
+    "layout": [
+      "caixa"
+    ],
+    "labels": [
+      "Caixa 1 — computador do balcão"
+    ],
+    "intro": 3.5
   }
 }
