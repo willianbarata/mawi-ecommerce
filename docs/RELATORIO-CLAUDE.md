@@ -413,6 +413,5 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 - Suíte completa do backend antes destas mudanças do catálogo: integração 794 + 1 ignorado, arquitetura 88, infraestrutura 29, unitários verdes.
 
 ## Vídeos de demonstração — 30/11/2026
-- Kit de gravação em `frontend/e2e/demos/` (Playwright grava as telas com cursor e legendas; ffmpeg monta celular + painel lado a lado em 1080p). Prontos: **cardápio digital e delivery** (Bella Napoli, 1min37) e **agendamento online** (Navalha de Ouro, 1min07).
+- Kit de gravação em `frontend/e2e/demos/` (Playwright grava as telas com cursor e legendas; ffmpeg monta celular + painel lado a lado em 1080p). Prontos: **cardápio digital e delivery** (Bella Napoli, 1min37) **agendamento online** (Navalha de Ouro, 1min07) e **ordem de serviço** (TecFix, 1min34).
 - Correções que a gravação revelou: cabeçalho da vitrine em uma linha no celular, "1 item" na sacola, agenda do painel mostrava "cadastre os profissionais" enquanto ainda carregava (agora mostra carregamento ou erro com "Tentar de novo").
-

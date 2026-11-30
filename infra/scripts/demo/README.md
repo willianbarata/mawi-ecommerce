@@ -179,7 +179,7 @@ npx playwright test -c demos.config.ts cardapio
 node demos/compose.mjs cardapio
 ```
 
-Demonstrações prontas: `cardapio` (Bella Napoli: pedido no celular → painel → entrega) e `agendamento` (Navalha de Ouro: reserva online → confirmação → atendimento → comissão). Troque o nome nos dois comandos.
+Demonstrações prontas: `cardapio` (Bella Napoli: pedido no celular → painel → entrega) `agendamento` (Navalha de Ouro: reserva online → confirmação → atendimento → comissão) e `ordem-servico` (TecFix: OS pelo IMEI → orçamento com tela original × compatível → aprovação pelo celular → execução → entrega). Troque o nome nos dois comandos.
 
 Sai `frontend/e2e/demos/out/cardapio.mp4` (1920×1080): cliente no celular à esquerda, painel da pizzaria à direita. A cada gravação a cena é limpa (pedidos abertos seguem até "Entregue"; Pix não pago é cancelado) e a cliente fictícia muda. Textos de abertura e rótulos em `demos/scripts.json`.
 

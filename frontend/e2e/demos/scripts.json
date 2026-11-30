@@ -28,5 +28,20 @@
       "Barbearia — agenda da recepção"
     ],
     "intro": 3.5
+  },
+  "ordem-servico": {
+    "title": "Ordem de serviço",
+    "subtitle": "Assistência TecFix · do balcão à entrega, com orçamento aprovado pelo celular",
+    "outroTitle": "Orbe",
+    "outroSubtitle": "OS · Orçamento por link · Estoque · Acompanhamento · Garantia",
+    "layout": [
+      "cliente",
+      "assistencia"
+    ],
+    "labels": [
+      "Cliente — celular",
+      "Assistência — painel do balcão"
+    ],
+    "intro": 3.5
   }
 }
