@@ -38,7 +38,8 @@ public sealed record PublicWorld(
     string TrackingTokenA,
     string ProofTokenA,
     string LoyaltyTokenA,
-    string SurveyTokenA);
+    string SurveyTokenA,
+    Guid PhotoA);
 
 public sealed record PublicIsolationScenario(string Method, string RoutePattern, Func<PublicWorld, HttpClient, Func<string, HttpClient>, Task> ActAndAssert);
 
@@ -237,6 +238,8 @@ public static class PublicIsolationScenarios
         }),
         new("GET", $"{Cat}/categories", async (_, b, _) => await Blocked(await b.GetAsync($"{Cat}/categories"), HttpStatusCode.OK)),
         new("GET", $"{Cat}/products", async (_, b, _) => await Blocked(await b.GetAsync($"{Cat}/products?q=segredo"), HttpStatusCode.OK)),
+        // A loja A serve a própria foto (PublicCatalogTests cobre o redirecionamento); pela loja B, 404.
+        new("GET", $"{Cat}/images/{{fileId:guid}}/{{variant}}", async (w, b, _) => await Blocked(await b.GetAsync($"{Cat}/images/{w.PhotoA}/medium"), HttpStatusCode.NotFound)),
         new("GET", $"{Cat}/facets", async (_, b, _) =>
         {
             var r = await b.GetAsync($"{Cat}/facets?q=segredo");
@@ -455,6 +458,7 @@ public sealed class PublicStoreIsolationSuite(ApiFixture fixture)
             var storeA = await Store(a, "Loja Segredo A", hostA);
             var storeB = await Store(b, "Loja B", hostB);
             var itemA = await Item(a, "Segredo do A Online");
+            var photoA = (await (await Modules.FilesEndpointTests.UploadAsync(a, Modules.FilesEndpointTests.Png(64, 64), "foto.png", "image/png")).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
             var itemB = await Item(b, "Produto B");
             (await a.PostAsJsonAsync("/api/v1/catalog/categories", new { name = "Categoria Segredo A", order = 1 })).EnsureSuccessStatusCode();
             (await a.PostAsJsonAsync("/api/v1/sales/coupons", new { code = "SEGREDOA", kind = "Percent", value = 10m, isActive = true, channels = Array.Empty<string>() })).EnsureSuccessStatusCode();
@@ -544,7 +548,7 @@ public sealed class PublicStoreIsolationSuite(ApiFixture fixture)
             var surveyToken = (await (await a.PostAsJsonAsync("/api/v1/crm/surveys", new { customerId = crmCustomer })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
             var proofToken = (await (await a.PostAsJsonAsync($"/api/v1/service-orders/{osId}/proofs", new { fileId = art })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("proofs")[0].GetProperty("token").GetString()!;
 
-            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken, preorderToken, serviceA, professionalA, appointmentToken, classA, quoteToken, trackingToken, proofToken, loyaltyToken, surveyToken);
+            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken, preorderToken, serviceA, professionalA, appointmentToken, classA, quoteToken, trackingToken, proofToken, loyaltyToken, surveyToken, photoA);
             return world;
         }
         finally

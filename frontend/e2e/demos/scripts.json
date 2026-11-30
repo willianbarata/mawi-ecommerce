@@ -43,5 +43,20 @@
       "Assistência — painel do balcão"
     ],
     "intro": 3.5
+  },
+  "loja": {
+    "title": "Loja virtual",
+    "subtitle": "Moda Urbana Store · da busca no celular ao Pix confirmado",
+    "outroTitle": "Orbe",
+    "outroSubtitle": "Loja virtual · Grade de cor e tamanho · Frete por CEP · Pix",
+    "layout": [
+      "cliente",
+      "loja"
+    ],
+    "labels": [
+      "Cliente — celular",
+      "Loja — painel de vendas"
+    ],
+    "intro": 3.5
   }
 }

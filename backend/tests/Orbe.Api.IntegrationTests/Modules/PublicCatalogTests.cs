@@ -95,6 +95,38 @@ public sealed class PublicCatalogTests(ApiFixture fixture)
         (await other.Content.ReadAsStringAsync()).ShouldContain("storefront.domain_taken");
     }
 
+    private sealed record CardImages(string? Thumb, string? Medium);
+
+    private sealed record PagedImages(List<CardImages> Items);
+
+    [Fact]
+    public async Task Fotos_da_vitrine_usam_endereco_estavel_que_redireciona_para_o_link_assinado()
+    {
+        var c = fixture.Factory.ClientFor(Guid.CreateVersion7(), "*");
+        var domain = $"fotos-{Guid.NewGuid():N}.orbe.test";
+        (await c.PutAsJsonAsync("/api/v1/storefront", new { name = "Loja Fotos", type = "Ecommerce", primaryDomain = domain })).EnsureSuccessStatusCode();
+        var photo = (await (await FilesEndpointTests.UploadAsync(c, FilesEndpointTests.Png(800, 800), "camiseta.png", "image/png")).Content.ReadFromJsonAsync<UploadedFile>())!.Id;
+        var privateFile = (await (await FilesEndpointTests.UploadAsync(c, FilesEndpointTests.Png(50, 50), "logo.png", "image/png", "logo")).Content.ReadFromJsonAsync<UploadedFile>())!.Id;
+        await Post(c, "/api/v1/catalog/items", new { type = "Product", name = "Camiseta com foto", price = 50m, unit = "UN", trackStock = false, channels = new[] { "ecommerce" }, images = new[] { photo.ToString() } });
+
+        var anon = fixture.Factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var card = (await (await anon.SendAsync(Get("/api/v1/public/catalog/products", domain))).Content.ReadFromJsonAsync<PagedImages>())!.Items.ShouldHaveSingleItem();
+        card.Medium.ShouldBe($"/api/v1/public/catalog/images/{photo}/medium"); // sem assinatura: não expira com a página em cache
+
+        var redirect = await anon.SendAsync(Get(card.Medium!, domain));
+        redirect.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        redirect.Headers.Location!.ToString().ShouldContain($"/files/{photo}/medium.webp");
+
+        // Só foto de produto, só da própria loja, só tamanhos conhecidos.
+        (await anon.SendAsync(Get($"/api/v1/public/catalog/images/{privateFile}/medium", domain))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        (await anon.SendAsync(Get($"/api/v1/public/catalog/images/{photo}/original", domain))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var other = $"outra-{Guid.NewGuid():N}.orbe.test";
+        (await fixture.Factory.ClientFor(Guid.CreateVersion7(), "*").PutAsJsonAsync("/api/v1/storefront", new { name = "Outra", type = "Ecommerce", primaryDomain = other })).EnsureSuccessStatusCode();
+        (await anon.SendAsync(Get(card.Medium!, other))).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    private sealed record UploadedFile(Guid Id);
+
     private sealed record FacetValue(string Value, int Count);
 
     private sealed record Facet(string Key, List<FacetValue> Values);

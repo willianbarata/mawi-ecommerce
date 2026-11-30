@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ProductView } from '@/components/ProductView';
 import { getCategories, getProduct, getStore } from '@/lib/api';
+import { absoluteUrl } from '@/lib/host';
 
 type Params = Promise<{ host: string; slug: string }>;
 
@@ -12,9 +13,9 @@ async function load(params: Params) {
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { product } = await load(params);
+  const { host, product } = await load(params);
   if (!product) return {};
-  const image = product.gallery[0]?.large ?? product.gallery[0]?.medium;
+  const image = absoluteUrl(host, product.gallery[0]?.large ?? product.gallery[0]?.medium);
   return {
     title: product.name,
     description: product.shortDescription ?? product.description?.slice(0, 160) ?? undefined,
@@ -33,7 +34,7 @@ export default async function ProductPage({ params }: { params: Params }) {
     '@type': 'Product',
     name: product.name,
     description: product.shortDescription ?? product.description ?? undefined,
-    image: product.gallery.map((g) => g.large ?? g.medium).filter(Boolean),
+    image: product.gallery.map((g) => absoluteUrl(host, g.large ?? g.medium)).filter(Boolean),
     sku: product.id,
     offers: {
       '@type': 'Offer',

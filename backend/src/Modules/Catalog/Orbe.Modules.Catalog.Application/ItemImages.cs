@@ -59,6 +59,35 @@ internal sealed class ItemImageResolver(IFileQueries files)
         return result;
     }
 
+    /// <summary>Finalidade dos arquivos de foto de produto (upload do catálogo): só estes são servidos na vitrine.</summary>
+    public const string PublicPurpose = "catalog_image";
+
+    /// <summary>
+    /// URLs da vitrine: endereço estável na própria loja (<c>/api/v1/public/catalog/images/{id}/{tamanho}</c>), que gera o link
+    /// assinado na hora. A página pode ficar em cache por qualquer tempo sem as fotos quebrarem quando a assinatura expira.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, ItemImageDto>> ResolvePublicAsync(IEnumerable<string> refs, CancellationToken cancellationToken)
+    {
+        var resolved = await ResolveAsync(refs, cancellationToken);
+        return resolved.ToDictionary(kv => kv.Key, kv => Guid.TryParse(kv.Key, out var id)
+            ? new ItemImageDto(kv.Key, PublicUrl(id, "thumb"), PublicUrl(id, "medium"), PublicUrl(id, "large"))
+            : kv.Value);
+    }
+
+    public static Uri PublicUrl(Guid fileId, string variant) => new($"/api/v1/public/catalog/images/{fileId}/{variant}", UriKind.Relative);
+
+    /// <summary>Link assinado atual da foto (tamanho pedido ou o original) — só para fotos de produto prontas da loja.</summary>
+    public async Task<Uri?> SignedPublicUrlAsync(Guid fileId, string variant, CancellationToken cancellationToken)
+    {
+        var file = (await files.GetAsync([fileId], cancellationToken)).FirstOrDefault();
+        if (file is null || !file.Ready || file.Purpose != PublicPurpose || !file.ContentType.StartsWith("image/", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return file.Variants.FirstOrDefault(v => v.Name == variant)?.Url ?? file.Url;
+    }
+
     public async Task<ItemDto> WithGalleryAsync(CatalogItem item, ItemDto dto, CancellationToken cancellationToken)
     {
         var resolved = await ResolveAsync(item.Images, cancellationToken);

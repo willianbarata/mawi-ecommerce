@@ -96,4 +96,4 @@ loja, cardápio digital ([31](31-cardapio-restaurante.md)) e agenda online ([32]
 ## Histórico de decisões (sessão de 30/11/2026)
 - **Filtros (F4-FE-02)**: preço (final, com promoção), disponibilidade, atributos de variação (mesma chave = OU, chaves diferentes = E) e ordenação (relevância, preço, nome, desconto). Com filtro ou ordenação, a API avalia até 200 itens da busca/categoria em memória — suficiente para os pilotos; acima disso precisa de índice/visão materializada (F12-BE-07).
 - **Marca** ainda não é filtro: o item não expõe a marca na vitrine. **Tolerância a erros e "você quis dizer"** ficam para depois; o autocompletar usa a mesma busca do catálogo.
-
+- **Fotos na vitrine**: endereço estável por foto (`/api/v1/public/catalog/images/{id}/{thumb|medium|large}`) com redirecionamento para o link assinado do momento; só arquivos de foto de produto da própria loja. Evita fotos quebradas em páginas servidas do cache.

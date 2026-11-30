@@ -61,8 +61,28 @@ internal static class PublicModifiers
         new(g.Id, g.Name, g.Min, g.Max, g.AllowRepeat, g.Pricing.ToString(), g.Options.Select(o => new PublicModifierOptionDto(o.Id, o.Name, o.Price, o.Available, o.VariantPrices)).ToList(), g.Kind.ToString(), g.VariantLimits.Count > 0 ? g.VariantLimits : null);
 }
 
+/// <summary>Foto de produto pela vitrine: redireciona para o link assinado do momento (404 se não for foto de produto desta loja).</summary>
+public sealed record PublicImageQuery(Guid FileId, string Variant) : IQuery<Uri>;
+
+internal sealed class PublicImageHandler(ITenantContext tenant, ItemImageResolver images) : IQueryHandler<PublicImageQuery, Uri>
+{
+    private static readonly HashSet<string> Variants = ["thumb", "medium", "large"];
+
+    public async Task<Result<Uri>> Handle(PublicImageQuery r, CancellationToken cancellationToken)
+    {
+        if (!tenant.HasTenant)
+        {
+            return PublicCatalogErrors.StoreNotFound;
+        }
+
+        var url = Variants.Contains(r.Variant) ? await images.SignedPublicUrlAsync(r.FileId, r.Variant, cancellationToken) : null;
+        return url is null ? PublicCatalogErrors.ImageNotFound : url;
+    }
+}
+
 public static class PublicCatalogErrors
 {
+    public static readonly Error ImageNotFound = Error.NotFound("catalog.image_not_found", "Imagem não encontrada.");
     public static readonly Error StoreNotFound = Error.NotFound("catalog.store_not_found", "Loja não encontrada.");
     public static readonly Error ProductNotFound = Error.NotFound("catalog.product_not_found", "Produto não encontrado.");
 }
@@ -197,7 +217,7 @@ internal sealed class PublicCards(ItemImageResolver images, PublicPricing pricin
         var prices = await pricing.PriceAsync(keys, channel, cancellationToken);
         var stockKeys = items.Where(i => i.TrackStock).SelectMany(i => i.Variants.Count > 0 ? i.Variants.Where(v => v.IsActive).Select(v => (i.Id, (Guid?)v.Id)) : [(i.Id, (Guid?)null)]).ToList();
         var stock = await pricing.AvailableAsync(stockKeys, cancellationToken);
-        var cover = await images.ResolveAsync(items.Select(i => i.Images.FirstOrDefault()).Where(x => x is not null).Select(x => x!), cancellationToken);
+        var cover = await images.ResolvePublicAsync(items.Select(i => i.Images.FirstOrDefault()).Where(x => x is not null).Select(x => x!), cancellationToken);
 
         return items.Select(i =>
         {
@@ -304,7 +324,7 @@ internal sealed class PublicProductHandler(ITenantContext tenant, ICatalogReposi
         keys.AddRange(variants.Select(v => (item.Id, (Guid?)v.Id)));
         var prices = await pricing.PriceAsync(keys, r.Channel, cancellationToken);
         var stock = item.TrackStock ? await pricing.AvailableAsync(variants.Count > 0 ? keys.Skip(1) : keys, cancellationToken) : [];
-        var gallery = await images.ResolveAsync(item.Images, cancellationToken);
+        var gallery = await images.ResolvePublicAsync(item.Images, cancellationToken);
 
         var (price, before) = PublicPricing.Display(item.Price, item.CompareAtPrice, prices.TryGetValue((item.Id, null), out var q) ? q : null);
         var publicVariants = variants.Select(v =>

@@ -30,3 +30,15 @@ export function parseStoreHost(rawHost: string, platformDomain = PLATFORM_DOMAIN
 
   return { kind: 'custom-domain', host: host.replace(/^www\./, '') };
 }
+
+/**
+ * Endereço absoluto de um caminho da loja (fotos para Open Graph e JSON-LD, que exigem URL completa).
+ * Lojas em *.localhost (desenvolvimento) usam http; as demais, https.
+ */
+export function absoluteUrl(host: string, path: string | null | undefined): string | undefined {
+  if (!path) return undefined;
+  if (/^https?:\/\//.test(path)) return path;
+  const scheme = /(^|\.)localhost(:\d+)?$/.test(host) ? 'http' : 'https';
+  return `${scheme}://${host}${path.startsWith('/') ? '' : '/'}${path}`;
+}
+

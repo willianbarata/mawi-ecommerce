@@ -433,6 +433,21 @@ public sealed class CatalogModule : IModule, IModuleMigrator
             .Produces<PagedResult<PublicProductCardDto>>()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("PublicCatalogProducts");
+        pub.MapGet("/images/{fileId:guid}/{variant}", async (Guid fileId, string variant, HttpContext http, IDispatcher d, CancellationToken ct) =>
+            {
+                var result = await d.Send(new PublicImageQuery(fileId, variant), ct);
+                if (result.IsFailure)
+                {
+                    return result.ToHttp();
+                }
+
+                // O link assinado vale bem mais que isso; o navegador guarda o redirecionamento por 5 minutos.
+                http.Response.Headers.CacheControl = "public, max-age=300";
+                return Results.Redirect(result.Value.ToString());
+            })
+            .Produces(StatusCodes.Status302Found)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("PublicCatalogImage");
         pub.MapGet("/facets", async (string? q, Guid? categoryId, string? channel, IDispatcher d, CancellationToken ct) =>
                 (await d.Send(new PublicFacetsQuery(q, categoryId, channel ?? SalesChannels.Ecommerce), ct)).ToHttp())
             .Produces<PublicFacetsDto>()

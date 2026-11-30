@@ -13,5 +13,5 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: [['list']],
-  use: { browserName: 'chromium', headless: true, launchOptions: { args: ['--lang=pt-BR'] } },
+  use: { browserName: 'chromium', headless: true, actionTimeout: 20_000, launchOptions: { args: ['--lang=pt-BR'] } },
 });
