@@ -367,7 +367,8 @@ internal sealed class CatalogMenuService(ICatalogRepository repository, ItemImag
         var prices = await pricing.PriceAsync(keys, channel, cancellationToken);
         var stockKeys = items.Where(i => i.TrackStock).SelectMany(i => i.Variants.Any(v => v.IsActive) ? i.Variants.Where(v => v.IsActive).Select(v => (i.Id, (Guid?)v.Id)) : [(i.Id, (Guid?)null)]).ToList();
         var stock = await pricing.AvailableAsync(stockKeys, cancellationToken);
-        var cover = await images.ResolveAsync(items.Select(i => i.Images.FirstOrDefault()).OfType<string>(), cancellationToken);
+        // Fotos pelo endereço estável da loja: o cardápio fica em cache (servidor e vitrine) e o link assinado expiraria.
+        var cover = await images.ResolvePublicAsync(items.Select(i => i.Images.FirstOrDefault()).OfType<string>(), cancellationToken);
         var groups = (await repository.GetModifierGroupsAsync(cancellationToken)).ToDictionary(g => g.Id);
 
         var menuItems = items.Select(i =>

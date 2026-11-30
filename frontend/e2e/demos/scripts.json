@@ -73,5 +73,20 @@
       "TecFix — CRM"
     ],
     "intro": 3.5
+  },
+  "restaurante": {
+    "title": "Restaurante: salão, cozinha e conta",
+    "subtitle": "Pizzaria Bella Napoli · pedido pelo QR da mesa até a conta dividida",
+    "outroTitle": "Orbe",
+    "outroSubtitle": "Mapa de mesas · Pedido pelo QR · Cozinha (KDS) · Conta dividida",
+    "layout": [
+      "cliente",
+      "salao"
+    ],
+    "labels": [
+      "Cliente na mesa 5 — celular",
+      "Pizzaria — salão e cozinha"
+    ],
+    "intro": 3.5
   }
 }

@@ -997,6 +997,7 @@ internal sealed class CloseTabHandler(IDiningRepository repository, DiningSettin
         }
 
         tab.Close(closed.Value.OrderId, closed.Value.Number, clock.UtcNow);
+        await DiningTables.ClearWaiterCallAsync(repository, tab.TableId, cancellationToken);
         await repository.SaveChangesAsync(cancellationToken);
         return DiningMapping.ToDto(tab, s);
     }
@@ -1020,6 +1021,7 @@ internal sealed class CancelTabHandler(IDiningRepository repository, IClock cloc
             return canceled.Error;
         }
 
+        await DiningTables.ClearWaiterCallAsync(repository, tab.TableId, cancellationToken);
         await repository.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
@@ -1240,6 +1242,18 @@ internal sealed class PlacePublicTableOrderHandler(
 
         await repository.SaveChangesAsync(cancellationToken);
         return await dispatcher.Send(new GetPublicTableQuery(r.Token), cancellationToken);
+    }
+}
+
+internal static class DiningTables
+{
+    /// <summary>Conta fechada ou cancelada: o chamado de garçom (ou pedido de conta) da mesa deixa de valer.</summary>
+    public static async Task ClearWaiterCallAsync(IDiningRepository repository, Guid? tableId, CancellationToken cancellationToken)
+    {
+        if (tableId is { } id && await repository.GetTableAsync(id, cancellationToken) is { } table)
+        {
+            table.WaiterAttended();
+        }
     }
 }
 

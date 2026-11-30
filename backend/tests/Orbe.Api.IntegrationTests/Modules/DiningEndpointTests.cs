@@ -223,6 +223,15 @@ public sealed class DiningEndpointTests(ApiFixture fixture)
         (await Ok(await pub.PostAsync($"/api/v1/public/tables/{token}/request-bill", null))).GetProperty("billRequested").GetBoolean().ShouldBeTrue();
         (await Ok(await a.GetAsync("/api/v1/foodservice/tables"))).EnumerateArray().Single(t => t.GetProperty("id").GetGuid() == h.Table12).GetProperty("status").GetString().ShouldBe("BillRequested");
 
+        // Conta paga e fechada: a mesa fica livre e o chamado de garçom não sobra para o próximo cliente.
+        var tabId = table.GetProperty("tabId").GetGuid();
+        var balance = (await Ok(await a.GetAsync($"/api/v1/foodservice/tabs/{tabId}"))).GetProperty("bill").GetProperty("balance").GetDecimal();
+        await Ok(await a.PostAsJsonAsync($"/api/v1/foodservice/tabs/{tabId}/payments", new { method = "Pix", amount = balance, received = (decimal?)null, reference = (string?)null }));
+        await Ok(await a.PostAsync($"/api/v1/foodservice/tabs/{tabId}/close", null));
+        var freed = (await Ok(await a.GetAsync("/api/v1/foodservice/tables"))).EnumerateArray().Single(t => t.GetProperty("id").GetGuid() == h.Table12);
+        freed.GetProperty("status").GetString().ShouldBe("Free");
+        (await Ok(await pub.GetAsync($"/api/v1/public/tables/{token}"))).GetProperty("waiterCalled").GetBoolean().ShouldBeFalse();
+
         // QR inventado ou de outra empresa não abre nada.
         (await pub.GetAsync($"/api/v1/public/tables/{new string('a', 32)}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         var other = await FoodSetup.CreateAsync(fixture.Factory, "outra");
