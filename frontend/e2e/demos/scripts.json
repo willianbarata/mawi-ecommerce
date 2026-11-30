@@ -4,8 +4,29 @@
     "subtitle": "Pizzaria Bella Napoli · do pedido no celular à entrega",
     "outroTitle": "Orbe",
     "outroSubtitle": "Cardápio digital · Delivery · Painel de pedidos · Entregadores",
-    "layout": ["cliente", "pizzaria"],
-    "labels": ["Cliente — celular", "Pizzaria — painel de pedidos"],
+    "layout": [
+      "cliente",
+      "pizzaria"
+    ],
+    "labels": [
+      "Cliente — celular",
+      "Pizzaria — painel de pedidos"
+    ],
+    "intro": 3.5
+  },
+  "agendamento": {
+    "title": "Agendamento online",
+    "subtitle": "Barbearia Navalha de Ouro · da reserva no celular à comissão do barbeiro",
+    "outroTitle": "Orbe",
+    "outroSubtitle": "Agenda · Reservas online · Lembretes · Comissões",
+    "layout": [
+      "cliente",
+      "barbearia"
+    ],
+    "labels": [
+      "Cliente — celular",
+      "Barbearia — agenda da recepção"
+    ],
     "intro": 3.5
   }
 }

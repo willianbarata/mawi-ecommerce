@@ -52,7 +52,7 @@ f.push(`[a][v1]overlay=${panelX}:${top + Math.round((phoneH - panelH) / 2)}:eof_
 let last = 'b';
 const draw = (opts) => {
   const out = `d${n}`;
-  f.push(`[${last}]drawtext=${opts}[${out}]`);
+  f.push(`[${last}]drawtext=expansion=none:${opts}[${out}]`);
   last = out;
 };
 // Rótulos das telas.

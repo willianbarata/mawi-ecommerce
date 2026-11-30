@@ -56,7 +56,7 @@ import {
   type BookableServiceDto,
   type ProfessionalDto,
 } from '@orbe/api-client';
-import { DateField, EmptyState, LoadingSkeleton, PhoneField, ResponsiveDialog, StatusChip } from '@orbe/ui';
+import { DateField, EmptyState, ErrorState, LoadingSkeleton, PhoneField, ResponsiveDialog, StatusChip } from '@orbe/ui';
 import { formatDate, formatMoney, formatTime } from '@orbe/utils';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
@@ -120,7 +120,8 @@ export function AgendaDay() {
   const [mobilePro, setMobilePro] = useState(0);
   const [filterPro, setFilterPro] = useState('');
   const [byResource, setByResource] = useState(false);
-  const professionals = (okData(useListProfessionals().data) ?? []).filter((p) => p.isActive);
+  const professionalsQuery = useListProfessionals();
+  const professionals = (okData(professionalsQuery.data) ?? []).filter((p) => p.isActive);
   const resources = (okData(useListSchedulingResources().data) ?? []).filter((r) => r.isActive);
   const step = okData(useGetSchedulingSettings().data)?.slotStepMinutes ?? 10;
   const week = weekDays(date);
@@ -135,6 +136,9 @@ export function AgendaDay() {
   const grab = useRef(0);
   const today = localDate(new Date());
 
+  // Só diz "cadastre os profissionais" quando a lista carregou vazia; carregando ou com erro, mostra o estado certo.
+  if (professionalsQuery.isPending) return <LoadingSkeleton />;
+  if (!professionalsQuery.data || professionalsQuery.isError) return <ErrorState onRetry={() => void professionalsQuery.refetch()} />;
   if (professionals.length === 0) return <EmptyState title={t('noProfessionals')} />;
 
   const weekday = (d: string) => t('weekdays').split(',')[new Date(`${d}T12:00:00`).getDay()];

@@ -412,3 +412,7 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 - **Vitrine: filtros e autocompletar (F4-FE-02)**: preço, só disponíveis, cor/tamanho com contagem, ordenação; lateral no desktop e gaveta de baixo no celular; autocompletar com foto e preço. Teste `F4_FE_02_...` e cenário público de isolamento das facetas. Verificado no navegador (Moda Urbana: filtro Azul → 1 produto; "tên" sugere o tênis).
 - Suíte completa do backend antes destas mudanças do catálogo: integração 794 + 1 ignorado, arquitetura 88, infraestrutura 29, unitários verdes.
 
+## Vídeos de demonstração — 30/11/2026
+- Kit de gravação em `frontend/e2e/demos/` (Playwright grava as telas com cursor e legendas; ffmpeg monta celular + painel lado a lado em 1080p). Prontos: **cardápio digital e delivery** (Bella Napoli, 1min37) e **agendamento online** (Navalha de Ouro, 1min07).
+- Correções que a gravação revelou: cabeçalho da vitrine em uma linha no celular, "1 item" na sacola, agenda do painel mostrava "cadastre os profissionais" enquanto ainda carregava (agora mostra carregamento ou erro com "Tentar de novo").
+
