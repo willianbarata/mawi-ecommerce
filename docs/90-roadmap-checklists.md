@@ -122,7 +122,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F1-FE-07 Campos personalizados, tipos de ativo, terminologia. _(telas em `/configuracoes/campos-personalizados`, `/configuracoes/tipos-ativo` e `/configuracoes/terminologia` com presets por nicho e RN-ORG-03)_
 - [x] F1-FE-08 Minha assinatura (plano, faturas, método), loja de módulos, domínios.
 - [x] F1-FE-09 Console: lista de tenants, detalhe, planos, perfis, métricas (MRR, trials, churn). _(app `@orbe/console` com BFF, métricas SaaS, régua de inadimplência, detalhe/status de tenants, planos e simulador de perfis/segmentos)_
-- [ ] F1-FE-10 Seletor de unidade ativa e busca universal (Ctrl+K) — versão inicial.
+- [x] F1-FE-10 Seletor de unidade ativa e busca universal (Ctrl+K) — versão inicial. _(paleta com telas, ações, clientes (nome/telefone/documento/placa/IMEI), itens, pedidos e OS; seletor só com 2+ unidades, guardado por empresa no aparelho e enviado como `X-Establishment-Id`; E2E `palette.spec.ts`)_
 
 ### Testes
 - [x] F1-QA-01 CA-PLT-01..03, CA-IAM-01..02.

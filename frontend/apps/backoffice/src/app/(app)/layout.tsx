@@ -11,9 +11,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     redirect('/login');
   }
 
-  const { tenantName, logoUrl } = await getTenantBranding();
+  const { tenantName, logoUrl, tenantId } = await getTenantBranding();
   return (
-    <BackofficeShell tenantName={tenantName} logoUrl={logoUrl}>
+    <BackofficeShell tenantName={tenantName} logoUrl={logoUrl} tenantId={tenantId}>
       {children}
     </BackofficeShell>
   );

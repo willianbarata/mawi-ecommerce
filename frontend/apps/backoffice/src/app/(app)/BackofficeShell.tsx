@@ -38,16 +38,21 @@ import { useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { can, withActiveModules } from '@/lib/permissions';
+import { CommandPalette } from '@/features/shell/CommandPalette';
+import { EstablishmentSelector } from '@/features/shell/EstablishmentSelector';
+import { setActiveTenant } from '@/features/shell/palette';
 
 /**
  * Shell do backoffice: menu montado a partir de GET /me/context
  * (módulos ativos + permissões + terminologia — docs/10 §6.4), marca e troca de empresa.
  */
-export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?: string; logoUrl?: string | null; children: ReactNode }) {
+export function BackofficeShell({ tenantName, logoUrl, tenantId, children }: { tenantName?: string; logoUrl?: string | null; tenantId?: string; children: ReactNode }) {
   const t = useTranslations();
   const router = useRouter();
   const pathname = usePathname();
   const context = okData(useGetMeContext().data);
+  // Antes de as telas buscarem dados: a unidade guardada só vale para a empresa desta sessão.
+  setActiveTenant(tenantId ?? context?.tenantId);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 
   const permissions = context?.permissions ?? [];
@@ -115,6 +120,7 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
       : []),
     { key: 'configuracoes', label: t('nav.settings'), href: '/configuracoes', icon: <SettingsOutlinedIcon />, group: 'Conta' },
   ];
+  const visible = withActiveModules(items, context?.modules);
   const active = [...items].sort((a, b) => b.href.length - a.href.length).find((i) => i.href !== '/inicio' && pathname.startsWith(i.href))?.key ?? 'inicio';
 
   const switchTenant = async (tenantId: string) => {
@@ -141,11 +147,13 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
   return (
     <AppShell
       brand={brand}
-      items={withActiveModules(items, context?.modules)}
+      items={visible}
       activeKey={active}
       onNavigate={(item) => router.push(item.href)}
       headerActions={
         <>
+          <EstablishmentSelector />
+          <CommandPalette items={visible} permissions={permissions} />
           <IconButton aria-label="Minha conta" onClick={(e) => setAnchor(e.currentTarget)}>
             <Avatar sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: 14 }}>{(context?.name ?? '?').slice(0, 1).toUpperCase()}</Avatar>
           </IconButton>

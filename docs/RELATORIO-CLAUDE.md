@@ -405,3 +405,8 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 - **Demo**: cashback de 5% e campanha em rascunho na Moda Urbana, cartão de selos e retornos na Barbearia, contatos/negócio/ligação vencida na TecFix (ver README da demo).
 - **Ressalvas** (docs/21): sem captcha, sem estorno de selos, sem automações/indicação (fase 2), atividades vencidas só na lista "Hoje".
 
+## Pendências antigas — 30/11/2026 (tarde)
+- **Rotinas fiscais no Worker**: checagem diária do certificado A1 (F6-BE-10), fechamento do mês anterior enviado ao contador uma vez por mês (F6-BE-08; o e-mail aponta para a área do contador, sem anexo) e retransmissão das NFC-e em contingência a cada 15 min. Teste `F6_BE_08_...` (envia uma vez só).
+- **Busca universal Ctrl+K e unidade ativa (F1-FE-10)**: ícone de busca no cabeçalho ou Ctrl/Cmd+K; telas e ações sem ir ao servidor, clientes/itens/pedidos/OS a partir de 2 letras; setas + Enter. O seletor de unidade aparece com 2+ unidades; a escolha fica guardada por empresa (trocar de empresa não leva a unidade junto) e recarrega a tela. E2E `palette.spec.ts` passou.
+- Observação: a API aceita o cabeçalho `X-Establishment-Id` sem conferir se a unidade é da empresa (o RLS isola por empresa, mas um id inválido pode ir para pedidos). Fica registrado para validar no middleware.
+

@@ -9,6 +9,17 @@ export interface TenantBranding {
   terminology: Terminology;
   tenantName?: string;
   logoUrl?: string | null;
+  tenantId?: string;
+}
+
+/** Empresa da sessão lida do próprio token (claim tenant_id); só para a interface, a API valida a assinatura. */
+function tenantIdFromToken(token: string): string | undefined {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')) as { tenant_id?: string };
+    return payload.tenant_id;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -34,6 +45,7 @@ export const getTenantBranding = cache(async (): Promise<TenantBranding> => {
       terminology: resolveTerminology(tenant?.profileCode, settings?.terminology ?? {}),
       tenantName: tenant?.name,
       logoUrl: settings?.logoUrl,
+      tenantId: tenantIdFromToken(token),
     };
   } catch {
     return { terminology: resolveTerminology(undefined) };
