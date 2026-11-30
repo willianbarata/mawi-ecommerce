@@ -19,6 +19,7 @@ using Orbe.Modules.ServiceOrders.Contracts;
 using Orbe.Modules.ServiceOrders.Domain;
 using Orbe.Web.Auth;
 using Orbe.Web.Http;
+using Orbe.Web.Idempotency;
 using Orbe.Web.Modules;
 
 namespace Orbe.Modules.ServiceOrders.Infrastructure;
@@ -39,6 +40,8 @@ public sealed class ServiceOrdersDbContext(DbContextOptions<ServiceOrdersDbConte
 
     public DbSet<MaintenanceContract> Contracts => Set<MaintenanceContract>();
 
+    public DbSet<ServiceVisit> Visits => Set<ServiceVisit>();
+
     protected override void BeforeConfigurations(ModelBuilder modelBuilder)
     {
         modelBuilder.Ignore<ServiceOrderStatusChange>();
@@ -46,6 +49,7 @@ public sealed class ServiceOrdersDbContext(DbContextOptions<ServiceOrdersDbConte
         modelBuilder.Ignore<ServiceOrderChecklist>();
         modelBuilder.Ignore<ServiceOrderOrigin>();
         modelBuilder.Ignore<ChecklistField>();
+        modelBuilder.Ignore<ServiceOrderProof>();
     }
 }
 
@@ -99,6 +103,12 @@ internal sealed class ServiceOrderConfiguration : IEntityTypeConfiguration<Servi
         b.Property<List<ServiceOrderStatusChange>>("_history").HasColumnName("history").HasJsonConversion();
         b.Property<List<ServiceOrderTimeEntry>>("_timeEntries").HasColumnName("time_entries").HasJsonConversion();
         b.Property<List<ServiceOrderChecklist>>("_checklists").HasColumnName("checklists").HasJsonConversion();
+        b.Ignore(x => x.Proofs);
+        b.Property<List<ServiceOrderProof>>("_proofs").HasColumnName("proofs").HasJsonConversion();
+        b.Property(x => x.ServiceAddress).HasMaxLength(300);
+        b.Property(x => x.ProofToken).HasMaxLength(32);
+        b.HasIndex(x => new { x.TenantId, x.ProofToken }).IsUnique().HasFilter("proof_token IS NOT NULL");
+        b.HasIndex(x => new { x.TenantId, x.OpenedAt });
 
         b.HasMany(x => x.Items).WithOne().HasForeignKey("ServiceOrderId").IsRequired().OnDelete(DeleteBehavior.Cascade);
         b.Navigation(x => x.Items).HasField("_items").AutoInclude();
@@ -111,6 +121,42 @@ internal sealed class ServiceOrderConfiguration : IEntityTypeConfiguration<Servi
         b.HasIndex(x => new { x.TenantId, x.CustomerId });
         b.HasIndex(x => new { x.TenantId, x.CustomerPhone, x.OpenedAt }).HasFilter("source = 'public'");
     }
+}
+
+internal sealed class ServiceVisitConfiguration : IEntityTypeConfiguration<ServiceVisit>
+{
+    public void Configure(EntityTypeBuilder<ServiceVisit> b)
+    {
+        b.ToTable("visits");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.CustomerName).HasMaxLength(160);
+        b.Property(x => x.CustomerPhone).HasMaxLength(20);
+        b.Property(x => x.AssetLabel).HasMaxLength(200);
+        b.Property(x => x.Address).HasMaxLength(300);
+        b.Property(x => x.Notes).HasMaxLength(2000);
+        b.Property(x => x.SignedBy).HasMaxLength(120);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.Ignore(x => x.Active);
+        b.HasIndex(x => new { x.TenantId, x.TechnicianUserId, x.StartAt });
+        b.HasIndex(x => new { x.TenantId, x.OrderId });
+    }
+}
+
+internal sealed class ServiceVisitRepository(ServiceOrdersDbContext db) : IServiceVisitRepository
+{
+    public async Task<IReadOnlyList<ServiceVisit>> ListAsync(DateTimeOffset from, DateTimeOffset to, Guid? technicianUserId, CancellationToken cancellationToken) =>
+        await db.Visits.Where(v => v.StartAt < to && v.EndAt > from && (technicianUserId == null || v.TechnicianUserId == technicianUserId)).Take(1000).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ServiceVisit>> ListByOrderAsync(Guid orderId, CancellationToken cancellationToken) => await db.Visits.Where(v => v.OrderId == orderId).ToListAsync(cancellationToken);
+
+    public Task<ServiceVisit?> GetAsync(Guid id, CancellationToken cancellationToken) => db.Visits.SingleOrDefaultAsync(v => v.Id == id, cancellationToken);
+
+    public Task<bool> HasVisitAsync(Guid orderId, Guid technicianUserId, CancellationToken cancellationToken) =>
+        db.Visits.AnyAsync(v => v.OrderId == orderId && v.TechnicianUserId == technicianUserId && v.Status != VisitStatus.Canceled, cancellationToken);
+
+    public void Add(ServiceVisit visit) => db.Visits.Add(visit);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }
 
 internal sealed class ServiceOrdersSettingsConfiguration : IEntityTypeConfiguration<ServiceOrdersSettings>
@@ -224,6 +270,11 @@ internal sealed class ServiceOrderRepository(ServiceOrdersDbContext db, ITenantC
 
     public Task<ServiceOrdersSettings?> GetSettingsAsync(CancellationToken cancellationToken) => db.Settings.FirstOrDefaultAsync(cancellationToken);
 
+    public Task<ServiceOrder?> GetByProofTokenAsync(string token, CancellationToken cancellationToken) => db.Orders.SingleOrDefaultAsync(x => x.ProofToken == token, cancellationToken);
+
+    public async Task<IReadOnlyList<ServiceOrder>> ListOpenedBetweenAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        await db.Orders.Where(o => o.OpenedAt >= from && o.OpenedAt < to).Take(5000).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<ChecklistTemplate>> ListChecklistTemplatesAsync(CancellationToken cancellationToken) => await db.ChecklistTemplates.ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<MaintenanceContract>> ListContractsAsync(CancellationToken cancellationToken) => await db.Contracts.ToListAsync(cancellationToken);
@@ -263,7 +314,19 @@ internal sealed class ServiceOrdersDesignFactory : IDesignTimeDbContextFactory<S
     }
 }
 
-public sealed record UpdateServiceOrderRequest(string? Diagnosis, Guid? TechnicianUserId, string? Priority, DateTimeOffset? DueAt);
+public sealed record UpdateServiceOrderRequest(string? Diagnosis, Guid? TechnicianUserId, string? Priority, DateTimeOffset? DueAt, string? ServiceAddress = null);
+
+public sealed record ScheduleVisitRequest(Guid TechnicianUserId, DateTimeOffset StartAt, int DurationMinutes, string? Address);
+
+public sealed record VisitLocationRequest(double? Latitude, double? Longitude);
+
+public sealed record VisitCheckOutRequest(double? Latitude, double? Longitude, string? Notes, string? SignedBy, Guid? SignatureFileId);
+
+public sealed record SendProofRequest(Guid FileId, string? Note);
+
+public sealed record ProofDecisionRequest(bool Approve, string Name, string? Comment);
+
+public sealed record MyStageRequest(string Status);
 
 public sealed record ServiceOrderStageRequest(string Status, string? Note);
 
@@ -296,6 +359,9 @@ public sealed class ServiceOrdersModule : IModule, IModuleMigrator
         services.AddScoped<ServiceOrdersSettingsProvider>();
         services.AddScoped<CustomerNotices>();
         services.AddScoped<ServiceOrderDetails>();
+        services.AddScoped<IServiceVisitRepository, ServiceVisitRepository>();
+        services.AddScoped<MyOrders>();
+        services.AddSingleton<IServiceOrderDocuments, ServiceOrderDocuments>();
         services.AddHandlersFromAssembly(typeof(IServiceOrderRepository).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {
@@ -326,7 +392,7 @@ public sealed class ServiceOrdersModule : IModule, IModuleMigrator
             .RequirePermission(Write).Produces<ServiceOrderDto>().ProducesValidationProblem().WithName("OpenServiceOrder");
         g.MapGet("/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new GetServiceOrderQuery(id), ct)).ToHttp())
             .RequirePermission(Read).Produces<ServiceOrderDto>().ProducesProblem(StatusCodes.Status404NotFound).WithName("GetServiceOrder");
-        g.MapPut("/{id:guid}", async (Guid id, UpdateServiceOrderRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new UpdateServiceOrderCommand(id, body.Diagnosis, body.TechnicianUserId, body.Priority, body.DueAt), ct)).ToHttp())
+        g.MapPut("/{id:guid}", async (Guid id, UpdateServiceOrderRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new UpdateServiceOrderCommand(id, body.Diagnosis, body.TechnicianUserId, body.Priority, body.DueAt, body.ServiceAddress), ct)).ToHttp())
             .RequirePermission(Write).Produces<ServiceOrderDto>().ProducesValidationProblem().WithName("UpdateServiceOrder");
         g.MapPost("/{id:guid}/stage", async (Guid id, ServiceOrderStageRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new ChangeServiceOrderStageCommand(id, body.Status, body.Note), ct)).ToHttp())
             .RequirePermission(Write).Produces<ServiceOrderDto>().ProducesValidationProblem().WithName("ChangeServiceOrderStage");
@@ -341,7 +407,7 @@ public sealed class ServiceOrdersModule : IModule, IModuleMigrator
         g.MapPost("/{id:guid}/decision", async (Guid id, ServiceOrderDecisionRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new DecideServiceOrderQuoteCommand(id, body.ApprovedItemIds, body.ApprovedBy), ct)).ToHttp())
             .RequirePermission(Write).Produces<ServiceOrderDto>().ProducesValidationProblem().WithName("DecideServiceOrderQuote");
         g.MapPost("/{id:guid}/deliver", async (Guid id, DeliverServiceOrderRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new DeliverServiceOrderCommand(id, body.Payments, body.IssueInvoices, body.RecipientDocument), ct)).ToHttp())
-            .RequirePermission(Write).Produces<ServiceOrderDto>().ProducesValidationProblem().WithName("DeliverServiceOrder");
+            .RequirePermission(Write).Produces<ServiceOrderDto>().ProducesValidationProblem().WithName("DeliverServiceOrder").WithIdempotency(required: false);
         g.MapPost("/{id:guid}/close", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new CloseServiceOrderCommand(id), ct)).ToHttp())
             .RequirePermission(Write).Produces<ServiceOrderDto>().ProducesValidationProblem().WithName("CloseServiceOrder");
         g.MapPost("/{id:guid}/cancel", async (Guid id, CancelServiceOrderRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new CancelServiceOrderCommand(id, body.Reason), ct)).ToHttp())
@@ -379,6 +445,61 @@ public sealed class ServiceOrdersModule : IModule, IModuleMigrator
         g.MapPost("/contracts/generate", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GenerateContractOrdersCommand(), ct)).ToHttp())
             .RequirePermission(Write).Produces<int>().WithName("GenerateContractServiceOrders");
 
+        // Campo (F10-BE-09): visitas com check-in/out; projetos (F10-BE-11): arte/prova; relatórios e PDFs.
+        g.MapPost("/{id:guid}/visits", async (Guid id, ScheduleVisitRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new ScheduleVisitCommand(id, body.TechnicianUserId, body.StartAt, body.DurationMinutes, body.Address), ct)).ToHttp())
+            .RequirePermission(Write).Produces<ServiceVisitDto>().ProducesValidationProblem().WithName("ScheduleServiceVisit");
+        g.MapGet("/visits", async (DateTimeOffset from, DateTimeOffset to, Guid? technicianUserId, IDispatcher d, CancellationToken ct) => (await d.Send(new ListVisitsQuery(from, to, technicianUserId), ct)).ToHttp())
+            .RequirePermission(Read).Produces<IReadOnlyList<ServiceVisitDto>>().WithName("ListServiceVisits");
+        g.MapPost("/visits/{id:guid}/check-in", async (Guid id, VisitLocationRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new VisitCheckInCommand(id, body.Latitude, body.Longitude), ct)).ToHttp())
+            .RequirePermission(Write).Produces<ServiceVisitDto>().ProducesValidationProblem().WithName("CheckInServiceVisit").WithIdempotency(required: false);
+        g.MapPost("/visits/{id:guid}/check-out", async (Guid id, VisitCheckOutRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new VisitCheckOutCommand(id, body.Latitude, body.Longitude, body.Notes, body.SignedBy, body.SignatureFileId), ct)).ToHttp())
+            .RequirePermission(Write).Produces<ServiceVisitDto>().ProducesValidationProblem().WithName("CheckOutServiceVisit").WithIdempotency(required: false);
+        g.MapPost("/visits/{id:guid}/cancel", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new CancelVisitCommand(id), ct)).ToHttp())
+            .RequirePermission(Write).Produces<ServiceVisitDto>().WithName("CancelServiceVisit");
+        g.MapPost("/{id:guid}/proofs", async (Guid id, SendProofRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new SendProofCommand(id, body.FileId, body.Note), ct)).ToHttp())
+            .RequirePermission(Write).Produces<ServiceOrderDto>().ProducesValidationProblem().WithName("SendServiceOrderProof");
+        g.MapGet("/reports", async (DateOnly from, DateOnly to, IDispatcher d, CancellationToken ct) => (await d.Send(new ServiceOrdersReportQuery(from, to), ct)).ToHttp())
+            .RequirePermission(Read).Produces<ServiceOrdersReportDto>().ProducesValidationProblem().WithName("GetServiceOrdersReport");
+        g.MapGet("/{id:guid}/pdf", async (Guid id, string? kind, IDispatcher d, CancellationToken ct) =>
+            {
+                var result = await d.Send(new ServiceOrderPdfQuery(id, kind == "report" ? "report" : "receipt"), ct);
+                return result.IsSuccess ? Results.File(result.Value.Content, "application/pdf", result.Value.FileName) : result.ToHttp();
+            })
+            .RequirePermission(Read).Produces<Stream>(StatusCodes.Status200OK, "application/pdf").ProducesProblem(StatusCodes.Status404NotFound).WithName("GetServiceOrderPdf");
+
+        // App do técnico (papel Técnico: serviceorders.own.*): só as OS em que é responsável ou tem visita.
+        const string OwnRead = ServiceOrdersPermissions.OwnRead;
+        const string OwnWrite = ServiceOrdersPermissions.OwnWrite;
+        g.MapGet("/me/agenda", async (DateTimeOffset from, DateTimeOffset to, IDispatcher d, CancellationToken ct) => (await d.Send(new GetMyAgendaQuery(from, to), ct)).ToHttp())
+            .RequirePermission(OwnRead).Produces<MyAgendaDto>().WithName("GetMyServiceAgenda");
+        g.MapGet("/me/checklist-templates", async (IDispatcher d, CancellationToken ct) => (await d.Send(new ListChecklistTemplatesQuery(), ct)).ToHttp())
+            .RequirePermission(OwnRead).Produces<IReadOnlyList<ChecklistTemplateDto>>().WithName("ListMyChecklistTemplates");
+        g.MapGet("/me/orders/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new GetMyServiceOrderQuery(id), ct)).ToHttp())
+            .RequirePermission(OwnRead).Produces<ServiceOrderDto>().ProducesProblem(StatusCodes.Status404NotFound).WithName("GetMyServiceOrder");
+        g.MapGet("/me/orders/{id:guid}/pdf", async (Guid id, IDispatcher d, CancellationToken ct) =>
+            {
+                var result = await d.Send(new ServiceOrderPdfQuery(id, "report", Own: true), ct);
+                return result.IsSuccess ? Results.File(result.Value.Content, "application/pdf", result.Value.FileName) : result.ToHttp();
+            })
+            .RequirePermission(OwnRead).Produces<Stream>(StatusCodes.Status200OK, "application/pdf").WithName("GetMyServiceOrderReport");
+        g.MapPut("/me/orders/{id:guid}/checklists/{templateId:guid}", async (Guid id, Guid templateId, ServiceOrderChecklistRequest body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new MyServiceOrderActionCommand(id, "checklist", templateId, body.Answers, body.SignedBy, null), ct)).ToHttp())
+            .RequirePermission(OwnWrite).Produces<ServiceOrderDto>().ProducesValidationProblem().WithName("SaveMyServiceOrderChecklist");
+        g.MapPost("/me/orders/{id:guid}/items/{itemId:guid}/apply", async (Guid id, Guid itemId, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new MyServiceOrderActionCommand(id, "apply", itemId, null, null, null), ct)).ToHttp())
+            .RequirePermission(OwnWrite).Produces<ServiceOrderDto>().WithName("ApplyMyServiceOrderPart").WithIdempotency(required: false);
+        g.MapPost("/me/orders/{id:guid}/stage", async (Guid id, MyStageRequest body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new MyServiceOrderActionCommand(id, "stage", null, null, null, body.Status), ct)).ToHttp())
+            .RequirePermission(OwnWrite).Produces<ServiceOrderDto>().ProducesValidationProblem().WithName("ChangeMyServiceOrderStage").WithIdempotency(required: false);
+        g.MapPost("/me/orders/{id:guid}/timer/{action:regex(^(start|stop)$)}", async (Guid id, string action, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new MyServiceOrderActionCommand(id, $"timer-{action}", null, null, null, null), ct)).ToHttp())
+            .RequirePermission(OwnWrite).Produces<ServiceOrderDto>().WithName("MyServiceOrderTimer").WithIdempotency(required: false);
+        g.MapPost("/me/visits/{id:guid}/check-in", async (Guid id, VisitLocationRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new VisitCheckInCommand(id, body.Latitude, body.Longitude, Own: true), ct)).ToHttp())
+            .RequirePermission(OwnWrite).Produces<ServiceVisitDto>().ProducesValidationProblem().WithName("CheckInMyServiceVisit").WithIdempotency(required: false);
+        g.MapPost("/me/visits/{id:guid}/check-out", async (Guid id, VisitCheckOutRequest body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new VisitCheckOutCommand(id, body.Latitude, body.Longitude, body.Notes, body.SignedBy, body.SignatureFileId, Own: true), ct)).ToHttp())
+            .RequirePermission(OwnWrite).Produces<ServiceVisitDto>().ProducesValidationProblem().WithName("CheckOutMyServiceVisit").WithIdempotency(required: false);
+
         // Público: empresa pelo domínio; orçamento e acompanhamento pelos links secretos.
         var pub = api.MapGroup("/public/service-orders").WithTags("Service orders - Public").AllowAnonymous();
         pub.MapGet("/quotes/{token}", async (string token, IDispatcher d, CancellationToken ct) => (await d.Send(new GetPublicQuoteQuery(token), ct)).ToHttp())
@@ -388,6 +509,11 @@ public sealed class ServiceOrdersModule : IModule, IModuleMigrator
             .Produces(StatusCodes.Status204NoContent).ProducesValidationProblem().WithName("DecidePublicServiceOrderQuote");
         pub.MapGet("/tracking/{token}", async (string token, IDispatcher d, CancellationToken ct) => (await d.Send(new GetPublicTrackingQuery(token), ct)).ToHttp())
             .Produces<PublicTrackingDto>().ProducesProblem(StatusCodes.Status404NotFound).WithName("GetPublicServiceOrderTracking");
+        pub.MapGet("/proofs/{token}", async (string token, IDispatcher d, CancellationToken ct) => (await d.Send(new GetPublicProofQuery(token), ct)).ToHttp())
+            .Produces<PublicProofDto>().ProducesProblem(StatusCodes.Status404NotFound).WithName("GetPublicServiceOrderProof");
+        pub.MapPost("/proofs/{token}/decision", async (string token, ProofDecisionRequest body, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new DecidePublicProofCommand(token, body.Approve, body.Name, body.Comment), ct)) is { IsFailure: true } failed ? ResultExtensions.Problem(failed.Error) : Results.NoContent())
+            .Produces(StatusCodes.Status204NoContent).ProducesValidationProblem().WithName("DecidePublicServiceOrderProof");
         pub.MapPost("/requests", async (PlacePublicServiceRequestCommand body, IDispatcher d, CancellationToken ct) => (await d.Send(body, ct)).ToHttp())
             .Produces<PublicServiceRequestResultDto>().ProducesValidationProblem().WithName("PlacePublicServiceRequest");
     }

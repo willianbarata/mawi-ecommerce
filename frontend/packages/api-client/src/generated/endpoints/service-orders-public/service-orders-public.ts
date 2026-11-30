@@ -27,6 +27,8 @@ import type {
   HttpValidationProblemDetails,
   PlacePublicServiceRequestCommand,
   ProblemDetails,
+  ProofDecisionRequest,
+  PublicProofDto,
   PublicQuoteDecisionRequest,
   PublicQuoteDto,
   PublicServiceRequestResultDto,
@@ -355,7 +357,205 @@ export function useGetPublicServiceOrderTracking<TData = Awaited<ReturnType<type
 
 
 
-export type placePublicServiceRequestResponse200 = {
+export type getPublicServiceOrderProofResponse200 = {
+  data: PublicProofDto
+  status: 200
+}
+
+export type getPublicServiceOrderProofResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type getPublicServiceOrderProofResponseSuccess = (getPublicServiceOrderProofResponse200) & {
+  headers: Headers;
+};
+export type getPublicServiceOrderProofResponseError = (getPublicServiceOrderProofResponse404) & {
+  headers: Headers;
+};
+
+export type getPublicServiceOrderProofResponse = (getPublicServiceOrderProofResponseSuccess | getPublicServiceOrderProofResponseError)
+
+export const getGetPublicServiceOrderProofUrl = (token: string,) => {
+
+
+  
+
+  return `/api/v1/public/service-orders/proofs/${token}`
+}
+
+export const getPublicServiceOrderProof = async (token: string, options?: RequestInit): Promise<getPublicServiceOrderProofResponse> => {
+  
+  return orbeFetch<getPublicServiceOrderProofResponse>(getGetPublicServiceOrderProofUrl(token),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetPublicServiceOrderProofQueryKey = (token?: string,) => {
+    return [
+    `/api/v1/public/service-orders/proofs/${token}`
+    ] as const;
+    }
+
+    
+export const getGetPublicServiceOrderProofQueryOptions = <TData = Awaited<ReturnType<typeof getPublicServiceOrderProof>>, TError = ProblemDetails>(token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicServiceOrderProof>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicServiceOrderProofQueryKey(token);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicServiceOrderProof>>> = ({ signal }) => getPublicServiceOrderProof(token, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(token), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicServiceOrderProof>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicServiceOrderProofQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicServiceOrderProof>>>
+export type GetPublicServiceOrderProofQueryError = ProblemDetails
+
+
+export function useGetPublicServiceOrderProof<TData = Awaited<ReturnType<typeof getPublicServiceOrderProof>>, TError = ProblemDetails>(
+ token: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicServiceOrderProof>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicServiceOrderProof>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicServiceOrderProof>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicServiceOrderProof<TData = Awaited<ReturnType<typeof getPublicServiceOrderProof>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicServiceOrderProof>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicServiceOrderProof>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicServiceOrderProof>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicServiceOrderProof<TData = Awaited<ReturnType<typeof getPublicServiceOrderProof>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicServiceOrderProof>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPublicServiceOrderProof<TData = Awaited<ReturnType<typeof getPublicServiceOrderProof>>, TError = ProblemDetails>(
+ token: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicServiceOrderProof>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicServiceOrderProofQueryOptions(token,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type decidePublicServiceOrderProofResponse204 = {
+  data: void
+  status: 204
+}
+
+export type decidePublicServiceOrderProofResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type decidePublicServiceOrderProofResponseSuccess = (decidePublicServiceOrderProofResponse204) & {
+  headers: Headers;
+};
+export type decidePublicServiceOrderProofResponseError = (decidePublicServiceOrderProofResponse400) & {
+  headers: Headers;
+};
+
+export type decidePublicServiceOrderProofResponse = (decidePublicServiceOrderProofResponseSuccess | decidePublicServiceOrderProofResponseError)
+
+export const getDecidePublicServiceOrderProofUrl = (token: string,) => {
+
+
+  
+
+  return `/api/v1/public/service-orders/proofs/${token}/decision`
+}
+
+export const decidePublicServiceOrderProof = async (token: string,
+    proofDecisionRequest: ProofDecisionRequest, options?: RequestInit): Promise<decidePublicServiceOrderProofResponse> => {
+  
+  return orbeFetch<decidePublicServiceOrderProofResponse>(getDecidePublicServiceOrderProofUrl(token),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      proofDecisionRequest,)
+  }
+);}
+
+
+
+
+export const getDecidePublicServiceOrderProofMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decidePublicServiceOrderProof>>, TError,{token: string;data: ProofDecisionRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof decidePublicServiceOrderProof>>, TError,{token: string;data: ProofDecisionRequest}, TContext> => {
+
+const mutationKey = ['decidePublicServiceOrderProof'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decidePublicServiceOrderProof>>, {token: string;data: ProofDecisionRequest}> = (props) => {
+          const {token,data} = props ?? {};
+
+          return  decidePublicServiceOrderProof(token,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DecidePublicServiceOrderProofMutationResult = NonNullable<Awaited<ReturnType<typeof decidePublicServiceOrderProof>>>
+    export type DecidePublicServiceOrderProofMutationBody = ProofDecisionRequest
+    export type DecidePublicServiceOrderProofMutationError = HttpValidationProblemDetails
+
+    export const useDecidePublicServiceOrderProof = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decidePublicServiceOrderProof>>, TError,{token: string;data: ProofDecisionRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof decidePublicServiceOrderProof>>,
+        TError,
+        {token: string;data: ProofDecisionRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getDecidePublicServiceOrderProofMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type placePublicServiceRequestResponse200 = {
   data: PublicServiceRequestResultDto
   status: 200
 }

@@ -11,6 +11,7 @@
     <ProjectReference Include="..\..\Storefront\Orbe.Modules.Storefront.Contracts\Orbe.Modules.Storefront.Contracts.csproj" />
     <ProjectReference Include="..\..\Files\Orbe.Modules.Files.Contracts\Orbe.Modules.Files.Contracts.csproj" />
     <ProjectReference Include="..\..\Fiscal\Orbe.Modules.Fiscal.Contracts\Orbe.Modules.Fiscal.Contracts.csproj" />
+    <ProjectReference Include="..\..\Organization\Orbe.Modules.Organization.Contracts\Orbe.Modules.Organization.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Orbe.Modules.ServiceOrders.Infrastructure" />

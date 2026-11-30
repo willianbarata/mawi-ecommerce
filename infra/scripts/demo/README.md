@@ -22,7 +22,7 @@ Painel: http://localhost:3000/login
 | **Barbearia Navalha de Ouro** | Beleza e bem-estar | `demo.barbearia@orbe.test` | `ana.recepcao@orbe.test` (recepção), `diego.barbeiro@orbe.test` (profissional) |
 | **Studio Equilíbrio Pilates** | Beleza e bem-estar | `demo.pilates@orbe.test` | — |
 | **Pet Shop Patas & Cia** | Beleza e bem-estar | `demo.petshop@orbe.test` | — |
-| **Assistência TecFix** | Oficinas e assistência técnica | `demo.assistencia@orbe.test` | `bruno.balcao@orbe.test` (atendente) |
+| **Assistência TecFix** | Oficinas e assistência técnica | `demo.assistencia@orbe.test` | `bruno.balcao@orbe.test` (atendente), `tiago.tecnico@orbe.test` (técnico de campo) |
 
 ## Lojas virtuais (vitrine pública)
 Com o app da loja rodando (`node frontend/apps/storefront/node_modules/next/dist/bin/next dev frontend/apps/storefront --port 3001`):
@@ -157,6 +157,8 @@ Painel → **Ordens de serviço**: quadro por etapa com prazo colorido. O seed d
 4. **OS 4 — Pedro**: recém-aberta e urgente, para diagnosticar e montar o orçamento (adicione peças e serviços, use "Grupo de opção" para alternativas e **Enviar orçamento**).
 
 **Checklists, contrato e chamado** (seed complementar): checklist de entrada do aparelho (liga, tela, avarias por zona, fotos e assinatura desenhada na tela) e teste de saída — no detalhe da OS, seção **Checklists → Preencher**. Aba **Contratos**: limpeza trimestral do notebook da Júlia (a primeira OS preventiva já gerada). Aba **Configurações**: armazenagem de R$ 5/dia depois de 30 dias e chamados pelo site em **http://tecfix.localhost:3001/chamado**. Na OS em execução, adicionar um item vira **orçamento complementar**; **Iniciar apontamento** conta as horas; depois de entregue, **Abrir OS de garantia**; na entrega, marque **Emitir as notas** (homologação) e informe um CPF para sair NF-e das peças + NFS-e dos serviços.
+
+**Campo e app do técnico**: entre como `tiago.tecnico@orbe.test` → **Minhas OS** (celular): visita de hoje na Rua Augusta com **Abrir no mapa**, **Cheguei (check-in)** (pede a localização do aparelho), checklist com fotos e **Finalizar visita** com assinatura na tela. Sem internet (modo avião), as ações ficam guardadas e sobem sozinhas ao reconectar. No painel: aba **Visitas** (agenda do dia com chegada/saída e link do mapa), **Relatórios** (aprovação, tempo médio, garantia e produção por técnico) e, no detalhe da OS, **Comprovante de entrada** e **Relatório técnico** em PDF e **Enviar arte para aprovação** (o cliente aprova ou pede ajustes em `/arte/...`).
 
 **Nova OS**: busque o cliente por nome, telefone, placa ou IMEI (ex.: `356789`), escolha o aparelho (mostra as OS anteriores) ou cadastre um na hora. Aparelho na garantia de outra OS mostra o alerta no detalhe. Acompanhamento público: **Copiar link de acompanhamento** → `/os/...`.
 

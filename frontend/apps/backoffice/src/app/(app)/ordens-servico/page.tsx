@@ -7,6 +7,7 @@ import { ForbiddenState, LoadingSkeleton, PageContainer, PageHeader } from '@orb
 import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import { ReportsPanel, VisitsPanel } from '@/features/serviceorders/FieldPanels';
 import { ChecklistTemplatesPanel, ContractsPanel, ServiceOrdersSettingsPanel } from '@/features/serviceorders/ServiceOrdersAdmin';
 import { ServiceOrdersBoard, ServiceOrderTypesPanel } from '@/features/serviceorders/ServiceOrdersScreens';
 import { publicLink } from '@/features/serviceorders/serviceOrders';
@@ -25,7 +26,9 @@ function ServiceOrders() {
   const tabs = [
     { key: 'quadro', label: t('tabBoard'), show: true },
     { key: 'lista', label: t('tabList'), show: true },
+    { key: 'visitas', label: t('tabVisits'), show: true },
     { key: 'contratos', label: t('tabContracts'), show: true },
+    { key: 'relatorios', label: t('tabReports'), show: true },
     { key: 'tipos', label: t('tabTypes'), show: can(p, 'serviceorders.settings.manage') },
     { key: 'checklists', label: t('tabChecklists'), show: can(p, 'serviceorders.settings.manage') },
     { key: 'configuracoes', label: t('tabSettings'), show: can(p, 'serviceorders.settings.manage') },
@@ -41,7 +44,9 @@ function ServiceOrders() {
       </Tabs>
       {current === 'quadro' && <ServiceOrdersBoard view="board" />}
       {current === 'lista' && <ServiceOrdersBoard view="list" />}
+      {current === 'visitas' && <VisitsPanel />}
       {current === 'contratos' && <ContractsPanel />}
+      {current === 'relatorios' && <ReportsPanel />}
       {current === 'tipos' && <ServiceOrderTypesPanel />}
       {current === 'checklists' && <ChecklistTemplatesPanel />}
       {current === 'configuracoes' && <ServiceOrdersSettingsPanel requestUrl={publicLink(store?.primaryDomain, '/chamado')} />}

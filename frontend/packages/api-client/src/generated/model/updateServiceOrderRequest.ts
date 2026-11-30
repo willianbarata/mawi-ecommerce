@@ -14,4 +14,6 @@ export interface UpdateServiceOrderRequest {
   priority: string | null;
   /** @nullable */
   dueAt: string | null;
+  /** @nullable */
+  serviceAddress?: string | null;
 }

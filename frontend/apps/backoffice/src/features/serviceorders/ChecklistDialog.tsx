@@ -19,8 +19,20 @@ type T = ReturnType<typeof useTranslations<'serviceOrders'>>;
 
 const PURPOSE = 'service_order_photo';
 
-/** Preenche o checklist da OS (F10-FE-02): fotos e assinatura viram arquivos privados da OS. */
-export function ChecklistDialog({ os, template, t, onClose, onSaved }: { os: ServiceOrderDto; template: ChecklistTemplateDto; t: T; onClose: () => void; onSaved: () => void }) {
+export type ChecklistUpload = (file: Blob, name: string) => Promise<{ id: string; url: string } | null>;
+export type ChecklistSubmit = (answers: Record<string, string>, signedBy: string | null) => Promise<void>;
+
+/** Envio direto pelo painel (com internet). */
+const panelUpload: ChecklistUpload = async (file, name) => {
+  const r = okData(await uploadFile({ file: new File([file], name, { type: file.type || 'image/png' }) }, { purpose: PURPOSE }));
+  return r ? { id: r.id, url: r.variants.find((v) => v.name === 'thumb')?.url ?? r.url ?? '' } : null;
+};
+
+/**
+ * Preenche o checklist da OS (F10-FE-02): fotos e assinatura viram arquivos privados da OS. O app do técnico passa
+ * upload/submit que guardam na fila offline (CA-SO-05).
+ */
+export function ChecklistDialog({ os, template, t, onClose, onSaved, upload = panelUpload, submit }: { os: ServiceOrderDto; template: ChecklistTemplateDto; t: T; onClose: () => void; onSaved: () => void; upload?: ChecklistUpload; submit?: ChecklistSubmit }) {
   const previous = os.checklists.find((c) => c.templateId === template.id);
   const [answers, setAnswers] = useState<Record<string, string>>({ ...(previous?.answers ?? {}) });
   const [thumbs, setThumbs] = useState<Record<string, string>>(() =>
@@ -33,9 +45,9 @@ export function ChecklistDialog({ os, template, t, onClose, onSaved }: { os: Ser
   const set = (key: string, value: string) => setAnswers((a) => ({ ...a, [key]: value }));
   const ids = (key: string) => (answers[key] ?? '').split(',').filter(Boolean);
 
-  const upload = async (file: Blob, name: string) => {
-    const r = okData(await uploadFile({ file: new File([file], name, { type: file.type || 'image/png' }) }, { purpose: PURPOSE }));
-    if (r) setThumbs((m) => ({ ...m, [r.id]: r.variants.find((v) => v.name === 'thumb')?.url ?? r.url ?? '' }));
+  const store = async (file: Blob, name: string) => {
+    const r = await upload(file, name);
+    if (r) setThumbs((m) => ({ ...m, [r.id]: r.url }));
     return r?.id ?? null;
   };
 
@@ -44,7 +56,7 @@ export function ChecklistDialog({ os, template, t, onClose, onSaved }: { os: Ser
     try {
       const added: string[] = [];
       for (const f of files.slice(0, 10 - ids(key).length)) {
-        const id = await upload(f, f.name);
+        const id = await store(f, f.name);
         if (id) added.push(id);
       }
       set(key, [...ids(key), ...added].join(','));
@@ -61,13 +73,14 @@ export function ChecklistDialog({ os, template, t, onClose, onSaved }: { os: Ser
       const final = { ...answers };
       for (const [key, blob] of Object.entries(signatures)) {
         if (blob) {
-          const id = await upload(blob, 'assinatura.png');
+          const id = await store(blob, 'assinatura.png');
           if (id) final[key] = id;
         } else if (blob === null) {
           delete final[key];
         }
       }
-      await saveServiceOrderChecklist(os.id, template.id, { answers: final, signedBy: signedBy || null });
+      if (submit) await submit(final, signedBy || null);
+      else await saveServiceOrderChecklist(os.id, template.id, { answers: final, signedBy: signedBy || null });
       onSaved();
     } catch (e) {
       setError(apiMessage(e, t('error')));

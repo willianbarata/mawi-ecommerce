@@ -361,6 +361,11 @@ namespace Orbe.Modules.ServiceOrders.Infrastructure.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("priority");
 
+                    b.Property<string>("ProofToken")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("proof_token");
+
                     b.Property<DateTimeOffset?>("QuoteExpiresAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("quote_expires_at");
@@ -388,6 +393,11 @@ namespace Orbe.Modules.ServiceOrders.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("resume_status");
+
+                    b.Property<string>("ServiceAddress")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("service_address");
 
                     b.Property<string>("Source")
                         .IsRequired()
@@ -456,6 +466,11 @@ namespace Orbe.Modules.ServiceOrders.Infrastructure.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("history");
 
+                    b.Property<string>("_proofs")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("proofs");
+
                     b.Property<string>("_timeEntries")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -499,6 +514,14 @@ namespace Orbe.Modules.ServiceOrders.Infrastructure.Migrations
                     b.HasIndex("TenantId", "Number")
                         .IsUnique()
                         .HasDatabaseName("ix_service_orders_tenant_id_number");
+
+                    b.HasIndex("TenantId", "OpenedAt")
+                        .HasDatabaseName("ix_service_orders_tenant_id_opened_at");
+
+                    b.HasIndex("TenantId", "ProofToken")
+                        .IsUnique()
+                        .HasDatabaseName("ix_service_orders_tenant_id_proof_token")
+                        .HasFilter("proof_token IS NOT NULL");
 
                     b.HasIndex("TenantId", "QuoteToken")
                         .IsUnique()
@@ -769,6 +792,138 @@ namespace Orbe.Modules.ServiceOrders.Infrastructure.Migrations
                         .HasDatabaseName("ix_settings_tenant_id");
 
                     b.ToTable("settings", "serviceorders");
+                });
+
+            modelBuilder.Entity("Orbe.Modules.ServiceOrders.Domain.ServiceVisit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("address");
+
+                    b.Property<string>("AssetLabel")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("asset_label");
+
+                    b.Property<DateTimeOffset?>("CheckInAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("check_in_at");
+
+                    b.Property<double?>("CheckInLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("check_in_latitude");
+
+                    b.Property<double?>("CheckInLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("check_in_longitude");
+
+                    b.Property<DateTimeOffset?>("CheckOutAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("check_out_at");
+
+                    b.Property<double?>("CheckOutLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("check_out_latitude");
+
+                    b.Property<double?>("CheckOutLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("check_out_longitude");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("customer_name");
+
+                    b.Property<string>("CustomerPhone")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("customer_phone");
+
+                    b.Property<DateTimeOffset>("EndAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("end_at");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<long>("OrderNumber")
+                        .HasColumnType("bigint")
+                        .HasColumnName("order_number");
+
+                    b.Property<Guid?>("SignatureFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("signature_file_id");
+
+                    b.Property<string>("SignedBy")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("signed_by");
+
+                    b.Property<DateTimeOffset>("StartAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("start_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TechnicianUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("technician_user_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("created_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("created_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("updated_at")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("updated_by")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_visits");
+
+                    b.HasIndex("TenantId")
+                        .HasDatabaseName("ix_visits_tenant_id");
+
+                    b.HasIndex("TenantId", "OrderId")
+                        .HasDatabaseName("ix_visits_tenant_id_order_id");
+
+                    b.HasIndex("TenantId", "TechnicianUserId", "StartAt")
+                        .HasDatabaseName("ix_visits_tenant_id_technician_user_id_start_at");
+
+                    b.ToTable("visits", "serviceorders");
                 });
 
             modelBuilder.Entity("Orbe.Modules.ServiceOrders.Domain.ServiceOrderItem", b =>

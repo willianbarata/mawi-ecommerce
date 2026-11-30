@@ -6,6 +6,7 @@ using Orbe.Modules.Files.Contracts;
 using Orbe.Modules.Fiscal.Contracts;
 using Orbe.Modules.Inventory.Contracts;
 using Orbe.Modules.Notifications.Contracts;
+using Orbe.Modules.Organization.Contracts;
 using Orbe.Modules.Sales.Contracts;
 using Orbe.Modules.ServiceOrders.Domain;
 using Orbe.Modules.Storefront.Contracts;
@@ -29,6 +30,11 @@ public interface IServiceOrderRepository
     Task<ServiceOrder?> GetByQuoteTokenAsync(string token, CancellationToken cancellationToken);
 
     Task<ServiceOrder?> GetByTrackingTokenAsync(string token, CancellationToken cancellationToken);
+
+    Task<ServiceOrder?> GetByProofTokenAsync(string token, CancellationToken cancellationToken);
+
+    /// <summary>OS abertas no período (relatórios).</summary>
+    Task<IReadOnlyList<ServiceOrder>> ListOpenedBetweenAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
     /// <summary>Próximo número sequencial da empresa (RN-SO-08), à prova de concorrência.</summary>
     Task<long> NextNumberAsync(CancellationToken cancellationToken);
@@ -124,7 +130,10 @@ public sealed record ServiceOrderDto(
     int WorkedMinutes,
     IReadOnlyList<ServiceOrderTimeEntryDto> TimeEntries,
     IReadOnlyList<ServiceOrderChecklistDto> Checklists,
-    IReadOnlyDictionary<Guid, ChecklistPhotoDto> Files);
+    IReadOnlyDictionary<Guid, ChecklistPhotoDto> Files,
+    string? ServiceAddress,
+    IReadOnlyList<ServiceOrderProofDto> Proofs,
+    IReadOnlyList<ServiceVisitDto> Visits);
 
 public sealed record PublicQuoteItemDto(Guid Id, string Kind, string Description, decimal Quantity, decimal UnitPrice, decimal Total, string? OptionGroup);
 
@@ -155,14 +164,15 @@ internal static class ServiceOrderMapping
     public static MaintenanceContractDto ToDto(MaintenanceContract c) =>
         new(c.Id, c.Name, c.CustomerId, c.CustomerName, c.AssetId, c.AssetLabel, c.TypeId, c.Services, c.IntervalMonths, c.StartDate, c.EndDate, c.LeadDays, c.Value, c.IsActive, c.Generated, c.NextDueDate);
 
-    public static ServiceOrderDto ToDto(ServiceOrder o, WarrantyAlertDto? alert, decimal storageDue, DateTimeOffset now, IReadOnlyDictionary<Guid, ChecklistPhotoDto> files) =>
+    public static ServiceOrderDto ToDto(ServiceOrder o, WarrantyAlertDto? alert, decimal storageDue, DateTimeOffset now, IReadOnlyDictionary<Guid, ChecklistPhotoDto> files, IReadOnlyList<ServiceVisit> visits) =>
         new(o.Id, o.Number, o.TypeId, o.TypeName, o.CustomerId, o.CustomerName, o.CustomerPhone, o.AssetId, o.AssetLabel, o.Report, o.Diagnosis, o.Priority.ToString(), o.DueAt,
             o.TechnicianUserId, o.Status.ToString(), o.RequiresApproval, o.QuoteVersion, o.QuoteToken, o.QuoteExpiresAt, o.ApprovedBy, o.DecidedAt, o.TrackingToken, o.OrderId,
             o.OpenedAt, o.DeliveredAt, o.WarrantyUntil, o.CancelReason, o.Total, o.Items.Select(ToDto).ToList(),
             o.History.Select(h => new ServiceOrderHistoryDto(h.Status.ToString(), h.At, h.Note)).ToList(), alert,
             o.ResumeStatus?.ToString(), o.Source, o.WarrantyOfId, o.WarrantyOfNumber, o.ContractId, o.CompletedAt, o.PartsArrivedAt, o.StorageFee, storageDue,
             o.WorkedMinutes(now), o.TimeEntries.Select(t => new ServiceOrderTimeEntryDto(t.Id, t.UserId, t.StartedAt, t.EndedAt, t.Minutes(now))).ToList(),
-            o.Checklists.Select(c => new ServiceOrderChecklistDto(c.TemplateId, c.Name, c.Stage.ToString(), c.Answers, c.SignedBy, c.CompletedAt)).ToList(), files);
+            o.Checklists.Select(c => new ServiceOrderChecklistDto(c.TemplateId, c.Name, c.Stage.ToString(), c.Answers, c.SignedBy, c.CompletedAt)).ToList(), files,
+            o.ServiceAddress, o.Proofs.Select(FieldMapping.ToDto).ToList(), visits.OrderBy(v => v.StartAt).Select(FieldMapping.ToDto).ToList());
 
     public static StockRequestLine Line(ServiceOrderItem i) => new(i.ItemId, i.VariantId, i.Quantity);
 }
@@ -265,17 +275,20 @@ internal sealed class CustomerNotices(INotificationsService notifications, IStor
 }
 
 /// <summary>Monta o detalhe: alerta de garantia, armazenagem devida e links das fotos/assinaturas dos checklists.</summary>
-internal sealed class ServiceOrderDetails(WarrantyCheck warranty, ServiceOrdersSettingsProvider settings, IFileQueries files, IClock clock)
+internal sealed class ServiceOrderDetails(WarrantyCheck warranty, ServiceOrdersSettingsProvider settings, IServiceVisitRepository visits, IFileQueries files, IClock clock)
 {
     public async Task<ServiceOrderDto> BuildAsync(ServiceOrder order, CancellationToken cancellationToken)
     {
         var s = await settings.GetAsync(cancellationToken);
-        var fileIds = order.Checklists.SelectMany(c => c.Answers.Values).SelectMany(v => v.Split(',')).Select(v => Guid.TryParse(v, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).Distinct().ToList();
+        var orderVisits = await visits.ListByOrderAsync(order.Id, cancellationToken);
+        var checklistIds = order.Checklists.SelectMany(c => c.Answers.Values).SelectMany(v => v.Split(',')).Select(v => Guid.TryParse(v, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty);
+        var fileIds = checklistIds.Concat(order.Proofs.Select(p => p.FileId)).Concat(orderVisits.Where(v => v.SignatureFileId is not null).Select(v => v.SignatureFileId!.Value)).Distinct().ToList();
         var found = fileIds.Count == 0 ? [] : await files.GetAsync(fileIds, cancellationToken);
-        var map = found.Where(f => f.Purpose == "service_order_photo")
+        var proofFiles = order.Proofs.Select(p => p.FileId).ToHashSet();
+        var map = found.Where(f => f.Purpose == "service_order_photo" || proofFiles.Contains(f.Id))
             .ToDictionary(f => f.Id, f => new ChecklistPhotoDto(f.Id, f.Url, f.Variants.OrderBy(v => v.Width).FirstOrDefault()?.Url ?? f.Url));
         var now = clock.UtcNow;
-        return ServiceOrderMapping.ToDto(order, await warranty.FindAsync(order.AssetId, order.Id, cancellationToken), order.StorageFeeAt(now, s.StorageGraceDays, s.StorageFeePerDay), now, map);
+        return ServiceOrderMapping.ToDto(order, await warranty.FindAsync(order.AssetId, order.Id, cancellationToken), order.StorageFeeAt(now, s.StorageGraceDays, s.StorageFeePerDay), now, map, orderVisits);
     }
 }
 
@@ -426,7 +439,7 @@ internal sealed class GetServiceOrderHandler(IServiceOrderRepository repository,
     }
 }
 
-public sealed record UpdateServiceOrderCommand(Guid Id, string? Diagnosis, Guid? TechnicianUserId, string? Priority, DateTimeOffset? DueAt) : ICommand<ServiceOrderDto>;
+public sealed record UpdateServiceOrderCommand(Guid Id, string? Diagnosis, Guid? TechnicianUserId, string? Priority, DateTimeOffset? DueAt, string? ServiceAddress = null) : ICommand<ServiceOrderDto>;
 
 internal sealed class UpdateServiceOrderHandler(IServiceOrderRepository repository, IDispatcher dispatcher) : ICommandHandler<UpdateServiceOrderCommand, ServiceOrderDto>
 {
@@ -449,7 +462,7 @@ internal sealed class UpdateServiceOrderHandler(IServiceOrderRepository reposito
             return diagnosis.Error;
         }
 
-        order.Assign(r.TechnicianUserId, Enum.TryParse<ServiceOrderPriority>(r.Priority, true, out var p) && Enum.IsDefined(p) ? p : order.Priority, r.DueAt);
+        order.Assign(r.TechnicianUserId, Enum.TryParse<ServiceOrderPriority>(r.Priority, true, out var p) && Enum.IsDefined(p) ? p : order.Priority, r.DueAt, r.ServiceAddress);
         await repository.SaveChangesAsync(cancellationToken);
         return await dispatcher.Send(new GetServiceOrderQuery(order.Id), cancellationToken);
     }

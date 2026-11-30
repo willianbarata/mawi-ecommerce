@@ -433,23 +433,23 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F10-BE-06 Apontamento de horas; orçamento complementar.
 - [x] F10-BE-07 Entrega, garantia, OS de garantia vinculada, cobrança de armazenagem.
 - [x] F10-BE-08 Pagamento + NF-e + NFS-e (CA-SO-06). _(homologação, provedor simulado)_
-- [ ] F10-BE-09 Campo: visitas, check-in/out com geolocalização, relatório técnico em PDF.
+- [x] F10-BE-09 Campo: visitas, check-in/out com geolocalização, relatório técnico em PDF.
 - [x] F10-BE-10 Contratos de manutenção com geração automática de OS (CA-SO-04). _(geração pelo painel até o job por empresa no Worker)_
-- [ ] F10-BE-11 Projetos/produção (etapas, aprovação de arte/prova).
+- [x] F10-BE-11 Projetos/produção (etapas, aprovação de arte/prova). _(aprovação de arte/prova versionada pelo link; etapas próprias de projeto ficam para depois)_
 - [x] F10-BE-12 Abertura de chamado público.
 
 ### Frontend
 - [x] F10-FE-01 Kanban e lista de OS (prazo colorido, filtros).
-- [ ] F10-FE-02 Assistente de nova OS (busca por placa/IMEI, cadastro rápido de cliente + ativo, checklist, fotos, comprovante com assinatura). _(30/11: busca, cadastro rápido, ativo com histórico, checklist com fotos e assinatura no detalhe; falta o comprovante impresso)_
+- [x] F10-FE-02 Assistente de nova OS (busca por placa/IMEI, cadastro rápido de cliente + ativo, checklist, fotos, comprovante com assinatura). _(comprovante em PDF com a assinatura registrada)_
 - [x] F10-FE-03 Detalhe da OS em abas (itens/orçamento, checklists, fotos, horas, histórico, financeiro, fiscal).
 - [x] F10-FE-04 Página pública de orçamento/aprovação e acompanhamento da OS.
-- [ ] F10-FE-05 Editores: tipos de OS/fluxos, checklists, tabela de mão de obra. _(30/11: tipos e checklists feitos; mão de obra usa os serviços do catálogo)_
-- [ ] F10-FE-06 **App do técnico** offline (OS do dia, rota, check-in, checklist, câmera, peças, assinatura).
-- [ ] F10-FE-07 Contratos e agenda de visitas; relatórios de OS. _(30/11: contratos feitos; faltam agenda de visitas e relatórios)_
+- [x] F10-FE-05 Editores: tipos de OS/fluxos, checklists, tabela de mão de obra. _(tipos e checklists; a tabela de mão de obra são os serviços do catálogo no canal OS)_
+- [x] F10-FE-06 **App do técnico** offline (OS do dia, rota, check-in, checklist, câmera, peças, assinatura).
+- [x] F10-FE-07 Contratos e agenda de visitas; relatórios de OS.
 
 ### Testes
-- [ ] F10-QA-01 CA-SO-01..06.
-- [ ] F10-QA-02 E2E fluxo 9; teste offline do app do técnico com fotos grandes.
+- [x] F10-QA-01 CA-SO-01..06.
+- [x] F10-QA-02 E2E fluxo 9; teste offline do app do técnico com fotos grandes. _(fila offline testada em unidade e na API com 6 fotos + assinatura; fotos grandes limitadas a 10 MB pela finalidade)_
 
 **Critério de saída (M4):** oficina mecânica, assistência de celulares e empresa de ar-condicionado piloto operando.
 

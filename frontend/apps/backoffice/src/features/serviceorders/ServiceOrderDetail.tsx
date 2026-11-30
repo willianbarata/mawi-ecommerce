@@ -47,6 +47,7 @@ import { ItemPicker, type PickedItem } from '@/features/inventory/ItemPicker';
 import { apiMessage } from '@/features/storefront/store';
 import { can } from '@/lib/permissions';
 import { ChecklistDialog } from './ChecklistDialog';
+import { FieldSections } from './FieldPanels';
 import { PRIORITIES, proposedTotal, publicLink, STATUS_TONE } from './serviceOrders';
 
 type T = ReturnType<typeof useTranslations<'serviceOrders'>>;
@@ -246,6 +247,8 @@ export function ServiceOrderDetail({ id }: { id: string }) {
           </Paper>
         ) : null}
 
+        <FieldSections os={os} t={t} onChanged={() => void query.refetch()} onError={setError} storeDomain={store?.primaryDomain} />
+
         {os.orderId && <Invoices orderId={os.orderId} t={t} canRead={can(me?.permissions ?? [], 'fiscal.documents.read')} />}
 
         <Paper variant="outlined" sx={{ p: 2 }}>
@@ -281,11 +284,12 @@ function Summary({ os, t, onSaved, onError }: { os: ServiceOrderDto; t: T; onSav
   const [diagnosis, setDiagnosis] = useState(os.diagnosis ?? '');
   const [priority, setPriority] = useState(os.priority);
   const [due, setDue] = useState(os.dueAt ? new Date(os.dueAt).toLocaleDateString('sv-SE') : '');
+  const [address, setAddress] = useState(os.serviceAddress ?? '');
   const closed = ['Delivered', 'Closed', 'Canceled'].includes(os.status);
-  const changed = diagnosis !== (os.diagnosis ?? '') || priority !== os.priority || due !== (os.dueAt ? new Date(os.dueAt).toLocaleDateString('sv-SE') : '');
+  const changed = address !== (os.serviceAddress ?? '') || diagnosis !== (os.diagnosis ?? '') || priority !== os.priority || due !== (os.dueAt ? new Date(os.dueAt).toLocaleDateString('sv-SE') : '');
   const save = async () => {
     try {
-      await updateServiceOrder(os.id, { diagnosis: diagnosis || null, technicianUserId: os.technicianUserId, priority, dueAt: due ? new Date(`${due}T18:00:00`).toISOString() : null });
+      await updateServiceOrder(os.id, { diagnosis: diagnosis || null, technicianUserId: os.technicianUserId, priority, dueAt: due ? new Date(`${due}T18:00:00`).toISOString() : null, serviceAddress: address || null });
       onSaved();
     } catch (e) {
       onError(apiMessage(e, t('error')));
@@ -306,6 +310,7 @@ function Summary({ os, t, onSaved, onError }: { os: ServiceOrderDto; t: T; onSav
           </Typography>
           <Typography sx={{ whiteSpace: 'pre-wrap' }}>{os.report}</Typography>
         </Box>
+        <TextField label={t('serviceAddress')} value={address} onChange={(e) => setAddress(e.target.value)} disabled={closed} slotProps={{ htmlInput: { maxLength: 300 } }} />
         <TextField label={t('diagnosis')} value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} multiline minRows={2} disabled={closed} slotProps={{ htmlInput: { maxLength: 4000 } }} />
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'center' } }}>
           <TextField select label={t('priority')} value={priority} onChange={(e) => setPriority(e.target.value)} disabled={closed} sx={{ width: { sm: 150 }, flexShrink: 0 }}>

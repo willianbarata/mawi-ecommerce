@@ -10,6 +10,8 @@ import type { WarrantyAlertDto } from './warrantyAlertDto';
 import type { ServiceOrderTimeEntryDto } from './serviceOrderTimeEntryDto';
 import type { ServiceOrderChecklistDto } from './serviceOrderChecklistDto';
 import type { ServiceOrderDtoFiles } from './serviceOrderDtoFiles';
+import type { ServiceOrderProofDto } from './serviceOrderProofDto';
+import type { ServiceVisitDto } from './serviceVisitDto';
 
 export interface ServiceOrderDto {
   id: string;
@@ -77,4 +79,8 @@ export interface ServiceOrderDto {
   timeEntries: ServiceOrderTimeEntryDto[];
   checklists: ServiceOrderChecklistDto[];
   files: ServiceOrderDtoFiles;
+  /** @nullable */
+  serviceAddress: string | null;
+  proofs: ServiceOrderProofDto[];
+  visits: ServiceVisitDto[];
 }

@@ -82,6 +82,9 @@ export function BackofficeShell({ tenantName, logoUrl, children }: { tenantName?
     ...(can(permissions, 'scheduling.appointments.read')
       ? [{ key: 'agenda', label: t('agenda.nav'), href: '/agenda', icon: <EventOutlinedIcon />, primary: true, group: 'Operação' }]
       : []),
+    ...(can(permissions, 'serviceorders.own.read') && !can(permissions, 'serviceorders.orders.read')
+      ? [{ key: 'minhas-os', label: t('serviceOrders.myNav'), href: '/minhas-os', icon: <BuildOutlinedIcon />, primary: true, group: 'Operação' }]
+      : []),
     ...(can(permissions, 'serviceorders.orders.read')
       ? [{ key: 'ordens-servico', label: t('serviceOrders.nav'), href: '/ordens-servico', icon: <BuildOutlinedIcon />, primary: true, group: 'Operação' }]
       : []),

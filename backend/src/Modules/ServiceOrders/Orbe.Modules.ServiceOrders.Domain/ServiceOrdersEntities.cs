@@ -52,6 +52,16 @@ public sealed record ServiceOrderTimeEntry(Guid Id, Guid UserId, DateTimeOffset 
 /// <summary>Checklist preenchido na OS (F10-BE-03): respostas por chave do modelo; foto/assinatura guardam o id do arquivo.</summary>
 public sealed record ServiceOrderChecklist(Guid TemplateId, string Name, ChecklistStage Stage, Dictionary<string, string> Answers, string? SignedBy, DateTimeOffset CompletedAt, Guid? UserId);
 
+public enum ProofStatus
+{
+    Pending = 0,
+    Approved = 1,
+    Rejected = 2,
+}
+
+/// <summary>Arte/prova enviada ao cliente (projetos e produção — F10-BE-11): arquivo, versão e decisão pelo link.</summary>
+public sealed record ServiceOrderProof(Guid Id, int Version, Guid FileId, string? Note, string Token, ProofStatus Status, DateTimeOffset SentAt, string? DecidedBy, string? Comment, DateTimeOffset? DecidedAt);
+
 /// <summary>Origem da OS: balcão, chamado público (F10-BE-12), contrato (F10-BE-10) ou garantia de outra OS (F10-BE-07).</summary>
 public sealed record ServiceOrderOrigin(string Source, Guid? WarrantyOfId = null, long? WarrantyOfNumber = null, Guid? ContractId = null)
 {
@@ -207,6 +217,8 @@ public sealed class ServiceOrder : AggregateRoot<Guid>
 
     private List<ServiceOrderChecklist> _checklists = [];
 
+    private List<ServiceOrderProof> _proofs = [];
+
     private ServiceOrder()
     {
     }
@@ -296,6 +308,14 @@ public sealed class ServiceOrder : AggregateRoot<Guid>
     public decimal StorageFee { get; private set; }
 
     public bool IsWarranty => WarrantyOfId is not null;
+
+    /// <summary>Local do atendimento em campo (vazio = balcão).</summary>
+    public string? ServiceAddress { get; private set; }
+
+    public IReadOnlyList<ServiceOrderProof> Proofs => _proofs;
+
+    /// <summary>Link da arte/prova pendente (busca pelo link público).</summary>
+    public string? ProofToken { get; private set; }
 
     public IReadOnlyList<ServiceOrderTimeEntry> TimeEntries => _timeEntries;
 
@@ -405,11 +425,50 @@ public sealed class ServiceOrder : AggregateRoot<Guid>
         return Result.Success();
     }
 
-    public void Assign(Guid? technicianUserId, ServiceOrderPriority priority, DateTimeOffset? dueAt)
+    public void Assign(Guid? technicianUserId, ServiceOrderPriority priority, DateTimeOffset? dueAt, string? serviceAddress = null)
     {
         TechnicianUserId = technicianUserId;
         Priority = priority;
         DueAt = dueAt;
+        ServiceAddress = string.IsNullOrWhiteSpace(serviceAddress) ? null : serviceAddress.Trim()[..Math.Min(serviceAddress.Trim().Length, 300)];
+    }
+
+    /// <summary>Envia uma nova versão da arte/prova para aprovação pelo link (a anterior pendente deixa de valer).</summary>
+    public Result<ServiceOrderProof> SendProof(Guid fileId, string? note, DateTimeOffset now)
+    {
+        if (IsFinal || Status == ServiceOrderStatus.Delivered || (note ?? string.Empty).Length > 500)
+        {
+            return ServiceOrderErrors.InvalidTransition;
+        }
+
+        var proof = new ServiceOrderProof(Ids.New(), _proofs.Count + 1, fileId, string.IsNullOrWhiteSpace(note) ? null : note.Trim(), NewToken(), ProofStatus.Pending, now, null, null, null);
+        _proofs = [.. _proofs.Select(p => p.Status == ProofStatus.Pending ? p with { Status = ProofStatus.Rejected, Comment = "Substituída por nova versão", DecidedAt = now } : p), proof];
+        _history = [.. _history, new ServiceOrderStatusChange(Status, now, $"Arte/prova v{proof.Version} enviada para aprovação", null)];
+        ProofToken = proof.Token;
+        return proof;
+    }
+
+    public ServiceOrderProof? ProofByToken(string token) => _proofs.FirstOrDefault(p => p.Token == token);
+
+    /// <summary>Decisão do cliente sobre a arte/prova (só a versão pendente).</summary>
+    public Result DecideProof(string token, bool approve, string decidedBy, string? comment, DateTimeOffset now)
+    {
+        var proof = ProofByToken(token);
+        if (proof is null || proof.Status != ProofStatus.Pending)
+        {
+            return ServiceOrderErrors.QuoteOutdated;
+        }
+
+        if (string.IsNullOrWhiteSpace(decidedBy) || (comment ?? string.Empty).Length > 1000 || (!approve && string.IsNullOrWhiteSpace(comment)))
+        {
+            return ServiceOrderErrors.InvalidOrder;
+        }
+
+        var name = decidedBy.Trim()[..Math.Min(decidedBy.Trim().Length, 120)];
+        ProofToken = null;
+        _proofs = _proofs.Select(p => p.Id == proof.Id ? p with { Status = approve ? ProofStatus.Approved : ProofStatus.Rejected, DecidedBy = name, Comment = comment?.Trim(), DecidedAt = now } : p).ToList();
+        _history = [.. _history, new ServiceOrderStatusChange(Status, now, $"Arte/prova v{proof.Version} {(approve ? "aprovada" : "com ajustes pedidos")} por {name}", null)];
+        return Result.Success();
     }
 
     /// <summary>Envia o orçamento: nova versão, novo link (o anterior deixa de valer) e validade de 7 dias (RN-SO-06).</summary>
@@ -719,6 +778,10 @@ public static class ServiceOrderErrors
     public static readonly Error InvalidChecklist = Error.Validation("serviceorders.invalid_checklist", "Modelo de checklist com nome e de 1 a 60 itens (chave e rótulo).");
     public static readonly Error ChecklistIncomplete = Error.Validation("serviceorders.checklist_incomplete", "Preencha os itens obrigatórios do checklist.");
     public static readonly Error InvalidContract = Error.Validation("serviceorders.invalid_contract", "Contrato com cliente, periodicidade de 1 a 24 meses e início válido.");
+    public static readonly Error InvalidVisit = Error.Validation("serviceorders.invalid_visit", "Visita com técnico, início e duração de 15 min a 12 h.");
+    public static readonly Error VisitConflict = Error.Conflict("serviceorders.visit_conflict", "O técnico já tem visita nesse horário.");
+    public static readonly Error InvalidLocation = Error.Validation("serviceorders.invalid_location", "Localização inválida.");
+    public static readonly Error NotYours = Error.NotFound("serviceorders.not_found", "Ordem de serviço não encontrada.");
     public static readonly Error TooManyRequests = Error.Validation("serviceorders.too_many_requests", "Já recebemos seus chamados de hoje. A loja vai entrar em contato.");
 }
 
@@ -985,5 +1048,150 @@ public sealed class MaintenanceContract : AggregateRoot<Guid>
     }
 
     public void MarkGenerated() => Generated++;
+}
+
+public enum VisitStatus
+{
+    Scheduled = 0,
+    InProgress = 1,
+    Done = 2,
+    Canceled = 3,
+}
+
+/// <summary>
+/// Visita em campo (F10-BE-09): técnico, janela, endereço, check-in e check-out com hora e geolocalização,
+/// relato do técnico e assinatura do cliente (arquivo "service_order_photo").
+/// </summary>
+public sealed class ServiceVisit : AggregateRoot<Guid>
+{
+    private ServiceVisit()
+    {
+    }
+
+    private ServiceVisit(Guid tenantId)
+        : base(Ids.New(), tenantId)
+    {
+    }
+
+    public Guid OrderId { get; private set; }
+
+    public long OrderNumber { get; private set; }
+
+    public string CustomerName { get; private set; } = string.Empty;
+
+    public string? CustomerPhone { get; private set; }
+
+    public string? AssetLabel { get; private set; }
+
+    public string? Address { get; private set; }
+
+    public Guid TechnicianUserId { get; private set; }
+
+    public DateTimeOffset StartAt { get; private set; }
+
+    public DateTimeOffset EndAt { get; private set; }
+
+    public VisitStatus Status { get; private set; }
+
+    public DateTimeOffset? CheckInAt { get; private set; }
+
+    public double? CheckInLatitude { get; private set; }
+
+    public double? CheckInLongitude { get; private set; }
+
+    public DateTimeOffset? CheckOutAt { get; private set; }
+
+    public double? CheckOutLatitude { get; private set; }
+
+    public double? CheckOutLongitude { get; private set; }
+
+    public string? Notes { get; private set; }
+
+    public string? SignedBy { get; private set; }
+
+    public Guid? SignatureFileId { get; private set; }
+
+    public bool Active => Status is VisitStatus.Scheduled or VisitStatus.InProgress;
+
+    public static Result<ServiceVisit> Schedule(Guid tenantId, ServiceOrder order, Guid technicianUserId, DateTimeOffset startAt, int durationMinutes, string? address)
+    {
+        if (technicianUserId == Guid.Empty || durationMinutes is < 15 or > 720 || order.IsFinal || order.Status == ServiceOrderStatus.Delivered)
+        {
+            return ServiceOrderErrors.InvalidVisit;
+        }
+
+        var addr = string.IsNullOrWhiteSpace(address) ? order.ServiceAddress : address.Trim();
+        return new ServiceVisit(tenantId)
+        {
+            OrderId = order.Id,
+            OrderNumber = order.Number,
+            CustomerName = order.CustomerName,
+            CustomerPhone = order.CustomerPhone,
+            AssetLabel = order.AssetLabel,
+            Address = addr is null ? null : addr[..Math.Min(addr.Length, 300)],
+            TechnicianUserId = technicianUserId,
+            StartAt = startAt,
+            EndAt = startAt.AddMinutes(durationMinutes),
+            Status = VisitStatus.Scheduled,
+        };
+    }
+
+    public bool Overlaps(DateTimeOffset start, DateTimeOffset end) => Active && StartAt < end && EndAt > start;
+
+    public Result CheckIn(double? latitude, double? longitude, DateTimeOffset now)
+    {
+        if (Status != VisitStatus.Scheduled)
+        {
+            return ServiceOrderErrors.InvalidTransition;
+        }
+
+        if (!ValidLocation(latitude, longitude))
+        {
+            return ServiceOrderErrors.InvalidLocation;
+        }
+
+        Status = VisitStatus.InProgress;
+        CheckInAt = now;
+        CheckInLatitude = latitude;
+        CheckInLongitude = longitude;
+        return Result.Success();
+    }
+
+    public Result CheckOut(double? latitude, double? longitude, string? notes, string? signedBy, Guid? signatureFileId, DateTimeOffset now)
+    {
+        if (Status != VisitStatus.InProgress)
+        {
+            return ServiceOrderErrors.InvalidTransition;
+        }
+
+        if (!ValidLocation(latitude, longitude) || (notes ?? string.Empty).Length > 2000)
+        {
+            return ServiceOrderErrors.InvalidLocation;
+        }
+
+        Status = VisitStatus.Done;
+        CheckOutAt = now;
+        CheckOutLatitude = latitude;
+        CheckOutLongitude = longitude;
+        Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        SignedBy = string.IsNullOrWhiteSpace(signedBy) ? null : signedBy.Trim()[..Math.Min(signedBy.Trim().Length, 120)];
+        SignatureFileId = signatureFileId;
+        return Result.Success();
+    }
+
+    public Result Cancel()
+    {
+        if (Status != VisitStatus.Scheduled)
+        {
+            return ServiceOrderErrors.InvalidTransition;
+        }
+
+        Status = VisitStatus.Canceled;
+        return Result.Success();
+    }
+
+    /// <summary>Sem permissão de localização o check-in vale sem coordenadas; com elas, precisam ser válidas.</summary>
+    private static bool ValidLocation(double? lat, double? lng) =>
+        (lat is null && lng is null) || (lat is >= -90 and <= 90 && lng is >= -180 and <= 180);
 }
 

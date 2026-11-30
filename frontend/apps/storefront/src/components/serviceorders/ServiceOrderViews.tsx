@@ -12,7 +12,7 @@ import Radio from '@mui/material/Radio';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { ApiError, decidePublicServiceOrderQuote, getPublicServiceOrderQuote, getPublicServiceOrderTracking, okData, placePublicServiceRequest, type PublicQuoteDto, type PublicServiceRequestResultDto, type PublicTrackingDto } from '@orbe/api-client';
+import { ApiError, decidePublicServiceOrderProof, decidePublicServiceOrderQuote, getPublicServiceOrderProof, getPublicServiceOrderQuote, getPublicServiceOrderTracking, okData, placePublicServiceRequest, type PublicProofDto, type PublicQuoteDto, type PublicServiceRequestResultDto, type PublicTrackingDto } from '@orbe/api-client';
 import { EmptyState, PhoneField } from '@orbe/ui';
 import { formatDate, formatMoney, formatTime } from '@orbe/utils';
 import { useEffect, useState } from 'react';
@@ -232,6 +232,76 @@ export function ServiceRequestView() {
               </Button>
             </>
           )}
+        </Stack>
+      </Card>
+    </Container>
+  );
+}
+
+/** Arte/prova para o cliente aprovar ou pedir ajustes (o pedido de ajuste exige comentário). */
+export function ProofView({ token }: { token: string }) {
+  const [proof, setProof] = useState<PublicProofDto | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [name, setName] = useState('');
+  const [comment, setComment] = useState('');
+  const [changes, setChanges] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getPublicServiceOrderProof(token)
+      .then((r) => {
+        const p = okData(r);
+        if (p && p.status === 'Pending') setProof(p);
+        else setMissing(true);
+      })
+      .catch(() => setMissing(true));
+  }, [token]);
+
+  if (done) return <EmptyState title={t('osPublic.proofDone')} />;
+  if (missing) return <EmptyState title={t('osPublic.proofNotFound')} />;
+  if (!proof) return <Loading />;
+
+  const decide = async (approve: boolean) => {
+    try {
+      await decidePublicServiceOrderProof(token, { approve, name, comment: comment || null });
+      setDone(true);
+    } catch {
+      setError(t('osPublic.error'));
+    }
+  };
+
+  return (
+    <Container maxWidth="md" sx={{ py: { xs: 3, md: 6 } }}>
+      <Card variant="outlined">
+        <Stack spacing={1.5} sx={{ p: { xs: 2.5, md: 4 } }}>
+          <Typography variant="h5" fontWeight={700}>
+            {t('osPublic.proofTitle', { number: String(proof.number), version: String(proof.version) })}
+          </Typography>
+          <Typography>{t('osPublic.proofIntro', { name: proof.customerName })}</Typography>
+          {proof.note && <Alert severity="info">{proof.note}</Alert>}
+          {proof.fileUrl && proof.contentType.startsWith('image/') ? (
+            <Box component="img" src={proof.fileUrl} alt={t('osPublic.proofOpen')} sx={{ maxWidth: '100%', borderRadius: 1, border: 1, borderColor: 'divider' }} />
+          ) : (
+            proof.fileUrl && (
+              <Button variant="outlined" href={proof.fileUrl} target="_blank" rel="noreferrer">
+                {t('osPublic.proofOpen')}
+              </Button>
+            )
+          )}
+          {error && <Alert severity="error">{error}</Alert>}
+          <TextField label={t('osPublic.yourName')} value={name} onChange={(e) => setName(e.target.value)} />
+          {changes && <TextField label={t('osPublic.proofComment')} value={comment} onChange={(e) => setComment(e.target.value)} multiline minRows={3} slotProps={{ htmlInput: { maxLength: 1000 } }} />}
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+            {!changes && (
+              <Button variant="contained" size="large" disabled={!name.trim()} onClick={() => void decide(true)}>
+                {t('osPublic.proofApprove')}
+              </Button>
+            )}
+            <Button size="large" color="inherit" disabled={!name.trim() || (changes && !comment.trim())} onClick={() => (changes ? void decide(false) : setChanges(true))}>
+              {t('osPublic.proofChanges')}
+            </Button>
+          </Stack>
         </Stack>
       </Card>
     </Container>

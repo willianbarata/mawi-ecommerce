@@ -1051,6 +1051,34 @@ async function assistenciaExtras() {
   console.log('  • Assistência TecFix: checklists de entrada (com assinatura e avarias) e de saída; armazenagem R$ 5/dia após 30 dias; chamados em http://tecfix.localhost:3001/chamado');
 }
 
+/** F10 campo (BE-09/FE-06): técnico de campo com visita hoje e OS atribuída na TecFix. Idempotente. */
+async function assistenciaCampo() {
+  const api = await loginAs('demo.assistencia@orbe.test');
+  if (!api) return;
+  const probe = await api.call('GET', `/service-orders/visits?from=${encodeURIComponent(new Date(Date.now() - 30 * 86_400_000).toISOString())}&to=${encodeURIComponent(new Date(Date.now() + 30 * 86_400_000).toISOString())}`, undefined, { allow: [403, 404] });
+  if (probe.status !== 200) return console.log('  • Assistência: visitas indisponíveis nesta API — pulando.');
+  if (probe.data.length > 0) return console.log('  • Assistência TecFix: técnico e visitas já existem — pulando.');
+
+  const roles = await api.get('/identity/roles');
+  const roleId = roles.find((r) => r.name === 'Técnico de campo')?.id
+    ?? (await api.post('/identity/roles', { name: 'Técnico de campo', permissions: ['serviceorders.own.read', 'serviceorders.own.write', 'files.files.write', 'catalog.items.read', 'customers.customers.read'] }));
+  await api.post('/identity/members', { name: 'Tiago Técnico', email: 'tiago.tecnico@orbe.test', phone: null, password: PASSWORD, roleIds: [roleId] }, { allow: [409] });
+  const tiago = (await api.get('/identity/members')).find((m) => m.email === 'tiago.tecnico@orbe.test');
+  if (!tiago) return;
+
+  const orders = await api.get('/service-orders');
+  const rodrigo = orders.find((o) => o.customerName === 'Rodrigo Alves');
+  if (rodrigo) await api.put(`/service-orders/${rodrigo.id}`, { diagnosis: 'Bateria estufada; troca necessária.', technicianUserId: tiago.userId, priority: 'High', dueAt: rodrigo.dueAt, serviceAddress: null });
+  const preventive = orders.find((o) => o.customerName === 'Júlia Ramos' && o.status === 'Open');
+  if (preventive) {
+    await api.put(`/service-orders/${preventive.id}`, { diagnosis: null, technicianUserId: tiago.userId, priority: 'Normal', dueAt: preventive.dueAt, serviceAddress: 'Rua Augusta, 1500 — conj. 42, São Paulo' });
+    const start = new Date();
+    start.setHours(start.getHours() < 16 ? 16 : start.getHours() + 1, 0, 0, 0);
+    await api.post(`/service-orders/${preventive.id}/visits`, { technicianUserId: tiago.userId, startAt: start.toISOString(), durationMinutes: 90, address: null });
+  }
+  console.log('  • Assistência TecFix: técnico de campo tiago.tecnico@orbe.test (app em /minhas-os) com visita hoje na Rua Augusta e a OS do Rodrigo atribuída.');
+}
+
 // ---------------------------------------------------------------- Fiscal em homologação (F6)
 
 /**
@@ -1196,4 +1224,5 @@ console.log('\n🐶 Variação de serviço (pet shop)');
 await petshop();
 await assistencia();
 await assistenciaExtras();
+await assistenciaCampo();
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');

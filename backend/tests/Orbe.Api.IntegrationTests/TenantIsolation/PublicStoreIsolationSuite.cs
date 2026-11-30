@@ -35,7 +35,8 @@ public sealed record PublicWorld(
     string AppointmentTokenA,
     Guid ClassA,
     string QuoteTokenA,
-    string TrackingTokenA);
+    string TrackingTokenA,
+    string ProofTokenA);
 
 public sealed record PublicIsolationScenario(string Method, string RoutePattern, Func<PublicWorld, HttpClient, Func<string, HttpClient>, Task> ActAndAssert);
 
@@ -313,6 +314,12 @@ public static class PublicIsolationScenarios
             (await anon(w.HostA).GetAsync($"/api/v1/public/service-orders/quotes/{w.QuoteTokenA}")).StatusCode.ShouldBe(HttpStatusCode.OK);
         }),
         new("GET", "/api/v1/public/service-orders/tracking/{token}", async (w, b, _) => await Blocked(await b.GetAsync($"/api/v1/public/service-orders/tracking/{w.TrackingTokenA}"), HttpStatusCode.NotFound)),
+        new("GET", "/api/v1/public/service-orders/proofs/{token}", async (w, b, _) => await Blocked(await b.GetAsync($"/api/v1/public/service-orders/proofs/{w.ProofTokenA}"), HttpStatusCode.NotFound)),
+        new("POST", "/api/v1/public/service-orders/proofs/{token}/decision", async (w, b, anon) =>
+        {
+            await Blocked(await b.PostAsJsonAsync($"/api/v1/public/service-orders/proofs/{w.ProofTokenA}/decision", new { approve = true, name = "Invasor" }), HttpStatusCode.NotFound);
+            (await anon(w.HostA).GetFromJsonAsync<JsonElement>($"/api/v1/public/service-orders/proofs/{w.ProofTokenA}")).GetProperty("status").GetString().ShouldBe("Pending");
+        }),
         new("POST", "/api/v1/public/service-orders/requests", async (w, b, _) =>
         {
             // Chamado aberto no domínio da B vira OS da B: a A não ganha OS nova.
@@ -509,8 +516,10 @@ public sealed class PublicStoreIsolationSuite(ApiFixture fixture)
             var quoted = await (await a.PostAsync($"/api/v1/service-orders/{osId}/quote", null)).Content.ReadFromJsonAsync<JsonElement>();
             var quoteToken = quoted.GetProperty("quoteToken").GetString()!;
             var trackingToken = quoted.GetProperty("trackingToken").GetString()!;
+            var art = (await (await Orbe.Api.IntegrationTests.Modules.FilesEndpointTests.UploadAsync(a, Orbe.Api.IntegrationTests.Modules.FilesEndpointTests.Png(200, 100), "arte.png", "image/png", "attachment")).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+            var proofToken = (await (await a.PostAsJsonAsync($"/api/v1/service-orders/{osId}/proofs", new { fileId = art })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("proofs")[0].GetProperty("token").GetString()!;
 
-            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken, preorderToken, serviceA, professionalA, appointmentToken, classA, quoteToken, trackingToken);
+            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken, preorderToken, serviceA, professionalA, appointmentToken, classA, quoteToken, trackingToken, proofToken);
             return world;
         }
         finally

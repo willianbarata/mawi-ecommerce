@@ -16,4 +16,10 @@ public static class ServiceOrdersPermissions
 
     /// <summary>Tipos de OS (aprovação, prazo e garantia padrão).</summary>
     public const string SettingsManage = "serviceorders.settings.manage";
+
+    /// <summary>App do técnico: agenda e OS em que é o responsável ou tem visita (papel Técnico: serviceorders.own.*).</summary>
+    public const string OwnRead = "serviceorders.own.read";
+
+    /// <summary>App do técnico: check-in/out, checklist, peça usada, horas e etapa de execução nas próprias OS.</summary>
+    public const string OwnWrite = "serviceorders.own.write";
 }
