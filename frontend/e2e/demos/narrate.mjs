@@ -35,6 +35,11 @@ function readEnv() {
 
 const env = readEnv();
 const DRY = env.DEMO_TTS === 'dry';
+// Provedor da voz: google (Gemini TTS, chave do Google AI Studio) ou elevenlabs. Padrão: google se houver chave.
+const GOOGLE_KEY = env.GOOGLE_API_KEY || env.GOOGLE_IA_STUDIO || env.GEMINI_API_KEY;
+const PROVIDER = env.DEMO_TTS_PROVIDER || (GOOGLE_KEY ? 'google' : 'elevenlabs');
+const GOOGLE_VOICE = env.GOOGLE_VOICE || 'Charon';
+const GOOGLE_MODEL = env.GOOGLE_TTS_MODEL || 'gemini-2.5-flash-preview-tts';
 // Voz multilíngue padrão da ElevenLabs (fala português); troque em ELEVENLABS_VOICE_ID.
 const VOICE = env.ELEVENLABS_VOICE_ID || 'EXAVITQu4vr4xnSDxMaL';
 const MODEL = env.ELEVENLABS_MODEL || 'eleven_multilingual_v2';
@@ -42,14 +47,55 @@ const MODEL = env.ELEVENLABS_MODEL || 'eleven_multilingual_v2';
 const probe = (file) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]).toString().trim());
 const ff = (args) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...args], { stdio: 'inherit' });
 
-/** Áudio da fala (cache por texto + voz): ElevenLabs, ou silêncio estimado no modo de ensaio. */
-async function speak(text) {
-  const id = createHash('sha1').update(`${DRY ? 'dry' : VOICE}|${MODEL}|${text}`).digest('hex').slice(0, 16);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Gemini TTS: devolve PCM 16 bits 24 kHz mono, convertido para MP3. Tenta de novo quando bate no limite de uso. */
+async function speakGoogle(text, style, file) {
+  const prompt = `${style}: ${text}`;
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GOOGLE_MODEL}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GOOGLE_KEY },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: GOOGLE_VOICE } } } },
+      }),
+    });
+    if (res.status === 429 || res.status >= 500) {
+      if (attempt >= 8) throw new Error(`Google TTS ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      const wait = Math.min(60_000, 5_000 * attempt);
+      console.log(`  limite do Google (${res.status}) — aguardando ${wait / 1000}s…`);
+      await sleep(wait);
+      continue;
+    }
+    if (!res.ok) throw new Error(`Google TTS ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    const data = await res.json();
+    const inline = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData;
+    if (!inline) throw new Error(`Google TTS sem áudio: ${JSON.stringify(data).slice(0, 300)}`);
+    const pcm = `${file}.pcm`;
+    writeFileSync(pcm, Buffer.from(inline.data, 'base64'));
+    // Tira o silêncio do começo e do fim para o encaixe ficar justo.
+    ff(['-f', 's16le', '-ar', '24000', '-ac', '1', '-i', pcm, '-af', 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse', '-ar', '44100', '-b:a', '160k', file]);
+    return;
+  }
+}
+
+const STYLE_HOOK = 'Leia em português do Brasil, como a abertura de um comercial: animado, confiante, ritmo rápido e envolvente';
+const STYLE_STEP = 'Leia em português do Brasil, explicando com clareza e simpatia, ritmo natural de apresentação de produto';
+
+/** Áudio da fala (cache por texto + voz): Google ou ElevenLabs, ou silêncio estimado no modo de ensaio. */
+async function speak(text, style = STYLE_STEP) {
+  const voiceTag = DRY ? 'dry' : PROVIDER === 'google' ? `g:${GOOGLE_VOICE}:${GOOGLE_MODEL}:${style}` : `e:${VOICE}:${MODEL}`;
+  const id = createHash('sha1').update(`${voiceTag}|${text}`).digest('hex').slice(0, 16);
   const file = join(VOICE_DIR, `${id}.${DRY ? 'wav' : 'mp3'}`);
   if (existsSync(file)) return file;
   if (DRY) {
     const seconds = Math.max(1.2, text.length / 15);
     ff(['-f', 'lavfi', '-i', `anullsrc=r=44100:cl=stereo`, '-t', seconds.toFixed(2), file]);
+    return file;
+  }
+  if (PROVIDER === 'google') {
+    await speakGoogle(text, style, file);
     return file;
   }
   if (!env.ELEVENLABS_API_KEY) throw new Error('Falta ELEVENLABS_API_KEY em demos/.env (ou use DEMO_TTS=dry).');
@@ -168,10 +214,10 @@ async function render(name, vertical) {
   const { output: clean } = compose(name, { vertical, body: true, clean: true });
   if (captions.length !== narration.steps.length) throw new Error(`${name}: ${captions.length} legendas e ${narration.steps.length} falas — ajuste demos/narration.json`);
 
-  const hookVoice = await speak(narration.hook.voice);
+  const hookVoice = await speak(narration.hook.voice, STYLE_HOOK);
   const voices = [];
   for (const line of narration.steps) voices.push(await speak(line));
-  const outroVoice = await speak(narration.outro);
+  const outroVoice = await speak(narration.outro, STYLE_HOOK);
 
   // Momento do gancho: o passo escolhido (hook.fromStep) ou o de ~60% da história.
   const step = narration.hook.fromStep ?? Math.floor(captions.length * 0.6);
