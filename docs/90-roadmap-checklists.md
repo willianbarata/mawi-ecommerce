@@ -416,7 +416,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 
 ### Testes
 - [x] F9-QA-01 CA-SCH-01..06; testes de propriedade (*property-based*) do motor de slots com fusos e horário de verão histórico. _(CA-SCH-01..06 com testes nomeados; propriedades do motor verificadas em 600 agendas aleatórias com sementes fixas, sem dependência nova; dias de troca do horário de verão de São Paulo em 2018 e 2019)_
-- [ ] F9-QA-02 E2E fluxo 6; carga: 100 reservas simultâneas no mesmo dia sem sobreposição. *(parcial: carga com 100 reservas simultâneas sem sobreposição — achou e corrigiu o esgotamento de conexões (pool limitado a 40); E2E com Playwright do fluxo 6 pendente)*
+- [x] F9-QA-02 E2E fluxo 6; carga: 100 reservas simultâneas no mesmo dia sem sobreposição. _(E2E Playwright `frontend/e2e/tests/scheduling.spec.ts`: reserva online com sinal → sinal pago → chegou → concluir → comissão de R$ 40; carga com 100 reservas simultâneas sem sobreposição, que revelou e corrigiu o esgotamento de conexões)_
 
 **Critério de saída (M3):** barbearia/salão e uma clínica piloto operando agenda online, lembretes e comissões.
 
