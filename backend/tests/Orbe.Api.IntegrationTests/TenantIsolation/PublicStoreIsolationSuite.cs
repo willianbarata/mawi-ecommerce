@@ -36,7 +36,9 @@ public sealed record PublicWorld(
     Guid ClassA,
     string QuoteTokenA,
     string TrackingTokenA,
-    string ProofTokenA);
+    string ProofTokenA,
+    string LoyaltyTokenA,
+    string SurveyTokenA);
 
 public sealed record PublicIsolationScenario(string Method, string RoutePattern, Func<PublicWorld, HttpClient, Func<string, HttpClient>, Task> ActAndAssert);
 
@@ -320,6 +322,20 @@ public static class PublicIsolationScenarios
             await Blocked(await b.PostAsJsonAsync($"/api/v1/public/service-orders/proofs/{w.ProofTokenA}/decision", new { approve = true, name = "Invasor" }), HttpStatusCode.NotFound);
             (await anon(w.HostA).GetFromJsonAsync<JsonElement>($"/api/v1/public/service-orders/proofs/{w.ProofTokenA}")).GetProperty("status").GetString().ShouldBe("Pending");
         }),
+        // CRM (F11): contato pelo site, saldo de fidelidade e NPS pelos links da A, chamados no domínio da B.
+        new("POST", "/api/v1/public/crm/leads", async (w, b, _) =>
+        {
+            var before = (await w.AdminA.GetFromJsonAsync<JsonElement>("/api/v1/crm/leads")).GetArrayLength();
+            (await b.PostAsJsonAsync("/api/v1/public/crm/leads", new { name = "Contato no domínio B", phone = "11966665555" })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await w.AdminA.GetFromJsonAsync<JsonElement>("/api/v1/crm/leads")).GetArrayLength().ShouldBe(before);
+        }),
+        new("GET", "/api/v1/public/crm/loyalty/{token}", async (w, b, _) => await Blocked(await b.GetAsync($"/api/v1/public/crm/loyalty/{w.LoyaltyTokenA}"), HttpStatusCode.NotFound)),
+        new("GET", "/api/v1/public/crm/surveys/{token}", async (w, b, _) => await Blocked(await b.GetAsync($"/api/v1/public/crm/surveys/{w.SurveyTokenA}"), HttpStatusCode.NotFound)),
+        new("POST", "/api/v1/public/crm/surveys/{token}", async (w, b, anon) =>
+        {
+            await Blocked(await b.PostAsJsonAsync($"/api/v1/public/crm/surveys/{w.SurveyTokenA}", new { score = 0, comment = "Invasão" }), HttpStatusCode.NotFound);
+            (await anon(w.HostA).GetFromJsonAsync<JsonElement>($"/api/v1/public/crm/surveys/{w.SurveyTokenA}")).GetProperty("answered").GetBoolean().ShouldBeFalse();
+        }),
         new("POST", "/api/v1/public/service-orders/requests", async (w, b, _) =>
         {
             // Chamado aberto no domínio da B vira OS da B: a A não ganha OS nova.
@@ -517,9 +533,12 @@ public sealed class PublicStoreIsolationSuite(ApiFixture fixture)
             var quoteToken = quoted.GetProperty("quoteToken").GetString()!;
             var trackingToken = quoted.GetProperty("trackingToken").GetString()!;
             var art = (await (await Orbe.Api.IntegrationTests.Modules.FilesEndpointTests.UploadAsync(a, Orbe.Api.IntegrationTests.Modules.FilesEndpointTests.Png(200, 100), "arte.png", "image/png", "attachment")).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+            var crmCustomer = await (await a.PostAsJsonAsync("/api/v1/customers", new { type = "Individual", name = "Cliente CRM Segredo A", phone = "11977771234", allowDuplicate = true })).Content.ReadFromJsonAsync<Guid>();
+            var loyaltyToken = (await a.GetFromJsonAsync<JsonElement>($"/api/v1/crm/loyalty/{crmCustomer}/ledger")).GetProperty("token").GetString()!;
+            var surveyToken = (await (await a.PostAsJsonAsync("/api/v1/crm/surveys", new { customerId = crmCustomer })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString()!;
             var proofToken = (await (await a.PostAsJsonAsync($"/api/v1/service-orders/{osId}/proofs", new { fileId = art })).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("proofs")[0].GetProperty("token").GetString()!;
 
-            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken, preorderToken, serviceA, professionalA, appointmentToken, classA, quoteToken, trackingToken, proofToken);
+            world = new PublicWorld(tenantA, hostA, hostB, storeA, storeB, itemA, itemB, cartSession, checkoutA, buyerToken, ruleA, a, foodItem, foodToken, tableToken, preorderToken, serviceA, professionalA, appointmentToken, classA, quoteToken, trackingToken, proofToken, loyaltyToken, surveyToken);
             return world;
         }
         finally

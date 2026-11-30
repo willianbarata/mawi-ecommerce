@@ -28,6 +28,13 @@ builder.Host.UseSerilog((context, configuration) => configuration
 
 builder.Services.AddOrbeWeb(builder.Configuration, modules);
 
+// Em produção as rotinas por empresa rodam no Worker; em desenvolvimento podem rodar na própria API.
+if (builder.Configuration.GetValue("Jobs:Enabled", false))
+{
+    builder.Services.AddSingleton<Orbe.Infrastructure.Jobs.TenantRoutinesBackgroundService>();
+    builder.Services.AddHostedService(sp => sp.GetRequiredService<Orbe.Infrastructure.Jobs.TenantRoutinesBackgroundService>());
+}
+
 var app = builder.Build();
 
 if (migrateOnly)

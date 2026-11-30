@@ -221,7 +221,8 @@ internal sealed class UpdateServiceOrdersSettingsHandler(ServiceOrdersSettingsPr
 }
 
 /// <summary>Lembrete de retirada para OS concluídas há mais que a carência (aviso de armazenagem — F10-BE-07).</summary>
-public sealed record SendStorageNoticesCommand : ICommand<int>;
+/// <param name="OnlyDue">Pela rotina diária: avisa no dia em que vence a carência e depois a cada 7 dias (sem repetir todo dia).</param>
+public sealed record SendStorageNoticesCommand(bool OnlyDue = false) : ICommand<int>;
 
 internal sealed class SendStorageNoticesHandler(IServiceOrderRepository repository, ServiceOrdersSettingsProvider settings, CustomerNotices notices, IClock clock) : ICommandHandler<SendStorageNoticesCommand, int>
 {
@@ -230,7 +231,8 @@ internal sealed class SendStorageNoticesHandler(IServiceOrderRepository reposito
         var s = await settings.GetAsync(cancellationToken);
         var now = clock.UtcNow;
         var waiting = (await repository.SearchAsync(ServiceOrderStatus.Completed, null, null, null, null, 500, cancellationToken))
-            .Where(o => o.CompletedAt is { } done && (now - done).TotalDays >= s.StorageGraceDays).ToList();
+            .Where(o => o.CompletedAt is { } done && (now - done).TotalDays >= s.StorageGraceDays
+                && (!r.OnlyDue || ((int)Math.Floor((now - done).TotalDays) - s.StorageGraceDays) % 7 == 0)).ToList();
         foreach (var o in waiting)
         {
             var fee = o.StorageFeeAt(now, s.StorageGraceDays, s.StorageFeePerDay);

@@ -361,6 +361,9 @@ public sealed class ServiceOrdersModule : IModule, IModuleMigrator
         services.AddScoped<ServiceOrderDetails>();
         services.AddScoped<IServiceVisitRepository, ServiceVisitRepository>();
         services.AddScoped<MyOrders>();
+        services.AddScoped<IServiceOrdersApi, ServiceOrdersApi>();
+        services.AddScoped<ITenantRoutine, ContractOrdersRoutine>();
+        services.AddScoped<ITenantRoutine, StorageNoticesRoutine>();
         services.AddSingleton<IServiceOrderDocuments, ServiceOrderDocuments>();
         services.AddHandlersFromAssembly(typeof(IServiceOrderRepository).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))

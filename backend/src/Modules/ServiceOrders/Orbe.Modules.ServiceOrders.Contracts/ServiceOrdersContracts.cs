@@ -1,5 +1,17 @@
 namespace Orbe.Modules.ServiceOrders.Contracts;
 
+public sealed record ServiceOrderBrief(Guid Id, long Number, string Status, DateTimeOffset OpenedAt, decimal Total, string? AssetLabel, string Report);
+
+public sealed record ServiceOrderLineRequest(Guid ItemId, decimal Quantity);
+
+/// <summary>Usado pelo CRM: abrir OS a partir de um negócio ganho (RN-CRM-06, CA-SO via CA-CRM-04) e linha do tempo do cliente.</summary>
+public interface IServiceOrdersApi
+{
+    Task<SharedKernel.Results.Result<ServiceOrderBrief>> OpenAsync(Guid customerId, string report, IReadOnlyList<ServiceOrderLineRequest> items, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ServiceOrderBrief>> ListByCustomerAsync(Guid customerId, CancellationToken cancellationToken);
+}
+
 public static class ServiceOrdersModuleInfo
 {
     public const string Code = "serviceorders";

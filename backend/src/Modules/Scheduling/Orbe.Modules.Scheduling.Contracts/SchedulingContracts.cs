@@ -2,6 +2,14 @@ using Orbe.SharedKernel.Events;
 
 namespace Orbe.Modules.Scheduling.Contracts;
 
+public sealed record AppointmentBrief(Guid Id, DateTimeOffset StartAt, string ServiceName, string Status, decimal Price);
+
+/// <summary>Usado pelo CRM: agendamentos do cliente para a linha do tempo (ficha 360).</summary>
+public interface ISchedulingQueries
+{
+    Task<IReadOnlyList<AppointmentBrief>> ListByCustomerAsync(Guid customerId, string? phone, CancellationToken cancellationToken);
+}
+
 public static class SchedulingModuleInfo
 {
     public const string Code = "scheduling";

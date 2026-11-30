@@ -29,6 +29,38 @@ public sealed record OrderCompletedIntegrationEvent(Guid TenantId, Guid OrderId,
 
 public sealed record OrderCanceledIntegrationEvent(Guid TenantId, Guid OrderId, long? Number, string Reason, bool WasPaid) : IntegrationEvent(TenantId);
 
+/// <summary>Devolução registrada (total ou parcial): o CRM estorna o cashback proporcional (RN-CRM-04).</summary>
+public sealed record OrderReturnedIntegrationEvent(Guid TenantId, Guid OrderId, Guid ReturnId, Guid? CustomerId, decimal Amount, decimal OrderTotal) : IntegrationEvent(TenantId);
+
+public sealed record CustomerPurchaseStats(Guid CustomerId, int Orders, decimal Total, DateTimeOffset FirstAt, DateTimeOffset LastAt);
+
+public sealed record CustomerPurchaseLine(Guid ItemId, string Name, decimal Quantity, decimal Total);
+
+/// <summary>Compra paga (não cancelada) do cliente, para indicadores, linha do tempo e atribuição de campanhas.</summary>
+public sealed record CustomerPurchase(Guid OrderId, long? Number, Guid CustomerId, string Channel, DateTimeOffset At, decimal Total, string? CouponCode, IReadOnlyList<CustomerPurchaseLine> Lines);
+
+public sealed record CrmQuoteLine(Guid ItemId, decimal Quantity);
+
+public sealed record CrmCreatedQuote(Guid Id, long Number, decimal Total);
+
+/// <summary>Consultas e ações de vendas usadas pelo CRM (F11): histórico pago, crédito na loja e orçamento a partir do negócio.</summary>
+public interface ISalesCrmService
+{
+    /// <summary>Indicadores por cliente (pedidos pagos e não cancelados); sem filtro, todos os clientes com compra.</summary>
+    Task<IReadOnlyList<CustomerPurchaseStats>> GetCustomerStatsAsync(IReadOnlyCollection<Guid>? customerIds, CancellationToken cancellationToken);
+
+    /// <summary>Compras pagas dos clientes informados (null = todos) desde a data, mais recentes primeiro.</summary>
+    Task<IReadOnlyList<CustomerPurchase>> GetPurchasesAsync(IReadOnlyCollection<Guid>? customerIds, DateTimeOffset? since, int take, CancellationToken cancellationToken);
+
+    /// <summary>A compra, se o pedido estiver pago, não cancelado e tiver cliente.</summary>
+    Task<CustomerPurchase?> GetPaidPurchaseAsync(Guid orderId, CancellationToken cancellationToken);
+
+    /// <summary>Crédito na loja (resgate de cashback/pontos); idempotente pela referência.</summary>
+    Task<SharedKernel.Results.Result> GrantStoreCreditAsync(Guid customerId, decimal amount, Guid reference, string description, CancellationToken cancellationToken);
+
+    Task<SharedKernel.Results.Result<CrmCreatedQuote>> CreateQuoteAsync(Guid customerId, IReadOnlyList<CrmQuoteLine> lines, string? notes, CancellationToken cancellationToken);
+}
+
 public sealed record OrderBalance(Guid OrderId, long? Number, string Status, decimal Total, decimal Balance, string? CustomerName);
 
 /// <summary>Usado pelo módulo de pagamentos: saldo a cobrar e registro do pagamento confirmado pelo PSP.</summary>

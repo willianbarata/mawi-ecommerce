@@ -17,6 +17,10 @@ builder.Services.AddOrbeWeb(builder.Configuration, ModuleCatalog.All);
 builder.Services.AddQuartz();
 builder.Services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
 
+// Rotinas por empresa de todos os módulos (lembretes, OS preventivas, campanhas, NPS, fidelidade...).
+builder.Services.AddSingleton<Orbe.Infrastructure.Jobs.TenantRoutinesBackgroundService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<Orbe.Infrastructure.Jobs.TenantRoutinesBackgroundService>());
+
 var app = builder.Build();
 app.MapHealthChecks("/health/live");
 await app.RunAsync();

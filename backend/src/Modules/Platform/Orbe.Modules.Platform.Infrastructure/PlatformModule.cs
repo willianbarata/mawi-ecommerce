@@ -45,6 +45,7 @@ public sealed class PlatformModule : IModule, IModuleMigrator
         services.AddScoped<ITenantAccessGuard>(sp => sp.GetRequiredService<TenantServices>());
         services.AddScoped<ITenantCache>(sp => sp.GetRequiredService<TenantServices>());
         services.AddSingleton<IDnsVerifier, DnsTxtVerifier>();
+        services.AddScoped<IActiveTenantDirectory, ActiveTenantDirectory>();
         services.AddHandlersFromAssembly(typeof(ITenantRepository).Assembly);
 
         if (configuration.GetValue("Outbox:Enabled", true))

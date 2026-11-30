@@ -16,6 +16,7 @@ using Orbe.Modules.Pos.Infrastructure;
 using Orbe.Modules.Sales.Infrastructure;
 using Orbe.Modules.Scheduling.Infrastructure;
 using Orbe.Modules.ServiceOrders.Infrastructure;
+using Orbe.Modules.Crm.Infrastructure;
 using Orbe.Modules.Storefront.Infrastructure;
 using Orbe.Modules.Template.Infrastructure;
 using Orbe.Web.Modules;
@@ -46,6 +47,7 @@ public static class ModuleCatalog
         new PosModule(),
         new SchedulingModule(),
         new ServiceOrdersModule(),
+        new CrmModule(),
         new TemplateModule(),
     ];
 }

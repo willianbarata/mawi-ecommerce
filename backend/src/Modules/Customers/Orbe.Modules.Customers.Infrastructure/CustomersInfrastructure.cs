@@ -143,6 +143,19 @@ internal sealed class CustomerRepository(CustomersDbContext db) : ICustomerRepos
 {
     public Task<Customer?> GetAsync(Guid id, CancellationToken cancellationToken) => db.Customers.SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<(Customer Customer, DateTimeOffset CreatedAt)>> ListActiveAsync(IReadOnlyCollection<Guid>? ids, int take, CancellationToken cancellationToken)
+    {
+        var q = db.Customers.AsNoTracking().Where(c => c.Status == CustomerStatus.Active);
+        if (ids is not null)
+        {
+            var list = ids.ToList();
+            q = q.Where(c => list.Contains(c.Id));
+        }
+
+        var rows = await q.OrderBy(c => c.Name).Take(take).Select(c => new { Customer = c, CreatedAt = EF.Property<DateTimeOffset>(c, "created_at") }).ToListAsync(cancellationToken);
+        return rows.Select(r => (r.Customer, r.CreatedAt)).ToList();
+    }
+
     public async Task<PagedResult<Customer>> SearchAsync(string? text, string? tag, bool includeInactive, PageRequest page, CancellationToken cancellationToken)
     {
         var query = db.Customers.AsNoTracking().Where(c => c.Status != CustomerStatus.Merged && c.Status != CustomerStatus.Anonymized);
@@ -335,6 +348,12 @@ internal sealed class CustomerQueriesAdapter(ICustomerRepository repository, ITe
         await repository.GetAsync(customerId, cancellationToken) is { } c ? new CustomerSummary(c.Id, c.Name, c.Document, c.Phone, c.Email) : null;
 
     private static readonly string[] SensitiveAssetKeys = ["unlock", "password", "senha", "pin"];
+
+    public async Task<IReadOnlyList<CustomerDirectoryEntry>> ListDirectoryAsync(IReadOnlyCollection<Guid>? ids, CancellationToken cancellationToken) =>
+        (await repository.ListActiveAsync(ids, 100_000, cancellationToken))
+            .Select(x => new CustomerDirectoryEntry(x.Customer.Id, x.Customer.Name, x.Customer.Phone, x.Customer.Email, x.Customer.BirthDate, x.Customer.Tags,
+                ConsentPurposes.All.Where(x.Customer.HasConsent).ToList(), x.CreatedAt))
+            .ToList();
 
     public async Task<CustomerAssetSummary?> GetAssetAsync(Guid customerId, Guid assetId, CancellationToken cancellationToken)
     {

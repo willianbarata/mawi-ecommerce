@@ -16,6 +16,9 @@ public interface ICustomerRepository
 {
     Task<Customer?> GetAsync(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>Ativos com a data de cadastro (diretório do CRM).</summary>
+    Task<IReadOnlyList<(Customer Customer, DateTimeOffset CreatedAt)>> ListActiveAsync(IReadOnlyCollection<Guid>? ids, int take, CancellationToken cancellationToken);
+
     Task<PagedResult<Customer>> SearchAsync(string? text, string? tag, bool includeInactive, PageRequest page, CancellationToken cancellationToken);
 
     /// <summary>Possíveis duplicados por documento, celular ou e-mail (RN-CUS-02).</summary>

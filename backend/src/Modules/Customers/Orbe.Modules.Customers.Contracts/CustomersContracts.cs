@@ -29,6 +29,9 @@ public static class ConsentPurposes
 
 public sealed record CustomerSummary(Guid Id, string Name, string? Document, string? Phone, string? Email);
 
+/// <summary>Cliente ativo para segmentação (CRM): contato, aniversário, tags e consentimentos concedidos.</summary>
+public sealed record CustomerDirectoryEntry(Guid Id, string Name, string? Phone, string? Email, DateOnly? BirthDate, IReadOnlyList<string> Tags, IReadOnlyList<string> Consents, DateTimeOffset CreatedAt);
+
 /// <summary>Ativo do cliente para outros módulos (OS): tipo, nome e campos públicos (sem senha).</summary>
 public sealed record CustomerAssetSummary(Guid Id, Guid CustomerId, string AssetType, string Name, IReadOnlyDictionary<string, string> Fields)
 {
@@ -52,6 +55,9 @@ public interface ICustomerQueries
 
     /// <summary>Ativo do cliente (null se não for dele ou não existir).</summary>
     Task<CustomerAssetSummary?> GetAssetAsync(Guid customerId, Guid assetId, CancellationToken cancellationToken);
+
+    /// <summary>Clientes ativos (sem mesclados/anonimizados) para segmentos e campanhas; sem filtro, todos.</summary>
+    Task<IReadOnlyList<CustomerDirectoryEntry>> ListDirectoryAsync(IReadOnlyCollection<Guid>? ids, CancellationToken cancellationToken);
 }
 
 public sealed record CustomerCreatedIntegrationEvent(Guid TenantId, Guid CustomerId, string Name) : IntegrationEvent(TenantId);

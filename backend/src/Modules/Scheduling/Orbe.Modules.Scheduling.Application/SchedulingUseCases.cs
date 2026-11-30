@@ -29,6 +29,8 @@ public interface ISchedulingRepository
 
     Task<IReadOnlyList<Appointment>> ListAppointmentsAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Appointment>> ListByCustomerAsync(Guid customerId, string? phone, int take, CancellationToken cancellationToken);
+
     Task<Appointment?> GetAppointmentAsync(Guid id, CancellationToken cancellationToken);
 
     Task<Appointment?> GetAppointmentByTokenAsync(string token, CancellationToken cancellationToken);

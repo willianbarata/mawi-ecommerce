@@ -1,3 +1,4 @@
+using Orbe.Application.Events;
 using Orbe.Application.Abstractions;
 using Orbe.Application.Messaging;
 using Orbe.Application.Pagination;
@@ -176,7 +177,8 @@ internal sealed class CreateReturnHandler(
     IOrderRepository orderRepo,
     IReturnRepository returnRepo,
     IStoreCreditRepository storeCredits,
-    IInventoryService inventory) : ICommandHandler<CreateReturnCommand, ReturnDto>
+    IInventoryService inventory,
+    IEventBus bus) : ICommandHandler<CreateReturnCommand, ReturnDto>
 {
     public async Task<Result<ReturnDto>> Handle(CreateReturnCommand r, CancellationToken cancellationToken)
     {
@@ -307,6 +309,7 @@ internal sealed class CreateReturnHandler(
         }
 
         returnRepo.Add(ret);
+        bus.Publish(new OrderReturnedIntegrationEvent(tenant.RequireTenantId(), order.Id, ret.Id, order.CustomerId, ret.Total, order.Total));
         await storeCredits.SaveChangesAsync(cancellationToken);
         await returnRepo.SaveChangesAsync(cancellationToken);
 
@@ -324,7 +327,8 @@ internal sealed class CreateExchangeHandler(
     ICatalogQueries catalog,
     IPricingService pricing,
     OrderStock stock,
-    IInventoryService inventory) : ICommandHandler<CreateExchangeCommand, ExchangeResultDto>
+    IInventoryService inventory,
+    IEventBus bus) : ICommandHandler<CreateExchangeCommand, ExchangeResultDto>
 {
     public async Task<Result<ExchangeResultDto>> Handle(CreateExchangeCommand r, CancellationToken cancellationToken)
     {
@@ -512,6 +516,7 @@ internal sealed class CreateExchangeHandler(
 
         orderRepo.Add(newOrder);
         returnRepo.Add(ret);
+        bus.Publish(new OrderReturnedIntegrationEvent(tenant.RequireTenantId(), originalOrder.Id, ret.Id, originalOrder.CustomerId, ret.Total, originalOrder.Total));
 
         await storeCredits.SaveChangesAsync(cancellationToken);
         await orderRepo.SaveChangesAsync(cancellationToken);

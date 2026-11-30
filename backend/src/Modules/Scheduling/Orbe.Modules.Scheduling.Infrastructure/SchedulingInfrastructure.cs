@@ -10,6 +10,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Orbe.Application;
+using Orbe.Application.Abstractions;
 using Orbe.Application.Messaging;
 using Orbe.Infrastructure;
 using Orbe.Infrastructure.Outbox;
@@ -390,6 +391,9 @@ internal sealed class SchedulingRepository(SchedulingDbContext db) : IScheduling
 
     public Task<Appointment?> GetAppointmentAsync(Guid id, CancellationToken cancellationToken) => db.Appointments.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Appointment>> ListByCustomerAsync(Guid customerId, string? phone, int take, CancellationToken cancellationToken) =>
+        await db.Appointments.AsNoTracking().Where(x => x.CustomerId == customerId || (phone != null && x.CustomerPhone == phone)).OrderByDescending(x => x.StartAt).Take(take).ToListAsync(cancellationToken);
+
     public Task<Appointment?> GetAppointmentByTokenAsync(string token, CancellationToken cancellationToken) => db.Appointments.SingleOrDefaultAsync(x => x.Token == token, cancellationToken);
 
     public async Task ExpirePendingAsync(DateTimeOffset now, CancellationToken cancellationToken)
@@ -511,6 +515,8 @@ public sealed class SchedulingModule : IModule, IModuleMigrator
         services.AddScoped<SensitiveRecords>();
         services.AddScoped<FormSubmitter>();
         services.AddScoped<MyProfessional>();
+        services.AddScoped<ISchedulingQueries, SchedulingQueries>();
+        services.AddScoped<ITenantRoutine, AppointmentRemindersRoutine>();
         services.AddHandlersFromAssembly(typeof(ISchedulingRepository).Assembly);
         if (configuration.GetValue("Outbox:Enabled", true))
         {
