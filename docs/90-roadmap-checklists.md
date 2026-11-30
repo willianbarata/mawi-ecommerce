@@ -233,7 +233,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 
 ### Frontend (storefront)
 - [x] F4-FE-01 Renderização do tema e dos blocos (home, páginas).
-- [ ] F4-FE-02 Categoria/busca com filtros (bottom sheet no celular) e autocompletar. *(parcial: categoria, busca e paginação prontas; faltam filtros e autocompletar)*
+- [x] F4-FE-02 Categoria/busca com filtros (bottom sheet no celular) e autocompletar. _(preço final, só disponíveis, opções de variação e ordenação na URL; lateral no desktop e gaveta de baixo no celular; facetas com contagem (`/public/catalog/facets`); autocompletar com foto e preço a partir de 2 letras. Tolerância a erros/"você quis dizer" fica para depois — docs/30)_
 - [ ] F4-FE-03 Página de produto (galeria, variações, preço/parcelas/Pix, frete por CEP, JSON-LD). *(parcial: galeria, grade com disponibilidade, preço com promoção, JSON-LD, adicionar ao carrinho e compra pelo WhatsApp; complementos (massa/borda/adicionais) com mín/máx validados e precificados no servidor; frete e prazo por CEP na página (estimativa); faltam parcelas)*
 - [x] F4-FE-04 Carrinho em drawer e checkout de uma página (identificação, entrega, pagamento, revisão). *(valores sempre calculados no servidor; identificação por código no checkout preenche nome e contato)*
 - [ ] F4-FE-05 Obrigado/acompanhamento em tempo real; minha conta (pedidos, endereços, dados, consentimentos). *(parcial: obrigado com QR Code Pix e confirmação automática; "Minha conta" com login por código e pedidos; faltam endereços, dados e consentimentos na conta)*

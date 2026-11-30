@@ -94,4 +94,45 @@ public sealed class PublicCatalogTests(ApiFixture fixture)
         other.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await other.Content.ReadAsStringAsync()).ShouldContain("storefront.domain_taken");
     }
+
+    private sealed record FacetValue(string Value, int Count);
+
+    private sealed record Facet(string Key, List<FacetValue> Values);
+
+    private sealed record Facets(int Total, int Available, decimal MinPrice, decimal MaxPrice, List<Facet> Attributes);
+
+    [Fact]
+    public async Task F4_FE_02_filtros_de_preco_disponibilidade_variacao_e_ordenacao_com_facetas()
+    {
+        var c = fixture.Factory.ClientFor(Guid.CreateVersion7(), "*");
+        var domain = $"filtros-{Guid.NewGuid():N}.orbe.test";
+        (await c.PutAsJsonAsync("/api/v1/storefront", new { name = "Loja Filtros", type = "Ecommerce", primaryDomain = domain })).EnsureSuccessStatusCode();
+
+        var cheap = await Post(c, "/api/v1/catalog/items", new { type = "Product", name = "Camiseta Básica", price = 40m, unit = "UN", trackStock = false, channels = new[] { "ecommerce" } });
+        var mid = await Post(c, "/api/v1/catalog/items", new { type = "Product", name = "Camiseta Estampada", price = 70m, unit = "UN", trackStock = true, channels = new[] { "ecommerce" } });
+        await Post(c, "/api/v1/catalog/items", new { type = "Product", name = "Camiseta Premium", price = 120m, unit = "UN", trackStock = false, channels = new[] { "ecommerce" } });
+        await c.PostAsJsonAsync($"/api/v1/catalog/items/{cheap}/grid", new { attributes = new[] { new { attribute = "Cor", values = new[] { "Azul", "Preto" } }, new { attribute = "Tamanho", values = new[] { "M" } } } });
+        await c.PostAsJsonAsync($"/api/v1/catalog/items/{mid}/grid", new { attributes = new[] { new { attribute = "Cor", values = new[] { "Preto" } }, new { attribute = "Tamanho", values = new[] { "G" } } } });
+
+        var anon = fixture.Factory.CreateClient();
+        async Task<Paged> Products(string query) => (await (await anon.SendAsync(Get($"/api/v1/public/catalog/products?q=camiseta&{query}", domain))).Content.ReadFromJsonAsync<Paged>())!;
+
+        (await Products("sort=price_desc")).Items.Select(i => i.Name).ShouldBe(["Camiseta Premium", "Camiseta Estampada", "Camiseta Básica"]);
+        (await Products("minPrice=50&maxPrice=100")).Items.ShouldHaveSingleItem().Name.ShouldBe("Camiseta Estampada");
+        (await Products("inStock=true&sort=price_asc")).Items.Select(i => i.Name).ShouldBe(["Camiseta Básica", "Camiseta Premium"]); // a estampada controla estoque e está zerada
+        (await Products("attr=Cor:Preto&sort=name")).Items.Select(i => i.Name).ShouldBe(["Camiseta Básica", "Camiseta Estampada"]);
+        (await Products("attr=Cor:Preto&attr=Tamanho:G")).Items.ShouldHaveSingleItem().Name.ShouldBe("Camiseta Estampada"); // chaves diferentes: E
+        (await Products("attr=Cor:Azul&attr=Cor:Preto&sort=name")).TotalCount.ShouldBe(2); // mesma chave: OU
+        var paged = await Products("sort=price_asc&pageSize=2&page=2");
+        paged.Items.ShouldHaveSingleItem().Name.ShouldBe("Camiseta Premium");
+        paged.TotalCount.ShouldBe(3);
+
+        var facets = (await (await anon.SendAsync(Get("/api/v1/public/catalog/facets?q=camiseta", domain))).Content.ReadFromJsonAsync<Facets>())!;
+        facets.Total.ShouldBe(3);
+        facets.Available.ShouldBe(2);
+        facets.MinPrice.ShouldBe(40m);
+        facets.MaxPrice.ShouldBe(120m);
+        facets.Attributes.Single(f => f.Key == "Cor").Values.Single(v => v.Value == "Preto").Count.ShouldBe(2);
+        facets.Attributes.Single(f => f.Key == "Tamanho").Values.Select(v => v.Value).ShouldBe(["M", "G"]);
+    }
 }

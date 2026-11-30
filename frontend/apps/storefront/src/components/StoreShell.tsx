@@ -2,7 +2,6 @@
 
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
 import RestaurantMenuIcon from '@mui/icons-material/RestaurantMenu';
-import SearchIcon from '@mui/icons-material/Search';
 import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import AppBar from '@mui/material/AppBar';
@@ -13,7 +12,6 @@ import Chip from '@mui/material/Chip';
 import Container from '@mui/material/Container';
 import Fab from '@mui/material/Fab';
 import IconButton from '@mui/material/IconButton';
-import InputBase from '@mui/material/InputBase';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Toolbar from '@mui/material/Toolbar';
@@ -22,12 +20,12 @@ import type { PublicCategoryDto, StorefrontPolicyPublicDto, StorefrontPublicDto 
 import { OrbeThemeProvider } from '@orbe/ui';
 import { formatCnpj } from '@orbe/utils';
 import NextLink from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { t } from '@/lib/i18n';
 import { brandFromTheme, parseMenu, whatsappLink } from '@/lib/theme';
 import { CartDrawer } from './cart/CartDrawer';
 import { CookieConsent } from './CookieConsent';
+import { SearchAutocomplete } from './SearchAutocomplete';
 import { CartProvider, useCart } from './cart/CartProvider';
 
 interface Props {
@@ -66,7 +64,7 @@ export function StoreShell({ store, categories, policies, hasMenu = false, child
                   {store.name}
                 </Typography>
               </Link>
-              <SearchBox />
+              <SearchAutocomplete />
               <Stack direction="row" spacing={2} sx={{ display: { xs: 'none', md: 'flex' } }}>
                 {header.map((item) => (
                   <Link key={item.url + item.label} component={NextLink} href={item.url} color="inherit" underline="hover" noWrap>
@@ -163,37 +161,6 @@ export function StoreShell({ store, categories, policies, hasMenu = false, child
       <CookieConsent googleAnalyticsId={store.googleAnalyticsId} metaPixelId={store.metaPixelId} />
       </CartProvider>
     </OrbeThemeProvider>
-  );
-}
-
-function SearchBox() {
-  const params = useSearchParams();
-  return (
-    <Box
-      component="form"
-      action="/busca"
-      role="search"
-      sx={{
-        flex: 1,
-        order: { xs: 3, md: 0 },
-        minWidth: { xs: '100%', md: 240 },
-        display: 'flex',
-        alignItems: 'center',
-        bgcolor: 'background.paper',
-        color: 'text.primary',
-        borderRadius: 1,
-        px: 1.5,
-      }}
-    >
-      <SearchIcon color="action" />
-      <InputBase
-        name="q"
-        defaultValue={params.get('q') ?? ''}
-        placeholder={t('store.search')}
-        inputProps={{ 'aria-label': t('store.search'), enterKeyHint: 'search' }}
-        sx={{ flex: 1, ml: 1, py: 0.75, fontSize: 16 }}
-      />
-    </Box>
   );
 }
 

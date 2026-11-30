@@ -339,6 +339,7 @@ public sealed class CatalogModule : IModule, IModuleMigrator
         services.AddScoped<IPricingRepository, PricingRepository>();
         services.AddScoped<ItemImageResolver>();
         services.AddScoped<PublicPricing>();
+        services.AddScoped<PublicCards>();
         services.AddScoped<ICatalogMenu, CatalogMenuService>();
         services.AddSingleton<ILabelRenderer, LabelRenderer>();
         services.AddScoped<IPricingService, PricingService>();
@@ -427,10 +428,16 @@ public sealed class CatalogModule : IModule, IModuleMigrator
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("PublicCatalogCategories");
         pub.MapGet("/products", async ([AsParameters] PublicProductsRequest q, IDispatcher d, CancellationToken ct) =>
-                (await d.Send(new PublicProductsQuery(q.Q, q.CategoryId, q.Page ?? 1, q.PageSize ?? 24, q.Channel ?? SalesChannels.Ecommerce), ct)).ToHttp())
+                (await d.Send(new PublicProductsQuery(q.Q, q.CategoryId, q.Page ?? 1, q.PageSize ?? 24, q.Channel ?? SalesChannels.Ecommerce,
+                    new PublicProductFilters(q.MinPrice, q.MaxPrice, q.InStock ?? false, q.Attr, q.Sort)), ct)).ToHttp())
             .Produces<PagedResult<PublicProductCardDto>>()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("PublicCatalogProducts");
+        pub.MapGet("/facets", async (string? q, Guid? categoryId, string? channel, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new PublicFacetsQuery(q, categoryId, channel ?? SalesChannels.Ecommerce), ct)).ToHttp())
+            .Produces<PublicFacetsDto>()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .WithName("PublicCatalogFacets");
         pub.MapGet("/products/{slugOrId}", async (string slugOrId, string? channel, IDispatcher d, CancellationToken ct) =>
                 (await d.Send(new PublicProductQuery(slugOrId, channel ?? SalesChannels.Ecommerce), ct)).ToHttp())
             .Produces<PublicProductDto>()
@@ -570,7 +577,12 @@ public sealed record PublicProductsRequest(
     [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "categoryId")] Guid? CategoryId,
     [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "page")] int? Page,
     [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "pageSize")] int? PageSize,
-    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "channel")] string? Channel);
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "channel")] string? Channel,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "minPrice")] decimal? MinPrice = null,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "maxPrice")] decimal? MaxPrice = null,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "inStock")] bool? InStock = null,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "attr")] string[]? Attr = null,
+    [property: Microsoft.AspNetCore.Mvc.FromQuery(Name = "sort")] string? Sort = null);
 
 public sealed record GridRequest(IReadOnlyList<GridAttributeDto> Attributes);
 

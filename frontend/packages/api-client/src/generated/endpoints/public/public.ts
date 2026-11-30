@@ -29,9 +29,11 @@ import type {
   PagedResultOfPublicProductCardDto,
   ProblemDetails,
   PublicCatalogCategoriesParams,
+  PublicCatalogFacetsParams,
   PublicCatalogProductParams,
   PublicCatalogProductsParams,
   PublicCategoryDto,
+  PublicFacetsDto,
   PublicProductDto,
   SearchSegmentsParams,
   SegmentDto,
@@ -501,7 +503,15 @@ export const getPublicCatalogProductsUrl = (params?: PublicCatalogProductsParams
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
-    
+    const explodeParameters = ["attr"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : v.toString());
+      });
+      return;
+    }
+      
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? 'null' : value.toString())
     }
@@ -587,6 +597,126 @@ export function usePublicCatalogProducts<TData = Awaited<ReturnType<typeof publi
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPublicCatalogProductsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type publicCatalogFacetsResponse200 = {
+  data: PublicFacetsDto
+  status: 200
+}
+
+export type publicCatalogFacetsResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+export type publicCatalogFacetsResponseSuccess = (publicCatalogFacetsResponse200) & {
+  headers: Headers;
+};
+export type publicCatalogFacetsResponseError = (publicCatalogFacetsResponse404) & {
+  headers: Headers;
+};
+
+export type publicCatalogFacetsResponse = (publicCatalogFacetsResponseSuccess | publicCatalogFacetsResponseError)
+
+export const getPublicCatalogFacetsUrl = (params?: PublicCatalogFacetsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/v1/public/catalog/facets?${stringifiedParams}` : `/api/v1/public/catalog/facets`
+}
+
+export const publicCatalogFacets = async (params?: PublicCatalogFacetsParams, options?: RequestInit): Promise<publicCatalogFacetsResponse> => {
+  
+  return orbeFetch<publicCatalogFacetsResponse>(getPublicCatalogFacetsUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getPublicCatalogFacetsQueryKey = (params?: PublicCatalogFacetsParams,) => {
+    return [
+    `/api/v1/public/catalog/facets`, ...(params ? [params]: [])
+    ] as const;
+    }
+
+    
+export const getPublicCatalogFacetsQueryOptions = <TData = Awaited<ReturnType<typeof publicCatalogFacets>>, TError = ProblemDetails>(params?: PublicCatalogFacetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogFacets>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPublicCatalogFacetsQueryKey(params);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicCatalogFacets>>> = ({ signal }) => publicCatalogFacets(params, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicCatalogFacets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PublicCatalogFacetsQueryResult = NonNullable<Awaited<ReturnType<typeof publicCatalogFacets>>>
+export type PublicCatalogFacetsQueryError = ProblemDetails
+
+
+export function usePublicCatalogFacets<TData = Awaited<ReturnType<typeof publicCatalogFacets>>, TError = ProblemDetails>(
+ params: undefined |  PublicCatalogFacetsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogFacets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicCatalogFacets>>,
+          TError,
+          Awaited<ReturnType<typeof publicCatalogFacets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePublicCatalogFacets<TData = Awaited<ReturnType<typeof publicCatalogFacets>>, TError = ProblemDetails>(
+ params?: PublicCatalogFacetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogFacets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicCatalogFacets>>,
+          TError,
+          Awaited<ReturnType<typeof publicCatalogFacets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePublicCatalogFacets<TData = Awaited<ReturnType<typeof publicCatalogFacets>>, TError = ProblemDetails>(
+ params?: PublicCatalogFacetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogFacets>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function usePublicCatalogFacets<TData = Awaited<ReturnType<typeof publicCatalogFacets>>, TError = ProblemDetails>(
+ params?: PublicCatalogFacetsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogFacets>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPublicCatalogFacetsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

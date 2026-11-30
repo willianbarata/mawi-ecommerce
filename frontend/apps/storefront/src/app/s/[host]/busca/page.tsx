@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
 import { Listing } from '@/components/Listing';
-import { getProducts } from '@/lib/api';
+import { getFacets, getProducts } from '@/lib/api';
+import { parseFilters, toApiParams } from '@/lib/filters';
 import { t } from '@/lib/i18n';
 
 type Params = Promise<{ host: string }>;
-type Search = Promise<{ q?: string; page?: string }>;
+type Search = Promise<Record<string, string | string[] | undefined>>;
 
 const PAGE_SIZE = 24;
 
 export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
-  const q = (await searchParams).q?.trim();
+  const raw = (await searchParams).q;
+  const q = (Array.isArray(raw) ? raw[0] : raw)?.trim();
   return { title: q ? t('store.searchResults', { q }) : t('store.allProducts'), robots: { index: false } };
 }
 
@@ -17,9 +19,11 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
 export default async function SearchPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   const host = decodeURIComponent((await params).host);
   const sp = await searchParams;
-  const q = sp.q?.trim().slice(0, 100) || undefined;
+  const rawQ = Array.isArray(sp.q) ? sp.q[0] : sp.q;
+  const q = rawQ?.trim().slice(0, 100) || undefined;
   const page = Math.max(1, Number(sp.page) || 1);
-  const result = await getProducts(host, { q, page, pageSize: PAGE_SIZE });
+  const filters = parseFilters(sp);
+  const [result, facets] = await Promise.all([getProducts(host, { q, page, pageSize: PAGE_SIZE, ...toApiParams(filters) }), getFacets(host, { q })]);
   return (
     <Listing
       title={q ? t('store.searchResults', { q }) : t('store.allProducts')}
@@ -29,6 +33,8 @@ export default async function SearchPage({ params, searchParams }: { params: Par
       total={Number(result.totalCount)}
       basePath="/busca"
       query={q ? { q } : {}}
+      filters={filters}
+      facets={facets}
     />
   );
 }

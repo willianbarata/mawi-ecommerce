@@ -408,5 +408,7 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 ## Pendências antigas — 30/11/2026 (tarde)
 - **Rotinas fiscais no Worker**: checagem diária do certificado A1 (F6-BE-10), fechamento do mês anterior enviado ao contador uma vez por mês (F6-BE-08; o e-mail aponta para a área do contador, sem anexo) e retransmissão das NFC-e em contingência a cada 15 min. Teste `F6_BE_08_...` (envia uma vez só).
 - **Busca universal Ctrl+K e unidade ativa (F1-FE-10)**: ícone de busca no cabeçalho ou Ctrl/Cmd+K; telas e ações sem ir ao servidor, clientes/itens/pedidos/OS a partir de 2 letras; setas + Enter. O seletor de unidade aparece com 2+ unidades; a escolha fica guardada por empresa (trocar de empresa não leva a unidade junto) e recarrega a tela. E2E `palette.spec.ts` passou.
-- Observação: a API aceita o cabeçalho `X-Establishment-Id` sem conferir se a unidade é da empresa (o RLS isola por empresa, mas um id inválido pode ir para pedidos). Fica registrado para validar no middleware.
+- **Unidade validada no servidor**: o middleware só aceita `X-Establishment-Id` de uma unidade da própria empresa (consulta sob RLS com cache); outra empresa ou id inexistente é ignorado. Teste `EstablishmentHeaderTests`.
+- **Vitrine: filtros e autocompletar (F4-FE-02)**: preço, só disponíveis, cor/tamanho com contagem, ordenação; lateral no desktop e gaveta de baixo no celular; autocompletar com foto e preço. Teste `F4_FE_02_...` e cenário público de isolamento das facetas. Verificado no navegador (Moda Urbana: filtro Azul → 1 produto; "tên" sugere o tênis).
+- Suíte completa do backend antes destas mudanças do catálogo: integração 794 + 1 ignorado, arquitetura 88, infraestrutura 29, unitários verdes.
 

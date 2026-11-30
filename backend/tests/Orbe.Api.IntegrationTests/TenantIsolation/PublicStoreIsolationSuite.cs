@@ -237,6 +237,12 @@ public static class PublicIsolationScenarios
         }),
         new("GET", $"{Cat}/categories", async (_, b, _) => await Blocked(await b.GetAsync($"{Cat}/categories"), HttpStatusCode.OK)),
         new("GET", $"{Cat}/products", async (_, b, _) => await Blocked(await b.GetAsync($"{Cat}/products?q=segredo"), HttpStatusCode.OK)),
+        new("GET", $"{Cat}/facets", async (_, b, _) =>
+        {
+            var r = await b.GetAsync($"{Cat}/facets?q=segredo");
+            await Blocked(r, HttpStatusCode.OK);
+            (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("total").GetInt32().ShouldBe(0);
+        }),
         new("GET", $"{Cat}/products/{{slugOrId}}", async (w, b, _) => await Blocked(await b.GetAsync($"{Cat}/products/{w.ItemA}"), HttpStatusCode.NotFound)),
 
         // Cardápio digital e delivery (F5): empresa resolvida pelo domínio

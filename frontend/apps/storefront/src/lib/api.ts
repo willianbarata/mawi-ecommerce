@@ -5,12 +5,14 @@ import {
   getPublicMenu,
   okData,
   publicCatalogCategories,
+  publicCatalogFacets,
   publicCatalogProduct,
   publicCatalogProducts,
   publicStorefront,
   publicStorefrontPage,
   publicStorefrontPolicies,
   publicStorefrontPolicy,
+  type PublicCatalogFacetsParams,
   type PublicCatalogProductsParams,
 } from '@orbe/api-client';
 import { cache } from 'react';
@@ -50,6 +52,11 @@ export const getCategories = cache(async (host: string) => okData(await orUndefi
 
 export async function getProducts(host: string, params: PublicCatalogProductsParams) {
   return okData(await orUndefined(publicCatalogProducts(params, init(host)))) ?? { items: [], page: 1, pageSize: params.pageSize ?? 24, totalCount: 0 };
+}
+
+/** Faixa de preço e opções de variação da busca/categoria, para os filtros (F4-FE-02). */
+export async function getFacets(host: string, params: PublicCatalogFacetsParams) {
+  return okData(await orUndefined(publicCatalogFacets(params, init(host))));
 }
 
 export const getProduct = cache(async (host: string, slugOrId: string) => okData(await orUndefined(publicCatalogProduct(slugOrId, undefined, init(host)))));

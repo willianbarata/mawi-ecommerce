@@ -92,3 +92,8 @@ loja, cardápio digital ([31](31-cardapio-restaurante.md)) e agenda online ([32]
 - CA-ECO-04: Página de produto contém JSON-LD `Product` válido (validador do Google) com preço e disponibilidade.
 - CA-ECO-05: Lojas de dois tenants nunca mostram itens uma da outra, mesmo com slugs iguais.
 - CA-ECO-06: Modo "Catálogo WhatsApp": ao finalizar, abre o WhatsApp do lojista com mensagem contendo itens, quantidades, total, nome e endereço do cliente.
+
+## Histórico de decisões (sessão de 30/11/2026)
+- **Filtros (F4-FE-02)**: preço (final, com promoção), disponibilidade, atributos de variação (mesma chave = OU, chaves diferentes = E) e ordenação (relevância, preço, nome, desconto). Com filtro ou ordenação, a API avalia até 200 itens da busca/categoria em memória — suficiente para os pilotos; acima disso precisa de índice/visão materializada (F12-BE-07).
+- **Marca** ainda não é filtro: o item não expõe a marca na vitrine. **Tolerância a erros e "você quis dizer"** ficam para depois; o autocompletar usa a mesma busca do catálogo.
+

@@ -161,9 +161,65 @@ internal sealed class PublicCategoriesHandler(ITenantContext tenant, ICatalogRep
     }
 }
 
-public sealed record PublicProductsQuery(string? Q, Guid? CategoryId, int Page = 1, int PageSize = 24, string Channel = SalesChannels.Ecommerce) : IQuery<PagedResult<PublicProductCardDto>>;
+/// <summary>
+/// Filtros da vitrine (F4-FE-02): preço final (com promoção), só disponíveis, opções de variação
+/// ("Cor:Azul"; mesma chave = OU, chaves diferentes = E) e ordenação.
+/// </summary>
+public sealed record PublicProductFilters(decimal? MinPrice = null, decimal? MaxPrice = null, bool InStock = false, IReadOnlyList<string>? Attributes = null, string? Sort = null)
+{
+    public bool Any => MinPrice is not null || MaxPrice is not null || InStock || Attributes is { Count: > 0 } || !string.IsNullOrWhiteSpace(Sort);
 
-internal sealed class PublicProductsHandler(ITenantContext tenant, ICatalogRepository repository, ItemImageResolver images, PublicPricing pricing)
+    /// <summary>Opções escolhidas agrupadas pela chave: { Cor: [Azul, Preto], Tamanho: [M] }.</summary>
+    public IReadOnlyDictionary<string, HashSet<string>> AttributeGroups =>
+        (Attributes ?? []).Select(a => a.Split(':', 2)).Where(p => p.Length == 2 && p[0].Trim().Length > 0 && p[1].Trim().Length > 0)
+            .GroupBy(p => p[0].Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Select(p => p[1].Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
+}
+
+public sealed record PublicProductsQuery(string? Q, Guid? CategoryId, int Page = 1, int PageSize = 24, string Channel = SalesChannels.Ecommerce, PublicProductFilters? Filters = null)
+    : IQuery<PagedResult<PublicProductCardDto>>;
+
+public sealed record PublicFacetValueDto(string Value, int Count);
+
+public sealed record PublicFacetDto(string Key, IReadOnlyList<PublicFacetValueDto> Values);
+
+/// <summary>Faixa de preço, disponíveis e opções de variação dos produtos da busca/categoria, para montar os filtros.</summary>
+public sealed record PublicFacetsDto(int Total, int Available, decimal MinPrice, decimal MaxPrice, IReadOnlyList<PublicFacetDto> Attributes);
+
+public sealed record PublicFacetsQuery(string? Q, Guid? CategoryId, string Channel = SalesChannels.Ecommerce) : IQuery<PublicFacetsDto>;
+
+/// <summary>Monta os cartões públicos (preço final, disponibilidade e capa) de uma lista de itens.</summary>
+internal sealed class PublicCards(ItemImageResolver images, PublicPricing pricing)
+{
+    public async Task<List<(CatalogItem Item, PublicProductCardDto Card)>> BuildAsync(IReadOnlyList<CatalogItem> items, string channel, CancellationToken cancellationToken)
+    {
+        var keys = items.Select(i => (i.Id, (Guid?)null)).ToList();
+        var prices = await pricing.PriceAsync(keys, channel, cancellationToken);
+        var stockKeys = items.Where(i => i.TrackStock).SelectMany(i => i.Variants.Count > 0 ? i.Variants.Where(v => v.IsActive).Select(v => (i.Id, (Guid?)v.Id)) : [(i.Id, (Guid?)null)]).ToList();
+        var stock = await pricing.AvailableAsync(stockKeys, cancellationToken);
+        var cover = await images.ResolveAsync(items.Select(i => i.Images.FirstOrDefault()).Where(x => x is not null).Select(x => x!), cancellationToken);
+
+        return items.Select(i =>
+        {
+            var (price, before) = PublicPricing.Display(i.Price, i.CompareAtPrice, prices.TryGetValue((i.Id, null), out var q) ? q : null);
+            var image = i.Images.FirstOrDefault() is { } refId && cover.TryGetValue(refId, out var img) ? img : null;
+            var available = !i.TrackStock || stockKeys.Where(k => k.Item1 == i.Id).Any(k => stock.GetValueOrDefault(k) > 0);
+            return (i, new PublicProductCardDto(i.Id, i.Slug, i.Name, i.ShortDescription, i.Unit, price, before, q.Promotion, image?.Thumb, image?.Medium, i.Variants.Any(v => v.IsActive), available, i.Tags));
+        }).ToList();
+    }
+
+    /// <summary>Até 200 itens da busca/categoria (lojas dos pilotos ficam bem abaixo disso): filtros e facetas em memória.</summary>
+    public static async Task<List<CatalogItem>> CandidatesAsync(ICatalogRepository repository, string? q, Guid? categoryId, string channel, CancellationToken cancellationToken)
+    {
+        var page = await repository.SearchAsync(new ItemSearchFilter(q, categoryId, null, ItemStatus.Active, channel, null, null, null), new PageRequest(1, PageRequest.MaxPageSize), cancellationToken);
+        return page.Items.Where(i => i.Type != ItemType.Ingredient).ToList();
+    }
+
+    public static bool MatchesAttributes(CatalogItem item, IReadOnlyDictionary<string, HashSet<string>> groups) =>
+        groups.Count == 0 || item.Variants.Where(v => v.IsActive).Any(v => groups.All(g => v.Attributes.Any(a => string.Equals(a.Key, g.Key, StringComparison.OrdinalIgnoreCase) && g.Value.Contains(a.Value))));
+}
+
+internal sealed class PublicProductsHandler(ITenantContext tenant, ICatalogRepository repository, PublicCards cards)
     : IQueryHandler<PublicProductsQuery, PagedResult<PublicProductCardDto>>
 {
     public async Task<Result<PagedResult<PublicProductCardDto>>> Handle(PublicProductsQuery r, CancellationToken cancellationToken)
@@ -173,22 +229,55 @@ internal sealed class PublicProductsHandler(ITenantContext tenant, ICatalogRepos
             return PublicCatalogErrors.StoreNotFound;
         }
 
-        var page = await repository.SearchAsync(new ItemSearchFilter(r.Q, r.CategoryId, null, ItemStatus.Active, r.Channel, null, null, null), new PageRequest(r.Page, Math.Min(r.PageSize, 60)), cancellationToken);
-        var items = page.Items.Where(i => i.Type != ItemType.Ingredient).ToList();
-        var keys = items.Select(i => (i.Id, (Guid?)null)).ToList();
-        var prices = await pricing.PriceAsync(keys, r.Channel, cancellationToken);
-        var stockKeys = items.Where(i => i.TrackStock).SelectMany(i => i.Variants.Count > 0 ? i.Variants.Where(v => v.IsActive).Select(v => (i.Id, (Guid?)v.Id)) : [(i.Id, (Guid?)null)]).ToList();
-        var stock = await pricing.AvailableAsync(stockKeys, cancellationToken);
-        var cover = await images.ResolveAsync(items.Select(i => i.Images.FirstOrDefault()).Where(x => x is not null).Select(x => x!), cancellationToken);
-
-        var cards = items.Select(i =>
+        var pageSize = Math.Clamp(r.PageSize, 1, 60);
+        var pageNumber = Math.Max(1, r.Page);
+        if (r.Filters is not { Any: true } f)
         {
-            var (price, before) = PublicPricing.Display(i.Price, i.CompareAtPrice, prices.TryGetValue((i.Id, null), out var q) ? q : null);
-            var image = i.Images.FirstOrDefault() is { } refId && cover.TryGetValue(refId, out var img) ? img : null;
-            var available = !i.TrackStock || stockKeys.Where(k => k.Item1 == i.Id).Any(k => stock.GetValueOrDefault(k) > 0);
-            return new PublicProductCardDto(i.Id, i.Slug, i.Name, i.ShortDescription, i.Unit, price, before, q.Promotion, image?.Thumb, image?.Medium, i.Variants.Any(v => v.IsActive), available, i.Tags);
-        }).ToList();
-        return new PagedResult<PublicProductCardDto>(cards, page.Page, page.PageSize, page.TotalCount);
+            var page = await repository.SearchAsync(new ItemSearchFilter(r.Q, r.CategoryId, null, ItemStatus.Active, r.Channel, null, null, null), new PageRequest(pageNumber, pageSize), cancellationToken);
+            var built = await cards.BuildAsync(page.Items.Where(i => i.Type != ItemType.Ingredient).ToList(), r.Channel, cancellationToken);
+            return new PagedResult<PublicProductCardDto>(built.Select(x => x.Card).ToList(), page.Page, page.PageSize, page.TotalCount);
+        }
+
+        var groups = f.AttributeGroups;
+        var candidates = (await PublicCards.CandidatesAsync(repository, r.Q, r.CategoryId, r.Channel, cancellationToken)).Where(i => PublicCards.MatchesAttributes(i, groups)).ToList();
+        var all = (await cards.BuildAsync(candidates, r.Channel, cancellationToken)).Select(x => x.Card)
+            .Where(c => (f.MinPrice is not { } min || c.Price >= min) && (f.MaxPrice is not { } max || c.Price <= max) && (!f.InStock || c.Available));
+        all = f.Sort switch
+        {
+            "price_asc" => all.OrderBy(c => c.Price).ThenBy(c => c.Name),
+            "price_desc" => all.OrderByDescending(c => c.Price).ThenBy(c => c.Name),
+            "name" => all.OrderBy(c => c.Name, StringComparer.Create(System.Globalization.CultureInfo.GetCultureInfo("pt-BR"), true)),
+            "discount" => all.OrderByDescending(c => c.CompareAtPrice is { } before && before > 0 ? (before - c.Price) / before : 0).ThenBy(c => c.Name),
+            _ => all,
+        };
+        var list = all.ToList();
+        return new PagedResult<PublicProductCardDto>(list.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList(), pageNumber, pageSize, list.Count);
+    }
+}
+
+internal sealed class PublicFacetsHandler(ITenantContext tenant, ICatalogRepository repository, PublicCards cards) : IQueryHandler<PublicFacetsQuery, PublicFacetsDto>
+{
+    public async Task<Result<PublicFacetsDto>> Handle(PublicFacetsQuery r, CancellationToken cancellationToken)
+    {
+        if (!tenant.HasTenant)
+        {
+            return PublicCatalogErrors.StoreNotFound;
+        }
+
+        var built = await cards.BuildAsync(await PublicCards.CandidatesAsync(repository, r.Q, r.CategoryId, r.Channel, cancellationToken), r.Channel, cancellationToken);
+        if (built.Count == 0)
+        {
+            return new PublicFacetsDto(0, 0, 0, 0, []);
+        }
+
+        var attributes = built
+            .SelectMany(x => x.Item.Variants.Where(v => v.IsActive).SelectMany(v => v.Attributes).Select(a => (x.Item.Id, a.Key, a.Value)).Distinct())
+            .GroupBy(a => a.Key)
+            .Select(g => new PublicFacetDto(g.Key, SizeOrder.Sort(g.Select(a => a.Value).Distinct())
+                .Select(v => new PublicFacetValueDto(v, g.Where(a => a.Value == v).Select(a => a.Id).Distinct().Count())).ToList()))
+            .OrderBy(f => f.Key)
+            .ToList();
+        return new PublicFacetsDto(built.Count, built.Count(x => x.Card.Available), built.Min(x => x.Card.Price), built.Max(x => x.Card.Price), attributes);
     }
 }
 
