@@ -12,8 +12,8 @@ import Radio from '@mui/material/Radio';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { ApiError, decidePublicServiceOrderQuote, getPublicServiceOrderQuote, getPublicServiceOrderTracking, okData, type PublicQuoteDto, type PublicTrackingDto } from '@orbe/api-client';
-import { EmptyState } from '@orbe/ui';
+import { ApiError, decidePublicServiceOrderQuote, getPublicServiceOrderQuote, getPublicServiceOrderTracking, okData, placePublicServiceRequest, type PublicQuoteDto, type PublicServiceRequestResultDto, type PublicTrackingDto } from '@orbe/api-client';
+import { EmptyState, PhoneField } from '@orbe/ui';
 import { formatDate, formatMoney, formatTime } from '@orbe/utils';
 import { useEffect, useState } from 'react';
 import '@/lib/browser';
@@ -91,6 +91,7 @@ export function QuoteView({ token }: { token: string }) {
           </Typography>
           {quote.assetLabel && <Typography color="text.secondary">{quote.assetLabel}</Typography>}
           <Typography>{t('osPublic.quoteIntro', { name: quote.customerName })}</Typography>
+          {quote.complementary && <Alert severity="info">{t('osPublic.complementaryIntro', { value: formatMoney(quote.alreadyApproved) })}</Alert>}
           {error && <Alert severity="error">{error}</Alert>}
           {loose.map((i) => (
             <Stack key={i.id} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -177,6 +178,60 @@ export function TrackingView({ token }: { token: string }) {
               </Stack>
             ))}
           </Stack>
+        </Stack>
+      </Card>
+    </Container>
+  );
+}
+
+/** Chamado público: abre a OS na loja e leva para o acompanhamento (campo "website" é isca para robôs). */
+export function ServiceRequestView() {
+  const [form, setForm] = useState({ name: '', phone: '', asset: '', report: '', website: '' });
+  const [done, setDone] = useState<PublicServiceRequestResultDto | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const send = async () => {
+    setSending(true);
+    try {
+      const r = okData(await placePublicServiceRequest({ name: form.name, phone: form.phone, asset: form.asset || null, report: form.report, website: form.website || null }));
+      if (r) setDone(r);
+    } catch (e) {
+      setError(e instanceof ApiError ? (e.problem.detail ?? t('osPublic.requestError')) : t('osPublic.requestError'));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <Container maxWidth="sm" sx={{ py: { xs: 3, md: 6 } }}>
+      <Card variant="outlined">
+        <Stack spacing={1.5} sx={{ p: { xs: 2.5, md: 4 } }}>
+          <Typography variant="h5" fontWeight={700}>
+            {t('osPublic.requestTitle')}
+          </Typography>
+          {done ? (
+            <>
+              <Alert severity="success">{t('osPublic.requestDone', { number: String(done.number) })}</Alert>
+              <Button variant="contained" href={`/os/${done.trackingToken}`}>
+                {t('osPublic.requestTrack')}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Typography color="text.secondary">{t('osPublic.requestIntro')}</Typography>
+              {error && <Alert severity="error">{error}</Alert>}
+              <TextField label={t('osPublic.requestName')} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              <PhoneField label={t('osPublic.requestPhone')} value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} />
+              <TextField label={t('osPublic.requestAsset')} value={form.asset} onChange={(e) => setForm({ ...form, asset: e.target.value })} slotProps={{ htmlInput: { maxLength: 120 } }} />
+              <TextField label={t('osPublic.requestReport')} value={form.report} onChange={(e) => setForm({ ...form, report: e.target.value })} multiline minRows={4} slotProps={{ htmlInput: { maxLength: 2000 } }} />
+              <Box aria-hidden sx={{ position: 'absolute', left: -10000, width: 1, height: 1, overflow: 'hidden' }}>
+                <input tabIndex={-1} autoComplete="off" name="website" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
+              </Box>
+              <Button variant="contained" size="large" disabled={sending || !form.name.trim() || form.phone.replace(/\D/g, '').length < 10 || !form.report.trim()} onClick={() => void send()}>
+                {t('osPublic.requestSend')}
+              </Button>
+            </>
+          )}
         </Stack>
       </Card>
     </Container>

@@ -18159,6 +18159,503 @@
         }
       }
     },
+    "/api/v1/service-orders/{id}/warranty-claim": {
+      "post": {
+        "tags": [
+          "Service orders"
+        ],
+        "operationId": "OpenServiceOrderWarrantyClaim",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarrantyClaimRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-orders/{id}/timer/start": {
+      "post": {
+        "tags": [
+          "Service orders"
+        ],
+        "operationId": "StartServiceOrderTimer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceOrderDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-orders/{id}/timer/stop": {
+      "post": {
+        "tags": [
+          "Service orders"
+        ],
+        "operationId": "StopServiceOrderTimer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceOrderDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-orders/{id}/checklists/{templateId}": {
+      "put": {
+        "tags": [
+          "Service orders"
+        ],
+        "operationId": "SaveServiceOrderChecklist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "templateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceOrderChecklistRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceOrderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-orders/checklist-templates": {
+      "get": {
+        "tags": [
+          "Service orders"
+        ],
+        "operationId": "ListChecklistTemplates",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChecklistTemplateDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Service orders"
+        ],
+        "operationId": "CreateChecklistTemplate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveChecklistTemplateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistTemplateDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-orders/checklist-templates/{id}": {
+      "put": {
+        "tags": [
+          "Service orders"
+        ],
+        "operationId": "UpdateChecklistTemplate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveChecklistTemplateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChecklistTemplateDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-orders/settings": {
+      "get": {
+        "tags": [
+          "Service orders"
+        ],
+        "operationId": "GetServiceOrdersSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceOrdersSettingsDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Service orders"
+        ],
+        "operationId": "UpdateServiceOrdersSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateServiceOrdersSettingsCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceOrdersSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-orders/storage-notices": {
+      "post": {
+        "tags": [
+          "Service orders"
+        ],
+        "operationId": "SendServiceOrderStorageNotices",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-orders/contracts": {
+      "get": {
+        "tags": [
+          "Service orders"
+        ],
+        "operationId": "ListMaintenanceContracts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MaintenanceContractDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Service orders"
+        ],
+        "operationId": "CreateMaintenanceContract",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMaintenanceContractCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceContractDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-orders/contracts/{id}": {
+      "put": {
+        "tags": [
+          "Service orders"
+        ],
+        "operationId": "UpdateMaintenanceContract",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMaintenanceContractCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceContractDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/service-orders/contracts/generate": {
+      "post": {
+        "tags": [
+          "Service orders"
+        ],
+        "operationId": "GenerateContractServiceOrders",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/public/service-orders/quotes/{token}": {
       "get": {
         "tags": [
@@ -18275,6 +18772,46 @@
               "application/problem\u002Bjson": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/service-orders/requests": {
+      "post": {
+        "tags": [
+          "Service orders - Public"
+        ],
+        "operationId": "PlacePublicServiceRequest",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacePublicServiceRequestCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicServiceRequestResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
                 }
               }
             }
@@ -20136,6 +20673,92 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          }
+        }
+      },
+      "ChecklistFieldDto": {
+        "required": [
+          "key",
+          "label",
+          "type",
+          "required"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ChecklistPhotoDto": {
+        "required": [
+          "id",
+          "url",
+          "thumbnail"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          },
+          "thumbnail": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          }
+        }
+      },
+      "ChecklistTemplateDto": {
+        "required": [
+          "id",
+          "name",
+          "stage",
+          "isActive",
+          "fields",
+          "typeIds"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistFieldDto"
+            }
+          },
+          "typeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -22555,6 +23178,15 @@
             "items": {
               "$ref": "#/components/schemas/ServiceOrderPayment"
             },
+            "nullable": true
+          },
+          "issueInvoices": {
+            "type": "boolean",
+            "default": false
+          },
+          "recipientDocument": {
+            "type": "string",
+            "default": null,
             "nullable": true
           }
         }
@@ -25828,6 +26460,91 @@
           }
         }
       },
+      "MaintenanceContractDto": {
+        "required": [
+          "id",
+          "name",
+          "customerId",
+          "customerName",
+          "assetId",
+          "assetLabel",
+          "typeId",
+          "services",
+          "intervalMonths",
+          "startDate",
+          "endDate",
+          "leadDays",
+          "value",
+          "isActive",
+          "generated",
+          "nextDueDate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "assetId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "assetLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "typeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "services": {
+            "type": "string"
+          },
+          "intervalMonths": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "leadDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "generated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextDueDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "MeContextDto": {
         "required": [
           "userId",
@@ -28692,6 +29409,35 @@
           }
         }
       },
+      "PlacePublicServiceRequestCommand": {
+        "required": [
+          "name",
+          "phone",
+          "asset",
+          "report",
+          "website"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "asset": {
+            "type": "string",
+            "nullable": true
+          },
+          "report": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "PlanDto": {
         "required": [
           "code",
@@ -31379,7 +32125,9 @@
           "version",
           "expiresAt",
           "warrantyDays",
-          "items"
+          "items",
+          "complementary",
+          "alreadyApproved"
         ],
         "type": "object",
         "properties": {
@@ -31412,6 +32160,13 @@
             "items": {
               "$ref": "#/components/schemas/PublicQuoteItemDto"
             }
+          },
+          "complementary": {
+            "type": "boolean"
+          },
+          "alreadyApproved": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -31464,6 +32219,22 @@
           "startAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PublicServiceRequestResultDto": {
+        "required": [
+          "number",
+          "trackingToken"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "trackingToken": {
+            "type": "string"
           }
         }
       },
@@ -32772,6 +33543,47 @@
           }
         }
       },
+      "SaveChecklistTemplateCommand": {
+        "required": [
+          "id",
+          "name",
+          "stage",
+          "fields",
+          "typeIds"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChecklistFieldDto"
+            }
+          },
+          "typeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
       "SaveCouponCommand": {
         "required": [
           "id",
@@ -33587,6 +34399,75 @@
           "isDefault": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "SaveMaintenanceContractCommand": {
+        "required": [
+          "id",
+          "name",
+          "customerId",
+          "assetId",
+          "typeId",
+          "services",
+          "intervalMonths",
+          "startDate",
+          "endDate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assetId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "typeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "services": {
+            "type": "string",
+            "nullable": true
+          },
+          "intervalMonths": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "leadDays": {
+            "type": "integer",
+            "format": "int32",
+            "default": 7
+          },
+          "value": {
+            "type": "number",
+            "format": "double",
+            "default": 0
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -35275,6 +36156,63 @@
           }
         }
       },
+      "ServiceOrderChecklistDto": {
+        "required": [
+          "templateId",
+          "name",
+          "stage",
+          "answers",
+          "signedBy",
+          "completedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "templateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "answers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "signedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ServiceOrderChecklistRequest": {
+        "required": [
+          "answers",
+          "signedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "signedBy": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
       "ServiceOrderDecisionRequest": {
         "required": [
           "approvedItemIds",
@@ -35326,7 +36264,20 @@
           "total",
           "items",
           "history",
-          "warrantyAlert"
+          "warrantyAlert",
+          "resumeStatus",
+          "source",
+          "warrantyOfId",
+          "warrantyOfNumber",
+          "contractId",
+          "completedAt",
+          "partsArrivedAt",
+          "storageFee",
+          "storageFeeDue",
+          "workedMinutes",
+          "timeEntries",
+          "checklists",
+          "files"
         ],
         "type": "object",
         "properties": {
@@ -35458,6 +36409,68 @@
           },
           "warrantyAlert": {
             "$ref": "#/components/schemas/WarrantyAlertDto"
+          },
+          "resumeStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string"
+          },
+          "warrantyOfId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "warrantyOfNumber": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "contractId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "partsArrivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "storageFee": {
+            "type": "number",
+            "format": "double"
+          },
+          "storageFeeDue": {
+            "type": "number",
+            "format": "double"
+          },
+          "workedMinutes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "timeEntries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceOrderTimeEntryDto"
+            }
+          },
+          "checklists": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceOrderChecklistDto"
+            }
+          },
+          "files": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ChecklistPhotoDto"
+            }
           }
         }
       },
@@ -35494,7 +36507,10 @@
           "total",
           "optionGroup",
           "status",
-          "applied"
+          "applied",
+          "reserved",
+          "covered",
+          "complementary"
         ],
         "type": "object",
         "properties": {
@@ -35538,6 +36554,15 @@
           },
           "applied": {
             "type": "boolean"
+          },
+          "reserved": {
+            "type": "boolean"
+          },
+          "covered": {
+            "type": "boolean"
+          },
+          "complementary": {
+            "type": "boolean"
           }
         }
       },
@@ -35565,6 +36590,11 @@
           },
           "optionGroup": {
             "type": "string",
+            "nullable": true
+          },
+          "covered": {
+            "type": "boolean",
+            "default": null,
             "nullable": true
           }
         }
@@ -35596,6 +36626,31 @@
           }
         }
       },
+      "ServiceOrdersSettingsDto": {
+        "required": [
+          "storageGraceDays",
+          "storageFeePerDay",
+          "readyNotice",
+          "publicRequests"
+        ],
+        "type": "object",
+        "properties": {
+          "storageGraceDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "storageFeePerDay": {
+            "type": "number",
+            "format": "double"
+          },
+          "readyNotice": {
+            "type": "boolean"
+          },
+          "publicRequests": {
+            "type": "boolean"
+          }
+        }
+      },
       "ServiceOrderStageRequest": {
         "required": [
           "status",
@@ -35624,7 +36679,9 @@
           "dueAt",
           "technicianUserId",
           "total",
-          "openedAt"
+          "openedAt",
+          "isWarranty",
+          "partsArrived"
         ],
         "type": "object",
         "properties": {
@@ -35669,6 +36726,45 @@
           "openedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "isWarranty": {
+            "type": "boolean"
+          },
+          "partsArrived": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ServiceOrderTimeEntryDto": {
+        "required": [
+          "id",
+          "userId",
+          "startedAt",
+          "endedAt",
+          "minutes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "minutes": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -38527,6 +39623,31 @@
           }
         }
       },
+      "UpdateServiceOrdersSettingsCommand": {
+        "required": [
+          "storageGraceDays",
+          "storageFeePerDay",
+          "readyNotice",
+          "publicRequests"
+        ],
+        "type": "object",
+        "properties": {
+          "storageGraceDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "storageFeePerDay": {
+            "type": "number",
+            "format": "double"
+          },
+          "readyNotice": {
+            "type": "boolean"
+          },
+          "publicRequests": {
+            "type": "boolean"
+          }
+        }
+      },
       "UpdateSettingsCommand": {
         "required": [
           "logoUrl",
@@ -38903,6 +40024,17 @@
           }
         },
         "nullable": true
+      },
+      "WarrantyClaimRequest": {
+        "required": [
+          "report"
+        ],
+        "type": "object",
+        "properties": {
+          "report": {
+            "type": "string"
+          }
+        }
       },
       "WorkingHoursDto": {
         "required": [

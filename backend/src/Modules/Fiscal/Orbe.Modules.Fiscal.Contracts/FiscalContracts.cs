@@ -30,10 +30,11 @@ public sealed record InvoiceCanceledIntegrationEvent(Guid TenantId, Guid Documen
 
 public sealed record IssuedInvoiceSummary(Guid DocumentId, string Type, string Status, long Number, int Series, string AccessKey, string? RejectionMessage);
 
-/// <summary>Usado pelo PDV (F7): emitir a NFC-e da venda e consultar a situação para imprimir o DANFE.</summary>
+/// <summary>Usado pelo PDV (F7) e pela OS (F10): emitir as notas da venda e consultar a situação para imprimir o DANFE.</summary>
 public interface IFiscalService
 {
-    Task<SharedKernel.Results.Result<IReadOnlyList<IssuedInvoiceSummary>>> IssueForOrderAsync(Guid orderId, string? recipientDocument, CancellationToken cancellationToken);
+    /// <param name="fullInvoice">Produtos em NF-e (modelo 55) em vez de NFC-e; serviços sempre em NFS-e (RN-FIS-03).</param>
+    Task<SharedKernel.Results.Result<IReadOnlyList<IssuedInvoiceSummary>>> IssueForOrderAsync(Guid orderId, string? recipientDocument, CancellationToken cancellationToken, bool fullInvoice = false);
 
     Task<IReadOnlyList<IssuedInvoiceSummary>> GetForOrderAsync(Guid orderId, CancellationToken cancellationToken);
 }

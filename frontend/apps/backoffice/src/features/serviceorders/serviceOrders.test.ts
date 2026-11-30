@@ -28,3 +28,16 @@ describe('OS: prazo e orçamento', () => {
     expect(publicLink(null, '/os/x')).toBeNull();
   });
 });
+
+describe('OS: chave dos itens do checklist', () => {
+  it('gera chave sem acento e sem repetir', async () => {
+    const { fieldKey } = await import('./serviceOrders');
+    const used = new Set<string>();
+    const a = fieldKey('Km atual', used);
+    used.add(a);
+    expect(a).toBe('km_atual');
+    expect(fieldKey('Km atual', used)).toBe('km_atual_2');
+    expect(fieldKey('Avarias na lataria?', new Set())).toBe('avarias_na_lataria');
+    expect(fieldKey('???', new Set())).toBe('item');
+  });
+});

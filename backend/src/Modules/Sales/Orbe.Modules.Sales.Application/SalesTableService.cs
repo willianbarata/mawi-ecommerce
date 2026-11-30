@@ -67,6 +67,12 @@ internal sealed class SalesTableService(
             fees.Add(new OrderFee(FeeKind.Other, decimal.Round(r.Couvert, 2), "Couvert"));
         }
 
+        // Taxa avulsa do módulo de origem (ex.: armazenagem da OS — F10-BE-07).
+        if (r.OtherFee > 0)
+        {
+            fees.Add(new OrderFee(FeeKind.Other, decimal.Round(r.OtherFee, 2), string.IsNullOrWhiteSpace(r.OtherFeeLabel) ? "Outras despesas" : r.OtherFeeLabel.Trim()[..Math.Min(r.OtherFeeLabel.Trim().Length, 60)]));
+        }
+
         var steps = new[]
         {
             order.SetCustomer(r.CustomerId, r.CustomerName, null),

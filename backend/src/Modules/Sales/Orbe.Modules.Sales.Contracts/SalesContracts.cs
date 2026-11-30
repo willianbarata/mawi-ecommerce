@@ -169,7 +169,9 @@ public sealed record TableCloseRequest(
     decimal Couvert,
     IReadOnlyList<PosPaymentRequest> Payments,
     string? Notes,
-    string Channel = "Table");
+    string Channel = "Table",
+    decimal OtherFee = 0m,
+    string? OtherFeeLabel = null);
 
 public sealed record TableCloseResult(Guid OrderId, long Number, decimal Total);
 

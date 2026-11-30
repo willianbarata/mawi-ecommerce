@@ -1011,6 +1011,46 @@ async function assistencia() {
   console.log(`  • Assistência TecFix: 3 tipos de OS, 4 OS no quadro; orçamento da Marina em http://tecfix.localhost:3001/orcamento/${quoted.quoteToken}`);
 }
 
+/** F10 (BE-03/06/07/10/12): checklists, contrato, armazenagem e chamado público na TecFix. Idempotente. */
+async function assistenciaExtras() {
+  const api = await loginAs('demo.assistencia@orbe.test');
+  if (!api) return;
+  const probe = await api.call('GET', '/service-orders/checklist-templates', undefined, { allow: [403, 404] });
+  if (probe.status !== 200) return console.log('  • Assistência: checklists indisponíveis nesta API — pulando.');
+  if (probe.data.length > 0) return console.log('  • Assistência TecFix: checklists e contrato já existem — pulando.');
+
+  await api.post('/service-orders/checklist-templates', {
+    name: 'Entrada do aparelho', stage: 'Entry', typeIds: [],
+    fields: [
+      { key: 'liga', label: 'Aparelho liga?', type: 'YesNo', required: true },
+      { key: 'tela', label: 'Tela funciona (touch)?', type: 'YesNo', required: true },
+      { key: 'avarias', label: 'Avarias visíveis', type: 'Damage', required: false },
+      { key: 'acessorios', label: 'Acessórios deixados', type: 'Text', required: false },
+      { key: 'fotos', label: 'Fotos do aparelho', type: 'Photo', required: false },
+      { key: 'assinatura', label: 'Assinatura do cliente', type: 'Signature', required: true },
+    ],
+  });
+  await api.post('/service-orders/checklist-templates', {
+    name: 'Teste de saída', stage: 'Exit', typeIds: [],
+    fields: [
+      { key: 'carrega', label: 'Carrega normalmente?', type: 'YesNo', required: true },
+      { key: 'chamada', label: 'Chamada e áudio ok?', type: 'YesNo', required: true },
+      { key: 'obs', label: 'Observações do técnico', type: 'Text', required: false },
+    ],
+  });
+  await api.put('/service-orders/settings', { storageGraceDays: 30, storageFeePerDay: 5, readyNotice: true, publicRequests: true });
+
+  const customers = await api.get('/customers?q=Júlia&pageSize=1');
+  const julia = customers.items[0];
+  if (julia) {
+    const start = new Date(Date.now() - 85 * 86_400_000).toISOString().slice(0, 10);
+    await api.post('/service-orders/contracts', { name: 'Limpeza trimestral do notebook', customerId: julia.id, services: 'Limpeza interna e troca de pasta térmica', intervalMonths: 3, startDate: start, leadDays: 10, value: 120 });
+    const n = await api.post('/service-orders/contracts/generate');
+    console.log(`  • Assistência TecFix: contrato trimestral da Júlia (${n} OS preventiva gerada).`);
+  }
+  console.log('  • Assistência TecFix: checklists de entrada (com assinatura e avarias) e de saída; armazenagem R$ 5/dia após 30 dias; chamados em http://tecfix.localhost:3001/chamado');
+}
+
 // ---------------------------------------------------------------- Fiscal em homologação (F6)
 
 /**
@@ -1155,4 +1195,5 @@ await studio();
 console.log('\n🐶 Variação de serviço (pet shop)');
 await petshop();
 await assistencia();
+await assistenciaExtras();
 console.log('\n✅ Pronto. Acessos em infra/scripts/demo/README.md');

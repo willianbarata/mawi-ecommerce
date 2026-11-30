@@ -25,19 +25,27 @@ import type {
 
 import type {
   CancelServiceOrderRequest,
+  ChecklistTemplateDto,
   DeliverServiceOrderRequest,
   HttpValidationProblemDetails,
+  MaintenanceContractDto,
   OpenServiceOrderCommand,
   ProblemDetails,
+  SaveChecklistTemplateCommand,
+  SaveMaintenanceContractCommand,
   SaveServiceOrderTypeCommand,
   SearchServiceOrdersParams,
+  ServiceOrderChecklistRequest,
   ServiceOrderDecisionRequest,
   ServiceOrderDto,
   ServiceOrderItemRequest,
   ServiceOrderStageRequest,
   ServiceOrderSummaryDto,
   ServiceOrderTypeDto,
-  UpdateServiceOrderRequest
+  ServiceOrdersSettingsDto,
+  UpdateServiceOrderRequest,
+  UpdateServiceOrdersSettingsCommand,
+  WarrantyClaimRequest
 } from '../../model';
 
 import { orbeFetch } from '../../../http';
@@ -1472,6 +1480,1222 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getCancelServiceOrderMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type openServiceOrderWarrantyClaimResponse200 = {
+  data: ServiceOrderDto
+  status: 200
+}
+
+export type openServiceOrderWarrantyClaimResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type openServiceOrderWarrantyClaimResponseSuccess = (openServiceOrderWarrantyClaimResponse200) & {
+  headers: Headers;
+};
+export type openServiceOrderWarrantyClaimResponseError = (openServiceOrderWarrantyClaimResponse400) & {
+  headers: Headers;
+};
+
+export type openServiceOrderWarrantyClaimResponse = (openServiceOrderWarrantyClaimResponseSuccess | openServiceOrderWarrantyClaimResponseError)
+
+export const getOpenServiceOrderWarrantyClaimUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/service-orders/${id}/warranty-claim`
+}
+
+export const openServiceOrderWarrantyClaim = async (id: string,
+    warrantyClaimRequest: WarrantyClaimRequest, options?: RequestInit): Promise<openServiceOrderWarrantyClaimResponse> => {
+  
+  return orbeFetch<openServiceOrderWarrantyClaimResponse>(getOpenServiceOrderWarrantyClaimUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      warrantyClaimRequest,)
+  }
+);}
+
+
+
+
+export const getOpenServiceOrderWarrantyClaimMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof openServiceOrderWarrantyClaim>>, TError,{id: string;data: WarrantyClaimRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof openServiceOrderWarrantyClaim>>, TError,{id: string;data: WarrantyClaimRequest}, TContext> => {
+
+const mutationKey = ['openServiceOrderWarrantyClaim'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof openServiceOrderWarrantyClaim>>, {id: string;data: WarrantyClaimRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  openServiceOrderWarrantyClaim(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OpenServiceOrderWarrantyClaimMutationResult = NonNullable<Awaited<ReturnType<typeof openServiceOrderWarrantyClaim>>>
+    export type OpenServiceOrderWarrantyClaimMutationBody = WarrantyClaimRequest
+    export type OpenServiceOrderWarrantyClaimMutationError = HttpValidationProblemDetails
+
+    export const useOpenServiceOrderWarrantyClaim = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof openServiceOrderWarrantyClaim>>, TError,{id: string;data: WarrantyClaimRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof openServiceOrderWarrantyClaim>>,
+        TError,
+        {id: string;data: WarrantyClaimRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getOpenServiceOrderWarrantyClaimMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type startServiceOrderTimerResponse200 = {
+  data: ServiceOrderDto
+  status: 200
+}
+    
+export type startServiceOrderTimerResponseSuccess = (startServiceOrderTimerResponse200) & {
+  headers: Headers;
+};
+;
+
+export type startServiceOrderTimerResponse = (startServiceOrderTimerResponseSuccess)
+
+export const getStartServiceOrderTimerUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/service-orders/${id}/timer/start`
+}
+
+export const startServiceOrderTimer = async (id: string, options?: RequestInit): Promise<startServiceOrderTimerResponse> => {
+  
+  return orbeFetch<startServiceOrderTimerResponse>(getStartServiceOrderTimerUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getStartServiceOrderTimerMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startServiceOrderTimer>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startServiceOrderTimer>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['startServiceOrderTimer'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startServiceOrderTimer>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  startServiceOrderTimer(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartServiceOrderTimerMutationResult = NonNullable<Awaited<ReturnType<typeof startServiceOrderTimer>>>
+    
+    export type StartServiceOrderTimerMutationError = unknown
+
+    export const useStartServiceOrderTimer = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startServiceOrderTimer>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startServiceOrderTimer>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getStartServiceOrderTimerMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type stopServiceOrderTimerResponse200 = {
+  data: ServiceOrderDto
+  status: 200
+}
+    
+export type stopServiceOrderTimerResponseSuccess = (stopServiceOrderTimerResponse200) & {
+  headers: Headers;
+};
+;
+
+export type stopServiceOrderTimerResponse = (stopServiceOrderTimerResponseSuccess)
+
+export const getStopServiceOrderTimerUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/service-orders/${id}/timer/stop`
+}
+
+export const stopServiceOrderTimer = async (id: string, options?: RequestInit): Promise<stopServiceOrderTimerResponse> => {
+  
+  return orbeFetch<stopServiceOrderTimerResponse>(getStopServiceOrderTimerUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getStopServiceOrderTimerMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof stopServiceOrderTimer>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof stopServiceOrderTimer>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['stopServiceOrderTimer'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof stopServiceOrderTimer>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  stopServiceOrderTimer(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StopServiceOrderTimerMutationResult = NonNullable<Awaited<ReturnType<typeof stopServiceOrderTimer>>>
+    
+    export type StopServiceOrderTimerMutationError = unknown
+
+    export const useStopServiceOrderTimer = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof stopServiceOrderTimer>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof stopServiceOrderTimer>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getStopServiceOrderTimerMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type saveServiceOrderChecklistResponse200 = {
+  data: ServiceOrderDto
+  status: 200
+}
+
+export type saveServiceOrderChecklistResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type saveServiceOrderChecklistResponseSuccess = (saveServiceOrderChecklistResponse200) & {
+  headers: Headers;
+};
+export type saveServiceOrderChecklistResponseError = (saveServiceOrderChecklistResponse400) & {
+  headers: Headers;
+};
+
+export type saveServiceOrderChecklistResponse = (saveServiceOrderChecklistResponseSuccess | saveServiceOrderChecklistResponseError)
+
+export const getSaveServiceOrderChecklistUrl = (id: string,
+    templateId: string,) => {
+
+
+  
+
+  return `/api/v1/service-orders/${id}/checklists/${templateId}`
+}
+
+export const saveServiceOrderChecklist = async (id: string,
+    templateId: string,
+    serviceOrderChecklistRequest: ServiceOrderChecklistRequest, options?: RequestInit): Promise<saveServiceOrderChecklistResponse> => {
+  
+  return orbeFetch<saveServiceOrderChecklistResponse>(getSaveServiceOrderChecklistUrl(id,templateId),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      serviceOrderChecklistRequest,)
+  }
+);}
+
+
+
+
+export const getSaveServiceOrderChecklistMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveServiceOrderChecklist>>, TError,{id: string;templateId: string;data: ServiceOrderChecklistRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveServiceOrderChecklist>>, TError,{id: string;templateId: string;data: ServiceOrderChecklistRequest}, TContext> => {
+
+const mutationKey = ['saveServiceOrderChecklist'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveServiceOrderChecklist>>, {id: string;templateId: string;data: ServiceOrderChecklistRequest}> = (props) => {
+          const {id,templateId,data} = props ?? {};
+
+          return  saveServiceOrderChecklist(id,templateId,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveServiceOrderChecklistMutationResult = NonNullable<Awaited<ReturnType<typeof saveServiceOrderChecklist>>>
+    export type SaveServiceOrderChecklistMutationBody = ServiceOrderChecklistRequest
+    export type SaveServiceOrderChecklistMutationError = HttpValidationProblemDetails
+
+    export const useSaveServiceOrderChecklist = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveServiceOrderChecklist>>, TError,{id: string;templateId: string;data: ServiceOrderChecklistRequest}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveServiceOrderChecklist>>,
+        TError,
+        {id: string;templateId: string;data: ServiceOrderChecklistRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getSaveServiceOrderChecklistMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type listChecklistTemplatesResponse200 = {
+  data: ChecklistTemplateDto[]
+  status: 200
+}
+    
+export type listChecklistTemplatesResponseSuccess = (listChecklistTemplatesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listChecklistTemplatesResponse = (listChecklistTemplatesResponseSuccess)
+
+export const getListChecklistTemplatesUrl = () => {
+
+
+  
+
+  return `/api/v1/service-orders/checklist-templates`
+}
+
+export const listChecklistTemplates = async ( options?: RequestInit): Promise<listChecklistTemplatesResponse> => {
+  
+  return orbeFetch<listChecklistTemplatesResponse>(getListChecklistTemplatesUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListChecklistTemplatesQueryKey = () => {
+    return [
+    `/api/v1/service-orders/checklist-templates`
+    ] as const;
+    }
+
+    
+export const getListChecklistTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof listChecklistTemplates>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChecklistTemplates>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListChecklistTemplatesQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listChecklistTemplates>>> = ({ signal }) => listChecklistTemplates({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listChecklistTemplates>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListChecklistTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof listChecklistTemplates>>>
+export type ListChecklistTemplatesQueryError = unknown
+
+
+export function useListChecklistTemplates<TData = Awaited<ReturnType<typeof listChecklistTemplates>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChecklistTemplates>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listChecklistTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listChecklistTemplates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListChecklistTemplates<TData = Awaited<ReturnType<typeof listChecklistTemplates>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChecklistTemplates>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listChecklistTemplates>>,
+          TError,
+          Awaited<ReturnType<typeof listChecklistTemplates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListChecklistTemplates<TData = Awaited<ReturnType<typeof listChecklistTemplates>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChecklistTemplates>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListChecklistTemplates<TData = Awaited<ReturnType<typeof listChecklistTemplates>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listChecklistTemplates>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListChecklistTemplatesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type createChecklistTemplateResponse200 = {
+  data: ChecklistTemplateDto
+  status: 200
+}
+
+export type createChecklistTemplateResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type createChecklistTemplateResponseSuccess = (createChecklistTemplateResponse200) & {
+  headers: Headers;
+};
+export type createChecklistTemplateResponseError = (createChecklistTemplateResponse400) & {
+  headers: Headers;
+};
+
+export type createChecklistTemplateResponse = (createChecklistTemplateResponseSuccess | createChecklistTemplateResponseError)
+
+export const getCreateChecklistTemplateUrl = () => {
+
+
+  
+
+  return `/api/v1/service-orders/checklist-templates`
+}
+
+export const createChecklistTemplate = async (saveChecklistTemplateCommand: SaveChecklistTemplateCommand, options?: RequestInit): Promise<createChecklistTemplateResponse> => {
+  
+  return orbeFetch<createChecklistTemplateResponse>(getCreateChecklistTemplateUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      saveChecklistTemplateCommand,)
+  }
+);}
+
+
+
+
+export const getCreateChecklistTemplateMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createChecklistTemplate>>, TError,{data: SaveChecklistTemplateCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createChecklistTemplate>>, TError,{data: SaveChecklistTemplateCommand}, TContext> => {
+
+const mutationKey = ['createChecklistTemplate'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createChecklistTemplate>>, {data: SaveChecklistTemplateCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createChecklistTemplate(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateChecklistTemplateMutationResult = NonNullable<Awaited<ReturnType<typeof createChecklistTemplate>>>
+    export type CreateChecklistTemplateMutationBody = SaveChecklistTemplateCommand
+    export type CreateChecklistTemplateMutationError = HttpValidationProblemDetails
+
+    export const useCreateChecklistTemplate = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createChecklistTemplate>>, TError,{data: SaveChecklistTemplateCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createChecklistTemplate>>,
+        TError,
+        {data: SaveChecklistTemplateCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateChecklistTemplateMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type updateChecklistTemplateResponse200 = {
+  data: ChecklistTemplateDto
+  status: 200
+}
+
+export type updateChecklistTemplateResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type updateChecklistTemplateResponseSuccess = (updateChecklistTemplateResponse200) & {
+  headers: Headers;
+};
+export type updateChecklistTemplateResponseError = (updateChecklistTemplateResponse400) & {
+  headers: Headers;
+};
+
+export type updateChecklistTemplateResponse = (updateChecklistTemplateResponseSuccess | updateChecklistTemplateResponseError)
+
+export const getUpdateChecklistTemplateUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/service-orders/checklist-templates/${id}`
+}
+
+export const updateChecklistTemplate = async (id: string,
+    saveChecklistTemplateCommand: SaveChecklistTemplateCommand, options?: RequestInit): Promise<updateChecklistTemplateResponse> => {
+  
+  return orbeFetch<updateChecklistTemplateResponse>(getUpdateChecklistTemplateUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      saveChecklistTemplateCommand,)
+  }
+);}
+
+
+
+
+export const getUpdateChecklistTemplateMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateChecklistTemplate>>, TError,{id: string;data: SaveChecklistTemplateCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateChecklistTemplate>>, TError,{id: string;data: SaveChecklistTemplateCommand}, TContext> => {
+
+const mutationKey = ['updateChecklistTemplate'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateChecklistTemplate>>, {id: string;data: SaveChecklistTemplateCommand}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateChecklistTemplate(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateChecklistTemplateMutationResult = NonNullable<Awaited<ReturnType<typeof updateChecklistTemplate>>>
+    export type UpdateChecklistTemplateMutationBody = SaveChecklistTemplateCommand
+    export type UpdateChecklistTemplateMutationError = HttpValidationProblemDetails
+
+    export const useUpdateChecklistTemplate = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateChecklistTemplate>>, TError,{id: string;data: SaveChecklistTemplateCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateChecklistTemplate>>,
+        TError,
+        {id: string;data: SaveChecklistTemplateCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateChecklistTemplateMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getServiceOrdersSettingsResponse200 = {
+  data: ServiceOrdersSettingsDto
+  status: 200
+}
+    
+export type getServiceOrdersSettingsResponseSuccess = (getServiceOrdersSettingsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getServiceOrdersSettingsResponse = (getServiceOrdersSettingsResponseSuccess)
+
+export const getGetServiceOrdersSettingsUrl = () => {
+
+
+  
+
+  return `/api/v1/service-orders/settings`
+}
+
+export const getServiceOrdersSettings = async ( options?: RequestInit): Promise<getServiceOrdersSettingsResponse> => {
+  
+  return orbeFetch<getServiceOrdersSettingsResponse>(getGetServiceOrdersSettingsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetServiceOrdersSettingsQueryKey = () => {
+    return [
+    `/api/v1/service-orders/settings`
+    ] as const;
+    }
+
+    
+export const getGetServiceOrdersSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getServiceOrdersSettings>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getServiceOrdersSettings>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetServiceOrdersSettingsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getServiceOrdersSettings>>> = ({ signal }) => getServiceOrdersSettings({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getServiceOrdersSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetServiceOrdersSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getServiceOrdersSettings>>>
+export type GetServiceOrdersSettingsQueryError = unknown
+
+
+export function useGetServiceOrdersSettings<TData = Awaited<ReturnType<typeof getServiceOrdersSettings>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getServiceOrdersSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getServiceOrdersSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getServiceOrdersSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetServiceOrdersSettings<TData = Awaited<ReturnType<typeof getServiceOrdersSettings>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getServiceOrdersSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getServiceOrdersSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getServiceOrdersSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetServiceOrdersSettings<TData = Awaited<ReturnType<typeof getServiceOrdersSettings>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getServiceOrdersSettings>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetServiceOrdersSettings<TData = Awaited<ReturnType<typeof getServiceOrdersSettings>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getServiceOrdersSettings>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetServiceOrdersSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type updateServiceOrdersSettingsResponse200 = {
+  data: ServiceOrdersSettingsDto
+  status: 200
+}
+
+export type updateServiceOrdersSettingsResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type updateServiceOrdersSettingsResponseSuccess = (updateServiceOrdersSettingsResponse200) & {
+  headers: Headers;
+};
+export type updateServiceOrdersSettingsResponseError = (updateServiceOrdersSettingsResponse400) & {
+  headers: Headers;
+};
+
+export type updateServiceOrdersSettingsResponse = (updateServiceOrdersSettingsResponseSuccess | updateServiceOrdersSettingsResponseError)
+
+export const getUpdateServiceOrdersSettingsUrl = () => {
+
+
+  
+
+  return `/api/v1/service-orders/settings`
+}
+
+export const updateServiceOrdersSettings = async (updateServiceOrdersSettingsCommand: UpdateServiceOrdersSettingsCommand, options?: RequestInit): Promise<updateServiceOrdersSettingsResponse> => {
+  
+  return orbeFetch<updateServiceOrdersSettingsResponse>(getUpdateServiceOrdersSettingsUrl(),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateServiceOrdersSettingsCommand,)
+  }
+);}
+
+
+
+
+export const getUpdateServiceOrdersSettingsMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateServiceOrdersSettings>>, TError,{data: UpdateServiceOrdersSettingsCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateServiceOrdersSettings>>, TError,{data: UpdateServiceOrdersSettingsCommand}, TContext> => {
+
+const mutationKey = ['updateServiceOrdersSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateServiceOrdersSettings>>, {data: UpdateServiceOrdersSettingsCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateServiceOrdersSettings(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateServiceOrdersSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateServiceOrdersSettings>>>
+    export type UpdateServiceOrdersSettingsMutationBody = UpdateServiceOrdersSettingsCommand
+    export type UpdateServiceOrdersSettingsMutationError = HttpValidationProblemDetails
+
+    export const useUpdateServiceOrdersSettings = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateServiceOrdersSettings>>, TError,{data: UpdateServiceOrdersSettingsCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateServiceOrdersSettings>>,
+        TError,
+        {data: UpdateServiceOrdersSettingsCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateServiceOrdersSettingsMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type sendServiceOrderStorageNoticesResponse200 = {
+  data: number
+  status: 200
+}
+    
+export type sendServiceOrderStorageNoticesResponseSuccess = (sendServiceOrderStorageNoticesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type sendServiceOrderStorageNoticesResponse = (sendServiceOrderStorageNoticesResponseSuccess)
+
+export const getSendServiceOrderStorageNoticesUrl = () => {
+
+
+  
+
+  return `/api/v1/service-orders/storage-notices`
+}
+
+export const sendServiceOrderStorageNotices = async ( options?: RequestInit): Promise<sendServiceOrderStorageNoticesResponse> => {
+  
+  return orbeFetch<sendServiceOrderStorageNoticesResponse>(getSendServiceOrderStorageNoticesUrl(),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getSendServiceOrderStorageNoticesMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendServiceOrderStorageNotices>>, TError,void, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendServiceOrderStorageNotices>>, TError,void, TContext> => {
+
+const mutationKey = ['sendServiceOrderStorageNotices'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendServiceOrderStorageNotices>>, void> = () => {
+          
+
+          return  sendServiceOrderStorageNotices(requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendServiceOrderStorageNoticesMutationResult = NonNullable<Awaited<ReturnType<typeof sendServiceOrderStorageNotices>>>
+    
+    export type SendServiceOrderStorageNoticesMutationError = unknown
+
+    export const useSendServiceOrderStorageNotices = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendServiceOrderStorageNotices>>, TError,void, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendServiceOrderStorageNotices>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getSendServiceOrderStorageNoticesMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type listMaintenanceContractsResponse200 = {
+  data: MaintenanceContractDto[]
+  status: 200
+}
+    
+export type listMaintenanceContractsResponseSuccess = (listMaintenanceContractsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type listMaintenanceContractsResponse = (listMaintenanceContractsResponseSuccess)
+
+export const getListMaintenanceContractsUrl = () => {
+
+
+  
+
+  return `/api/v1/service-orders/contracts`
+}
+
+export const listMaintenanceContracts = async ( options?: RequestInit): Promise<listMaintenanceContractsResponse> => {
+  
+  return orbeFetch<listMaintenanceContractsResponse>(getListMaintenanceContractsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getListMaintenanceContractsQueryKey = () => {
+    return [
+    `/api/v1/service-orders/contracts`
+    ] as const;
+    }
+
+    
+export const getListMaintenanceContractsQueryOptions = <TData = Awaited<ReturnType<typeof listMaintenanceContracts>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMaintenanceContracts>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMaintenanceContractsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMaintenanceContracts>>> = ({ signal }) => listMaintenanceContracts({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMaintenanceContracts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMaintenanceContractsQueryResult = NonNullable<Awaited<ReturnType<typeof listMaintenanceContracts>>>
+export type ListMaintenanceContractsQueryError = unknown
+
+
+export function useListMaintenanceContracts<TData = Awaited<ReturnType<typeof listMaintenanceContracts>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMaintenanceContracts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMaintenanceContracts>>,
+          TError,
+          Awaited<ReturnType<typeof listMaintenanceContracts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMaintenanceContracts<TData = Awaited<ReturnType<typeof listMaintenanceContracts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMaintenanceContracts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMaintenanceContracts>>,
+          TError,
+          Awaited<ReturnType<typeof listMaintenanceContracts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListMaintenanceContracts<TData = Awaited<ReturnType<typeof listMaintenanceContracts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMaintenanceContracts>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListMaintenanceContracts<TData = Awaited<ReturnType<typeof listMaintenanceContracts>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMaintenanceContracts>>, TError, TData>>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMaintenanceContractsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type createMaintenanceContractResponse200 = {
+  data: MaintenanceContractDto
+  status: 200
+}
+
+export type createMaintenanceContractResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type createMaintenanceContractResponseSuccess = (createMaintenanceContractResponse200) & {
+  headers: Headers;
+};
+export type createMaintenanceContractResponseError = (createMaintenanceContractResponse400) & {
+  headers: Headers;
+};
+
+export type createMaintenanceContractResponse = (createMaintenanceContractResponseSuccess | createMaintenanceContractResponseError)
+
+export const getCreateMaintenanceContractUrl = () => {
+
+
+  
+
+  return `/api/v1/service-orders/contracts`
+}
+
+export const createMaintenanceContract = async (saveMaintenanceContractCommand: SaveMaintenanceContractCommand, options?: RequestInit): Promise<createMaintenanceContractResponse> => {
+  
+  return orbeFetch<createMaintenanceContractResponse>(getCreateMaintenanceContractUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      saveMaintenanceContractCommand,)
+  }
+);}
+
+
+
+
+export const getCreateMaintenanceContractMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMaintenanceContract>>, TError,{data: SaveMaintenanceContractCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMaintenanceContract>>, TError,{data: SaveMaintenanceContractCommand}, TContext> => {
+
+const mutationKey = ['createMaintenanceContract'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMaintenanceContract>>, {data: SaveMaintenanceContractCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMaintenanceContract(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMaintenanceContractMutationResult = NonNullable<Awaited<ReturnType<typeof createMaintenanceContract>>>
+    export type CreateMaintenanceContractMutationBody = SaveMaintenanceContractCommand
+    export type CreateMaintenanceContractMutationError = HttpValidationProblemDetails
+
+    export const useCreateMaintenanceContract = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMaintenanceContract>>, TError,{data: SaveMaintenanceContractCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createMaintenanceContract>>,
+        TError,
+        {data: SaveMaintenanceContractCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getCreateMaintenanceContractMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type updateMaintenanceContractResponse200 = {
+  data: MaintenanceContractDto
+  status: 200
+}
+
+export type updateMaintenanceContractResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type updateMaintenanceContractResponseSuccess = (updateMaintenanceContractResponse200) & {
+  headers: Headers;
+};
+export type updateMaintenanceContractResponseError = (updateMaintenanceContractResponse400) & {
+  headers: Headers;
+};
+
+export type updateMaintenanceContractResponse = (updateMaintenanceContractResponseSuccess | updateMaintenanceContractResponseError)
+
+export const getUpdateMaintenanceContractUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/service-orders/contracts/${id}`
+}
+
+export const updateMaintenanceContract = async (id: string,
+    saveMaintenanceContractCommand: SaveMaintenanceContractCommand, options?: RequestInit): Promise<updateMaintenanceContractResponse> => {
+  
+  return orbeFetch<updateMaintenanceContractResponse>(getUpdateMaintenanceContractUrl(id),
+  {      
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      saveMaintenanceContractCommand,)
+  }
+);}
+
+
+
+
+export const getUpdateMaintenanceContractMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMaintenanceContract>>, TError,{id: string;data: SaveMaintenanceContractCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMaintenanceContract>>, TError,{id: string;data: SaveMaintenanceContractCommand}, TContext> => {
+
+const mutationKey = ['updateMaintenanceContract'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMaintenanceContract>>, {id: string;data: SaveMaintenanceContractCommand}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateMaintenanceContract(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMaintenanceContractMutationResult = NonNullable<Awaited<ReturnType<typeof updateMaintenanceContract>>>
+    export type UpdateMaintenanceContractMutationBody = SaveMaintenanceContractCommand
+    export type UpdateMaintenanceContractMutationError = HttpValidationProblemDetails
+
+    export const useUpdateMaintenanceContract = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMaintenanceContract>>, TError,{id: string;data: SaveMaintenanceContractCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMaintenanceContract>>,
+        TError,
+        {id: string;data: SaveMaintenanceContractCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getUpdateMaintenanceContractMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type generateContractServiceOrdersResponse200 = {
+  data: number
+  status: 200
+}
+    
+export type generateContractServiceOrdersResponseSuccess = (generateContractServiceOrdersResponse200) & {
+  headers: Headers;
+};
+;
+
+export type generateContractServiceOrdersResponse = (generateContractServiceOrdersResponseSuccess)
+
+export const getGenerateContractServiceOrdersUrl = () => {
+
+
+  
+
+  return `/api/v1/service-orders/contracts/generate`
+}
+
+export const generateContractServiceOrders = async ( options?: RequestInit): Promise<generateContractServiceOrdersResponse> => {
+  
+  return orbeFetch<generateContractServiceOrdersResponse>(getGenerateContractServiceOrdersUrl(),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getGenerateContractServiceOrdersMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateContractServiceOrders>>, TError,void, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateContractServiceOrders>>, TError,void, TContext> => {
+
+const mutationKey = ['generateContractServiceOrders'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateContractServiceOrders>>, void> = () => {
+          
+
+          return  generateContractServiceOrders(requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateContractServiceOrdersMutationResult = NonNullable<Awaited<ReturnType<typeof generateContractServiceOrders>>>
+    
+    export type GenerateContractServiceOrdersMutationError = unknown
+
+    export const useGenerateContractServiceOrders = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateContractServiceOrders>>, TError,void, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof generateContractServiceOrders>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getGenerateContractServiceOrdersMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

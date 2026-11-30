@@ -7,6 +7,9 @@
 import type { ServiceOrderItemDto } from './serviceOrderItemDto';
 import type { ServiceOrderHistoryDto } from './serviceOrderHistoryDto';
 import type { WarrantyAlertDto } from './warrantyAlertDto';
+import type { ServiceOrderTimeEntryDto } from './serviceOrderTimeEntryDto';
+import type { ServiceOrderChecklistDto } from './serviceOrderChecklistDto';
+import type { ServiceOrderDtoFiles } from './serviceOrderDtoFiles';
 
 export interface ServiceOrderDto {
   id: string;
@@ -55,4 +58,23 @@ export interface ServiceOrderDto {
   items: ServiceOrderItemDto[];
   history: ServiceOrderHistoryDto[];
   warrantyAlert: WarrantyAlertDto;
+  /** @nullable */
+  resumeStatus: string | null;
+  source: string;
+  /** @nullable */
+  warrantyOfId: string | null;
+  /** @nullable */
+  warrantyOfNumber: number | null;
+  /** @nullable */
+  contractId: string | null;
+  /** @nullable */
+  completedAt: string | null;
+  /** @nullable */
+  partsArrivedAt: string | null;
+  storageFee: number;
+  storageFeeDue: number;
+  workedMinutes: number;
+  timeEntries: ServiceOrderTimeEntryDto[];
+  checklists: ServiceOrderChecklistDto[];
+  files: ServiceOrderDtoFiles;
 }

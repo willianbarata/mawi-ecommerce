@@ -30,6 +30,9 @@ public static class FilePolicies
 
         // Fotos antes/depois da evolução (F9-BE-10): dado sensível — só quem lê fichas abre ou apaga.
         ["clinical_photo"] = new("clinical_photo", Images, 10 * MB, true, "scheduling.records.read"),
+
+        // Fotos e assinaturas dos checklists da OS (F10-BE-03): só quem vê OS abre.
+        ["service_order_photo"] = new("service_order_photo", Images, 10 * MB, true, "serviceorders.orders.read"),
     };
 
     public static Result<FilePolicy> For(string? purpose) =>

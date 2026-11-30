@@ -9,4 +9,7 @@ import type { ServiceOrderPayment } from './serviceOrderPayment';
 export interface DeliverServiceOrderRequest {
   /** @nullable */
   payments: ServiceOrderPayment[] | null;
+  issueInvoices?: boolean;
+  /** @nullable */
+  recipientDocument?: string | null;
 }

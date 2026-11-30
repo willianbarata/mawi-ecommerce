@@ -12,4 +12,6 @@ export interface ServiceOrderItemRequest {
   quantity: number;
   /** @nullable */
   optionGroup: string | null;
+  /** @nullable */
+  covered?: boolean | null;
 }

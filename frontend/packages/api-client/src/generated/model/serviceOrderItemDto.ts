@@ -19,4 +19,7 @@ export interface ServiceOrderItemDto {
   optionGroup: string | null;
   status: string;
   applied: boolean;
+  reserved: boolean;
+  covered: boolean;
+  complementary: boolean;
 }

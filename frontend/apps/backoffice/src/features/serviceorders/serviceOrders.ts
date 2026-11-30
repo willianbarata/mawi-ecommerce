@@ -43,3 +43,23 @@ export function proposedTotal(items: { total: number; optionGroup: string | null
   for (const i of items.filter((x) => x.optionGroup)) groups.set(i.optionGroup!, Math.max(groups.get(i.optionGroup!) ?? 0, i.total));
   return Math.round((loose + [...groups.values()].reduce((s, v) => s + v, 0)) * 100) / 100;
 }
+
+export const FIELD_TYPES = ['YesNo', 'Text', 'Number', 'Photo', 'Signature', 'Damage'] as const;
+
+/** Zonas da marcação de avarias (veículo e aparelho). */
+export const DAMAGE_ZONES = ['front', 'rear', 'left', 'right', 'top', 'screen', 'back', 'other'] as const;
+
+/** Chave estável do item do checklist a partir do rótulo ("Km atual" → "km_atual"), sem repetir as já usadas. */
+export function fieldKey(label: string, used: Set<string>): string {
+  const base =
+    label
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 32) || 'item';
+  let key = base;
+  for (let i = 2; used.has(key); i++) key = `${base}_${i}`;
+  return key;
+}

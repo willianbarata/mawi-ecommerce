@@ -109,3 +109,8 @@ Fluxos simplificados por tipo: lava-rápido = `Na fila → Lavando → Pronto �
 - **Entrega/pagamento (parte de F10-BE-08)**: a entrega gera a venda do núcleo no canal Ordem de Serviço com os preços do orçamento aprovado; a emissão de NF-e + NFS-e (CA-SO-06) ainda não está ligada.
 - **Endpoints**: troca de etapa é `POST /service-orders/{id}/stage`; orçamento é `POST /{id}/quote` (enviar) e `POST /{id}/decision` (aprovação presencial); públicos em `/public/service-orders/quotes/{token}` (+ `/decision`) e `/public/service-orders/tracking/{token}`.
 - **Senha do aparelho (RN-SO-07)**: continua no cadastro do ativo do cliente e nunca é entregue ao módulo de OS (campos sensíveis são filtrados no contrato).
+- **Orçamento complementar (F10-BE-06)**: em OS com aprovação, item incluído na execução fica "Proposto" e complementar; o envio gera nova versão só com esses itens e a decisão devolve a OS à etapa em que estava (o que já foi aprovado continua valendo).
+- **Garantia (RN-SO-03)**: a OS de garantia é aberta a partir da original com garantia vigente, não exige aprovação e os itens cobertos ficam com preço zero (não entram na venda).
+- **Armazenagem**: diária configurável após a carência, contada da conclusão; cobrada na entrega como taxa "Armazenagem" da venda.
+- **Contratos (CA-SO-04)**: visitas em início + n × periodicidade (meses); a OS é gerada na antecedência configurada com prazo na data da visita; geração disparada pelo painel até existir job por empresa.
+- **Chamado público**: `POST /public/service-orders/requests` (empresa pelo domínio), com campo isca e limite de 3 chamados por celular em 24 h.

@@ -48,6 +48,27 @@ public static class ServiceOrdersIsolationScenarios
 
     private static readonly Func<HttpClient, Task<string>> Nothing = _ => Task.FromResult(string.Empty);
 
+    private static object ChecklistBody(string name) => new { name, stage = "Entry", fields = new[] { new { key = "liga", label = "Liga?", type = "YesNo", required = true } }, typeIds = Array.Empty<Guid>() };
+
+    private static async Task<string> Checklist(HttpClient a) =>
+        (await Json(await a.PostAsJsonAsync($"{S}/checklist-templates", ChecklistBody($"Checklist {Secret}")))).GetProperty("id").GetString()!;
+
+    /// <summary>OS e modelo de checklist da A: "os|modelo".</summary>
+    private static async Task<string> OrderWithChecklist(HttpClient a)
+    {
+        var template = await Checklist(a);
+        var os = await Order(a);
+        return $"{P(os, 0)}|{template}";
+    }
+
+    /// <summary>Contrato da A: "contrato|cliente".</summary>
+    private static async Task<string> Contract(HttpClient a)
+    {
+        var os = await Order(a);
+        var contract = await Json(await a.PostAsJsonAsync($"{S}/contracts", new { name = $"Contrato {Secret}", customerId = Guid.Parse(P(os, 1)), intervalMonths = 3, startDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-80), leadDays = 30 }));
+        return $"{contract.GetProperty("id").GetString()}|{P(os, 1)}";
+    }
+
     public static IReadOnlyList<IsolationScenario> All { get; } =
     [
         new("GET", $"{S}/types", async a => await Type(a), (b, _) => b.GetAsync($"{S}/types"), Clean),
@@ -72,5 +93,23 @@ public static class ServiceOrdersIsolationScenarios
         new("POST", $"{S}/{{id:guid}}/deliver", Order, (b, ids) => b.PostAsJsonAsync($"{S}/{P(ids, 0)}/deliver", new { payments = Array.Empty<object>() }), Is404),
         new("POST", $"{S}/{{id:guid}}/close", Order, (b, ids) => b.PostAsync($"{S}/{P(ids, 0)}/close", null), Is404),
         new("POST", $"{S}/{{id:guid}}/cancel", Order, (b, ids) => b.PostAsJsonAsync($"{S}/{P(ids, 0)}/cancel", new { reason = "Invasão" }), Is404),
+        new("POST", $"{S}/{{id:guid}}/warranty-claim", Order, (b, ids) => b.PostAsJsonAsync($"{S}/{P(ids, 0)}/warranty-claim", new { report = "Invasão" }), Is404),
+        new("POST", $"{S}/{{id:guid}}/timer/start", Order, (b, ids) => b.PostAsync($"{S}/{P(ids, 0)}/timer/start", null), Is404),
+        new("POST", $"{S}/{{id:guid}}/timer/stop", Order, (b, ids) => b.PostAsync($"{S}/{P(ids, 0)}/timer/stop", null), Is404),
+        new("PUT", $"{S}/{{id:guid}}/checklists/{{templateId:guid}}", OrderWithChecklist, (b, ids) => b.PutAsJsonAsync($"{S}/{P(ids, 0)}/checklists/{P(ids, 1)}", new { answers = new Dictionary<string, string> { ["liga"] = "no" } }), Is404),
+        new("GET", $"{S}/checklist-templates", Checklist, (b, _) => b.GetAsync($"{S}/checklist-templates"), Clean),
+        new("POST", $"{S}/checklist-templates", Nothing, (b, _) => b.PostAsJsonAsync($"{S}/checklist-templates", ChecklistBody("Checklist B")), Clean),
+        new("PUT", $"{S}/checklist-templates/{{id:guid}}", Checklist, (b, id) => b.PutAsJsonAsync($"{S}/checklist-templates/{id}", ChecklistBody("Invasão")), Is404),
+        new("GET", $"{S}/settings", async a =>
+        {
+            (await a.PutAsJsonAsync($"{S}/settings", new { storageGraceDays = 11, storageFeePerDay = 7m, readyNotice = false, publicRequests = false })).EnsureSuccessStatusCode();
+            return string.Empty;
+        }, (b, _) => b.GetAsync($"{S}/settings"), async r => (await Json(r)).GetProperty("storageGraceDays").GetInt32().ShouldBe(30)),
+        new("PUT", $"{S}/settings", Nothing, (b, _) => b.PutAsJsonAsync($"{S}/settings", new { storageGraceDays = 1, storageFeePerDay = 1m, readyNotice = true, publicRequests = true }), Clean),
+        new("POST", $"{S}/storage-notices", Order, (b, _) => b.PostAsync($"{S}/storage-notices", null), async r => (await Json(r)).GetInt32().ShouldBe(0)),
+        new("GET", $"{S}/contracts", Contract, (b, _) => b.GetAsync($"{S}/contracts"), Clean),
+        new("POST", $"{S}/contracts", Contract, (b, ids) => b.PostAsJsonAsync($"{S}/contracts", new { name = "Invasão", customerId = Guid.Parse(P(ids, 1)), intervalMonths = 1, startDate = DateOnly.FromDateTime(DateTime.UtcNow) }), Is404),
+        new("PUT", $"{S}/contracts/{{id:guid}}", Contract, (b, ids) => b.PutAsJsonAsync($"{S}/contracts/{P(ids, 0)}", new { name = "Invasão", customerId = Guid.Parse(P(ids, 1)), intervalMonths = 1, startDate = DateOnly.FromDateTime(DateTime.UtcNow) }), Is404),
+        new("POST", $"{S}/contracts/generate", Contract, (b, _) => b.PostAsync($"{S}/contracts/generate", null), async r => (await Json(r)).GetInt32().ShouldBe(0)),
     ];
 }

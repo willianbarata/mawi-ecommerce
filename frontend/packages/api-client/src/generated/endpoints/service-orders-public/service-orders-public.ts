@@ -25,9 +25,11 @@ import type {
 
 import type {
   HttpValidationProblemDetails,
+  PlacePublicServiceRequestCommand,
   ProblemDetails,
   PublicQuoteDecisionRequest,
   PublicQuoteDto,
+  PublicServiceRequestResultDto,
   PublicTrackingDto
 } from '../../model';
 
@@ -353,3 +355,88 @@ export function useGetPublicServiceOrderTracking<TData = Awaited<ReturnType<type
 
 
 
+export type placePublicServiceRequestResponse200 = {
+  data: PublicServiceRequestResultDto
+  status: 200
+}
+
+export type placePublicServiceRequestResponse400 = {
+  data: HttpValidationProblemDetails
+  status: 400
+}
+    
+export type placePublicServiceRequestResponseSuccess = (placePublicServiceRequestResponse200) & {
+  headers: Headers;
+};
+export type placePublicServiceRequestResponseError = (placePublicServiceRequestResponse400) & {
+  headers: Headers;
+};
+
+export type placePublicServiceRequestResponse = (placePublicServiceRequestResponseSuccess | placePublicServiceRequestResponseError)
+
+export const getPlacePublicServiceRequestUrl = () => {
+
+
+  
+
+  return `/api/v1/public/service-orders/requests`
+}
+
+export const placePublicServiceRequest = async (placePublicServiceRequestCommand: PlacePublicServiceRequestCommand, options?: RequestInit): Promise<placePublicServiceRequestResponse> => {
+  
+  return orbeFetch<placePublicServiceRequestResponse>(getPlacePublicServiceRequestUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      placePublicServiceRequestCommand,)
+  }
+);}
+
+
+
+
+export const getPlacePublicServiceRequestMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof placePublicServiceRequest>>, TError,{data: PlacePublicServiceRequestCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof placePublicServiceRequest>>, TError,{data: PlacePublicServiceRequestCommand}, TContext> => {
+
+const mutationKey = ['placePublicServiceRequest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof placePublicServiceRequest>>, {data: PlacePublicServiceRequestCommand}> = (props) => {
+          const {data} = props ?? {};
+
+          return  placePublicServiceRequest(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PlacePublicServiceRequestMutationResult = NonNullable<Awaited<ReturnType<typeof placePublicServiceRequest>>>
+    export type PlacePublicServiceRequestMutationBody = PlacePublicServiceRequestCommand
+    export type PlacePublicServiceRequestMutationError = HttpValidationProblemDetails
+
+    export const usePlacePublicServiceRequest = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof placePublicServiceRequest>>, TError,{data: PlacePublicServiceRequestCommand}, TContext>, request?: SecondParameter<typeof orbeFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof placePublicServiceRequest>>,
+        TError,
+        {data: PlacePublicServiceRequestCommand},
+        TContext
+      > => {
+
+      const mutationOptions = getPlacePublicServiceRequestMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    

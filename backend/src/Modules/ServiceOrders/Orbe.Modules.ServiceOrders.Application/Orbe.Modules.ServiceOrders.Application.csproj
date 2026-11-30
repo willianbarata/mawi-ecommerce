@@ -9,6 +9,8 @@
     <ProjectReference Include="..\..\Sales\Orbe.Modules.Sales.Contracts\Orbe.Modules.Sales.Contracts.csproj" />
     <ProjectReference Include="..\..\Notifications\Orbe.Modules.Notifications.Contracts\Orbe.Modules.Notifications.Contracts.csproj" />
     <ProjectReference Include="..\..\Storefront\Orbe.Modules.Storefront.Contracts\Orbe.Modules.Storefront.Contracts.csproj" />
+    <ProjectReference Include="..\..\Files\Orbe.Modules.Files.Contracts\Orbe.Modules.Files.Contracts.csproj" />
+    <ProjectReference Include="..\..\Fiscal\Orbe.Modules.Fiscal.Contracts\Orbe.Modules.Fiscal.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Orbe.Modules.ServiceOrders.Infrastructure" />

@@ -313,6 +313,13 @@ public static class PublicIsolationScenarios
             (await anon(w.HostA).GetAsync($"/api/v1/public/service-orders/quotes/{w.QuoteTokenA}")).StatusCode.ShouldBe(HttpStatusCode.OK);
         }),
         new("GET", "/api/v1/public/service-orders/tracking/{token}", async (w, b, _) => await Blocked(await b.GetAsync($"/api/v1/public/service-orders/tracking/{w.TrackingTokenA}"), HttpStatusCode.NotFound)),
+        new("POST", "/api/v1/public/service-orders/requests", async (w, b, _) =>
+        {
+            // Chamado aberto no domínio da B vira OS da B: a A não ganha OS nova.
+            var before = (await w.AdminA.GetFromJsonAsync<JsonElement>("/api/v1/service-orders")).GetArrayLength();
+            (await b.PostAsJsonAsync("/api/v1/public/service-orders/requests", new { name = "Invasor", phone = "11966665555", report = "Chamado no domínio B" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await w.AdminA.GetFromJsonAsync<JsonElement>("/api/v1/service-orders")).GetArrayLength().ShouldBe(before);
+        }),
     ];
 
     /// <summary>Rotas públicas sem dados de empresa (cadastro de novas empresas e catálogo de planos/segmentos).</summary>

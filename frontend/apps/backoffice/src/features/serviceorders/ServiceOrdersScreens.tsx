@@ -64,6 +64,8 @@ function OrderCard({ o, t, onOpen }: { o: ServiceOrderSummaryDto; t: T; onOpen: 
         <Typography variant="body2" color="text.secondary" noWrap sx={{ flex: 1 }}>
           {o.typeName}
         </Typography>
+        {o.isWarranty && <StatusChip label={t('warrantyChip')} tone="info" />}
+        {o.partsArrived && <StatusChip label={t('partsArrivedChip')} tone="success" />}
         {o.priority !== 'Normal' && <StatusChip label={t(`priority_${o.priority as 'Low'}`)} tone={o.priority === 'Urgent' || o.priority === 'High' ? 'warning' : 'neutral'} />}
         {o.total > 0 && <Typography variant="body2">{formatMoney(o.total)}</Typography>}
       </Stack>

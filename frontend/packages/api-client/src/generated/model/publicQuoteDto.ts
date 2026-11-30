@@ -16,4 +16,6 @@ export interface PublicQuoteDto {
   expiresAt: string | null;
   warrantyDays: number;
   items: PublicQuoteItemDto[];
+  complementary: boolean;
+  alreadyApproved: number;
 }

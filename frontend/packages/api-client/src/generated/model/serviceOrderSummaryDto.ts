@@ -20,4 +20,6 @@ export interface ServiceOrderSummaryDto {
   technicianUserId: string | null;
   total: number;
   openedAt: string;
+  isWarranty: boolean;
+  partsArrived: boolean;
 }

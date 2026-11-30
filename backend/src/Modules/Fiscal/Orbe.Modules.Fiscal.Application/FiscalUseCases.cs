@@ -728,9 +728,9 @@ internal sealed class AutoIssueOnOrderPaidHandler(IFiscalRepository repository, 
 
 internal sealed class FiscalService(FiscalIssuance issuance, IFiscalRepository repository) : IFiscalService
 {
-    public async Task<Result<IReadOnlyList<IssuedInvoiceSummary>>> IssueForOrderAsync(Guid orderId, string? recipientDocument, CancellationToken cancellationToken)
+    public async Task<Result<IReadOnlyList<IssuedInvoiceSummary>>> IssueForOrderAsync(Guid orderId, string? recipientDocument, CancellationToken cancellationToken, bool fullInvoice = false)
     {
-        var docs = await issuance.IssueAsync(orderId, FiscalDocumentType.Nfce, recipientDocument, null, null, cancellationToken);
+        var docs = await issuance.IssueAsync(orderId, fullInvoice ? FiscalDocumentType.Nfe : FiscalDocumentType.Nfce, recipientDocument, null, null, cancellationToken);
         if (docs.IsFailure)
         {
             return docs.Error;
