@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { cookies } from 'next/headers';
-import { CONSOLE_COOKIE } from '../../auth/session/route';
+import { CONSOLE_COOKIE } from '../../../../lib/session-cookie';
 
 /**
  * Proxy BFF do Console: /api/bff/api/v1/... → API .NET com Authorization: Bearer <cookie HttpOnly ou Header>.
