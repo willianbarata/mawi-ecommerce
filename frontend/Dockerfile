@@ -1,5 +1,5 @@
-# Imagem de um app Next.js do monorepo. Contexto de build: a pasta frontend/.
-#   docker build -f frontend/Dockerfile --build-arg APP=backoffice frontend
+# Imagem de um app Next.js do monorepo. Contexto de build: a raiz do repositório.
+#   docker build -f frontend/Dockerfile --build-arg APP=backoffice .
 # APP: backoffice | console | pos | storefront
 # Variáveis NEXT_PUBLIC_* e as rewrites do next.config entram no build: troque-as e refaça o build.
 # Passo a passo no EasyPanel: docs/deploy/easypanel.md
@@ -15,7 +15,7 @@ ARG NEXT_PUBLIC_PLATFORM_DOMAIN=
 ENV MAWI_API_URL=${MAWI_API_URL} \
     NEXT_PUBLIC_PLATFORM_DOMAIN=${NEXT_PUBLIC_PLATFORM_DOMAIN}
 WORKDIR /repo
-COPY . .
+COPY frontend/ .
 RUN test -n "$APP" || (echo "Informe --build-arg APP=<backoffice|console|pos|storefront>" && exit 1)
 RUN pnpm install --frozen-lockfile --filter mawi-frontend --filter "@mawi/${APP}..."
 RUN pnpm --filter "@mawi/${APP}" build && mkdir -p "apps/${APP}/public"

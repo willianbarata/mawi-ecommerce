@@ -27,7 +27,7 @@ x-next: &next
 
 services:
   postgres:
-    build: ./postgres
+    build: { context: .., dockerfile: infra/postgres/Dockerfile }
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-mawi_admin}
@@ -43,7 +43,7 @@ services:
       retries: 20
 
   storage:
-    build: ./storage
+    build: { context: .., dockerfile: infra/storage/Dockerfile }
     restart: unless-stopped
     environment:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
@@ -62,7 +62,8 @@ services:
 
   api:
     build:
-      context: ../backend
+      context: ..
+      dockerfile: backend/Dockerfile
       args: { HOST_PROJECT: Mawi.Api }
     restart: unless-stopped
     depends_on:
@@ -76,7 +77,8 @@ services:
 
   worker:
     build:
-      context: ../backend
+      context: ..
+      dockerfile: backend/Dockerfile
       args: { HOST_PROJECT: Mawi.Worker }
     restart: unless-stopped
     depends_on: [api]          # a API aplica as migrações ao subir
@@ -86,25 +88,29 @@ services:
   backoffice:
     <<: *next
     build:
-      context: ../frontend
+      context: ..
+      dockerfile: frontend/Dockerfile
       args: { APP: backoffice, NEXT_PUBLIC_PLATFORM_DOMAIN: "${PLATFORM_DOMAIN:-}" }
 
   console:
     <<: *next
     build:
-      context: ../frontend
+      context: ..
+      dockerfile: frontend/Dockerfile
       args: { APP: console, NEXT_PUBLIC_PLATFORM_DOMAIN: "${PLATFORM_DOMAIN:-}" }
 
   pos:
     <<: *next
     build:
-      context: ../frontend
+      context: ..
+      dockerfile: frontend/Dockerfile
       args: { APP: pos, NEXT_PUBLIC_PLATFORM_DOMAIN: "${PLATFORM_DOMAIN:-}" }
 
   storefront:
     <<: *next
     build:
-      context: ../frontend
+      context: ..
+      dockerfile: frontend/Dockerfile
       args: { APP: storefront, MAWI_API_URL: http://api:8080, NEXT_PUBLIC_PLATFORM_DOMAIN: "${PLATFORM_DOMAIN:-}" }
 
 volumes:

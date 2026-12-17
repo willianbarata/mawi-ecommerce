@@ -6,17 +6,19 @@ Cada sistema roda em um contêiner próprio. No EasyPanel, cada linha da tabela 
 
 ## Serviços
 
-| Serviço | Build Path (GitHub) | Dockerfile | Porta | Domínio | Volume |
+**Em todos os serviços que vêm do GitHub:** caminho de build `/` (a raiz) e, no campo do arquivo, o caminho completo do Dockerfile, como na coluna abaixo.
+
+| Serviço | Origem | Arquivo do Dockerfile | Porta | Domínio | Volume |
 |---|---|---|---|---|---|
-| `postgres` | `/infra/postgres` | `Dockerfile` | 5432 | — (interno) | `/var/lib/postgresql/data` |
-| `storage` | `/infra/storage` | `Dockerfile` | 9000 | opcional (`arquivos.seudominio`) | `/data` |
+| `postgres` | GitHub | `infra/postgres/Dockerfile` | 5432 | — (interno) | `/var/lib/postgresql/data` |
+| `storage` | GitHub | `infra/storage/Dockerfile` | 9000 | opcional (`arquivos.seudominio`) | `/data` |
 | `seq` | imagem `datalust/seq:latest` | — | 80 | opcional (`logs.seudominio`) | `/data` |
-| `api` | `/backend` | `Dockerfile` | 8080 | `api.seudominio` | — |
-| `worker` | `/backend` | `Dockerfile` | 8080 | — (interno) | — |
-| `backoffice` | `/frontend` | `Dockerfile` | 3000 | `app.seudominio` | — |
-| `console` | `/frontend` | `Dockerfile` | 3000 | `console.seudominio` | — |
-| `pos` | `/frontend` | `Dockerfile` | 3000 | `pdv.seudominio` | — |
-| `storefront` | `/frontend` | `Dockerfile` | 3000 | domínio das lojas (`*.seudominio` e domínios próprios) | — |
+| `api` | GitHub | `backend/Dockerfile` | 8080 | `api.seudominio` | — |
+| `worker` | GitHub | `backend/Dockerfile` | 8080 | — (interno) | — |
+| `backoffice` | GitHub | `frontend/Dockerfile` | 3000 | `app.seudominio` | — |
+| `console` | GitHub | `frontend/Dockerfile` | 3000 | `console.seudominio` | — |
+| `pos` | GitHub | `frontend/Dockerfile` | 3000 | `pdv.seudominio` | — |
+| `storefront` | GitHub | `frontend/Dockerfile` | 3000 | domínio das lojas (`*.seudominio` e domínios próprios) | — |
 
 **Nome interno:** no EasyPanel um serviço fala com outro por `<projeto>_<serviço>`. Com o projeto `mawi`, o banco é `mawi_postgres`, a API é `mawi_api` e assim por diante. É esse nome que vai nas variáveis abaixo.
 
