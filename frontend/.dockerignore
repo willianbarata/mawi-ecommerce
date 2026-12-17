@@ -1,0 +1,10 @@
+**/node_modules/
+**/.next/
+**/.turbo/
+**/coverage/
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+e2e/test-results/
+e2e/playwright-report/
