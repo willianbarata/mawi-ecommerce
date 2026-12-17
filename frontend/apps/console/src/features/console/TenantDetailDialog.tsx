@@ -19,9 +19,9 @@ import {
   type ConsoleTenantDto,
   type PlanDto,
   type ProfileDto,
-} from '@orbe/api-client';
-import { ResponsiveDialog, StatusChip } from '@orbe/ui';
-import { formatDate, formatDateTime, formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { ResponsiveDialog, StatusChip } from '@mawi/ui';
+import { formatDate, formatDateTime, formatMoney } from '@mawi/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { MODULE_NAMES, TENANT_STATUS_INFO } from './metrics';
@@ -140,7 +140,7 @@ export function TenantDetailDialog({ tenant, plans, profiles, onClose, onUpdated
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.5 }}>
                   <StatusChip label={statusInfo.label} tone={statusInfo.tone} />
                   <Typography variant="body2" color="text.secondary">
-                    {tenant.slug}.orbe.app
+                    {tenant.slug}.mawi.app
                   </Typography>
                 </Stack>
               </div>
@@ -148,7 +148,7 @@ export function TenantDetailDialog({ tenant, plans, profiles, onClose, onUpdated
                 size="small"
                 variant="outlined"
                 endIcon={<OpenInNewIcon fontSize="small" />}
-                href={`https://${tenant.slug}.orbe.app`}
+                href={`https://${tenant.slug}.mawi.app`}
                 target="_blank"
                 rel="noopener noreferrer"
               >

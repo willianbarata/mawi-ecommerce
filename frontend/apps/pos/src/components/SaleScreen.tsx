@@ -24,9 +24,9 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import { createPosSale, okData, posPrintTest, previewPosSale, type CashSessionDto, type PosSaleCommand, type PosSaleResultDto, type TerminalDto } from '@orbe/api-client';
-import { BarcodeScanButton, ResponsiveDialog, SupervisorAuthDialog, useOnlineStatus } from '@orbe/ui';
-import { formatMoney } from '@orbe/utils';
+import { createPosSale, okData, posPrintTest, previewPosSale, type CashSessionDto, type PosSaleCommand, type PosSaleResultDto, type TerminalDto } from '@mawi/api-client';
+import { BarcodeScanButton, ResponsiveDialog, SupervisorAuthDialog, useOnlineStatus } from '@mawi/ui';
+import { formatMoney } from '@mawi/utils';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { addLine, localTotals, looksLikeCode, parseScan, setQuantity, type CartLine, type Discount, type PaymentEntry } from '@/lib/cart';
 import { t } from '@/lib/i18n';
@@ -44,7 +44,7 @@ interface HeldSale {
   at: string;
 }
 
-const HELD_KEY = 'orbe.pos.held';
+const HELD_KEY = 'mawi.pos.held';
 const SYNC_MS = 10_000;
 
 type Done = { result: PosSaleResultDto | null; change: number };

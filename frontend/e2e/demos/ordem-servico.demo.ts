@@ -10,7 +10,7 @@ import { Director } from './harness';
 const PANEL = 'http://localhost:3000';
 const STORE = 'http://tecfix.localhost:3001';
 const API = 'http://localhost:5080/api/v1';
-const OWNER = { login: 'demo.assistencia@orbe.test', password: 'Demo@2026' };
+const OWNER = { login: 'demo.assistencia@mawi.test', password: 'Demo@2026' };
 
 /** Clientes fictícios com iPhone 11 (um por gravação); o IMEI é a busca no balcão. */
 const CUSTOMERS = [

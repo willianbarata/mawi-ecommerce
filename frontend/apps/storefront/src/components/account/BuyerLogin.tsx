@@ -5,7 +5,7 @@ import Button from '@mui/material/Button';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { ApiError, okData, publicBuyerSendCode, publicBuyerVerifyCode } from '@orbe/api-client';
+import { ApiError, okData, publicBuyerSendCode, publicBuyerVerifyCode } from '@mawi/api-client';
 import { useState } from 'react';
 import { setBuyer, type BuyerSession } from '@/lib/browser';
 import { t } from '@/lib/i18n';

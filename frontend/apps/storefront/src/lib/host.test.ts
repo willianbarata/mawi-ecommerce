@@ -3,12 +3,12 @@ import { absoluteUrl, parseStoreHost } from './host';
 
 describe('parseStoreHost', () => {
   it('subdomínio da plataforma', () => {
-    expect(parseStoreHost('pizzariadojoao.orbe.app')).toEqual({ kind: 'subdomain', slug: 'pizzariadojoao', host: 'pizzariadojoao.orbe.app' });
+    expect(parseStoreHost('pizzariadojoao.mawi.app')).toEqual({ kind: 'subdomain', slug: 'pizzariadojoao', host: 'pizzariadojoao.mawi.app' });
   });
 
   it('subdomínios reservados não são lojas', () => {
-    expect(parseStoreHost('app.orbe.app').kind).toBe('platform');
-    expect(parseStoreHost('api.orbe.app').kind).toBe('platform');
+    expect(parseStoreHost('app.mawi.app').kind).toBe('platform');
+    expect(parseStoreHost('api.mawi.app').kind).toBe('platform');
   });
 
   it('domínio próprio sem www', () => {

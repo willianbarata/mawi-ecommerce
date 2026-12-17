@@ -38,9 +38,9 @@ import {
   useListCouriers,
   useListFoodOrders,
   type FoodOrderDto,
-} from '@orbe/api-client';
-import { EmptyState, LoadingSkeleton, PageHeader, ResponsiveDialog } from '@orbe/ui';
-import { formatDateTime, formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { EmptyState, LoadingSkeleton, PageHeader, ResponsiveDialog } from '@mawi/ui';
+import { formatDateTime, formatMoney } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiMessage, useStore } from '@/features/storefront/store';

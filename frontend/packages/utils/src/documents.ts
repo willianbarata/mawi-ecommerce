@@ -1,6 +1,6 @@
 /**
  * Validação e máscaras de documentos brasileiros.
- * Mesmas regras do backend (Orbe.SharedKernel.ValueObjects): CPF, CNPJ (inclusive alfanumérico), CEP, telefone.
+ * Mesmas regras do backend (Mawi.SharedKernel.ValueObjects): CPF, CNPJ (inclusive alfanumérico), CEP, telefone.
  */
 
 export const onlyDigits = (value: string | null | undefined): string => (value ?? '').replace(/\D/g, '');

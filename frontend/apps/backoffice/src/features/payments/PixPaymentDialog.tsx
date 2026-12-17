@@ -10,9 +10,9 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import { ApiError, createPixCharge, getCharge, okData, simulateChargePaid, type ChargeDto } from '@orbe/api-client';
-import { ResponsiveDialog } from '@orbe/ui';
-import { formatMoney } from '@orbe/utils';
+import { ApiError, createPixCharge, getCharge, okData, simulateChargePaid, type ChargeDto } from '@mawi/api-client';
+import { ResponsiveDialog } from '@mawi/ui';
+import { formatMoney } from '@mawi/utils';
 import QRCode from 'qrcode';
 import { useEffect, useRef, useState } from 'react';
 

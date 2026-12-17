@@ -13,8 +13,8 @@ import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
-import { ApiError, okData, updateOrgSettings, useGetOrgSettings } from '@orbe/api-client';
-import { DEFAULT_BRAND, LoadingSkeleton, OrbeThemeProvider, PageContainer, PageHeader, StatCard, StickyActionBar, StatusChip, contrastRatio, bestTextColor, ensureAccessible } from '@orbe/ui';
+import { ApiError, okData, updateOrgSettings, useGetOrgSettings } from '@mawi/api-client';
+import { DEFAULT_BRAND, LoadingSkeleton, MawiThemeProvider, PageContainer, PageHeader, StatCard, StickyActionBar, StatusChip, contrastRatio, bestTextColor, ensureAccessible } from '@mawi/ui';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -94,7 +94,7 @@ export default function AparenciaPage() {
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>
           <Typography variant="overline" color="text.secondary">Pré-visualização</Typography>
-          <OrbeThemeProvider brand={{ primary, secondary, fontFamily: font, radius }}>
+          <MawiThemeProvider brand={{ primary, secondary, fontFamily: font, radius }}>
             <Card>
               <CardContent>
                 <Stack spacing={2}>
@@ -111,7 +111,7 @@ export default function AparenciaPage() {
                 </Stack>
               </CardContent>
             </Card>
-          </OrbeThemeProvider>
+          </MawiThemeProvider>
         </Grid>
       </Grid>
       <StickyActionBar>

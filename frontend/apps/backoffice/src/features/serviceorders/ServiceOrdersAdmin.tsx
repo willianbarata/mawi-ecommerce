@@ -31,9 +31,9 @@ import {
   type ChecklistTemplateDto,
   type CustomerListItemDto,
   type MaintenanceContractDto,
-} from '@orbe/api-client';
-import { DateField, EmptyState, MoneyField, ResponsiveDialog, StatusChip } from '@orbe/ui';
-import { formatDate, formatMoney, formatPhone } from '@orbe/utils';
+} from '@mawi/api-client';
+import { DateField, EmptyState, MoneyField, ResponsiveDialog, StatusChip } from '@mawi/ui';
+import { formatDate, formatMoney, formatPhone } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { apiMessage } from '@/features/storefront/store';

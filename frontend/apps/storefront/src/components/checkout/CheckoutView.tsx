@@ -14,9 +14,9 @@ import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { ApiError, okData, publicCheckout, publicCheckoutPreview, type CheckoutPreviewDto } from '@orbe/api-client';
-import { EmptyState } from '@orbe/ui';
-import { formatMoney } from '@orbe/utils';
+import { ApiError, okData, publicCheckout, publicCheckoutPreview, type CheckoutPreviewDto } from '@mawi/api-client';
+import { EmptyState } from '@mawi/ui';
+import { formatMoney } from '@mawi/utils';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -160,7 +160,7 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
         }),
       );
       if (!res) throw new Error();
-      window.sessionStorage.setItem(`orbe.order.${res.sessionId}`, JSON.stringify({ number: res.orderNumber, whatsAppUrl: res.whatsAppUrl, pix: res.pixCopyPaste }));
+      window.sessionStorage.setItem(`mawi.order.${res.sessionId}`, JSON.stringify({ number: res.orderNumber, whatsAppUrl: res.whatsAppUrl, pix: res.pixCopyPaste }));
       // Mantém a tela de espera até a página do pedido abrir; o carrinho novo começa em seguida.
       setPlaced(true);
       router.push(`/pedido/${res.sessionId}`);

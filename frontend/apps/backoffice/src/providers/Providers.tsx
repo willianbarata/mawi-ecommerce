@@ -1,7 +1,7 @@
 'use client';
 
-import { configureApiClient } from '@orbe/api-client';
-import { OrbeThemeProvider, type TenantBrand } from '@orbe/ui';
+import { configureApiClient } from '@mawi/api-client';
+import { MawiThemeProvider, type TenantBrand } from '@mawi/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { readEstablishment } from '@/features/shell/palette';
@@ -29,7 +29,7 @@ export function Providers({ brand, children }: { brand?: TenantBrand; children: 
 
   return (
     <QueryClientProvider client={queryClient}>
-      <OrbeThemeProvider brand={brand}>{children}</OrbeThemeProvider>
+      <MawiThemeProvider brand={brand}>{children}</MawiThemeProvider>
     </QueryClientProvider>
   );
 }

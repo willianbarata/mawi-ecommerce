@@ -19,9 +19,9 @@ import {
   useListFinancialAccounts,
   withdrawAccount,
   type FinancialTransactionDto
-} from '@orbe/api-client';
-import { EmptyState, PageContainer, PageHeader, ResponsiveDialog, ResponsiveList, StatusChip } from '@orbe/ui';
-import { formatDateTime, formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { EmptyState, PageContainer, PageHeader, ResponsiveDialog, ResponsiveList, StatusChip } from '@mawi/ui';
+import { formatDateTime, formatMoney } from '@mawi/utils';
 import { useState } from 'react';
 import { FinanceNav } from '@/features/finance/FinanceNav';
 

@@ -43,9 +43,9 @@ import {
   useListMembers,
   useSearchCatalogItems,
   useSearchCustomers,
-} from '@orbe/api-client';
-import { PageContainer, PageHeader, StatCard, StatusChip } from '@orbe/ui';
-import { formatDate, formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { PageContainer, PageHeader, StatCard, StatusChip } from '@mawi/ui';
+import { formatDate, formatMoney } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import NextLink from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -56,7 +56,7 @@ import {
 } from '@/features/dashboard/profileDashboard';
 import { can } from '@/lib/permissions';
 
-const CHECKLIST_DISMISSED_KEY = 'orbe_activation_checklist_dismissed';
+const CHECKLIST_DISMISSED_KEY = 'mawi_activation_checklist_dismissed';
 
 /**
  * Painel inicial por perfil com cards de indicadores, alertas reais de estoque/catálogo/clientes
@@ -236,7 +236,7 @@ export default function InicioPage() {
             </Button>
           }
         >
-          {d('trial', { date: formatDate(tenant.trialEndsAt), address: `${tenant.slug}.orbe.app` })}
+          {d('trial', { date: formatDate(tenant.trialEndsAt), address: `${tenant.slug}.mawi.app` })}
         </Alert>
       )}
 

@@ -10,7 +10,7 @@ import { Director } from './harness';
 const PANEL = 'http://localhost:3000';
 const STORE = 'http://navalha.localhost:3001';
 const API = 'http://localhost:5080/api/v1';
-const OWNER = { login: 'demo.barbearia@orbe.test', password: 'Demo@2026' };
+const OWNER = { login: 'demo.barbearia@mawi.test', password: 'Demo@2026' };
 
 /** Clientes fictícios (um por gravação). */
 const CUSTOMERS = [

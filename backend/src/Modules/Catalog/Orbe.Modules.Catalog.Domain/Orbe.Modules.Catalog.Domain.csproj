@@ -1,6 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\BuildingBlocks\Orbe.SharedKernel\Orbe.SharedKernel.csproj" />
-    <ProjectReference Include="..\Orbe.Modules.Catalog.Contracts\Orbe.Modules.Catalog.Contracts.csproj" />
-  </ItemGroup>
-</Project>

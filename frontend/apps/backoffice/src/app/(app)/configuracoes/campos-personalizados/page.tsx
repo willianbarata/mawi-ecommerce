@@ -19,8 +19,8 @@ import {
   updateCustomField,
   useListCustomFields,
   type CustomFieldDto,
-} from '@orbe/api-client';
-import { EmptyState, PageContainer, PageHeader, QuantityField, ResponsiveDialog, ResponsiveList, StatusChip } from '@orbe/ui';
+} from '@mawi/api-client';
+import { EmptyState, PageContainer, PageHeader, QuantityField, ResponsiveDialog, ResponsiveList, StatusChip } from '@mawi/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';

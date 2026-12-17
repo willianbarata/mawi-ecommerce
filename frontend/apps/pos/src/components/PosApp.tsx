@@ -20,8 +20,8 @@ import {
   pairPosDevice,
   type CashSessionDto,
   type TerminalDto,
-} from '@orbe/api-client';
-import { MoneyField } from '@orbe/ui';
+} from '@mawi/api-client';
+import { MoneyField } from '@mawi/ui';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { t } from '@/lib/i18n';
 import { isNetworkError, storedTerminal, storeTerminal } from '@/lib/pos';
@@ -34,7 +34,7 @@ type Stage =
   | { name: 'open'; terminal: TerminalDto }
   | { name: 'sale'; terminal: TerminalDto; session: CashSessionDto | null };
 
-const OFFLINE_SNAPSHOT = 'orbe.pos.snapshot';
+const OFFLINE_SNAPSHOT = 'mawi.pos.snapshot';
 
 /** Fluxo do caixa (docs/33 §6): login do operador → pareamento → abertura → venda. */
 export function PosApp() {

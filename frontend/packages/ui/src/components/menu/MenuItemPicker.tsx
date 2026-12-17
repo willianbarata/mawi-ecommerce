@@ -11,7 +11,7 @@ import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
-import { formatMoney } from '@orbe/utils';
+import { formatMoney } from '@mawi/utils';
 import { useMemo, useState } from 'react';
 import { ResponsiveDialog } from '../layout/Page';
 import { ModifierGroups } from './ModifierGroups';

@@ -4,7 +4,7 @@
  * - Arquivos do Next com hash no nome (/_next/static): cache-first (nunca mudam).
  * - Chamadas à API: sempre rede (dados offline ficam no IndexedDB, não no cache HTTP).
  * Substituível por Serwist quando houver necessidade de precache por build. */
-const CACHE = 'orbe-pos-shell-v2';
+const CACHE = 'mawi-pos-shell-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

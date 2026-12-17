@@ -15,8 +15,8 @@ import Stepper from '@mui/material/Stepper';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
-import { okData, useSearchSegments, type SegmentDto } from '@orbe/api-client';
-import { BRAND_COLOR_PRESETS, CpfCnpjField, DEFAULT_BRAND, PhoneField, contrastRatio, bestTextColor } from '@orbe/ui';
+import { okData, useSearchSegments, type SegmentDto } from '@mawi/api-client';
+import { BRAND_COLOR_PRESETS, CpfCnpjField, DEFAULT_BRAND, PhoneField, contrastRatio, bestTextColor } from '@mawi/ui';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -185,7 +185,7 @@ export default function CadastroPage() {
             <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center' }}>
               <CheckCircleOutlineIcon color="success" sx={{ fontSize: 64 }} />
               <Typography variant="h5" component="h1">Tudo pronto!</Typography>
-              <Typography>Seu endereço: <strong>{result.slug}.orbe.app</strong></Typography>
+              <Typography>Seu endereço: <strong>{result.slug}.mawi.app</strong></Typography>
               <Typography variant="body2" color="text.secondary">
                 Teste grátis até {new Date(result.trialEndsAt).toLocaleDateString('pt-BR')}. Próximos passos: cadastrar itens, convidar a equipe e configurar Pix e nota fiscal.
               </Typography>

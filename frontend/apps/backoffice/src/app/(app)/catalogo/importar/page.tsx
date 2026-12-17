@@ -9,8 +9,8 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
-import { ApiError, importCatalogItems, okData, type ImportResult } from '@orbe/api-client';
-import { PageContainer, PageHeader } from '@orbe/ui';
+import { ApiError, importCatalogItems, okData, type ImportResult } from '@mawi/api-client';
+import { PageContainer, PageHeader } from '@mawi/ui';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 

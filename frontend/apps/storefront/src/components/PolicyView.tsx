@@ -2,7 +2,7 @@
 
 import Container from '@mui/material/Container';
 import Typography from '@mui/material/Typography';
-import { formatDate } from '@orbe/utils';
+import { formatDate } from '@mawi/utils';
 
 /** Texto da política como parágrafos simples (sem HTML vindo da API). */
 export function PolicyView({ title, content, lastUpdated }: { title: string; content: string; lastUpdated: string }) {

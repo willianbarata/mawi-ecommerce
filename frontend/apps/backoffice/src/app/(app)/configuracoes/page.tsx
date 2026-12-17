@@ -16,8 +16,8 @@ import TranslateOutlinedIcon from '@mui/icons-material/TranslateOutlined';
 import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import PaymentOutlinedIcon from '@mui/icons-material/PaymentOutlined';
 import NotificationsOutlinedIcon from '@mui/icons-material/NotificationsOutlined';
-import { okData, useGetCurrentTenant } from '@orbe/api-client';
-import { PageContainer, PageHeader, StatusChip } from '@orbe/ui';
+import { okData, useGetCurrentTenant } from '@mawi/api-client';
+import { PageContainer, PageHeader, StatusChip } from '@mawi/ui';
 import NextLink from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -49,7 +49,7 @@ export default function ConfiguracoesPage() {
 
   return (
     <PageContainer>
-      <PageHeader title="Configurações" subtitle={tenant ? `${tenant.slug}.orbe.app` : undefined} actions={status && <StatusChip label={status.label} tone={status.tone} />} />
+      <PageHeader title="Configurações" subtitle={tenant ? `${tenant.slug}.mawi.app` : undefined} actions={status && <StatusChip label={status.label} tone={status.tone} />} />
       <Grid container spacing={2}>
         {SECTIONS.map((s) => (
           <Grid key={s.href} size={{ xs: 12, sm: 6, md: 4 }}>

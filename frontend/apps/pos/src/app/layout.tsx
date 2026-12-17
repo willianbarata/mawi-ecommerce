@@ -1,5 +1,5 @@
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v15-appRouter';
-import { DEFAULT_BRAND } from '@orbe/ui/brand';
+import { DEFAULT_BRAND } from '@mawi/ui/brand';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { PosProviders } from './PosProviders';

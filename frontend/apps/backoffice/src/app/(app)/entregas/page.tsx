@@ -1,6 +1,6 @@
 'use client';
 
-import { PageContainer } from '@orbe/ui';
+import { PageContainer } from '@mawi/ui';
 import { CourierDeliveries } from '@/features/foodservice/CourierDeliveries';
 
 /** App do entregador (PWA do painel no celular). */

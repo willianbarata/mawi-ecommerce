@@ -5,8 +5,8 @@ import Button from '@mui/material/Button';
 import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { ApiError, okData, uploadFile } from '@orbe/api-client';
-import { ImageUploader } from '@orbe/ui';
+import { ApiError, okData, uploadFile } from '@mawi/api-client';
+import { ImageUploader } from '@mawi/ui';
 import { useState } from 'react';
 
 export interface FormImage {

@@ -1,1 +1,1 @@
-export { ModifierGroups } from '@orbe/ui';
+export { ModifierGroups } from '@mawi/ui';

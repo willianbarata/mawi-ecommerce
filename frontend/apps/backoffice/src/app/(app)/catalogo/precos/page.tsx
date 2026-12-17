@@ -2,9 +2,9 @@
 
 import Button from '@mui/material/Button';
 import AddIcon from '@mui/icons-material/Add';
-import { okData, useListPriceLists, type PriceListDto } from '@orbe/api-client';
-import { EmptyState, PageContainer, PageHeader, ResponsiveList, StatusChip } from '@orbe/ui';
-import { formatDate } from '@orbe/utils';
+import { okData, useListPriceLists, type PriceListDto } from '@mawi/api-client';
+import { EmptyState, PageContainer, PageHeader, ResponsiveList, StatusChip } from '@mawi/ui';
+import { formatDate } from '@mawi/utils';
 import { useRouter } from 'next/navigation';
 import { CHANNELS } from '@/features/catalog/labels';
 

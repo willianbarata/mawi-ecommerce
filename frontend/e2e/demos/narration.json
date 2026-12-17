@@ -25,7 +25,7 @@
       "O entregador volta, e a pizzaria marca como entregue.",
       "Pedido concluído, na loja e no celular da cliente. Simples assim."
     ],
-    "outro": "Orbe. Cardápio digital, delivery e painel de pedidos para o seu restaurante."
+    "outro": "MAWI. Cardápio digital, delivery e painel de pedidos para o seu restaurante."
   },
   "agendamento": {
     "hook": {
@@ -50,7 +50,7 @@
       "E no celular, a reserva aparece como concluída.",
       "A comissão do barbeiro é calculada e lançada sozinha. Acabou a planilha no fim do mês."
     ],
-    "outro": "Orbe. Agenda online, lembretes e comissões para o seu negócio."
+    "outro": "MAWI. Agenda online, lembretes e comissões para o seu negócio."
   },
   "ordem-servico": {
     "hook": {
@@ -74,7 +74,7 @@
       "Na retirada, recebe no Pix e entrega.",
       "Vira venda no caixa, e a garantia de noventa dias começa a contar sozinha."
     ],
-    "outro": "Orbe. Ordem de serviço, orçamento por link e acompanhamento para a sua assistência."
+    "outro": "MAWI. Ordem de serviço, orçamento por link e acompanhamento para a sua assistência."
   },
   "loja": {
     "hook": {
@@ -99,7 +99,7 @@
       "Pagamento confirmado. A página da cliente muda sozinha.",
       "E no painel o pedido aparece como pago, pronto para separar e enviar."
     ],
-    "outro": "Orbe. Loja virtual com Pix, frete por CEP e estoque integrado."
+    "outro": "MAWI. Loja virtual com Pix, frete por CEP e estoque integrado."
   },
   "crm": {
     "hook": {
@@ -116,7 +116,7 @@
       "O cliente aceitou. Ao ganhar o negócio, o orçamento é gerado automaticamente.",
       "E na ficha do cliente, o negócio ganho já aparece na linha do tempo."
     ],
-    "outro": "Orbe. CRM com funil de vendas, contatos e histórico completo do cliente."
+    "outro": "MAWI. CRM com funil de vendas, contatos e histórico completo do cliente."
   },
   "restaurante": {
     "hook": {
@@ -140,7 +140,7 @@
       "Uma parte no Pix, a outra no cartão de débito.",
       "Conta fechada. Vira venda no caixa, e a mesa volta a ficar livre."
     ],
-    "outro": "Orbe. Mapa de mesas, pedido pelo QR, cozinha e conta dividida."
+    "outro": "MAWI. Mapa de mesas, pedido pelo QR, cozinha e conta dividida."
   },
   "caixa": {
     "hook": {
@@ -160,7 +160,7 @@
       "Fim do turno: fechamento cego. A operadora conta a gaveta sem ver o valor esperado.",
       "Só depois de fechar aparece o esperado contra o contado. A diferença vai sozinha para o financeiro."
     ],
-    "outro": "Orbe. Frente de caixa com código de barras, nota fiscal e fechamento cego."
+    "outro": "MAWI. Frente de caixa com código de barras, nota fiscal e fechamento cego."
   },
   "campanhas": {
     "hook": {
@@ -176,6 +176,6 @@
       "Enviada pelo WhatsApp. E quem não autorizou receber ofertas fica de fora, com o motivo registrado. Tudo dentro da LGPD.",
       "E o cashback continua no link da cliente, para usar como crédito na próxima compra."
     ],
-    "outro": "Orbe. Segmentos, campanhas no WhatsApp, cashback e pesquisa de satisfação."
+    "outro": "MAWI. Segmentos, campanhas no WhatsApp, cashback e pesquisa de satisfação."
   }
 }

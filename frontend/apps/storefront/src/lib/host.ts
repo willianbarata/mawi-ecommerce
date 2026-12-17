@@ -1,10 +1,10 @@
 /**
  * Resolução do tenant pelo host (docs/10 §6.2 e docs/50 §2):
- * - pizzariadojoao.orbe.app → loja "pizzariadojoao" (subdomínio da plataforma)
+ * - pizzariadojoao.mawi.app → loja "pizzariadojoao" (subdomínio da plataforma)
  * - www.pizzariadojoao.com.br → domínio próprio (resolvido pela API em platform.tenant_domains)
  * Hosts reservados da plataforma não são lojas.
  */
-export const PLATFORM_DOMAIN = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? 'orbe.app';
+export const PLATFORM_DOMAIN = process.env.NEXT_PUBLIC_PLATFORM_DOMAIN ?? 'mawi.app';
 
 const RESERVED = new Set(['app', 'api', 'admin', 'www', 'console', 'pdv', 'status', 'docs', 'mail', 'static', 'cdn']);
 

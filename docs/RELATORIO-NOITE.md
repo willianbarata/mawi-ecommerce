@@ -38,18 +38,18 @@ Atualizado a cada iteração. **Commits apenas locais** (nenhum remote configura
 ```powershell
 docker compose -f infra/docker-compose.yml up -d
 cd backend
-dotnet run --project src/Host/Orbe.Api -- migrate
-dotnet run --project src/Host/Orbe.Api -- seed --tenant 0193a000-0000-7000-8000-000000000001 --profile pizzaria
-dotnet run --project src/Host/Orbe.Api --no-launch-profile --urls http://localhost:5080
+dotnet run --project src/Host/Mawi.Api -- migrate
+dotnet run --project src/Host/Mawi.Api -- seed --tenant 0193a000-0000-7000-8000-000000000001 --profile pizzaria
+dotnet run --project src/Host/Mawi.Api --no-launch-profile --urls http://localhost:5080
 ```
 Em outro terminal:
 ```powershell
 cd frontend
 pnpm install
-pnpm --filter @orbe/backoffice dev
+pnpm --filter @mawi/backoffice dev
 ```
 Abra http://localhost:3000/cadastro para criar uma conta (o login de desenvolvimento foi removido; agora o login é real).
-Documentação da API (Scalar): http://localhost:5080/scalar/v1 · Storybook: `pnpm --filter @orbe/ui storybook`.
+Documentação da API (Scalar): http://localhost:5080/scalar/v1 · Storybook: `pnpm --filter @mawi/ui storybook`.
 
 ### Testes (todos passando)
 | Suíte | Qtde | Observação |
@@ -66,13 +66,13 @@ Documentação da API (Scalar): http://localhost:5080/scalar/v1 · Storybook: `p
 
 ### O que foi construído (commits)
 1. `docs:` especificação SDD.
-2. `feat(shared-kernel)`: solução .NET, value objects brasileiros, docker-compose com papéis `orbe_app`/`orbe_migrator`.
+2. `feat(shared-kernel)`: solução .NET, value objects brasileiros, docker-compose com papéis `mawi_app`/`mawi_migrator`.
 3. `feat(application)`: dispatcher próprio (sem MediatR), behaviors.
 4. `feat(infrastructure)`: DbContext por módulo, multi-tenancy (filtro + RLS + validação), Outbox.
 5. `feat(web)`: host da API, JWT, permissões, módulos, idempotência, S3, SignalR, rate limit, OpenAPI/Scalar, módulo **Template** (modelo para copiar), testes de API.
 6. `test(architecture)`: regras NetArchTest.
 7. `feat(platform)`: Worker + Quartz com contexto de tenant, comando `seed`, CI (GitHub Actions), Renovate, gitleaks, scripts de backup/restauração (testados), licença.
-8. `feat(frontend)`: monorepo pnpm/Turbo, `@orbe/utils`, `@orbe/i18n` (terminologia por perfil), `@orbe/ui` (design system MUI white label).
+8. `feat(frontend)`: monorepo pnpm/Turbo, `@mawi/utils`, `@mawi/i18n` (terminologia por perfil), `@mawi/ui` (design system MUI white label).
 9. `feat(backoffice)`: Next.js com BFF (cookie HttpOnly), cliente da API **gerado do OpenAPI** (orval), tela de Itens ponta a ponta.
 10. `feat(frontend)`: storefront (loja por host), PDV PWA com fila offline idempotente, console.
 11. `test(e2e)`: Playwright.
@@ -95,7 +95,7 @@ Documentação da API (Scalar): http://localhost:5080/scalar/v1 · Storybook: `p
 - Planos sugeridos: Essencial R$ 99 (1 módulo), Profissional R$ 199 (3), Completo R$ 399 (6) — **valores provisórios**, ajuste em `BusinessCatalog.Plans`.
 
 ## Bloqueios durante a noite
-- **MinIO**: a imagem `minio/minio` não existe mais no Docker Hub (nem no quay.io sem login). Troquei o storage local por **SeaweedFS** (Apache 2.0, compatível com S3) no `infra/docker-compose.yml`, serviço `storage`, mesma porta 9000 e mesmas credenciais; o bucket é criado pela API no primeiro envio. Suba com `docker compose -f infra/docker-compose.yml -p orbe up -d storage`.
+- **MinIO**: a imagem `minio/minio` não existe mais no Docker Hub (nem no quay.io sem login). Troquei o storage local por **SeaweedFS** (Apache 2.0, compatível com S3) no `infra/docker-compose.yml`, serviço `storage`, mesma porta 9000 e mesmas credenciais; o bucket é criado pela API no primeiro envio. Suba com `docker compose -f infra/docker-compose.yml -p mawi up -d storage`.
 - Nenhum bloqueio que impedisse o progresso. Ajustes feitos: porta do PostgreSQL (5433), OpenTelemetry adiado.
 
 ## Próximo: F1 — Plataforma, Identidade e Organização

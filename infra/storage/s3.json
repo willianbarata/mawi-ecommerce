@@ -1,8 +1,8 @@
 {
   "identities": [
     {
-      "name": "orbe",
-      "credentials": [{ "accessKey": "orbe", "secretKey": "orbe_minio_dev" }],
+      "name": "mawi",
+      "credentials": [{ "accessKey": "mawi", "secretKey": "mawi_minio_dev" }],
       "actions": ["Admin", "Read", "List", "Tagging", "Write"]
     }
   ]

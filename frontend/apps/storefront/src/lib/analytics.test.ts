@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { toPixelEvents, track } from './analytics';
 
 function fakeWindow(consent: string | null) {
-  const store = new Map<string, string>(consent ? [['orbe.consent', consent]] : []);
+  const store = new Map<string, string>(consent ? [['mawi.consent', consent]] : []);
   return {
     localStorage: { getItem: (k: string) => store.get(k) ?? null } as Storage,
     gtag: vi.fn(),

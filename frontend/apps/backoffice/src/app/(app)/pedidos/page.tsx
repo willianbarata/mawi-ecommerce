@@ -1,7 +1,7 @@
 'use client';
 
-import { okData, useGetMeContext } from '@orbe/api-client';
-import { ForbiddenState, LoadingSkeleton, PageContainer } from '@orbe/ui';
+import { okData, useGetMeContext } from '@mawi/api-client';
+import { ForbiddenState, LoadingSkeleton, PageContainer } from '@mawi/ui';
 import { OrderBoard } from '@/features/foodservice/OrderBoard';
 import { can } from '@/lib/permissions';
 

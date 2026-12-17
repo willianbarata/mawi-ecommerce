@@ -1,1 +1,1 @@
-export { PizzaBuilder } from '@orbe/ui';
+export { PizzaBuilder } from '@mawi/ui';

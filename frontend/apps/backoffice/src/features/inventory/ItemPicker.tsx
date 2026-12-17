@@ -3,8 +3,8 @@
 import Autocomplete from '@mui/material/Autocomplete';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import { okData, useSearchCatalogItems, type ItemSummaryDto } from '@orbe/api-client';
-import { BarcodeScanButton } from '@orbe/ui';
+import { okData, useSearchCatalogItems, type ItemSummaryDto } from '@mawi/api-client';
+import { BarcodeScanButton } from '@mawi/ui';
 import { useEffect, useMemo, useState } from 'react';
 
 export interface PickedItem {

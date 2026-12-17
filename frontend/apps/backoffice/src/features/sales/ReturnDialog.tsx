@@ -24,8 +24,8 @@ import {
   createOrderReturn,
   okData,
   useSearchCatalogItems,
-} from '@orbe/api-client';
-import { formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { formatMoney } from '@mawi/utils';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 

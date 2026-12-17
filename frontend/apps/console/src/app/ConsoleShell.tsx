@@ -11,7 +11,7 @@ import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import LogoutIcon from '@mui/icons-material/Logout';
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined';
 import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOutlined';
-import { AppShell, OfflineBanner, type NavItem } from '@orbe/ui';
+import { AppShell, OfflineBanner, type NavItem } from '@mawi/ui';
 import { usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { setStoredConsoleToken } from './ConsoleProviders';
@@ -42,7 +42,7 @@ export function ConsoleShell({ onLogout, hasToken, children }: { onLogout?: () =
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
       <ShieldOutlinedIcon color="primary" />
       <Typography variant="h6" noWrap>
-        Orbe Console
+        MAWI Console
       </Typography>
       <Chip size="small" label="Super Admin" color="primary" variant="outlined" />
     </Stack>

@@ -1,4 +1,4 @@
-import type { StorefrontBlockDto } from '@orbe/api-client';
+import type { StorefrontBlockDto } from '@mawi/api-client';
 import { Blocks } from '@/components/Blocks';
 import { getCategories, getProducts, getStore, getStorePage } from '@/lib/api';
 import { parseSettings } from '@/lib/theme';

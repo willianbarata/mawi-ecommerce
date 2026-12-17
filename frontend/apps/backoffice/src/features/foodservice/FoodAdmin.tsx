@@ -47,9 +47,9 @@ import {
   type FoodserviceSettingsDto,
   type MenuPeriodDto,
   type OpeningHoursDto,
-} from '@orbe/api-client';
-import { EmptyState, LoadingSkeleton, MoneyField, PhoneField, ResponsiveDialog, ResponsiveList, StatusChip } from '@orbe/ui';
-import { formatDateTime, formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { EmptyState, LoadingSkeleton, MoneyField, PhoneField, ResponsiveDialog, ResponsiveList, StatusChip } from '@mawi/ui';
+import { formatDateTime, formatMoney } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';

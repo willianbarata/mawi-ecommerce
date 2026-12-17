@@ -17,12 +17,12 @@ Painel: http://localhost:3000/login
 
 | Empresa | Perfil | Login do proprietário | Equipe (mesma senha) |
 |---|---|---|---|
-| **Pizzaria Bella Napoli** | Alimentação | `demo.pizzaria@orbe.test` | `carla.caixa@orbe.test` (caixa), `rafael.garcom@orbe.test` (garçom), `lucia.cozinha@orbe.test` (cozinha), `marcos.entrega@orbe.test` (entregador) |
-| **Moda Urbana Store** | Varejo | `demo.modaurbana@orbe.test` | `thiago.vendas@orbe.test` (atendente), `patricia.caixa@orbe.test` (caixa), `lucas.estoque@orbe.test` (gerente) |
-| **Barbearia Navalha de Ouro** | Beleza e bem-estar | `demo.barbearia@orbe.test` | `ana.recepcao@orbe.test` (recepção), `diego.barbeiro@orbe.test` (profissional) |
-| **Studio Equilíbrio Pilates** | Beleza e bem-estar | `demo.pilates@orbe.test` | — |
-| **Pet Shop Patas & Cia** | Beleza e bem-estar | `demo.petshop@orbe.test` | — |
-| **Assistência TecFix** | Oficinas e assistência técnica | `demo.assistencia@orbe.test` | `bruno.balcao@orbe.test` (atendente), `tiago.tecnico@orbe.test` (técnico de campo) |
+| **Pizzaria Bella Napoli** | Alimentação | `demo.pizzaria@mawi.test` | `carla.caixa@mawi.test` (caixa), `rafael.garcom@mawi.test` (garçom), `lucia.cozinha@mawi.test` (cozinha), `marcos.entrega@mawi.test` (entregador) |
+| **Moda Urbana Store** | Varejo | `demo.modaurbana@mawi.test` | `thiago.vendas@mawi.test` (atendente), `patricia.caixa@mawi.test` (caixa), `lucas.estoque@mawi.test` (gerente) |
+| **Barbearia Navalha de Ouro** | Beleza e bem-estar | `demo.barbearia@mawi.test` | `ana.recepcao@mawi.test` (recepção), `diego.barbeiro@mawi.test` (profissional) |
+| **Studio Equilíbrio Pilates** | Beleza e bem-estar | `demo.pilates@mawi.test` | — |
+| **Pet Shop Patas & Cia** | Beleza e bem-estar | `demo.petshop@mawi.test` | — |
+| **Assistência TecFix** | Oficinas e assistência técnica | `demo.assistencia@mawi.test` | `bruno.balcao@mawi.test` (atendente), `tiago.tecnico@mawi.test` (técnico de campo) |
 
 ## Lojas virtuais (vitrine pública)
 Com o app da loja rodando (`node frontend/apps/storefront/node_modules/next/dist/bin/next dev frontend/apps/storefront --port 3001`):
@@ -63,7 +63,7 @@ Frete de demonstração: Pizzaria — retirada no balcão (grátis) e entrega na
 - Loja: `BEMVINDO10` (10% na 1ª compra) e `BLACKFRIDAY` (20% até R$ 100, acima de R$ 150).
 
 ## Cardápio digital e delivery (F5) — Pizzaria Bella Napoli
-O seed cria: horário aberto o dia todo (para gravar a qualquer hora), pedido mínimo de R$ 30, aceite manual, Pix online, dinheiro (com troco), cartão e Pix na entrega, agendamento até 2 dias; a **Pizza Meio a Meio** com 4 tamanhos (broto 1 sabor, média 2, grande 3, família 4) e 7 sabores com preço por tamanho, cobrada pelo sabor mais caro; a categoria **Almoço executivo** que só aparece de segunda a sexta, das 11h às 15h; 4 áreas de entrega (bairros Bela Vista/Consolação/Cerqueira César R$ 5; até 3 km R$ 6; 3–6 km R$ 9; 6–10 km R$ 14 com mínimo de R$ 60); os entregadores Marcos (com login `marcos.entrega@orbe.test`, papel Entregador) e Bruna; e 3 pedidos no painel (novo em dinheiro com troco, retirada em preparo e um aguardando Pix).
+O seed cria: horário aberto o dia todo (para gravar a qualquer hora), pedido mínimo de R$ 30, aceite manual, Pix online, dinheiro (com troco), cartão e Pix na entrega, agendamento até 2 dias; a **Pizza Meio a Meio** com 4 tamanhos (broto 1 sabor, média 2, grande 3, família 4) e 7 sabores com preço por tamanho, cobrada pelo sabor mais caro; a categoria **Almoço executivo** que só aparece de segunda a sexta, das 11h às 15h; 4 áreas de entrega (bairros Bela Vista/Consolação/Cerqueira César R$ 5; até 3 km R$ 6; 3–6 km R$ 9; 6–10 km R$ 14 com mínimo de R$ 60); os entregadores Marcos (com login `marcos.entrega@mawi.test`, papel Entregador) e Bruna; e 3 pedidos no painel (novo em dinheiro com troco, retirada em preparo e um aguardando Pix).
 
 > A distância para as faixas por raio é **simulada** (sem serviço de mapas): o mesmo CEP + número sempre cai no mesmo ponto, a até ~8 km da pizzaria. Bairro cadastrado vale antes do raio.
 
@@ -74,7 +74,7 @@ Roteiro para vídeo:
 4. **Painel de pedidos**: http://localhost:3000/pedidos (login do proprietário). Clique **Ativar som de novos pedidos**: o alarme toca enquanto houver pedido em "Novos". Aceitar → Pronto → escolher o entregador → Saiu para entrega → Entregue. **Imprimir** abre a comanda de 80 mm. Na página do cliente a linha do tempo acompanha cada passo.
 5. **Pix**: faça um pedido com "Pix agora": ele fica em "Aguardando Pix" (faixa acima do quadro) e só entra em "Novos" depois do pagamento — clique em **Simular Pix pago (teste)**.
 6. **Recusar/pausar**: Recusar com motivo (o cliente vê o motivo); **Pausar loja** e veja o cardápio avisar que os pedidos estão pausados.
-7. **Entregador**: entre com `marcos.entrega@orbe.test` → **Minhas entregas** → Abrir no mapa / Saí / Entreguei (mostra quanto receber e o troco).
+7. **Entregador**: entre com `marcos.entrega@mawi.test` → **Minhas entregas** → Abrir no mapa / Saí / Entreguei (mostra quanto receber e o troco).
 8. **Acerto**: painel → Cardápio digital → Entregadores → **Acerto**: dinheiro recebido − taxas = saldo a devolver → Fechar acerto.
 9. **Configurações**: Cardápio digital → Configurações (aceite automático, tempos, formas de pagamento, horário), Cardápio por horário, Áreas de entrega (desenho das faixas em volta da pizzaria) e **QR Code** (imprime 4 cartões para mesa/balcão).
 
@@ -93,9 +93,9 @@ Roteiro para vídeo:
 9. **Área do contador**: resumo do mês e **Baixar ZIP com XMLs**; "Enviar resumo ao contador" cai em Configurações → Notificações.
 
 ## PDV — frente de caixa (F7) — as duas empresas
-O seed cria os caixas (**Caixa Balcão** na pizzaria; **Caixa 1** e **Caixa 2 (tablet)** na loja) e define o **PIN de supervisor do dono: `2468`** (autoriza desconto e sangria acima do limite). O app do PDV roda em http://localhost:3002 (`pnpm --filter @orbe/pos dev`) — no computador, no tablet ou no celular.
+O seed cria os caixas (**Caixa Balcão** na pizzaria; **Caixa 1** e **Caixa 2 (tablet)** na loja) e define o **PIN de supervisor do dono: `2468`** (autoriza desconto e sangria acima do limite). O app do PDV roda em http://localhost:3002 (`pnpm --filter @mawi/pos dev`) — no computador, no tablet ou no celular.
 
-1. **Parear o aparelho**: painel → **Caixas (PDV)** → "Parear aparelho" no caixa → aparece um código de 6 dígitos (uso único, 10 min). No PDV, entre com o login da operadora de caixa (`carla.caixa@orbe.test` na pizzaria, `patricia.caixa@orbe.test` na loja) e digite o código.
+1. **Parear o aparelho**: painel → **Caixas (PDV)** → "Parear aparelho" no caixa → aparece um código de 6 dígitos (uso único, 10 min). No PDV, entre com o login da operadora de caixa (`carla.caixa@mawi.test` na pizzaria, `patricia.caixa@mawi.test` na loja) e digite o código.
 2. **Abrir o caixa**: fundo de troco sugerido (valor do último fechamento) → "Abrir caixa".
 3. **Vender com o leitor**: bipe ou digite o código (na loja, os acessórios têm EAN); `3*` + código multiplica; produto com grade (camiseta) abre os tamanhos; digitar parte do nome lista os itens. O total vem do servidor (promoções do canal PDV).
 4. **Pagamento**: **F6** ou "Pagar" → Dinheiro com as notas sugeridas (ex.: R$ 50) → troco em destaque → Enter finaliza → "Venda nº X" com a NFC-e de homologação e o troco. Para dividir, lance R$ 60 no Pix e o resto no Crédito (CA-POS-02).
@@ -158,7 +158,7 @@ Painel → **Ordens de serviço**: quadro por etapa com prazo colorido. O seed d
 
 **Checklists, contrato e chamado** (seed complementar): checklist de entrada do aparelho (liga, tela, avarias por zona, fotos e assinatura desenhada na tela) e teste de saída — no detalhe da OS, seção **Checklists → Preencher**. Aba **Contratos**: limpeza trimestral do notebook da Júlia (a primeira OS preventiva já gerada). Aba **Configurações**: armazenagem de R$ 5/dia depois de 30 dias e chamados pelo site em **http://tecfix.localhost:3001/chamado**. Na OS em execução, adicionar um item vira **orçamento complementar**; **Iniciar apontamento** conta as horas; depois de entregue, **Abrir OS de garantia**; na entrega, marque **Emitir as notas** (homologação) e informe um CPF para sair NF-e das peças + NFS-e dos serviços.
 
-**Campo e app do técnico**: entre como `tiago.tecnico@orbe.test` → **Minhas OS** (celular): visita de hoje na Rua Augusta com **Abrir no mapa**, **Cheguei (check-in)** (pede a localização do aparelho), checklist com fotos e **Finalizar visita** com assinatura na tela. Sem internet (modo avião), as ações ficam guardadas e sobem sozinhas ao reconectar. No painel: aba **Visitas** (agenda do dia com chegada/saída e link do mapa), **Relatórios** (aprovação, tempo médio, garantia e produção por técnico) e, no detalhe da OS, **Comprovante de entrada** e **Relatório técnico** em PDF e **Enviar arte para aprovação** (o cliente aprova ou pede ajustes em `/arte/...`).
+**Campo e app do técnico**: entre como `tiago.tecnico@mawi.test` → **Minhas OS** (celular): visita de hoje na Rua Augusta com **Abrir no mapa**, **Cheguei (check-in)** (pede a localização do aparelho), checklist com fotos e **Finalizar visita** com assinatura na tela. Sem internet (modo avião), as ações ficam guardadas e sobem sozinhas ao reconectar. No painel: aba **Visitas** (agenda do dia com chegada/saída e link do mapa), **Relatórios** (aprovação, tempo médio, garantia e produção por técnico) e, no detalhe da OS, **Comprovante de entrada** e **Relatório técnico** em PDF e **Enviar arte para aprovação** (o cliente aprova ou pede ajustes em `/arte/...`).
 
 **Nova OS**: busque o cliente por nome, telefone, placa ou IMEI (ex.: `356789`), escolha o aparelho (mostra as OS anteriores) ou cadastre um na hora. Aparelho na garantia de outra OS mostra o alerta no detalhe. Acompanhamento público: **Copiar link de acompanhamento** → `/os/...`.
 

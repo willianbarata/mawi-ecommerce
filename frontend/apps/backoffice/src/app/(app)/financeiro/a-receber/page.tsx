@@ -15,9 +15,9 @@ import {
   useListFinancialAccounts,
   useSearchReceivables,
   type ReceivableSummaryDto
-} from '@orbe/api-client';
-import { EmptyState, PageContainer, PageHeader, ResponsiveDialog, ResponsiveList, StatusChip } from '@orbe/ui';
-import { formatDate, formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { EmptyState, PageContainer, PageHeader, ResponsiveDialog, ResponsiveList, StatusChip } from '@mawi/ui';
+import { formatDate, formatMoney } from '@mawi/utils';
 import { useState } from 'react';
 import { FinanceNav } from '@/features/finance/FinanceNav';
 

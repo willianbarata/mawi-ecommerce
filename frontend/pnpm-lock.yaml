@@ -83,16 +83,16 @@ importers:
       '@mui/material-nextjs':
         specifier: ^7.3.10
         version: 7.3.10(@emotion/cache@11.14.0)(@emotion/react@11.14.0(@types/react@19.3.1)(react@19.3.1))(@types/react@19.3.1)(next@15.5.29(@babel/core@7.29.13)(@playwright/test@1.65.1)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@orbe/api-client':
+      '@mawi/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@orbe/i18n':
+      '@mawi/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@orbe/ui':
+      '@mawi/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@orbe/utils':
+      '@mawi/utils':
         specifier: workspace:*
         version: link:../../packages/utils
       '@tanstack/react-query':
@@ -150,16 +150,16 @@ importers:
       '@mui/material-nextjs':
         specifier: ^7.3.10
         version: 7.3.10(@emotion/cache@11.14.0)(@emotion/react@11.14.0(@types/react@19.3.1)(react@19.3.1))(@types/react@19.3.1)(next@15.5.29(@babel/core@7.29.13)(@playwright/test@1.65.1)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@orbe/api-client':
+      '@mawi/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@orbe/i18n':
+      '@mawi/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@orbe/ui':
+      '@mawi/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@orbe/utils':
+      '@mawi/utils':
         specifier: workspace:*
         version: link:../../packages/utils
       '@tanstack/react-query':
@@ -195,16 +195,16 @@ importers:
       '@mui/material-nextjs':
         specifier: ^7.3.10
         version: 7.3.10(@emotion/cache@11.14.0)(@emotion/react@11.14.0(@types/react@19.3.1)(react@19.3.1))(@types/react@19.3.1)(next@15.5.29(@babel/core@7.29.13)(@playwright/test@1.65.1)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@orbe/api-client':
+      '@mawi/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@orbe/i18n':
+      '@mawi/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@orbe/ui':
+      '@mawi/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@orbe/utils':
+      '@mawi/utils':
         specifier: workspace:*
         version: link:../../packages/utils
       '@tanstack/react-query':
@@ -256,16 +256,16 @@ importers:
       '@mui/material-nextjs':
         specifier: ^7.3.10
         version: 7.3.10(@emotion/cache@11.14.0)(@emotion/react@11.14.0(@types/react@19.3.1)(react@19.3.1))(@types/react@19.3.1)(next@15.5.29(@babel/core@7.29.13)(@playwright/test@1.65.1)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@orbe/api-client':
+      '@mawi/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
-      '@orbe/i18n':
+      '@mawi/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
-      '@orbe/ui':
+      '@mawi/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@orbe/utils':
+      '@mawi/utils':
         specifier: workspace:*
         version: link:../../packages/utils
       '@tanstack/react-query':
@@ -329,10 +329,10 @@ importers:
       '@mui/x-data-grid':
         specifier: ^8.29.6
         version: 8.29.6(@emotion/react@11.14.0(@types/react@19.3.1)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.1)(react@19.3.1))(@types/react@19.3.1)(react@19.3.1))(@mui/material@7.3.11(@emotion/react@11.14.0(@types/react@19.3.1)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.1)(react@19.3.1))(@types/react@19.3.1)(react@19.3.1))(@types/react@19.3.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@mui/system@7.3.11(@emotion/react@11.14.0(@types/react@19.3.1)(react@19.3.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.1)(react@19.3.1))(@types/react@19.3.1)(react@19.3.1))(@types/react@19.3.1)(react@19.3.1))(@types/react@19.3.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@orbe/i18n':
+      '@mawi/i18n':
         specifier: workspace:*
         version: link:../i18n
-      '@orbe/utils':
+      '@mawi/utils':
         specifier: workspace:*
         version: link:../utils
       react:

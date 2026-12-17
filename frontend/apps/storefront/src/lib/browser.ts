@@ -1,4 +1,4 @@
-import { configureApiClient } from '@orbe/api-client';
+import { configureApiClient } from '@mawi/api-client';
 
 /**
  * No navegador a API é chamada na mesma origem da loja (/api/v1 → proxy do Next em next.config.ts),
@@ -6,7 +6,7 @@ import { configureApiClient } from '@orbe/api-client';
  */
 if (typeof window !== 'undefined') configureApiClient({ baseUrl: '' });
 
-const key = (storefrontId: string) => `orbe.cart.${storefrontId}`;
+const key = (storefrontId: string) => `mawi.cart.${storefrontId}`;
 
 /** Token anônimo do carrinho, um por loja, guardado no aparelho do comprador. */
 export function cartToken(storefrontId: string): string {
@@ -22,7 +22,7 @@ export function resetCartToken(storefrontId: string): void {
   window.localStorage.removeItem(key(storefrontId));
 }
 
-const buyerKey = (storefrontId: string) => `orbe.buyer.${storefrontId}`;
+const buyerKey = (storefrontId: string) => `mawi.buyer.${storefrontId}`;
 
 /** Sessão do comprador identificado por código (token só vale nesta loja). */
 export interface BuyerSession {

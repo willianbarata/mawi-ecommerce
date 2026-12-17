@@ -18,9 +18,9 @@ import {
   updateOrgSettings,
   useGetCurrentTenant,
   useGetOrgSettings,
-} from '@orbe/api-client';
-import { defaultTerminology, petShopOverrides, resolveTerminology, type BusinessProfileCode, type TermKey, type Terminology } from '@orbe/i18n';
-import { LoadingSkeleton, PageContainer, PageHeader, StickyActionBar } from '@orbe/ui';
+} from '@mawi/api-client';
+import { defaultTerminology, petShopOverrides, resolveTerminology, type BusinessProfileCode, type TermKey, type Terminology } from '@mawi/i18n';
+import { LoadingSkeleton, PageContainer, PageHeader, StickyActionBar } from '@mawi/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';

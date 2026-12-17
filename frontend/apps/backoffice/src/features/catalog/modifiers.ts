@@ -1,5 +1,5 @@
-import type { ModifierDto, ModifierGroupDto } from '@orbe/api-client';
-import { formatMoney } from '@orbe/utils';
+import type { ModifierDto, ModifierGroupDto } from '@mawi/api-client';
+import { formatMoney } from '@mawi/utils';
 
 export const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
 

@@ -1,4 +1,4 @@
-import type { PublicMenuGroupDto, PublicMenuItemDto } from '@orbe/api-client';
+import type { PublicMenuGroupDto, PublicMenuItemDto } from '@mawi/api-client';
 import { describe, expect, it } from 'vitest';
 import { addLine, badgeKeys, bagEstimate, describe as describeLine, estimateUnit, forVariant, lineKey, setQuantity, startingPrice, toRequestLines, type BagLine } from './menu';
 

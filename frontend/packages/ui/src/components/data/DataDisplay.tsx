@@ -14,15 +14,15 @@ import SearchIcon from '@mui/icons-material/Search';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import { DataGrid, type GridColDef, type GridPaginationModel, type GridValidRowModel } from '@mui/x-data-grid';
-import { ptBR } from '@orbe/i18n';
+import { ptBR } from '@mawi/i18n';
 import { useEffect, useState, type ReactNode } from 'react';
-import type { StatusTone } from '../../theme/createOrbeTheme';
+import type { StatusTone } from '../../theme/createMawiTheme';
 import { EmptyState, ErrorState, LoadingSkeleton } from '../feedback/States';
 
 /** Chip de status com cores fixas por tom (docs/50 §3.1). */
 export function StatusChip({ label, tone = 'neutral' }: { label: string; tone?: StatusTone }) {
   const theme = useTheme();
-  const color = theme.orbe.status[tone];
+  const color = theme.mawi.status[tone];
   return <Chip size="small" label={label} sx={{ bgcolor: alpha(color, 0.14), color, border: 1, borderColor: alpha(color, 0.3) }} />;
 }
 

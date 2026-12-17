@@ -1,4 +1,4 @@
-import type { PublicModifierGroupDto } from '@orbe/api-client';
+import type { PublicModifierGroupDto } from '@mawi/api-client';
 import { describe, expect, it } from 'vitest';
 import { canIncrement, choose, estimateExtra, pendingGroups, toChoices, type ModifierSelection } from './modifiers';
 

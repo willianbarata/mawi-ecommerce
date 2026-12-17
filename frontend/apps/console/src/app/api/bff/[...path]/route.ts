@@ -8,7 +8,7 @@ import { CONSOLE_COOKIE } from '../../auth/session/route';
 const FORWARDED_REQUEST_HEADERS = ['content-type', 'accept', 'idempotency-key', 'if-match'];
 const FORWARDED_RESPONSE_HEADERS = ['content-type', 'location', 'etag', 'idempotent-replayed', 'retry-after'];
 
-const apiBaseUrl = (): string => process.env.ORBE_API_URL ?? 'http://localhost:5080';
+const apiBaseUrl = (): string => process.env.MAWI_API_URL ?? 'http://localhost:5080';
 
 async function proxy(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;

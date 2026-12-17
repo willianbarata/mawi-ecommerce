@@ -17,7 +17,7 @@ Status: Rascunho v0.1 · 2026-11-24
 | **Unidade — aplicação** | xUnit + fakes | Handlers, validadores, autorização | Todo push |
 | **Arquitetura** | NetArchTest | Regras de dependência entre camadas e módulos ([10 §4.1](10-arquitetura.md)); entidades com `TenantId`; *handlers* `sealed` | Todo push |
 | **Integração** | `WebApplicationFactory` + **Testcontainers** (PostgreSQL, Redis) + Respawn | Endpoints de ponta a ponta no backend, EF/migrações, RLS, Outbox, idempotência, concorrência | Todo PR |
-| **Isolamento de tenant** | Suíte própria `Orbe.TenantIsolationTests` | **Todo** endpoint × tenant A/B (descoberta por reflexão). Falha se um endpoint não estiver no relatório | Todo PR (**bloqueante**) |
+| **Isolamento de tenant** | Suíte própria `Mawi.TenantIsolationTests` | **Todo** endpoint × tenant A/B (descoberta por reflexão). Falha se um endpoint não estiver no relatório | Todo PR (**bloqueante**) |
 | **Contrato** | Snapshot do OpenAPI (Verify) + geração do `api-client` | Mudança de contrato não intencional; cliente TS desatualizado | Todo PR |
 | **Integrações externas** | WireMock.Net / adaptadores *fake* + testes contra **sandbox** do PSP/fiscal | Adaptadores de pagamento, fiscal, WhatsApp, frete | PR (fake) + noturno (sandbox) |
 | **Frontend — unidade/componente** | Vitest + Testing Library + MSW | Componentes, hooks, formulários, formatação | Todo push |

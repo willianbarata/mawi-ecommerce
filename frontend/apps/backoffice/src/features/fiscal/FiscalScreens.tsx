@@ -54,9 +54,9 @@ import {
   type FiscalMonthSummaryDto,
   type TaxRuleDto,
   type TaxSimulationDto,
-} from '@orbe/api-client';
-import { EmptyState, LoadingSkeleton, MoneyField, ResponsiveDialog, ResponsiveList, StatusChip, type StatusTone } from '@orbe/ui';
-import { formatDateTime, formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { EmptyState, LoadingSkeleton, MoneyField, ResponsiveDialog, ResponsiveList, StatusChip, type StatusTone } from '@mawi/ui';
+import { formatDateTime, formatMoney } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { apiMessage } from '@/features/storefront/store';

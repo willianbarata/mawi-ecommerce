@@ -1,5 +1,5 @@
 {
-  "name": "orbe-frontend",
+  "name": "mawi-frontend",
   "private": true,
   "packageManager": "pnpm@10.10.0",
   "engines": { "node": ">=22" },

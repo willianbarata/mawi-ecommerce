@@ -38,25 +38,25 @@ export function isPaletteShortcut(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'me
   return e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey);
 }
 
-const ESTABLISHMENT_KEY = 'orbe.establishment';
+const ESTABLISHMENT_KEY = 'mawi.establishment';
 // Fica no objeto global: o layout raiz (cliente HTTP) e o shell do painel podem estar em pacotes JS separados.
-const shared = globalThis as { __orbeActiveTenant?: string };
+const shared = globalThis as { __mawiActiveTenant?: string };
 
 /** Empresa do usuário logado: a unidade guardada só vale para ela (troca de empresa não leva a unidade junto). */
 export function setActiveTenant(tenantId: string | undefined): void {
-  shared.__orbeActiveTenant = tenantId;
+  shared.__mawiActiveTenant = tenantId;
 }
 
 /** Unidade ativa guardada no aparelho para a empresa atual; enviada como X-Establishment-Id. */
 export function readEstablishment(): string | undefined {
-  const activeTenant = shared.__orbeActiveTenant;
+  const activeTenant = shared.__mawiActiveTenant;
   if (typeof window === 'undefined' || !activeTenant) return undefined;
   const [tenant, id] = (window.localStorage.getItem(ESTABLISHMENT_KEY) ?? '').split(':');
   return tenant === activeTenant && id ? id : undefined;
 }
 
 export function writeEstablishment(id: string | null): void {
-  const activeTenant = shared.__orbeActiveTenant;
+  const activeTenant = shared.__mawiActiveTenant;
   if (typeof window === 'undefined' || !activeTenant) return;
   if (id) window.localStorage.setItem(ESTABLISHMENT_KEY, `${activeTenant}:${id}`);
   else window.localStorage.removeItem(ESTABLISHMENT_KEY);

@@ -23,9 +23,9 @@ import {
   type PublicMenuDto,
   type PublicMenuItemDto,
   type PublicTableDto,
-} from '@orbe/api-client';
-import { EmptyState, MenuItemPicker, SearchField, type PickedMenuItem } from '@orbe/ui';
-import { formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { EmptyState, MenuItemPicker, SearchField, type PickedMenuItem } from '@mawi/ui';
+import { formatMoney } from '@mawi/utils';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import '@/lib/browser';
 import { t } from '@/lib/i18n';

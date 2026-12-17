@@ -24,8 +24,8 @@ import {
   useListStorefrontPages,
   type BlockInput,
   type StorefrontPageAdminDto,
-} from '@orbe/api-client';
-import { EmptyState, PageContainer, PageHeader, ResponsiveDialog, ResponsiveList, StatusChip } from '@orbe/ui';
+} from '@mawi/api-client';
+import { EmptyState, PageContainer, PageHeader, ResponsiveDialog, ResponsiveList, StatusChip } from '@mawi/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';

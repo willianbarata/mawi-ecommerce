@@ -25,9 +25,9 @@ import {
   useListAbandonedCarts,
   useListProductReviews,
   useListShowcaseLeads,
-} from '@orbe/api-client';
-import { EmptyState, ErrorState, LoadingSkeleton, PageContainer, PageHeader, ResponsiveList, StatusChip } from '@orbe/ui';
-import { formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { EmptyState, ErrorState, LoadingSkeleton, PageContainer, PageHeader, ResponsiveList, StatusChip } from '@mawi/ui';
+import { formatMoney } from '@mawi/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';

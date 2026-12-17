@@ -1,6 +1,6 @@
 # Orientação para continuar o desenvolvimento (ChatGPT / Antigravity)
 
-Projeto **Orbe**: SaaS white label multi-tenant (.NET 9 + Next.js). O Claude Code parou em **27/11/2026**. Este arquivo diz onde as coisas estão e o que fazer a seguir.
+Projeto **MAWI**: SaaS white label multi-tenant (.NET 9 + Next.js). O Claude Code parou em **27/11/2026**. Este arquivo diz onde as coisas estão e o que fazer a seguir.
 
 ## 1. Onde trabalhar
 - Pasta: `C:\dev\ecommerce\Ecommerce`. A branch `main` está atualizada e já inclui o trabalho anterior do Antigravity.
@@ -16,35 +16,35 @@ Projeto **Orbe**: SaaS white label multi-tenant (.NET 9 + Next.js). O Claude Cod
 5. `docs/adr/ADR-009-busca-com-rls.md`: um limite conhecido de desempenho.
 
 ## 3. Ambiente (Windows desta máquina)
-- **Docker:** `docker compose -f infra/docker-compose.yml -p orbe up -d` sobe PostgreSQL (porta **5433**), Redis, SeaweedFS (9000) e Mailpit (1025/8025).
-- **.NET 9** (não troque o `TargetFramework`; ver ADR-007). Build: `cd backend` e `dotnet build Orbe.sln` (precisa terminar **sem avisos**).
-- **Migrações:** `dotnet run --project backend/src/Host/Orbe.Api -- migrate`
+- **Docker:** `docker compose -f infra/docker-compose.yml -p mawi up -d` sobe PostgreSQL (porta **5433**), Redis, SeaweedFS (9000) e Mailpit (1025/8025).
+- **.NET 9** (não troque o `TargetFramework`; ver ADR-007). Build: `cd backend` e `dotnet build Mawi.sln` (precisa terminar **sem avisos**).
+- **Migrações:** `dotnet run --project backend/src/Host/Mawi.Api -- migrate`
 - **pnpm:** o pnpm global (v12) falha. Use **`npx -y pnpm@10.10.0 <comando>`**.
 - **API para testar na mão:** publique numa pasta temporária e rode de lá, senão a API em execução trava as DLLs e o `dotnet build` falha:
-  `dotnet publish backend/src/Host/Orbe.Api -o <pasta-temp>` e depois, dentro de `backend/src/Host/Orbe.Api`, `ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5080 dotnet <pasta-temp>/Orbe.Api.dll`
+  `dotnet publish backend/src/Host/Mawi.Api -o <pasta-temp>` e depois, dentro de `backend/src/Host/Mawi.Api`, `ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5080 dotnet <pasta-temp>/Mawi.Api.dll`
 - **Painel:** em `frontend/apps/backoffice`, rode `node node_modules/next/dist/bin/next dev --port 3000`. Rodar pelo `npx pnpm` deixa um processo órfão na porta 3000 quando é encerrado.
 - **Dados de demonstração:** `node infra/scripts/demo/seed-demo.mjs`. Acessos em `infra/scripts/demo/README.md` (senha `Demo@2026`). O script é idempotente.
 
 ## 4. Como o código está organizado (siga o padrão)
 - Cada módulo fica em `backend/src/Modules/<Nome>/` com 4 projetos: `Contracts`, `Domain`, `Application` e `Infrastructure`. **O módulo de referência mais recente é `Sales`**: copie a estrutura dele.
 - Um módulo fala com outro **só pelos `Contracts`**. Exemplos: `IOrderPayments` (Sales → Payments), `ICatalogQueries`, `IPricingService`, `IInventoryService`, `ICustomerQueries`, `IOrganizationQueries`.
-- **Módulo novo:** registre em `backend/src/Host/Orbe.Api/ModuleCatalog.cs` e no `Orbe.Api.csproj`, adicione à solução com `dotnet sln add` e crie o projeto de testes em `backend/tests/Modules/`.
-- **Migração:** `dotnet ef migrations add <Nome> --project backend/src/Modules/<M>/Orbe.Modules.<M>.Infrastructure --context <M>DbContext`. Depois, **edite a migração** e acrescente no fim do `Up`:
+- **Módulo novo:** registre em `backend/src/Host/Mawi.Api/ModuleCatalog.cs` e no `Mawi.Api.csproj`, adicione à solução com `dotnet sln add` e crie o projeto de testes em `backend/tests/Modules/`.
+- **Migração:** `dotnet ef migrations add <Nome> --project backend/src/Modules/<M>/Mawi.Modules.<M>.Infrastructure --context <M>DbContext`. Depois, **edite a migração** e acrescente no fim do `Up`:
   `migrationBuilder.EnableTenantRls("<schema>", "<tabela>");` para cada tabela nova, e `migrationBuilder.GrantAppAccess("<schema>");`
   Sem isso o app dá "permission denied for schema".
 - **Datas para o banco sempre em UTC** (`ToUniversalTime()`); o Npgsql recusa outros fusos.
 - **Trava de concorrência:** use `SELECT ... FOR UPDATE` com `s.xmin` explícito, como em `OrderRepository.NextNumberAsync` e `CouponRepository.GetByCodeForUpdateAsync`.
-- **PDF:** use `Orbe.Infrastructure/Documents` (`SimplePdf` + `Barcodes`). Não adicione QuestPDF nem ImageSharp (licença comercial).
+- **PDF:** use `Mawi.Infrastructure/Documents` (`SimplePdf` + `Barcodes`). Não adicione QuestPDF nem ImageSharp (licença comercial).
 
 ## 5. Testes e qualidade (obrigatório antes de cada commit)
-- `cd backend` e `dotnet test Orbe.sln`. Hoje passam ~475 testes; o de performance roda só com `ORBE_PERF_TESTS=1`.
-- **Todo endpoint novo** entra na suíte de isolamento `backend/tests/Orbe.Api.IntegrationTests/TenantIsolation/TenantIsolationSuite.cs`; o teste de cobertura falha se faltar. Copie os blocos `Sales`, `Quotes`, `Payments` e `Coupons`.
+- `cd backend` e `dotnet test Mawi.sln`. Hoje passam ~475 testes; o de performance roda só com `MAWI_PERF_TESTS=1`.
+- **Todo endpoint novo** entra na suíte de isolamento `backend/tests/Mawi.Api.IntegrationTests/TenantIsolation/TenantIsolationSuite.cs`; o teste de cobertura falha se faltar. Copie os blocos `Sales`, `Quotes`, `Payments` e `Coupons`.
 - Cada critério `CA-*` da spec vira um teste com o ID no nome.
 - **Frontend:** `cd frontend` e `npx -y pnpm@10.10.0 turbo lint typecheck test` (24/24).
 - **Cliente da API (frontend):** depois de mudar endpoints, exporte o OpenAPI e regenere. Não edite o código gerado à mão.
-  1. Crie um teste temporário em `backend/tests/Orbe.Api.IntegrationTests` que faça `GET /openapi/v1.json` e grave o arquivo.
+  1. Crie um teste temporário em `backend/tests/Mawi.Api.IntegrationTests` que faça `GET /openapi/v1.json` e grave o arquivo.
   2. Copie o arquivo para `frontend/packages/api-client/openapi.json`, mantendo `servers` = `http://localhost:5080`.
-  3. Rode `npx -y pnpm@10.10.0 --filter @orbe/api-client generate` e apague o teste temporário.
+  3. Rode `npx -y pnpm@10.10.0 --filter @mawi/api-client generate` e apague o teste temporário.
 - **E2E (Playwright):** já instalado. Suba a API (5080) e o painel (3000) antes e rode com **`--workers=1`**; em paralelo falha por carga da máquina.
 
 ## 6. Próximas tarefas (nesta ordem — dá para dividir entre dois agentes)

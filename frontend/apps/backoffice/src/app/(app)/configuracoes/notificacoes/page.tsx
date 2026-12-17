@@ -30,8 +30,8 @@ import {
   useGetNotificationPreferences,
   useListNotificationTemplates,
   type NotificationTemplateDto,
-} from '@orbe/api-client';
-import { ErrorState, LoadingSkeleton, PageContainer, PageHeader, ResponsiveDialog, StatusChip, StickyActionBar } from '@orbe/ui';
+} from '@mawi/api-client';
+import { ErrorState, LoadingSkeleton, PageContainer, PageHeader, ResponsiveDialog, StatusChip, StickyActionBar } from '@mawi/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -66,7 +66,7 @@ export default function NotificacoesConfigPage() {
   const [testChannel, setTestChannel] = useState<'WhatsApp' | 'Email'>('WhatsApp');
   const [testRecipient, setTestRecipient] = useState('');
   const [testSubject, setTestSubject] = useState('Teste de Notificação');
-  const [testBody, setTestBody] = useState('Olá! Este é um teste da integração oficial de notificações da Orbe.');
+  const [testBody, setTestBody] = useState('Olá! Este é um teste da integração oficial de notificações da MAWI.');
   const [testing, setTesting] = useState(false);
   const [testSuccess, setTestSuccess] = useState<string | null>(null);
 

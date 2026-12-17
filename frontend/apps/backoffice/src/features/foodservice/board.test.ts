@@ -1,4 +1,4 @@
-import type { FoodOrderDto } from '@orbe/api-client';
+import type { FoodOrderDto } from '@mawi/api-client';
 import { describe, expect, it } from 'vitest';
 import { columnOf, groupByColumn, mapsUrl, menuUrl, minutesSince, newArrivals, ringing, ticketHtml, toCollect } from './board';
 

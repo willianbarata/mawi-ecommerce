@@ -15,16 +15,16 @@ import {
   getMyServiceOrderReport,
   okData,
   openBlob,
-  orbeFetch,
+  mawiFetch,
   uploadFile,
   useGetMyServiceAgenda,
   useGetMyServiceOrder,
   useListMyChecklistTemplates,
   type ChecklistTemplateDto,
   type ServiceVisitDto,
-} from '@orbe/api-client';
-import { DateField, EmptyState, ResponsiveDialog, SignaturePad, StatusChip, useOnlineStatus } from '@orbe/ui';
-import { formatDate, formatMoney, formatTime } from '@orbe/utils';
+} from '@mawi/api-client';
+import { DateField, EmptyState, ResponsiveDialog, SignaturePad, StatusChip, useOnlineStatus } from '@mawi/ui';
+import { formatDate, formatMoney, formatTime } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChecklistDialog } from './ChecklistDialog';
@@ -47,7 +47,7 @@ const transport: QueueTransport = {
     return r.id;
   },
   send: async (method, url, body, key) => {
-    await orbeFetch(url, { method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key } });
+    await mawiFetch(url, { method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key } });
   },
 };
 

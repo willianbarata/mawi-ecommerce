@@ -10,9 +10,9 @@ import {
   useConsoleSearchTenants,
   useGetPlatformCatalog,
   type ConsoleTenantDto,
-} from '@orbe/api-client';
-import { EmptyState, PageContainer, PageHeader, ResponsiveList, SearchField, StatusChip } from '@orbe/ui';
-import { formatDate, formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { EmptyState, PageContainer, PageHeader, ResponsiveList, SearchField, StatusChip } from '@mawi/ui';
+import { formatDate, formatMoney } from '@mawi/utils';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { getStoredConsoleToken } from '../ConsoleProviders';
@@ -162,7 +162,7 @@ export default function ConsoleTenantsPage() {
                 headerName: 'Subdomínio',
                 flex: 1.5,
                 mobile: 'subtitle',
-                render: (t) => `${t.slug}.orbe.app`,
+                render: (t) => `${t.slug}.mawi.app`,
               },
               {
                 field: 'profileCode',

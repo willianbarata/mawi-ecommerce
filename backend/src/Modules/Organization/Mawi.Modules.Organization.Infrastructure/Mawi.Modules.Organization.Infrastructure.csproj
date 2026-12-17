@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Mawi.Web\Mawi.Web.csproj" />
+    <ProjectReference Include="..\Mawi.Modules.Organization.Application\Mawi.Modules.Organization.Application.csproj" />
+  </ItemGroup>
+</Project>

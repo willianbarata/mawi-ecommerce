@@ -15,7 +15,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import CloseIcon from '@mui/icons-material/Close';
-import { ptBR } from '@orbe/i18n';
+import { ptBR } from '@mawi/i18n';
 import type { ReactNode } from 'react';
 
 export interface PageHeaderProps {

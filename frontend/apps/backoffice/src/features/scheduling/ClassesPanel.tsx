@@ -26,9 +26,9 @@ import {
   useListSchedulingResources,
   useSearchCatalogItems,
   type ClassSessionDto,
-} from '@orbe/api-client';
-import { DateField, EmptyState, PhoneField, ResponsiveDialog, StatusChip } from '@orbe/ui';
-import { formatDate, formatTime } from '@orbe/utils';
+} from '@mawi/api-client';
+import { DateField, EmptyState, PhoneField, ResponsiveDialog, StatusChip } from '@mawi/ui';
+import { formatDate, formatTime } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { apiMessage } from '@/features/storefront/store';

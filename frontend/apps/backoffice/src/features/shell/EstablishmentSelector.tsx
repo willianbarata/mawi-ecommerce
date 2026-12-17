@@ -8,7 +8,7 @@ import MenuItem from '@mui/material/MenuItem';
 import CheckIcon from '@mui/icons-material/Check';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import StoreOutlinedIcon from '@mui/icons-material/StoreOutlined';
-import { okData, useListEstablishments } from '@orbe/api-client';
+import { okData, useListEstablishments } from '@mawi/api-client';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { readEstablishment, writeEstablishment } from './palette';

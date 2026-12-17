@@ -25,9 +25,9 @@ import {
   useConsoleSearchTenants,
   useGetPlatformCatalog,
   type ConsoleTenantDto,
-} from '@orbe/api-client';
-import { EmptyState, LoadingSkeleton, PageContainer, PageHeader, ResponsiveList, StatCard, StatusChip } from '@orbe/ui';
-import { formatDate, formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { EmptyState, LoadingSkeleton, PageContainer, PageHeader, ResponsiveList, StatCard, StatusChip } from '@mawi/ui';
+import { formatDate, formatMoney } from '@mawi/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import NextLink from 'next/link';
 import { useEffect, useState } from 'react';
@@ -257,7 +257,7 @@ export default function ConsoleHome() {
                 headerName: 'Subdomínio',
                 flex: 1.5,
                 mobile: 'subtitle',
-                render: (t) => `${t.slug}.orbe.app`,
+                render: (t) => `${t.slug}.mawi.app`,
               },
               {
                 field: 'profileCode',

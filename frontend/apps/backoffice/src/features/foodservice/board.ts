@@ -1,5 +1,5 @@
-import type { FoodOrderDto } from '@orbe/api-client';
-import { formatDateTime, formatMoney } from '@orbe/utils';
+import type { FoodOrderDto } from '@mawi/api-client';
+import { formatDateTime, formatMoney } from '@mawi/utils';
 
 export type Column = 'New' | 'Preparing' | 'Ready' | 'OutForDelivery' | 'Done';
 

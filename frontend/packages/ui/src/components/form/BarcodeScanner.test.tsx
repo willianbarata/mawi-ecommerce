@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ptBR } from '@orbe/i18n';
-import { OrbeThemeProvider } from '../../theme/OrbeThemeProvider';
+import { ptBR } from '@mawi/i18n';
+import { MawiThemeProvider } from '../../theme/MawiThemeProvider';
 import { BarcodeScannerDialog } from './BarcodeScanner';
 
-const wrap = (ui: React.ReactNode) => render(<OrbeThemeProvider>{ui}</OrbeThemeProvider>);
+const wrap = (ui: React.ReactNode) => render(<MawiThemeProvider>{ui}</MawiThemeProvider>);
 
 beforeAll(() => {
   window.matchMedia = (query: string) =>

@@ -38,9 +38,9 @@ import {
   type CustomerListItemDto,
   type DealDto,
   type PipelineDto,
-} from '@orbe/api-client';
-import { DateField, EmptyState, MoneyField, ResponsiveDialog, StatCard, StatusChip } from '@orbe/ui';
-import { formatDate, formatMoney, formatPhone, formatTime } from '@orbe/utils';
+} from '@mawi/api-client';
+import { DateField, EmptyState, MoneyField, ResponsiveDialog, StatCard, StatusChip } from '@mawi/ui';
+import { formatDate, formatMoney, formatPhone, formatTime } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';

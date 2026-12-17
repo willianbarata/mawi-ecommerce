@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="DnsClient" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Mawi.Web\Mawi.Web.csproj" />
+    <ProjectReference Include="..\Mawi.Modules.Platform.Application\Mawi.Modules.Platform.Application.csproj" />
+  </ItemGroup>
+</Project>

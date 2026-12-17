@@ -1,4 +1,4 @@
-import { applyTerminology, ptBR } from '@orbe/i18n';
+import { applyTerminology, ptBR } from '@mawi/i18n';
 import { getRequestConfig } from 'next-intl/server';
 import { getTenantBranding } from '@/lib/tenant';
 

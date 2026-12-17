@@ -4,8 +4,8 @@ import Autocomplete from '@mui/material/Autocomplete';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { okData, useSearchCustomers, type CustomerListItemDto } from '@orbe/api-client';
-import { formatPhone } from '@orbe/utils';
+import { okData, useSearchCustomers, type CustomerListItemDto } from '@mawi/api-client';
+import { formatPhone } from '@mawi/utils';
 import { useEffect, useState } from 'react';
 
 /** Cliente cadastrado (busca por nome, telefone, documento) ou avulso (só nome e telefone). */

@@ -1,5 +1,5 @@
-import type { PromotionDto } from '@orbe/api-client';
-import { formatMoney } from '@orbe/utils';
+import type { PromotionDto } from '@mawi/api-client';
+import { formatMoney } from '@mawi/utils';
 
 export const PROMOTION_KINDS: Record<string, string> = {
   Percent: 'Desconto em %',

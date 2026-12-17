@@ -1,7 +1,7 @@
 'use client';
 
-import { okData, useGetMeContext } from '@orbe/api-client';
-import { ForbiddenState, LoadingSkeleton } from '@orbe/ui';
+import { okData, useGetMeContext } from '@mawi/api-client';
+import { ForbiddenState, LoadingSkeleton } from '@mawi/ui';
 import { KitchenDisplay } from '@/features/dining/KitchenDisplay';
 import { can } from '@/lib/permissions';
 

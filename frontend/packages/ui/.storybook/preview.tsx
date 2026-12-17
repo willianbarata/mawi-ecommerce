@@ -1,12 +1,12 @@
 import type { Preview } from '@storybook/react-vite';
-import { OrbeThemeProvider } from '../src/theme/OrbeThemeProvider';
+import { MawiThemeProvider } from '../src/theme/MawiThemeProvider';
 
 const preview: Preview = {
   decorators: [
     (Story, context) => (
-      <OrbeThemeProvider mode={context.globals.theme === 'dark' ? 'dark' : 'light'}>
+      <MawiThemeProvider mode={context.globals.theme === 'dark' ? 'dark' : 'light'}>
         <Story />
-      </OrbeThemeProvider>
+      </MawiThemeProvider>
     ),
   ],
   globalTypes: {

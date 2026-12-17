@@ -3,10 +3,10 @@
 Tudo commitado na branch `main` (local, sem push). A branch do Antigravity (`feat/antigravity-f1`) já está incorporada.
 
 ## Como ver funcionando (para os vídeos)
-1. Suba a infraestrutura: `docker compose -f infra/docker-compose.yml -p orbe up -d`
-2. Migrações: `dotnet run --project backend/src/Host/Orbe.Api -- migrate`
-3. API: `dotnet run --project backend/src/Host/Orbe.Api --no-launch-profile --urls http://localhost:5080`
-4. Painel (outro terminal): `cd frontend` e `npx -y pnpm@10.10.0 --filter @orbe/backoffice dev`
+1. Suba a infraestrutura: `docker compose -f infra/docker-compose.yml -p mawi up -d`
+2. Migrações: `dotnet run --project backend/src/Host/Mawi.Api -- migrate`
+3. API: `dotnet run --project backend/src/Host/Mawi.Api --no-launch-profile --urls http://localhost:5080`
+4. Painel (outro terminal): `cd frontend` e `npx -y pnpm@10.10.0 --filter @mawi/backoffice dev`
 5. Empresas de demonstração: `node infra/scripts/demo/seed-demo.mjs`. Os acessos e o roteiro de vídeos estão em **`infra/scripts/demo/README.md`**. Ao terminar esta sessão, a API e o painel ficaram rodando.
 
 ## O que foi feito
@@ -38,7 +38,7 @@ Tudo commitado na branch `main` (local, sem push). A branch do Antigravity (`fea
 - Dados da loja (CNPJ, endereço) preenchidos, para aparecerem no PDF.
 
 ## Números
-- Backend: **457 testes** passando (1 de performance roda só com `ORBE_PERF_TESTS=1`).
+- Backend: **457 testes** passando (1 de performance roda só com `MAWI_PERF_TESTS=1`).
 - Frontend: lint, typecheck e testes 24/24. E2E novos: complementos, etiquetas, importação de clientes, grade + foto no celular.
 
 ## Pontos de atenção
@@ -127,7 +127,7 @@ Telas: ícone "Minha conta" no topo da loja → `/conta` com login sem senha (e-
 
 Testes novos: `F4_BE_04_codigo_de_login_so_em_hash_com_limite_de_tentativas_e_de_envios`, `F4_BE_04_token_do_comprador_forjado_ou_de_outra_loja_nao_abre_a_conta`. Backend completo e frontend (typecheck, lint, test) passando.
 
-Pendências: endereços salvos, edição de dados e consentimentos na conta; detalhe do pedido na conta (hoje só a lista). A migração `HashBuyerLoginCodes` **não foi aplicada no banco local** (só nos testes) — rode `dotnet Orbe.Api.dll migrate` ao subir a API nova. Tokens de comprador emitidos antes desta mudança deixam de valer (o comprador entra de novo).
+Pendências: endereços salvos, edição de dados e consentimentos na conta; detalhe do pedido na conta (hoje só a lista). A migração `HashBuyerLoginCodes` **não foi aplicada no banco local** (só nos testes) — rode `dotnet Mawi.Api.dll migrate` ao subir a API nova. Tokens de comprador emitidos antes desta mudança deixam de valer (o comprador entra de novo).
 
 ## Isolamento das rotas públicas da loja — 28/11/2026, madrugada
 - Nova suíte `PublicStoreIsolationSuite`: duas empresas com loja publicada; o comprador da loja B (pelo domínio da B) usa ids, token de sessão do carrinho, cupom, regra de frete, código de login, token de comprador e id do checkout da loja A. Cobre **todas** as 32 rotas `/api/v1/public/*` (carrinho, checkout, conta, avaliações, favoritos, avise-me, leads, sitemap/feeds, loja e catálogo). Um teste de cobertura falha se aparecer rota pública nova sem cenário (só `/public/platform/*`, de cadastro de empresas, fica de fora).
@@ -186,10 +186,10 @@ Backend completo passando (376 testes de integração da API + unitários e arqu
 ### Como testar nas lojas de demonstração
 **Antes:** a API que estava rodando em :5080 é uma cópia antiga publicada por outra sessão (eu não tive permissão para reiniciá-la nem para subir servidores). Pare essa API e suba a do código atual, aplicando as migrações primeiro:
 ```powershell
-cd C:\dev\ecommerce\Ecommerce\backend\src\Host\Orbe.Api; dotnet run -- migrate
+cd C:\dev\ecommerce\Ecommerce\backend\src\Host\Mawi.Api; dotnet run -- migrate
 ```
 ```powershell
-cd C:\dev\ecommerce\Ecommerce\backend\src\Host\Orbe.Api; $env:ASPNETCORE_URLS='http://localhost:5080'; dotnet run
+cd C:\dev\ecommerce\Ecommerce\backend\src\Host\Mawi.Api; $env:ASPNETCORE_URLS='http://localhost:5080'; dotnet run
 ```
 (As migrações `AddCartItemModifiers` e `AddOrderLineModifiers` já estão no banco local; falta `HashBuyerLoginCodes`. Logins de comprador antigos deixam de valer.) A loja (:3001) e o painel (:3000) rodam em modo dev e pegam o código novo sozinhos.
 
@@ -243,7 +243,7 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 
 ## Resumo do dia — sessão 08:50
 **Pronto:** F5 completa no backend e telas (cardápio `/cardapio` na loja da pizzaria, painel de pedidos, cardápio digital no painel, app do entregador, QR Code) e F6 fiscal em homologação com provedor simulado (painel → Fiscal). Correções: Outbox travando a fila, editor de complementos apagando a pizza, curingas de permissão.
-**Como mostrar:** roteiros em `infra/scripts/demo/README.md` (seções F5 e F6). Suba a API do código atual e rode `dotnet Orbe.Api.dll migrate` e o seed (`node infra/scripts/demo/seed-demo.mjs`).
+**Como mostrar:** roteiros em `infra/scripts/demo/README.md` (seções F5 e F6). Suba a API do código atual e rode `dotnet Mawi.Api.dll migrate` e o seed (`node infra/scripts/demo/seed-demo.mjs`).
 **Testes:** backend completo passando até a F6 (458 de integração); na F7 1 teste falhando (CA-POS-03, acima).
 **Falta:** terminar a F7 (acima), F8 restaurante e F9 agendamento; nada foi visto no navegador nesta execução (pré-visualização recusada).
 
@@ -253,11 +253,11 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 - **Service worker do PDV prendia o caixa na primeira versão** (página servida do cache para sempre): agora rede primeiro.
 - Agentes listavam vazio (200) para caixa de outra empresa → 404; índice da chave do agente documentado como tabela global (ADR-008).
 
-**F7 — PDV**: app `frontend/apps/pos` (login do operador e pareamento por código com a chave do aparelho em cookie HttpOnly, abertura com valor sugerido, venda por teclado/toque com leitor, câmera, `3*`, etiqueta de balança e grade, total do servidor, desconto com PIN do supervisor, vendas em espera, pagamento múltiplo com teclado numérico e troco, fila offline com catálogo no IndexedDB, sangria/suprimento, fechamento cego por cédula). Painel → **Caixas (PDV)** (caixas, código de pareamento, chave do agente, configurações, aberturas e fechamentos). **Agente de impressão** `backend/agents/Orbe.PrintAgent` (serviço Windows/systemd, ESC/POS 58/80 mm com acentos, QR, corte e gaveta; rede 9100, porta/compartilhamento ou console). Verificado no navegador: pareamento, venda com troco R$ 22,10, NFC-e de homologação, desconto de 25% pedindo o PIN do supervisor.
+**F7 — PDV**: app `frontend/apps/pos` (login do operador e pareamento por código com a chave do aparelho em cookie HttpOnly, abertura com valor sugerido, venda por teclado/toque com leitor, câmera, `3*`, etiqueta de balança e grade, total do servidor, desconto com PIN do supervisor, vendas em espera, pagamento múltiplo com teclado numérico e troco, fila offline com catálogo no IndexedDB, sangria/suprimento, fechamento cego por cédula). Painel → **Caixas (PDV)** (caixas, código de pareamento, chave do agente, configurações, aberturas e fechamentos). **Agente de impressão** `backend/agents/Mawi.PrintAgent` (serviço Windows/systemd, ESC/POS 58/80 mm com acentos, QR, corte e gaveta; rede 9100, porta/compartilhamento ou console). Verificado no navegador: pareamento, venda com troco R$ 22,10, NFC-e de homologação, desconto de 25% pedindo o PIN do supervisor.
 
-**F8 — Restaurante**: módulo Foodservice ganhou salão (áreas, mesas com QR, comandas por mesa ou cartão), lançamento com preço do servidor e sem duplicar (CA-FOOD-05), envio para a cozinha por praça (roteamento por item/categoria), comanda impressa na fila do caixa da praça, cancelamento de item enviado com permissão e motivo (RN-FOOD-05), transferência e junção, conta com serviço recusável, couvert, divisão igual e pagamentos parciais (CA-FOOD-04), fechamento gerando o pedido no canal Mesa (financeiro/NFC-e como qualquer venda), QR da mesa público (pedir, chamar garçom, pedir conta, aprovação opcional), KDS e **encomendas** (antecedência, capacidade diária, sinal, produção do dia — CA-FOOD-07). Telas: painel → **Salão** (mapa, conta da mesa, cadastro com QR, praças, taxas), **Cozinha (KDS)**, **Encomendas**; loja → `/mesa/{código}`. Componentes de complementos/pizza agora são compartilhados (`@orbe/ui`) entre loja e garçom. Verificado no navegador: mapa, conta da mesa, lançar pizza com massa obrigatória, envio e KDS em modo escuro.
+**F8 — Restaurante**: módulo Foodservice ganhou salão (áreas, mesas com QR, comandas por mesa ou cartão), lançamento com preço do servidor e sem duplicar (CA-FOOD-05), envio para a cozinha por praça (roteamento por item/categoria), comanda impressa na fila do caixa da praça, cancelamento de item enviado com permissão e motivo (RN-FOOD-05), transferência e junção, conta com serviço recusável, couvert, divisão igual e pagamentos parciais (CA-FOOD-04), fechamento gerando o pedido no canal Mesa (financeiro/NFC-e como qualquer venda), QR da mesa público (pedir, chamar garçom, pedir conta, aprovação opcional), KDS e **encomendas** (antecedência, capacidade diária, sinal, produção do dia — CA-FOOD-07). Telas: painel → **Salão** (mapa, conta da mesa, cadastro com QR, praças, taxas), **Cozinha (KDS)**, **Encomendas**; loja → `/mesa/{código}`. Componentes de complementos/pizza agora são compartilhados (`@mawi/ui`) entre loja e garçom. Verificado no navegador: mapa, conta da mesa, lançar pizza com massa obrigatória, envio e KDS em modo escuro.
 
-**Testes**: backend completo verde (538 de integração antes das encomendas + novos `DiningEndpointTests`, `PreorderEndpointTests`, isolamento de todas as rotas novas, inclusive públicas); `Orbe.PrintAgent.Tests` (8); frontend `pos` (10), `ui` (16), `backoffice` (28), `storefront` (15).
+**Testes**: backend completo verde (538 de integração antes das encomendas + novos `DiningEndpointTests`, `PreorderEndpointTests`, isolamento de todas as rotas novas, inclusive públicas); `Mawi.PrintAgent.Tests` (8); frontend `pos` (10), `ui` (16), `backoffice` (28), `storefront` (15).
 
 **Pendências**: F7 — login só por PIN, QR Pix dinâmico na tela, fiado, pré-venda, trocas, instalador e SignalR do agente; F8 — ficha técnica/CMV (F8-BE-08), rodízio e fila de espera (F8-BE-09), painel de senhas, divisão por itens, hub `kitchen` (KDS por consulta), Pix do sinal na loja e tela de encomenda na loja; F9 agendamento.
 
@@ -286,7 +286,7 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 - **Pendente em F9-BE-06**: atendimento a domicílio (endereço, deslocamento entre atendimentos).
 - **Atendimento a domicílio (fecha F9-BE-06)**: serviço com `atHome` + `travelMinutes` (0–240); o agendamento exige endereço (`scheduling.address_required`) e reserva duração + buffer + deslocamento (`GapMinutes`) no motor de slots, no reservador e na remarcação. Endereço no agendamento, na agenda, na página "Sua reserva" e no painel (aba Serviços com a chave **A domicílio**). Migração `AddHomeService` (colunas em tabelas que já têm RLS). Teste `F9_BE_06_domicilio_exige_endereco_e_reserva_o_deslocamento`. Seed: "Corte em domicílio" na barbearia. Verificado no navegador (agendamento online com endereço → "Sua reserva" mostra o endereço; reserva de teste cancelada). Também corrigi o formulário de serviços, que espremia os campos numéricos. Suítes: integração 603 + 1 ignorado, arquitetura 80, backoffice 32, storefront 15.
 - **Agenda em semana, mês e lista (F9-FE-01)**: alternância Dia/Semana/Mês/Lista com filtro por profissional; semana em colunas por dia na mesma faixa de horas; mês em grade segunda→domingo (clicar no dia abre o dia); lista agrupada por dia. **Arrastar para remarcar** no desktop (dia e semana): o topo do card define o horário, arredondado ao passo da agenda, e a remarcação passa pela mesma validação do servidor (conflito vira mensagem). Funções puras testadas (`weekDays`, `monthGrid`, `shiftMonth`, `layoutDays`, `dropTime`). Verificado no navegador, inclusive o arrastar (eventos de drag disparados na página) e a volta ao horário original.
-- **Correção — painel deslogando sozinho**: não era o reinício do servidor. Quando o access token vencia, as várias chamadas simultâneas da página tentavam renovar com o mesmo refresh token (que é de uso único); as que perdiam a corrida recebiam 401 e o BFF apagava os cookies. Agora a renovação é única por refresh token (`createSingleFlight` em `@orbe/utils`, reaproveitada por 30 s) no painel e no PDV. Reproduzido antes (4 renovações + 2 falhas no log da API) e conferido depois: 6 chamadas simultâneas só com o cookie de refresh → todas 200, 1 renovação na API. Limite conhecido: com mais de uma instância do Next a corrida volta entre instâncias (resolver na API com uma janela de tolerância para o refresh token anterior).
+- **Correção — painel deslogando sozinho**: não era o reinício do servidor. Quando o access token vencia, as várias chamadas simultâneas da página tentavam renovar com o mesmo refresh token (que é de uso único); as que perdiam a corrida recebiam 401 e o BFF apagava os cookies. Agora a renovação é única por refresh token (`createSingleFlight` em `@mawi/utils`, reaproveitada por 30 s) no painel e no PDV. Reproduzido antes (4 renovações + 2 falhas no log da API) e conferido depois: 6 chamadas simultâneas só com o cookie de refresh → todas 200, 1 renovação na API. Limite conhecido: com mais de uma instância do Next a corrida volta entre instâncias (resolver na API com uma janela de tolerância para o refresh token anterior).
 - **Salas e equipamentos (F9-BE-01)**: cadastro (`/scheduling/resources`, RLS, aba **Salas e equipamentos**), serviço com lista de recursos aceitos e agendamento que ocupa o primeiro livre. A disponibilidade, a reserva e a remarcação consultam o recurso; o banco garante a exclusividade com um segundo `EXCLUDE USING gist` (`ex_appointments_resource_overlap`, que vale até para encaixe). Agenda do dia com **Por sala** e o recurso no detalhe do agendamento. Teste `F9_BE_01_sala_exclusiva_entre_profissionais_e_segunda_sala_libera_o_horario` + 3 cenários de isolamento. Demo: "Cadeira de pigmentação" na barbearia (conferido ao vivo: Bruno às 10h ocupa a cadeira, o Diego perde o horário e recebe 409; reserva de teste cancelada).
 - **Correção encontrada no caminho**: com duas restrições de exclusão na mesma tabela, duas reservas simultâneas no mesmo horário podem terminar em *deadlock* (40P01) em vez de violação de exclusão, e a estratégia de repetição do EF embrulhava o erro → 500 no CA-SCH-02. Agora qualquer um dos dois (em qualquer ponto da cadeia de exceções) vira "horário acabou de ser reservado" (409). Suítes: integração 607 + 1 ignorado, arquitetura 80, backoffice 37.
 - **Observação de UI**: o tema define `fullWidth` em todo `TextField`; em linhas com vários campos é preciso dar largura explícita (foi a causa dos campos espremidos nesta sessão).
@@ -305,7 +305,7 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 - **Fichas**: `FormTemplate` (texto, sim/não, escolha, escala 0–10, assinatura digitada) vinculada a serviços; ficha sensível exige texto de consentimento, aceito e registrado (data + cópia do texto) na resposta. `FormResponse` guarda as respostas **só cifradas** (o teste confere direto no banco). Reenvio substitui a resposta anterior.
 - **Evolução**: `ServiceRecord` com as anotações cifradas, por agendamento; histórico do cliente pelo celular.
 - **Acesso**: permissões novas `scheduling.records.read/write` (Proprietário e Gerente têm; Atendente não). Toda leitura de ficha/evolução gera `scheduling.records.view` na auditoria. O link público só preenche — nunca devolve respostas.
-- **Telas**: aba **Fichas** (editor de perguntas), **Ficha e evolução** no detalhe do agendamento, **Ficha pré-atendimento** em Sua reserva; componente compartilhado `FormFiller` em `@orbe/ui`.
+- **Telas**: aba **Fichas** (editor de perguntas), **Ficha e evolução** no detalhe do agendamento, **Ficha pré-atendimento** em Sua reserva; componente compartilhado `FormFiller` em `@mawi/ui`.
 - Verificado no navegador: cliente respondeu pela página da reserva (botão só libera com obrigatórias + consentimento), painel mostrou as respostas decifradas e registrou evolução; corrigidos no caminho o editor que transbordava na horizontal e a pontuação dobrada ("?:"). Reserva de teste cancelada.
 - Suítes: integração 632 + 1 ignorado, infraestrutura 27, arquitetura 80, backoffice 37, storefront 15, ui 18.
 - **Pendente**: fotos antes/depois na evolução (Files), app do profissional (F9-FE-07) com permissão de evolução só nos próprios atendimentos.
@@ -315,7 +315,7 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 - **Backend**: rotas `/scheduling/me` (perfil, agenda, chegada/início, ficha e evolução, comissões) resolvem o profissional vinculado ao usuário logado (`Professional.UserId`); atendimento de outro profissional responde 404. Permissões `scheduling.own.read` e `scheduling.own.records` (o papel Profissional já tinha `scheduling.own.*`); as rotas da recepção continuam proibidas para ele. 7 cenários de isolamento + teste `F9_FE_07_app_do_profissional_ve_e_mexe_so_nos_proprios_atendimentos`.
 - **Painel**: página **Minha agenda** (menu próprio para quem tem `scheduling.own.read`), com comissões do mês, atendimentos do dia, Chegou/Iniciar e **Ficha e evolução** em modo "próprio". Em Profissionais, campo **Usuário do app** para vincular.
 - **Correções no caminho**: (1) salvar um profissional apagava o vínculo com o usuário (o formulário mandava `userId: null` sempre); (2) o checklist de ativação aparecia para profissional/caixa — agora só para quem tem `org.settings.write`; (3) plurais com zero em pt-BR ("0 atendimento") ganharam caso próprio.
-- **Demo**: usuário `diego.barbeiro@orbe.test` (profissional) vinculado ao Diego. Verificado no navegador: menu só com Início/Clientes/Minha agenda/Configurações, agenda só com os clientes dele, ficha em modo próprio.
+- **Demo**: usuário `diego.barbeiro@mawi.test` (profissional) vinculado ao Diego. Verificado no navegador: menu só com Início/Clientes/Minha agenda/Configurações, agenda só com os clientes dele, ficha em modo próprio.
 - Suítes: integração 640 + 1 ignorado, infraestrutura 27, arquitetura 80, backoffice 37.
 - **Pendências observadas (anteriores)**: a página Início tem textos fixos fora do i18n e atalhos que o papel do usuário não abre.
 
@@ -393,7 +393,7 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 - **Projetos (F10-BE-11)**: arte/prova versionada enviada pelo WhatsApp com link `/arte/{token}`; o cliente aprova ou pede ajustes (com comentário); nova versão invalida a anterior. Etapas próprias de projeto (medição → produção → instalação) e sinal por etapa ficam para depois (registrado em docs/34).
 - **Relatórios (F10-FE-07)**: abertas, concluídas, entregues, canceladas, taxa de aprovação de orçamento, tempo médio até concluir, retorno em garantia, faturamento e produção por técnico (OS concluídas, horas e visitas); aba Visitas com a agenda do dia.
 - **Testes**: `F10_BE_09_...`, `CA_SO_05_...` (6 fotos + assinatura, reenvio com as mesmas chaves sem duplicar), `F10_BE_11_...`, `F10_FE_07_...`; 18 cenários autenticados + 2 públicos de isolamento; fila offline com 3 testes de unidade. **E2E do fluxo 9** (`frontend/e2e/tests/serviceorders.spec.ts`): Nova OS pela placa → orçamento → aprovação pelo link da loja → peça aplicada → entrega com NF-e R$ 300 + NFS-e R$ 200 autorizadas — passou na primeira execução (Chrome, 45 s). Suítes: integração 729 + 1 ignorado, infraestrutura 29, arquitetura 84, backoffice 44.
-- **Demo**: técnico de campo `tiago.tecnico@orbe.test` na TecFix com visita hoje e OS atribuída.
+- **Demo**: técnico de campo `tiago.tecnico@mawi.test` na TecFix com visita hoje e OS atribuída.
 - **F10 fechada**, com ressalvas registradas: fluxo de etapas fixo (tipos configuram aprovação/prazo/garantia), numeração por empresa, geração de preventivas e avisos de retirada disparados pelo painel até existir job por empresa no Worker, PDF sem imagens, PWA instalável do técnico usa a mesma aplicação do painel.
 
 ## F11 — CRM e rotinas automáticas — 30/11/2026
@@ -421,6 +421,6 @@ Pendências da F6: adaptador do provedor real (ADR + contratação — fora do e
 - Rótulo do item enviado: "Na cozinha" → "Enviado" no painel e "Enviado à cozinha" para o cliente (a conta da mesa não acompanha a entrega feita no KDS; o rótulo antigo ficava errado depois de servido).
 - **PDV — teclado sobre o valor sugerido**: no pagamento, o total vinha preenchido e o teclado ignorava dígitos (centavos já completos); para lançar R$ 100 no Pix era preciso apagar seis vezes. Agora a primeira tecla começa um valor novo (teclado da tela e do computador). Teste no `Keypad`.
 - **PDV — grade ordenada** (P, M, G, GG e depois a cor) e **forma de pagamento traduzida** no fechamento ("Cash" → "Dinheiro"). Testes em `variants.test.ts`.
-- **Banco local**: a migração `AccountantMonthSent` (rotina fiscal de hoje) não tinha sido aplicada ao banco de demonstração e quebrava a emissão de NFC-e nas vendas; aplicada com `Orbe.Api migrate`. Ao atualizar o código, rodar as migrações antes de subir a API.
+- **Banco local**: a migração `AccountantMonthSent` (rotina fiscal de hoje) não tinha sido aplicada ao banco de demonstração e quebrava a emissão de NFC-e nas vendas; aplicada com `Mawi.Api migrate`. Ao atualizar o código, rodar as migrações antes de subir a API.
 - **CRM — primeira campanha falhava**: em empresa que nunca salvou as configurações do CRM, o envio de campanha criava a configuração padrão duas vezes na mesma requisição e o banco recusava (chave única). `CrmDefaults` agora guarda o que criou na requisição (configurações, funil e programa de fidelidade). Teste de regressão `Empresa_sem_configuracao_de_crm_envia_a_primeira_campanha_sem_erro`.
 

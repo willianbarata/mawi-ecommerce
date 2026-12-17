@@ -25,15 +25,15 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
 ## 2. Detalhamento por Item Implementado
 
 ### 2.1 F3-BE-03 & F3-BE-04 — Devoluções, Trocas e Vale-Troca (Crédito da Loja)
-- **Agregado `Return` (`Orbe.Modules.Sales.Domain/Return.cs`)**:
+- **Agregado `Return` (`Mawi.Modules.Sales.Domain/Return.cs`)**:
   - Entidade com raiz agregada para devoluções parciais ou totais e trocas.
   - Campos: `Number` (sequencial sem buracos por estabelecimento via `sales.order_sequences`), `OrderId`, `ExchangeOrderId`, `CustomerId`, `Status`, `RefundMethod` (`StoreCredit`, `Cash`, `Reversal`), `Total`, `Reason`, `Lines`.
   - Destinos de linha configuráveis: `Restock` (gera movimento de entrada no estoque) ou `Loss` (avaria/descarte).
-- **Agregado `CustomerStoreCredit` (`Orbe.Modules.Sales.Domain/StoreCredit.cs`)**:
+- **Agregado `CustomerStoreCredit` (`Mawi.Modules.Sales.Domain/StoreCredit.cs`)**:
   - Saldo de crédito da loja vinculado ao cliente, acumulando créditos gerados por devoluções ou inserções manuais, e debitado em pagamentos de novas compras.
   - Histórico imutável de transações (`StoreCreditTransaction`) contendo `Kind` (`Credit` ou `Debit`), `Amount`, `BalanceAfter`, `ReferenceId` e `Description`.
   - Proteção contra concorrência por bloqueio pessimista (`FOR UPDATE`) no repositório e verificação de `xmin` (PostgreSQL row version).
-- **Casos de Uso (`Orbe.Modules.Sales.Application/ReturnUseCases.cs`)**:
+- **Casos de Uso (`Mawi.Modules.Sales.Application/ReturnUseCases.cs`)**:
   - `CreateReturnHandler`: valida itens do pedido, cria a devolução com numeração sequencial atômica, estorna estoque para linhas com destino `Restock`, credita saldo na conta do cliente se `RefundMethod == StoreCredit`, e emite evento `ReturnCompleted`.
   - `CreateExchangeHandler` (CA-SAL-03): executa devolução dos itens selecionados e abre novo pedido com os novos itens do catálogo vinculados. Se o valor do novo pedido for igual ao total devolvido, a venda fica 100% quitada sem nova cobrança; se houver diferença, credita o excedente ou cobra a diferença restante.
   - `GetReturnHandler`, `SearchReturnsHandler`, `GetCustomerStoreCreditHandler`.
@@ -44,11 +44,11 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
   - Garantido isolamento estrito verificado no `TenantIsolationSuite`.
 
 ### 2.2 F3-BE-05 — Kit baixa estoque dos componentes (RN-CAT-06)
-- **Contrato do Catálogo (`Orbe.Modules.Catalog.Contracts/CatalogContracts.cs`)**:
+- **Contrato do Catálogo (`Mawi.Modules.Catalog.Contracts/CatalogContracts.cs`)**:
   - Adicionado `KitComponentSnapshot(Guid ItemId, decimal Quantity)` e propriedade `IReadOnlyList<KitComponentSnapshot> KitComponents` no `CatalogItemSnapshot`.
-- **Adaptador de Consultas (`Orbe.Modules.Catalog.Infrastructure/CatalogInfrastructure.cs`)**:
+- **Adaptador de Consultas (`Mawi.Modules.Catalog.Infrastructure/CatalogInfrastructure.cs`)**:
   - `CatalogQueriesAdapter` mapeia os componentes do kit caso o item seja do tipo `ItemType.Kit`.
-- **Módulo de Vendas (`Orbe.Modules.Sales.Application/OrderStock.cs`)**:
+- **Módulo de Vendas (`Mawi.Modules.Sales.Application/OrderStock.cs`)**:
   - O método `Lines(Order)` expande itens do tipo kit: o item pai (kit) tem `TrackStock = false` e é ignorado na reserva/baixa, enquanto cada um de seus componentes gera uma requisição de estoque multiplicada pela quantidade do pedido (`comp.Quantity * line.Quantity`), cumprindo a regra **RN-CAT-06**.
 - **Mapeamento no Pedido (`OrderLine`)**:
   - Suporte a `_kitComponents` associados a cada linha do pedido para rastreamento de componentes.
@@ -66,7 +66,7 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
   - Badge no cabeçalho com o saldo disponível de crédito da loja quando positivo.
   - Nova aba "Crédito da loja" apresentando o saldo total e o histórico completo de transações (entradas/saídas, valores, saldo resultante e referências).
 
-### 2.4 F3-BE-10 & F3-FE-06 — Financeiro Básico (`Orbe.Modules.Finance`)
+### 2.4 F3-BE-10 & F3-FE-06 — Financeiro Básico (`Mawi.Modules.Finance`)
 - **Módulo Backend (`backend/src/Modules/Finance`)**:
   - Agregados: `FinancialAccount` (contas bancárias, caixas físicos, PSPs, carteiras), `FinancialTransaction` (lançamentos imutáveis de débito e crédito com cálculo de saldo após), `Receivable` (contas a receber com suporte a parcelas e liquidação total ou parcial), `Payable` (contas a pagar com suporte a parcelas e pagamento total ou parcial) e `FinancialCategory`.
   - Regra **RN-FIN-01**: venda paga (dinheiro, pix, cartão) gera recebimento conciliado automaticamente na conta correspondente à forma de pagamento via `IFinanceService`.
@@ -83,10 +83,10 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
   - Shell atualizado com o menu "Financeiro" sob permissão `finance.accounts.read`.
 
 ### 2.5 F3-BE-07 & F3-BE-08 — Webhooks Verificados, Idempotência, Reconciliação e Links de Pagamento
-- **Entidades de Pagamento (`Orbe.Modules.Payments.Domain/PaymentEntities.cs`)**:
+- **Entidades de Pagamento (`Mawi.Modules.Payments.Domain/PaymentEntities.cs`)**:
   - `PaymentWebhookInbox`: Armazena eventos de webhooks recebidos (`Provider`, `ProviderEventId`, `EventType`, `Payload`, `ReceivedAt`, `ProcessedAt`) com chave única `(provider, provider_event_id)` garantindo idempotência total (RN-PAY-02).
   - `PaymentLink`: Representa cobranças via link compartilhável (`OrderId`, `Amount`, `Title`, `Description`, `Slug`, `Status`, `ExpiresAt`, `PaidAt`) com slug único não previsível e controle de ciclo de vida.
-- **Casos de Uso (`Orbe.Modules.Payments.Application/PaymentWebhookAndLinkUseCases.cs`)**:
+- **Casos de Uso (`Mawi.Modules.Payments.Application/PaymentWebhookAndLinkUseCases.cs`)**:
   - `ProcessSimulatedWebhookCommand`: Valida assinatura/secret do webhook (RN-PAY-01), verifica existência prévia no inbox para idempotência (RN-PAY-02), confirma pagamento da cobrança, registra quitação no pedido (`orders.RegisterAsync`), e armazena o evento no inbox.
   - `ReconcilePendingChargesCommand` (RN-PAY-03): Reconcilia cobranças pendentes mais antigas que determinado intervalo, consultando o gateway e expirando cobranças vencidas ou confirmando pagamentos não notificados.
   - `PaymentReconciliationBackgroundService`: Serviço em background hospedado executando o ciclo de reconciliação a cada 10 minutos para cobranças pendentes há mais de 5 minutos.
@@ -102,12 +102,12 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
   - `TenantIsolationSuite` cobrindo 100% dos novos endpoints e garantindo RLS forçado.
 
 ### 2.6 F3-BE-09 — Configuração de Formas de Pagamento por Canal e Simulador
-- **Agregado `PaymentChannelConfig` (`Orbe.Modules.Payments.Domain/PaymentEntities.cs`)**:
+- **Agregado `PaymentChannelConfig` (`Mawi.Modules.Payments.Domain/PaymentEntities.cs`)**:
   - Configurações por canal (`Channel`: Storefront, Pos, WhatsApp, etc.).
   - Controle de métodos habilitados: `AllowPix`, `AllowCreditCard`, `AllowBoleto`, `AllowCash`, `AllowStoreCredit`, `AllowCustomerCredit`.
   - Regras de parcelamento e precificação: `MaxInstallments`, `MaxInstallmentsWithoutInterest`, `MonthlyInterestRate`, `MinInstallmentAmount`, `PixDiscountPercent`, `BoletoDiscountPercent`, `BoletoDueDays`.
   - Métodos de domínio `SimulateCreditCardInstallments(amount)` e `CalculatePixAmount(amount)`.
-- **Casos de Uso (`Orbe.Modules.Payments.Application/PaymentChannelUseCases.cs`)**:
+- **Casos de Uso (`Mawi.Modules.Payments.Application/PaymentChannelUseCases.cs`)**:
   - `GetPaymentChannelConfigQuery`: Consulta configuração do canal ou retorna padrão para o canal.
   - `ListPaymentChannelConfigsQuery`: Lista canais configurados no tenant.
   - `SavePaymentChannelConfigCommand`: Cria ou atualiza as regras do canal.
@@ -121,7 +121,7 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
   - `TenantIsolationSuite` com cenários de isolamento cobrindo listagem, consulta, alteração e simulação de canal.
 
 ### 2.7 F3-BE-11 & F3-BE-12 — Módulo Notifications, Canais (WhatsApp, E-mail), Fila, Opt-out e Notificações Transacionais
-- **Novo Módulo `Notifications` (`Orbe.Modules.Notifications`)**:
+- **Novo Módulo `Notifications` (`Mawi.Modules.Notifications`)**:
   - Arquitetura limpa com 4 camadas: `Domain`, `Contracts`, `Application` e `Infrastructure`.
   - Agregados de Domínio:
     - `NotificationMessage`: mensagens enfileiradas/enviadas com status (`Queued`, `Sent`, `Delivered`, `Failed`, `Canceled`), contagem de tentativas, custo e rastreamento de referência (`ReferenceType`, `ReferenceId`).
@@ -199,16 +199,16 @@ Relatório consolidado das implementações do agente Antigravity na branch `fea
 
 ## 3. Testes Automatizados
 
-1. **Testes de Unidade (`Orbe.Modules.Sales.UnitTests/ReturnAndStoreCreditTests.cs` e outros)**:
+1. **Testes de Unidade (`Mawi.Modules.Sales.UnitTests/ReturnAndStoreCreditTests.cs` e outros)**:
    - Cobertura de todas as regras de domínio de vendas, devolução, troca CA-SAL-03, cálculo de saldo, e expansão de componentes de kit (RN-CAT-06).
-2. **Testes de Integração de API (`Orbe.Api.IntegrationTests`)**:
+2. **Testes de Integração de API (`Mawi.Api.IntegrationTests`)**:
    - `PaymentsEndpointTests`: fluxo completo de cobranças, webhooks com assinatura, reconciliação e links de pagamento.
    - `NotificationsEndpointTests`: fluxo de fila, envio WhatsApp/Email, opt-out, templates e eventos transacionais.
    - `SalesEndpointTests` e `QuotesEndpointTests`: ciclo de vendas, orçamentos, recibos térmico/A4 em PDF e notificações WhatsApp.
    - `F3QualityAndConcurrencyTests`: testes dedicados de concorrência e sandbox de pagamentos.
 3. **Suite de Isolamento Multi-Tenant (`TenantIsolationSuite.cs`)**:
    - 174 cenários executados e 100% aprovados garantindo que tenants distintos não acessem dados de outro tenant e que todas as tabelas possuam RLS forçado.
-4. **Testes de Arquitetura (`Orbe.ArchitectureTests`)**:
+4. **Testes de Arquitetura (`Mawi.ArchitectureTests`)**:
    - 56 testes de arquitetura aprovados garantindo que todas as camadas respeitam as dependências permitidas.
 5. **Validação Frontend**:
    - `pnpm typecheck`: todos os 8 pacotes validados e 100% sem erros.

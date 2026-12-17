@@ -1,5 +1,5 @@
-import type { StorefrontThemeDto } from '@orbe/api-client';
-import { DEFAULT_BRAND, type TenantBrand } from '@orbe/ui';
+import type { StorefrontThemeDto } from '@mawi/api-client';
+import { DEFAULT_BRAND, type TenantBrand } from '@mawi/ui';
 
 const FONTS = ['Inter', 'Poppins', 'Nunito', 'Montserrat', 'Roboto'] as const;
 

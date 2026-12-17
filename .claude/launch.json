@@ -4,17 +4,48 @@
     {
       "name": "storefront-5090",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["frontend/apps/storefront/node_modules/next/dist/bin/next", "dev", "frontend/apps/storefront", "--port", "3002"],
-      "env": { "ORBE_API_URL": "http://localhost:5090" },
+      "runtimeArgs": [
+        "frontend/apps/storefront/node_modules/next/dist/bin/next",
+        "dev",
+        "frontend/apps/storefront",
+        "--port",
+        "3002"
+      ],
+      "env": {
+        "MAWI_API_URL": "http://localhost:5090"
+      },
       "port": 3002,
       "url": "http://bellanapoli.localhost:3002"
     },
     {
       "name": "backoffice-5090",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["frontend/apps/backoffice/node_modules/next/dist/bin/next", "dev", "frontend/apps/backoffice", "--port", "3003"],
-      "env": { "ORBE_API_URL": "http://localhost:5090" },
+      "runtimeArgs": [
+        "frontend/apps/backoffice/node_modules/next/dist/bin/next",
+        "dev",
+        "frontend/apps/backoffice",
+        "--port",
+        "3003"
+      ],
+      "env": {
+        "MAWI_API_URL": "http://localhost:5090"
+      },
       "port": 3003
+    },
+    {
+      "name": "pos",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "frontend/apps/pos/node_modules/next/dist/bin/next",
+        "dev",
+        "frontend/apps/pos",
+        "--port",
+        "3004"
+      ],
+      "env": {
+        "MAWI_API_URL": "http://localhost:5080"
+      },
+      "port": 3004
     }
   ]
 }

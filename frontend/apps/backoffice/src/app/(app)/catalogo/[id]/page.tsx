@@ -33,9 +33,9 @@ import {
   type KitComponentDto,
   type SaveItemCommand,
   type VehicleApplicationDto,
-} from '@orbe/api-client';
-import { LoadingSkeleton, MoneyField, PageContainer, PageHeader, StatusChip, StickyActionBar } from '@orbe/ui';
-import { formatDateTime, formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { LoadingSkeleton, MoneyField, PageContainer, PageHeader, StatusChip, StickyActionBar } from '@mawi/ui';
+import { formatDateTime, formatMoney } from '@mawi/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';

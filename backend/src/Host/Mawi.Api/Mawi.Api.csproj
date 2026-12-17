@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>mawi-api</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Sinks.Seq" />
+    <PackageReference Include="Scalar.AspNetCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\Mawi.Web\Mawi.Web.csproj" />
+    <ProjectReference Include="..\..\Modules\Platform\Mawi.Modules.Platform.Infrastructure\Mawi.Modules.Platform.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Organization\Mawi.Modules.Organization.Infrastructure\Mawi.Modules.Organization.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Audit\Mawi.Modules.Audit.Infrastructure\Mawi.Modules.Audit.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalog\Mawi.Modules.Catalog.Infrastructure\Mawi.Modules.Catalog.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Customers\Mawi.Modules.Customers.Infrastructure\Mawi.Modules.Customers.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Inventory\Mawi.Modules.Inventory.Infrastructure\Mawi.Modules.Inventory.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Sales\Mawi.Modules.Sales.Infrastructure\Mawi.Modules.Sales.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Payments\Mawi.Modules.Payments.Infrastructure\Mawi.Modules.Payments.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Finance\Mawi.Modules.Finance.Infrastructure\Mawi.Modules.Finance.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Files\Mawi.Modules.Files.Infrastructure\Mawi.Modules.Files.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\Mawi.Modules.Identity.Infrastructure\Mawi.Modules.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Template\Mawi.Modules.Template.Infrastructure\Mawi.Modules.Template.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Notifications\Mawi.Modules.Notifications.Infrastructure\Mawi.Modules.Notifications.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Storefront\Mawi.Modules.Storefront.Infrastructure\Mawi.Modules.Storefront.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Ecommerce\Mawi.Modules.Ecommerce.Infrastructure\Mawi.Modules.Ecommerce.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Foodservice\Mawi.Modules.Foodservice.Infrastructure\Mawi.Modules.Foodservice.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Fiscal\Mawi.Modules.Fiscal.Infrastructure\Mawi.Modules.Fiscal.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Pos\Mawi.Modules.Pos.Infrastructure\Mawi.Modules.Pos.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Scheduling\Mawi.Modules.Scheduling.Infrastructure\Mawi.Modules.Scheduling.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\ServiceOrders\Mawi.Modules.ServiceOrders.Infrastructure\Mawi.Modules.ServiceOrders.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Crm\Mawi.Modules.Crm.Infrastructure\Mawi.Modules.Crm.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mawi.Api.IntegrationTests" />
+  </ItemGroup>
+</Project>

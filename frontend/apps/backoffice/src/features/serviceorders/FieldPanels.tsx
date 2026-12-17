@@ -26,9 +26,9 @@ import {
   useListServiceVisits,
   type ServiceOrderDto,
   type ServiceVisitDto,
-} from '@orbe/api-client';
-import { DateField, EmptyState, ResponsiveDialog, StatCard, StatusChip } from '@orbe/ui';
-import { formatDate, formatMoney, formatTime } from '@orbe/utils';
+} from '@mawi/api-client';
+import { DateField, EmptyState, ResponsiveDialog, StatCard, StatusChip } from '@mawi/ui';
+import { formatDate, formatMoney, formatTime } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';

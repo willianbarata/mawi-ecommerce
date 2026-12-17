@@ -55,9 +55,9 @@ import {
   type AppointmentDto,
   type BookableServiceDto,
   type ProfessionalDto,
-} from '@orbe/api-client';
-import { DateField, EmptyState, ErrorState, LoadingSkeleton, PhoneField, ResponsiveDialog, StatusChip } from '@orbe/ui';
-import { formatDate, formatMoney, formatTime } from '@orbe/utils';
+} from '@mawi/api-client';
+import { DateField, EmptyState, ErrorState, LoadingSkeleton, PhoneField, ResponsiveDialog, StatusChip } from '@mawi/ui';
+import { formatDate, formatMoney, formatTime } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { apiMessage } from '@/features/storefront/store';

@@ -1,8 +1,8 @@
-import type { MenuOrderLineRequest, PublicMenuItemDto } from '@orbe/api-client';
+import type { MenuOrderLineRequest, PublicMenuItemDto } from '@mawi/api-client';
 import { toChoices, type ModifierSelection } from './modifiers';
 
-export { describeSelection as describe, estimateUnit, forVariant } from '@orbe/ui';
-import { forVariant } from '@orbe/ui';
+export { describeSelection as describe, estimateUnit, forVariant } from '@mawi/ui';
+import { forVariant } from '@mawi/ui';
 
 
 /** Preço mostrado no card: o menor tamanho disponível, ou o preço do item. */
@@ -66,7 +66,7 @@ export function toRequestLines(bag: BagLine[]): MenuOrderLineRequest[] {
   return bag.map((l) => ({ itemId: l.itemId, variantId: l.variantId, quantity: l.quantity, notes: l.notes, modifiers: toChoices(l.selection) }));
 }
 
-const storageKey = (host: string) => `orbe.menu.bag.${host}`;
+const storageKey = (host: string) => `mawi.menu.bag.${host}`;
 
 export function loadBag(host: string): BagLine[] {
   try {

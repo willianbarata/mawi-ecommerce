@@ -32,9 +32,9 @@ import {
   type PublicBookingServiceDto,
   type PublicProfessionalDto,
   type SlotDto,
-} from '@orbe/api-client';
-import { EmptyState, FormFiller, formComplete, PhoneField } from '@orbe/ui';
-import { formatDate, formatMoney, formatTime } from '@orbe/utils';
+} from '@mawi/api-client';
+import { EmptyState, FormFiller, formComplete, PhoneField } from '@mawi/ui';
+import { formatDate, formatMoney, formatTime } from '@mawi/utils';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import '@/lib/browser';

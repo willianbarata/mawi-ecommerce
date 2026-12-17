@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Mawi.Application\Mawi.Application.csproj" />
+    <ProjectReference Include="..\Mawi.Modules.Foodservice.Domain\Mawi.Modules.Foodservice.Domain.csproj" />
+    <ProjectReference Include="..\Mawi.Modules.Foodservice.Contracts\Mawi.Modules.Foodservice.Contracts.csproj" />
+    <ProjectReference Include="..\..\Catalog\Mawi.Modules.Catalog.Contracts\Mawi.Modules.Catalog.Contracts.csproj" />
+    <ProjectReference Include="..\..\Sales\Mawi.Modules.Sales.Contracts\Mawi.Modules.Sales.Contracts.csproj" />
+    <ProjectReference Include="..\..\Payments\Mawi.Modules.Payments.Contracts\Mawi.Modules.Payments.Contracts.csproj" />
+    <ProjectReference Include="..\..\Notifications\Mawi.Modules.Notifications.Contracts\Mawi.Modules.Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\..\Pos\Mawi.Modules.Pos.Contracts\Mawi.Modules.Pos.Contracts.csproj" />
+    <ProjectReference Include="..\..\Inventory\Mawi.Modules.Inventory.Contracts\Mawi.Modules.Inventory.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mawi.Modules.Foodservice.Infrastructure" />
+    <InternalsVisibleTo Include="Mawi.Modules.Foodservice.UnitTests" />
+  </ItemGroup>
+</Project>

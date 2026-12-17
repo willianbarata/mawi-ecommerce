@@ -13,7 +13,7 @@ import Container from '@mui/material/Container';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import type { PublicCategoryDto, PublicProductCardDto, StorefrontBannerDto, StorefrontBlockDto } from '@orbe/api-client';
+import type { PublicCategoryDto, PublicProductCardDto, StorefrontBannerDto, StorefrontBlockDto } from '@mawi/api-client';
 import NextLink from 'next/link';
 import { useEffect, useState } from 'react';
 import { t } from '@/lib/i18n';

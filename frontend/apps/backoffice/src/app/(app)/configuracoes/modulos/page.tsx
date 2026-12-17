@@ -16,9 +16,9 @@ import {
   okData,
   useGetCurrentTenant,
   useGetPlatformCatalog,
-} from '@orbe/api-client';
-import { LoadingSkeleton, PageContainer, PageHeader, StatusChip } from '@orbe/ui';
-import { formatDate, formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { LoadingSkeleton, PageContainer, PageHeader, StatusChip } from '@mawi/ui';
+import { formatDate, formatMoney } from '@mawi/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';

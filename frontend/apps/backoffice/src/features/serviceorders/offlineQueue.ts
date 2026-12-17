@@ -91,7 +91,7 @@ export function memoryStore(): QueueStore {
 }
 
 /** IndexedDB do navegador: guarda Blobs (fotos) sem converter. */
-export function indexedDbStore(name = 'orbe-tecnico'): QueueStore {
+export function indexedDbStore(name = 'mawi-tecnico'): QueueStore {
   const open = () =>
     new Promise<IDBDatabase>((resolve, reject) => {
       const req = indexedDB.open(name, 1);

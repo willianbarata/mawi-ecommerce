@@ -52,7 +52,7 @@ export function configureApiClient(next: Partial<ClientConfig>): void {
 export const newIdempotencyKey = (): string => crypto.randomUUID();
 
 /** Mutator do orval: assinatura (url, init) → Promise<T>. */
-export async function orbeFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
+export async function mawiFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
   // FormData: o navegador define multipart com o boundary.

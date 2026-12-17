@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Mawi.SharedKernel\Mawi.SharedKernel.csproj" />
+    <ProjectReference Include="..\Mawi.Modules.Organization.Contracts\Mawi.Modules.Organization.Contracts.csproj" />
+  </ItemGroup>
+</Project>

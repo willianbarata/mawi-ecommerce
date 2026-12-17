@@ -4,6 +4,6 @@
 set -euo pipefail
 DEST="${1:-./backups}"
 mkdir -p "$DEST"
-FILE="$DEST/orbe-$(date +%Y%m%d-%H%M%S).dump"
-docker exec orbe-postgres-1 pg_dump -U orbe_admin -d orbe -Fc > "$FILE"
+FILE="$DEST/mawi-$(date +%Y%m%d-%H%M%S).dump"
+docker exec mawi-postgres-1 pg_dump -U mawi_admin -d mawi -Fc > "$FILE"
 echo "Backup gerado: $FILE ($(du -h "$FILE" | cut -f1))"

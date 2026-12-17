@@ -23,7 +23,7 @@ export async function flushQueue(db: PosDatabase, send: SendSale, now = Date.now
 
   // Web Locks serializa também abas diferentes do mesmo caixa; o WeakMap cobre chamadas no mesmo contexto.
   const flush = typeof navigator !== 'undefined' && navigator.locks
-    ? navigator.locks.request(`orbe-pos-sync-${db.name}`, () => flushPendingSales(db, send, now))
+    ? navigator.locks.request(`mawi-pos-sync-${db.name}`, () => flushPendingSales(db, send, now))
     : flushPendingSales(db, send, now);
   activeFlushes.set(db, flush);
   try {

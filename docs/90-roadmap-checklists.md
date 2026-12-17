@@ -35,9 +35,9 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 
 ### Produto
 - [ ] F0-PR-01 Definir nome comercial, domínio e registrar a marca (INPI).
-- [ ] F0-PR-02 Escolher o PSP do MVP (Asaas × Mercado Pago × Efí) — ADR-001 (taxas, subcontas, Pix Automático, sandbox).
-- [ ] F0-PR-03 Escolher o provedor fiscal (Focus NFe × PlugNotas × Nuvem Fiscal) — ADR-002 (municípios dos pilotos, preço, NFC-e offline, reforma tributária).
-- [ ] F0-PR-04 Escolher a hospedagem e o provedor de banco gerenciado — ADR-003.
+- [ ] F0-PR-02 Escolher o PSP do MVP (Asaas × Mercado Pago × Efí) — ADR-001 (taxas, subcontas, Pix Automático, sandbox). _(14/12: [ADR-001](adr/ADR-001-psp-mvp.md) proposto — Asaas com subcontas; falta a cotação e a checagem comercial listada no ADR)_
+- [ ] F0-PR-03 Escolher o provedor fiscal (Focus NFe × PlugNotas × Nuvem Fiscal) — ADR-002 (municípios dos pilotos, preço, NFC-e offline, reforma tributária). _(14/12: [ADR-002](adr/ADR-002-provedor-fiscal.md) proposto — Focus NFe; depende dos municípios dos pilotos)_
+- [ ] F0-PR-04 Escolher a hospedagem e o provedor de banco gerenciado — ADR-003. _(14/12: [ADR-003](adr/ADR-003-hospedagem.md) proposto — AWS sa-east-1; falta a estimativa de custo e os créditos)_
 - [ ] F0-PR-05 Abrir conta Meta Business / WhatsApp Cloud API (verificação leva dias).
 - [ ] F0-PR-06 Recrutar 3–5 clientes piloto (alimentação e varejo) para o M1.
 
@@ -48,18 +48,18 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F0-OP-04 Renovate/Dependabot, gitleaks, CodeQL.
 - [x] F0-OP-05 Pipelines de CI backend e frontend ([60 §4](60-testes-qualidade-rotinas.md)). _(arquivos criados; execução depende do repositório remoto)_
 - [ ] F0-OP-06 Ambiente de staging com deploy automático a partir da `main`.
-- [ ] F0-OP-07 DNS curinga `*.orbe.app` + SSL curinga; estratégia de SSL para domínios próprios (Cloudflare for SaaS ou Caddy on-demand TLS) — ADR-004.
+- [ ] F0-OP-07 DNS curinga `*.mawi.app` + SSL curinga; estratégia de SSL para domínios próprios (Cloudflare for SaaS ou Caddy on-demand TLS) — ADR-004. _(14/12: [ADR-004](adr/ADR-004-ssl-dominios-proprios.md) proposto — Cloudflare for SaaS; depende do domínio da marca)_
 - [ ] F0-OP-08 Observabilidade base: Serilog → Seq, OpenTelemetry, *health checks* (`/health/live`, `/health/ready`). _(Serilog → Seq e health checks prontos; OpenTelemetry pendente até o .NET 10 — ver RELATORIO-NOITE)_
 - [x] F0-OP-09 Backup automatizado do banco de staging (ensaio da rotina de produção). _(ensaio local: infra/scripts/backup.sh e restore-test.sh)_
 
 ### Backend
-- [x] F0-BE-01 Solução `Orbe.sln` com `Directory.Build.props` (net10.0, nullable, warnings como erro, analisadores) e `Directory.Packages.props` (versões centralizadas).
-- [x] F0-BE-02 `Orbe.SharedKernel`: `Entity`, `AggregateRoot`, `ValueObject`, `IDomainEvent`, `Result`/`Error`, IDs tipados, `Money`, `Quantity`, `Percentage`, `Cpf`, `Cnpj`, `Email`, `Phone`, `Cep`, `Address`, `IClock`.
-- [x] F0-BE-03 `Orbe.Application`: `ICommand`/`IQuery`/handlers, dispatcher próprio, *behaviors* (log, validação, transação, idempotência), paginação (página e cursor), `ICurrentUser`.
-- [x] F0-BE-04 `Orbe.Infrastructure`: `ModuleDbContext` base (schema por módulo, convenções snake_case, colunas de auditoria, `xmin`), interceptor de auditoria, **Outbox/Inbox** + processador no Worker, gerador UUID v7.
+- [x] F0-BE-01 Solução `Mawi.sln` com `Directory.Build.props` (net10.0, nullable, warnings como erro, analisadores) e `Directory.Packages.props` (versões centralizadas).
+- [x] F0-BE-02 `Mawi.SharedKernel`: `Entity`, `AggregateRoot`, `ValueObject`, `IDomainEvent`, `Result`/`Error`, IDs tipados, `Money`, `Quantity`, `Percentage`, `Cpf`, `Cnpj`, `Email`, `Phone`, `Cep`, `Address`, `IClock`.
+- [x] F0-BE-03 `Mawi.Application`: `ICommand`/`IQuery`/handlers, dispatcher próprio, *behaviors* (log, validação, transação, idempotência), paginação (página e cursor), `ICurrentUser`.
+- [x] F0-BE-04 `Mawi.Infrastructure`: `ModuleDbContext` base (schema por módulo, convenções snake_case, colunas de auditoria, `xmin`), interceptor de auditoria, **Outbox/Inbox** + processador no Worker, gerador UUID v7.
 - [x] F0-BE-05 **Multi-tenancy**: `ITenantContext`, resolução por JWT/host/token/webhook, *global query filter*, validação no `SaveChanges`, interceptor `SET LOCAL app.tenant_id`, helper de migração que cria política RLS.
 - [x] F0-BE-06 Usuário de banco da aplicação sem `BYPASSRLS` e sem ser *owner*; usuário separado para migrações.
-- [x] F0-BE-07 `Orbe.Web`: registro de módulos (`IModule.Register/MapEndpoints`), ProblemDetails com códigos estáveis, `RequirePermission()`, `RequireModule()`, rate limiting, versionamento `/api/v1`, OpenAPI + Scalar.
+- [x] F0-BE-07 `Mawi.Web`: registro de módulos (`IModule.Register/MapEndpoints`), ProblemDetails com códigos estáveis, `RequirePermission()`, `RequireModule()`, rate limiting, versionamento `/api/v1`, OpenAPI + Scalar.
 - [x] F0-BE-08 Idempotência (`Idempotency-Key`, Redis + tabela).
 - [x] F0-BE-09 SignalR base com grupos por tenant/unidade e backplane Redis.
 - [x] F0-BE-10 Storage (S3/MinIO) com URL pré-assinada.
@@ -121,7 +121,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F1-FE-06 Aparência (logo, cores com checagem de contraste, fonte) com pré-visualização ao vivo.
 - [x] F1-FE-07 Campos personalizados, tipos de ativo, terminologia. _(telas em `/configuracoes/campos-personalizados`, `/configuracoes/tipos-ativo` e `/configuracoes/terminologia` com presets por nicho e RN-ORG-03)_
 - [x] F1-FE-08 Minha assinatura (plano, faturas, método), loja de módulos, domínios.
-- [x] F1-FE-09 Console: lista de tenants, detalhe, planos, perfis, métricas (MRR, trials, churn). _(app `@orbe/console` com BFF, métricas SaaS, régua de inadimplência, detalhe/status de tenants, planos e simulador de perfis/segmentos)_
+- [x] F1-FE-09 Console: lista de tenants, detalhe, planos, perfis, métricas (MRR, trials, churn). _(app `@mawi/console` com BFF, métricas SaaS, régua de inadimplência, detalhe/status de tenants, planos e simulador de perfis/segmentos)_
 - [x] F1-FE-10 Seletor de unidade ativa e busca universal (Ctrl+K) — versão inicial. _(paleta com telas, ações, clientes (nome/telefone/documento/placa/IMEI), itens, pedidos e OS; seletor só com 2+ unidades, guardado por empresa no aparelho e enviado como `X-Establishment-Id`; E2E `palette.spec.ts`)_
 
 ### Testes
@@ -147,7 +147,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F2-BE-09 Aplicação veicular e equivalências (P02) — CA-CAT-03.
 - [x] F2-BE-10 Busca com `pg_trgm` + `unaccent` (nome, SKU, código de barras, OEM). _(busca sem acento por palavras, SKU, código de barras, OEM e aplicação; índice trigram)_
 - [x] F2-BE-11 Importação/exportação CSV/XLSX com pré-visualização e relatório de erros (CA-CAT-04). _(CSV com relatório de erros e atualização por SKU; XLSX pendente)_
-- [x] F2-BE-12 Etiquetas (PDF: código de barras, gôndola). _(`POST /catalog/labels`: térmica 40×25, gôndola 60×40 com "de/por" e folha A4 3×10; EAN-13/EAN-8 para GTIN válido, Code 128 para SKU; gerador de PDF e códigos de barras próprios em `Orbe.Infrastructure/Documents` — sem QuestPDF por causa da licença; tela Catálogo → Etiquetas)_
+- [x] F2-BE-12 Etiquetas (PDF: código de barras, gôndola). _(`POST /catalog/labels`: térmica 40×25, gôndola 60×40 com "de/por" e folha A4 3×10; EAN-13/EAN-8 para GTIN válido, Code 128 para SKU; gerador de PDF e códigos de barras próprios em `Mawi.Infrastructure/Documents` — sem QuestPDF por causa da licença; tela Catálogo → Etiquetas)_
 - [x] F2-BE-13 `inventory`: locais, saldos, movimentos, custo médio, mínimo/máximo, localização física.
 - [x] F2-BE-14 Lotes/validade (FEFO) e números de série/IMEI.
 - [x] F2-BE-15 Fornecedores + entrada manual + **entrada por XML de NF-e** com vínculo memorizado (CA-INV-01). _(vínculo por código do fornecedor; sugestão automática por código de barras pendente)_
@@ -175,7 +175,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 
 ### Testes
 - [x] F2-QA-01 CA-CAT-01..04, CA-INV-01..03 e regras RN-CAT/RN-INV/RN-CUS em testes de domínio. _(CA-CAT-04 agora com as 1.000 linhas da spec; CA-INV-02/RN-INV-05 (ficha técnica) ficam para a F8 e RN-CAT-06 (kit baixa componentes) para a F3-BE-05)_
-- [x] F2-QA-02 Teste de performance da busca (100 mil itens < 200 ms p95). _(`CatalogSearchPerformanceTests` (roda com `ORBE_PERF_TESTS=1`): p95 de 248 ms → **182–208 ms** nesta máquina (Docker no Windows), **no limite da meta**; a busca deixou de varrer a tabela por subconsulta, mas sob RLS o `LIKE` ainda não usa o índice trigram — fechar a meta com folga exige uma das opções do [ADR-009](adr/ADR-009-busca-com-rls.md))_
+- [x] F2-QA-02 Teste de performance da busca (100 mil itens < 200 ms p95). _(`CatalogSearchPerformanceTests` (roda com `MAWI_PERF_TESTS=1`): p95 de 248 ms → **182–208 ms** nesta máquina (Docker no Windows), **no limite da meta**; a busca deixou de varrer a tabela por subconsulta, mas sob RLS o `LIKE` ainda não usa o índice trigram — fechar a meta com folga exige uma das opções do [ADR-009](adr/ADR-009-busca-com-rls.md))_
 - [x] F2-QA-03 E2E: cadastrar produto com grade e imagem pelo celular. _(projeto mobile/WebKit; revelou e corrigiu o rótulo da variação embaralhado pelo jsonb — agora gravado na criação)_
 
 **Critério de saída:** catálogo completo de uma loja de roupas e de uma pizzaria cadastrado (inclusive por importação), com estoque e clientes.
@@ -203,7 +203,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F3-FE-01 Lista de pedidos de todos os canais (filtros, status, pagamento). _(`/vendas`: busca por #número, nome ou telefone; filtros por situação e "a receber")_
 - [x] F3-FE-02 Detalhe do pedido com timeline, pagamentos, ações (cancelar, estornar, reenviar). _(linha do tempo, itens, totais, receber pagamento com troco e divisão de formas, avançar status conforme o atendimento, cancelamento com motivo e opções de estorno/crédito da loja, emissão de comprovante em PDF nos formatos térmico 80mm e A4, e envio/reenvio de comprovante por WhatsApp oficial)_
 - [x] F3-FE-03 Criar pedido manual (telefone/WhatsApp) e orçamento, com envio por WhatsApp. _(`/vendas/novo` com cliente cadastrado ou avulso, entrega com CEP, taxa, desconto com motivo e totais do servidor; orçamento em `/vendas/orcamentos` com PDF, WhatsApp via API oficial `sendQuoteWhatsApp` e link web)_
-- [x] F3-FE-04 Componente `PixPayment` (QR, copia e cola, contador, confirmação em tempo real). _("Cobrar no Pix" no pedido: QR Code, copiar, contador de 30 min, confirmação automática por consulta a cada 2 s e botão "Simular pagamento" no PSP de testes; fica no backoffice — mover para `@orbe/ui` quando a loja/cardápio usarem)_
+- [x] F3-FE-04 Componente `PixPayment` (QR, copia e cola, contador, confirmação em tempo real). _("Cobrar no Pix" no pedido: QR Code, copiar, contador de 30 min, confirmação automática por consulta a cada 2 s e botão "Simular pagamento" no PSP de testes; fica no backoffice — mover para `@mawi/ui` quando a loja/cardápio usarem)_
 - [x] F3-FE-05 Trocas e devoluções; cupons. _(telas em `/vendas/cupons` e `/vendas/devolucoes`; diálogo `ReturnDialog` no detalhe do pedido para devolução e troca com item do catálogo; histórico de crédito do cliente em `/clientes/[id]` e recebimento com crédito da loja no pagamento)_
 - [x] F3-FE-06 Financeiro: visão geral, a receber, a pagar, extrato por conta (`/financeiro`, `/financeiro/contas`, `/financeiro/a-receber`, `/financeiro/a-pagar`).
 - [x] F3-FE-07 Configurações de pagamento (conectar PSP) e de notificações (modelos, conexão do WhatsApp). _(telas `/configuracoes/pagamentos` com conexão de gateway PSP, regras de parcelamento, juros e simulador de parcelas; e `/configuracoes/notificacoes` com WhatsApp Cloud API, horário de silêncio, modelos transacionais e ferramenta de teste de envio)_
@@ -335,7 +335,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F7-BE-07 Etiquetas de balança (EAN-13 prefixo 2, configurável preço/peso) — CA-POS-05.
 
 ### Agente de impressão (`agents/print-agent`)
-- [ ] F7-AG-01 .NET Worker Service com instalador Windows (e serviço Linux), pareamento por código. *(parcial: `backend/agents/Orbe.PrintAgent` roda como serviço do Windows ou systemd, identificado pela chave gerada no painel; instalador MSI e pareamento por código no agente pendentes)*
+- [ ] F7-AG-01 .NET Worker Service com instalador Windows (e serviço Linux), pareamento por código. *(parcial: `backend/agents/Mawi.PrintAgent` roda como serviço do Windows ou systemd, identificado pela chave gerada no painel; instalador MSI e pareamento por código no agente pendentes)*
 - [ ] F7-AG-02 Conexão SignalR com reconexão e fila local. *(parcial: consulta a fila do servidor a cada 2 s com nova tentativa crescente (até 30 s) e devolução do trabalho em falha da impressora; SignalR pendente)*
 - [ ] F7-AG-03 Impressão ESC/POS (USB, rede, Bluetooth) 58/80 mm, modelos, QR Code, logo. *(parcial: ESC/POS 58/80 mm com acentos (CP860), alinhamento, negrito, tamanho, QR nativo e corte; rede RAW 9100 e USB por compartilhamento/porta; Bluetooth e logo pendentes)*
 - [ ] F7-AG-04 Abertura de gaveta e leitura de balança serial (protocolos Toledo/Filizola). *(parcial: gaveta (ESC p) em vendas em dinheiro; balança serial pendente)*

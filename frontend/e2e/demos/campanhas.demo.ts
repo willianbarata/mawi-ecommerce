@@ -10,7 +10,7 @@ import { Director } from './harness';
 const PANEL = 'http://localhost:3000';
 const STORE = 'http://modaurbana.localhost:3001';
 const API = 'http://localhost:5080/api/v1';
-const OWNER = { login: 'demo.modaurbana@orbe.test', password: 'Demo@2026' };
+const OWNER = { login: 'demo.modaurbana@mawi.test', password: 'Demo@2026' };
 const CUSTOMER = 'Larissa Moura';
 const CAMPAIGN = 'Semana do básico — 15% off';
 

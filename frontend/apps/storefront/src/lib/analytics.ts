@@ -59,7 +59,7 @@ export function toPixelEvents(e: StoreEvent): { ga: [string, Record<string, unkn
 }
 
 export function track(e: StoreEvent, w: PixelWindow | undefined = typeof window === 'undefined' ? undefined : (window as unknown as PixelWindow)): void {
-  if (!w || w.localStorage.getItem('orbe.consent') !== 'all') return;
+  if (!w || w.localStorage.getItem('mawi.consent') !== 'all') return;
   const { ga, meta } = toPixelEvents(e);
   try {
     w.gtag?.('event', ga[0], ga[1]);
@@ -72,7 +72,7 @@ export function track(e: StoreEvent, w: PixelWindow | undefined = typeof window 
 /** Compra conta uma vez só por pedido, mesmo recarregando a página de obrigado. */
 export function trackPurchaseOnce(sessionId: string, transactionId: string, value: number): void {
   if (typeof window === 'undefined') return;
-  const key = `orbe.tracked.${sessionId}`;
+  const key = `mawi.tracked.${sessionId}`;
   if (window.localStorage.getItem(key)) return;
   window.localStorage.setItem(key, '1');
   track({ type: 'purchase', transactionId, value });

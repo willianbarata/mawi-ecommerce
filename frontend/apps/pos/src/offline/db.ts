@@ -37,7 +37,7 @@ export class PosDatabase extends Dexie {
   pendingSales!: EntityTable<PendingSale, 'id'>;
   syncState!: EntityTable<SyncState, 'key'>;
 
-  constructor(name = 'orbe-pos') {
+  constructor(name = 'mawi-pos') {
     super(name);
     this.version(1).stores({
       items: 'id, sku, *barcodes, name, updatedAt',

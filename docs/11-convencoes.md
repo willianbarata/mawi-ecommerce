@@ -54,7 +54,7 @@ Status: Rascunho v0.1 · 2026-11-24
 
 ## 3. Backend (.NET)
 
-- Namespaces: `Orbe.Modules.<Modulo>.<Camada>.<Funcionalidade>` (organização por funcionalidade/*vertical slice* dentro de Application: `Products/Create/CreateProductCommand.cs`, `...Handler.cs`, `...Validator.cs`).
+- Namespaces: `Mawi.Modules.<Modulo>.<Camada>.<Funcionalidade>` (organização por funcionalidade/*vertical slice* dentro de Application: `Products/Create/CreateProductCommand.cs`, `...Handler.cs`, `...Validator.cs`).
 - `sealed` por padrão; `record` para comandos, consultas, DTOs e eventos.
 - IDs fortemente tipados: `readonly record struct ProductId(Guid Value)`.
 - Nada de `DateTime.Now`: usar `IClock` (testável). Armazenar UTC; exibir em `America/Sao_Paulo` ou no fuso da unidade.

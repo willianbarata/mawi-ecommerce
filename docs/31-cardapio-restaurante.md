@@ -21,7 +21,7 @@ confeitarias, marmitarias e food trucks (perfil P04) em **todos os canais**: del
 ## 3. Cardápio digital
 
 **Funcionalidades**
-- Cardápio público por link (`pizzariadojoao.orbe.app` ou domínio próprio), QR Code impresso e link de WhatsApp/Instagram.
+- Cardápio público por link (`pizzariadojoao.mawi.app` ou domínio próprio), QR Code impresso e link de WhatsApp/Instagram.
 - Categorias com ícones/fotos, destaques, "mais pedidos", busca, selos (vegano, sem glúten, picante, novo), alérgenos.
 - **Produto com complementos** (`ModifierGroup`): obrigatórios e opcionais, mín/máx, quantidade por complemento ("2× bacon"), complementos condicionais por tamanho.
 - **Pizza**: tamanhos (broto, média, grande, família com nº de fatias e de sabores permitidos), **até 4 sabores** por pizza (configurável), borda, massa; **regra de preço**: pelo sabor mais caro (padrão), média dos sabores ou proporcional; exibição visual da pizza dividida.
@@ -75,7 +75,7 @@ confeitarias, marmitarias e food trucks (perfil P04) em **todos os canais**: del
 - **Praças de produção** (`ProductionStation`): cozinha, chapa, forno de pizza, bar, sobremesas, montagem. Cada item/categoria é roteado para uma ou mais praças.
 - **KDS** (tela em TV/tablet): cards por pedido com itens da praça, complementos destacados, observações em vermelho, tempo decorrido com cores (verde < 10 min, amarelo, vermelho > 20 min — configurável), toque para "iniciado" e "pronto" (por item ou pedido), **tela de expedição** que consolida as praças, som de novo pedido, modo escuro.
 - **Painel de senhas** (TV para o cliente): "Preparando" / "Pronto — retire" (fast food, praça de alimentação, food truck).
-- **Impressão** via Orbe Print Agent (ESC/POS): comanda de cozinha por praça (fonte grande, sem preços), via do entregador (endereço, troco, QR do mapa), pré-conta, cupom/DANFE NFC-e, reimpressão. Modelos editáveis (largura 58/80 mm).
+- **Impressão** via MAWI Print Agent (ESC/POS): comanda de cozinha por praça (fonte grande, sem preços), via do entregador (endereço, troco, QR do mapa), pré-conta, cupom/DANFE NFC-e, reimpressão. Modelos editáveis (largura 58/80 mm).
 - Funciona com **KDS, impressão ou ambos** por praça.
 
 ## 7. Encomendas (bolos, salgados, festas)

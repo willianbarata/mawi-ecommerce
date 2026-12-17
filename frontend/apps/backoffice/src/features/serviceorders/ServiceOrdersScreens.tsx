@@ -26,9 +26,9 @@ import {
   type CustomerListItemDto,
   type ServiceOrderSummaryDto,
   type ServiceOrderTypeDto,
-} from '@orbe/api-client';
-import { DateField, EmptyState, PhoneField, ResponsiveDialog, SearchField, StatusChip } from '@orbe/ui';
-import { formatDate, formatMoney, formatPhone } from '@orbe/utils';
+} from '@mawi/api-client';
+import { DateField, EmptyState, PhoneField, ResponsiveDialog, SearchField, StatusChip } from '@mawi/ui';
+import { formatDate, formatMoney, formatPhone } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';

@@ -1,21 +1,21 @@
-# Ambiente local de desenvolvimento da plataforma Orbe.
+# Ambiente local de desenvolvimento da plataforma MAWI.
 # Uso: docker compose -f infra/docker-compose.yml up -d
-name: orbe
+name: mawi
 
 services:
   postgres:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: orbe_admin
-      POSTGRES_PASSWORD: orbe_admin_dev
-      POSTGRES_DB: orbe
+      POSTGRES_USER: mawi_admin
+      POSTGRES_PASSWORD: mawi_admin_dev
+      POSTGRES_DB: mawi
     ports:
       - "5433:5432"   # 5433 no host: a máquina já tem um PostgreSQL nativo na 5432
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U orbe_admin -d orbe"]
+      test: ["CMD-SHELL", "pg_isready -U mawi_admin -d mawi"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -31,7 +31,7 @@ services:
       retries: 10
 
   # Storage S3 local (SeaweedFS, Apache 2.0). A imagem da MinIO deixou de ser publicada no Docker Hub.
-  # Mesmas credenciais e porta 9000; o bucket "orbe" é criado pela API no primeiro envio.
+  # Mesmas credenciais e porta 9000; o bucket "mawi" é criado pela API no primeiro envio.
   storage:
     image: chrislusf/seaweedfs:latest
     command: server -dir=/data -s3 -s3.port=9000 -s3.config=/etc/seaweedfs/s3.json -volume.max=0 -master.volumeSizeLimitMB=1024

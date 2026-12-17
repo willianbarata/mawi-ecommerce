@@ -14,14 +14,14 @@ import {
   publicStorefrontPolicy,
   type PublicCatalogFacetsParams,
   type PublicCatalogProductsParams,
-} from '@orbe/api-client';
+} from '@mawi/api-client';
 import { cache } from 'react';
 
 /**
  * Leitura da API pública no servidor (SSR/ISR). O tenant é resolvido pela API a partir do host da loja,
  * enviado em X-Forwarded-Host — nunca por parâmetro (docs/10 §6.2).
  */
-configureApiClient({ baseUrl: process.env.ORBE_API_URL ?? 'http://localhost:5080' });
+configureApiClient({ baseUrl: process.env.MAWI_API_URL ?? 'http://localhost:5080' });
 
 const REVALIDATE_SECONDS = 30;
 

@@ -18,7 +18,7 @@ import useMediaQuery from '@mui/material/useMediaQuery';
 import { useTheme } from '@mui/material/styles';
 import MenuIcon from '@mui/icons-material/Menu';
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
-import { ptBR } from '@orbe/i18n';
+import { ptBR } from '@mawi/i18n';
 import { useState, type ReactNode } from 'react';
 
 export interface NavItem {

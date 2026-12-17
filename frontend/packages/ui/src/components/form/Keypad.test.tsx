@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { OrbeThemeProvider } from '../../theme/OrbeThemeProvider';
+import { MawiThemeProvider } from '../../theme/MawiThemeProvider';
 import { applyKey, NumericKeypad, parseKeypad, SupervisorAuthDialog } from './Keypad';
 
 describe('teclado sobre valor sugerido', () => {
@@ -38,9 +38,9 @@ describe('NumericKeypad', () => {
       );
     }
     render(
-      <OrbeThemeProvider>
+      <MawiThemeProvider>
         <Harness />
-      </OrbeThemeProvider>,
+      </MawiThemeProvider>,
     );
     await userEvent.click(screen.getByRole('button', { name: '4' }));
     await userEvent.click(screen.getByRole('button', { name: '3' }));
@@ -54,9 +54,9 @@ describe('SupervisorAuthDialog (CA-POS-06)', () => {
   it('envia o PIN e mostra erro quando não autoriza', async () => {
     const pins: string[] = [];
     render(
-      <OrbeThemeProvider>
+      <MawiThemeProvider>
         <SupervisorAuthDialog open reason="Desconto de 25%" onClose={() => undefined} onSubmit={async (pin) => (pins.push(pin), false)} />
-      </OrbeThemeProvider>,
+      </MawiThemeProvider>,
     );
     await userEvent.type(screen.getByLabelText('PIN'), '4321{Enter}');
     expect(pins).toEqual(['4321']);

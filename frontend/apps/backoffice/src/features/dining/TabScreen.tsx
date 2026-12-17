@@ -40,9 +40,9 @@ import {
   type PublicMenuItemDto,
   type TabDto,
   type TabItemDto,
-} from '@orbe/api-client';
-import { LoadingSkeleton, MenuItemPicker, MoneyField, ResponsiveDialog, SearchField, StatusChip } from '@orbe/ui';
-import { formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { LoadingSkeleton, MenuItemPicker, MoneyField, ResponsiveDialog, SearchField, StatusChip } from '@mawi/ui';
+import { formatMoney } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { apiMessage } from '@/features/storefront/store';

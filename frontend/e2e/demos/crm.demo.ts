@@ -10,7 +10,7 @@ import { Director } from './harness';
 const PANEL = 'http://localhost:3000';
 const STORE = 'http://tecfix.localhost:3001';
 const API = 'http://localhost:5080/api/v1';
-const OWNER = { login: 'demo.assistencia@orbe.test', password: 'Demo@2026' };
+const OWNER = { login: 'demo.assistencia@mawi.test', password: 'Demo@2026' };
 
 const LEADS = [
   { name: 'Vanessa Rocha', company: 'Rocha & Lima Advogados', phone: '11973330101', email: 'vanessa@rochalima.adv.br', first: 'Vanessa' },

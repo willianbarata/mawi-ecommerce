@@ -7,7 +7,7 @@ import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner';
-import { ptBR } from '@orbe/i18n';
+import { ptBR } from '@mawi/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { ResponsiveDialog } from '../layout/Page';
 

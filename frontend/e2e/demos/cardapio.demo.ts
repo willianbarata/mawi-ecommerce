@@ -9,7 +9,7 @@ import { Director } from './harness';
 const PANEL = 'http://localhost:3000';
 const STORE = 'http://bellanapoli.localhost:3001';
 const API = 'http://localhost:5080/api/v1';
-const OWNER = { login: 'demo.pizzaria@orbe.test', password: 'Demo@2026' };
+const OWNER = { login: 'demo.pizzaria@mawi.test', password: 'Demo@2026' };
 
 /**
  * Cena limpa: o quadro começa vazio para o pedido da cliente ser o foco. Pedidos abertos de antes

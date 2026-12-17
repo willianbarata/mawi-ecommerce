@@ -7,8 +7,8 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import { ApiError, postStockMovement, transferStock, type LocationDto } from '@orbe/api-client';
-import { DateField, MoneyField, QuantityField, ResponsiveDialog } from '@orbe/ui';
+import { ApiError, postStockMovement, transferStock, type LocationDto } from '@mawi/api-client';
+import { DateField, MoneyField, QuantityField, ResponsiveDialog } from '@mawi/ui';
 import { useEffect, useState } from 'react';
 import { ItemPicker, type PickedItem } from './ItemPicker';
 

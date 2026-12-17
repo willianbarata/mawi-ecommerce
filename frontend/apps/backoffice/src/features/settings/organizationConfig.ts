@@ -1,4 +1,4 @@
-import { defaultTerminology, profileTerminology, type BusinessProfileCode, type TermKey, type Terminology } from '@orbe/i18n';
+import { defaultTerminology, profileTerminology, type BusinessProfileCode, type TermKey, type Terminology } from '@mawi/i18n';
 
 export const CUSTOM_FIELD_TARGETS: { code: string; label: string; description: string }[] = [
   { code: 'customer', label: 'Clientes', description: 'Ex.: convênio, grau OD/OE (ótica), profissão, código externo.' },

@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
 import { t } from '@/lib/i18n';
 
 type Consent = 'all' | 'essential';
-const KEY = 'orbe.consent';
+const KEY = 'mawi.consent';
 
 interface Pixels {
   googleAnalyticsId?: string | null;

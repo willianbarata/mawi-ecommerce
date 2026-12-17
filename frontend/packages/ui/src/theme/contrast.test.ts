@@ -1,5 +1,5 @@
 import { contrastRatio, ensureAccessible, meetsAA } from './contrast';
-import { createOrbeTheme } from './createOrbeTheme';
+import { createMawiTheme } from './createMawiTheme';
 
 describe('contraste WCAG', () => {
   it('calcula razão de contraste conhecida', () => {
@@ -19,9 +19,9 @@ describe('contraste WCAG', () => {
   });
 
   it('o tema usa a cor da marca com texto de contraste adequado', () => {
-    const theme = createOrbeTheme({ primary: '#d32f2f' });
+    const theme = createMawiTheme({ primary: '#d32f2f' });
     expect(theme.palette.primary.main).toBe('#d32f2f');
     expect(meetsAA(theme.palette.primary.main, theme.palette.primary.contrastText)).toBe(true);
-    expect(theme.orbe.touchTarget).toBe(48);
+    expect(theme.mawi.touchTarget).toBe(48);
   });
 });

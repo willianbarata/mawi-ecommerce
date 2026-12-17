@@ -34,9 +34,9 @@ import {
   useGetMeContext,
   useGetOrder,
   type OrderDto,
-} from '@orbe/api-client';
-import { ErrorState, LoadingSkeleton, MoneyField, PageContainer, PageHeader, ResponsiveDialog, StatusChip, StickyActionBar } from '@orbe/ui';
-import { formatDateTime, formatMoney, formatPhone, whatsappLink } from '@orbe/utils';
+} from '@mawi/api-client';
+import { ErrorState, LoadingSkeleton, MoneyField, PageContainer, PageHeader, ResponsiveDialog, StatusChip, StickyActionBar } from '@mawi/ui';
+import { formatDateTime, formatMoney, formatPhone, whatsappLink } from '@mawi/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';

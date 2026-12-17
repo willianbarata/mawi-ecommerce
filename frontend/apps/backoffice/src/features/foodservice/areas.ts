@@ -1,4 +1,4 @@
-import type { DeliveryAreaDto, GeoPointDto } from '@orbe/api-client';
+import type { DeliveryAreaDto, GeoPointDto } from '@mawi/api-client';
 
 /** "lat,lng" por linha → pontos (linhas inválidas são ignoradas). */
 export function parsePolygon(text: string): GeoPointDto[] {

@@ -1,5 +1,5 @@
-import type { EstablishmentDto, MemberDto, SettingsDto } from '@orbe/api-client';
-import { DEFAULT_BRAND } from '@orbe/ui/brand';
+import type { EstablishmentDto, MemberDto, SettingsDto } from '@mawi/api-client';
+import { DEFAULT_BRAND } from '@mawi/ui/brand';
 
 export type DashboardMetricId =
   | 'sales_today'

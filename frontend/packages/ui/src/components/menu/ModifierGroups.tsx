@@ -10,7 +10,7 @@ import IconButton from '@mui/material/IconButton';
 import Radio from '@mui/material/Radio';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { formatMoney } from '@orbe/utils';
+import { formatMoney } from '@mawi/utils';
 import { t } from './text';
 import { canIncrement, choose, groupCount, type ModifierGroupLike, type ModifierSelection } from './modifiers';
 

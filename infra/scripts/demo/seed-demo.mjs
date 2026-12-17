@@ -10,7 +10,7 @@
  *
  * Uso (API rodando em http://localhost:5080):
  *   node infra/scripts/demo/seed-demo.mjs
- *   ORBE_API=http://localhost:5090 node infra/scripts/demo/seed-demo.mjs
+ *   MAWI_API=http://localhost:5090 node infra/scripts/demo/seed-demo.mjs
  *
  * Os acessos ficam em infra/scripts/demo/README.md. Rodar de novo não duplica: empresa que
  * já existe (mesmo e-mail) é pulada.
@@ -18,7 +18,7 @@
 import { randomUUID } from 'node:crypto';
 import zlib from 'node:zlib';
 
-const API = process.env.ORBE_API ?? 'http://localhost:5080';
+const API = process.env.MAWI_API ?? 'http://localhost:5080';
 const PASSWORD = 'Demo@2026';
 
 // ---------------------------------------------------------------- HTTP
@@ -199,14 +199,14 @@ const addr = (street, number, district, zipCode, city = 'São Paulo', state = 'S
 
 async function pizzaria() {
   console.log('\n🍕 Pizzaria Bella Napoli');
-  const api = await createCompany({ businessName: 'Pizzaria Bella Napoli', profileCode: 'food_service', ownerName: 'Giovanni Rossi', email: 'demo.pizzaria@orbe.test', phone: '11987650001', slug: 'bella-napoli' });
+  const api = await createCompany({ businessName: 'Pizzaria Bella Napoli', profileCode: 'food_service', ownerName: 'Giovanni Rossi', email: 'demo.pizzaria@mawi.test', phone: '11987650001', slug: 'bella-napoli' });
   if (!api) return;
 
   await api.put('/org/settings', { logoUrl: null, primaryColor: '#B3261E', secondaryColor: '#2E7D32', fontFamily: 'Poppins', radius: 16, terminology: null });
   await addTeam(api, [
-    { name: 'Carla Mendes', email: 'carla.caixa@orbe.test', role: 'cashier' },
-    { name: 'Rafael Souza', email: 'rafael.garcom@orbe.test', role: 'waiter' },
-    { name: 'Dona Lúcia', email: 'lucia.cozinha@orbe.test', role: 'kitchen' },
+    { name: 'Carla Mendes', email: 'carla.caixa@mawi.test', role: 'cashier' },
+    { name: 'Rafael Souza', email: 'rafael.garcom@mawi.test', role: 'waiter' },
+    { name: 'Dona Lúcia', email: 'lucia.cozinha@mawi.test', role: 'kitchen' },
   ]);
 
   const cat = {};
@@ -333,14 +333,14 @@ async function pizzaria() {
 
 async function loja() {
   console.log('\n👕 Moda Urbana Store');
-  const api = await createCompany({ businessName: 'Moda Urbana Store', profileCode: 'retail', ownerName: 'Juliana Prado', email: 'demo.modaurbana@orbe.test', phone: '11987650003', slug: 'moda-urbana-store' });
+  const api = await createCompany({ businessName: 'Moda Urbana Store', profileCode: 'retail', ownerName: 'Juliana Prado', email: 'demo.modaurbana@mawi.test', phone: '11987650003', slug: 'moda-urbana-store' });
   if (!api) return;
 
   await api.put('/org/settings', { logoUrl: null, primaryColor: '#1F2937', secondaryColor: '#F59E0B', fontFamily: 'Inter', radius: 8, terminology: null });
   await addTeam(api, [
-    { name: 'Thiago Alves', email: 'thiago.vendas@orbe.test', role: 'attendant' },
-    { name: 'Patrícia Gomes', email: 'patricia.caixa@orbe.test', role: 'cashier' },
-    { name: 'Lucas Ribeiro', email: 'lucas.estoque@orbe.test', role: 'manager' },
+    { name: 'Thiago Alves', email: 'thiago.vendas@mawi.test', role: 'attendant' },
+    { name: 'Patrícia Gomes', email: 'patricia.caixa@mawi.test', role: 'cashier' },
+    { name: 'Lucas Ribeiro', email: 'lucas.estoque@mawi.test', role: 'manager' },
   ]);
 
   const cat = {};
@@ -603,7 +603,7 @@ async function seedFoodservice(email, host) {
   await api.put('/foodservice/settings', {
     acceptanceMode: 'Manual', prepTimeMinMinutes: 25, prepTimeMaxMinutes: 35, deliveryEnabled: true, pickupEnabled: true, minimumOrder: 30,
     allowScheduling: true, maxScheduleDays: 2, unacceptedAlertMinutes: 3, onlinePixEnabled: true, cashOnDeliveryEnabled: true, cardOnDeliveryEnabled: true,
-    pixOnDeliveryEnabled: true, originLatitude: -23.5614, originLongitude: -46.6559, alertPhone: '11987650001', alertEmail: 'demo.pizzaria@orbe.test', hours: allDay,
+    pixOnDeliveryEnabled: true, originLatitude: -23.5614, originLongitude: -46.6559, alertPhone: '11987650001', alertEmail: 'demo.pizzaria@mawi.test', hours: allDay,
   });
 
   const items = (await api.get('/catalog/items?pageSize=100')).items;
@@ -664,9 +664,9 @@ async function seedFoodservice(email, host) {
   }
 
   if ((await api.get('/foodservice/couriers')).length === 0) {
-    await addTeam(api, [{ name: 'Marcos Lima', email: 'marcos.entrega@orbe.test', role: 'courier', phone: '11976540003' }]);
+    await addTeam(api, [{ name: 'Marcos Lima', email: 'marcos.entrega@mawi.test', role: 'courier', phone: '11976540003' }]);
     const members = await api.get('/identity/members');
-    const marcos = members.find((m) => m.email === 'marcos.entrega@orbe.test');
+    const marcos = members.find((m) => m.email === 'marcos.entrega@mawi.test');
     await api.post('/foodservice/couriers', { name: 'Marcos Lima', phone: '11976540003', vehicle: 'Moto Honda CG', userId: marcos?.userId ?? null, isActive: true });
     await api.post('/foodservice/couriers', { name: 'Bruna Alves', phone: '11976540004', vehicle: 'Bicicleta elétrica', userId: null, isActive: true });
     console.log('  • Entregadores Marcos (com app) e Bruna.');
@@ -814,14 +814,14 @@ const PIGMENT_FORM = (serviceItemIds) => ({
 });
 
 async function barbearia() {
-  const api = await createCompany({ businessName: 'Barbearia Navalha de Ouro', profileCode: 'beauty_wellness', ownerName: 'Bruno Navalha', email: 'demo.barbearia@orbe.test', phone: '11987650005', slug: 'navalha-de-ouro' });
+  const api = await createCompany({ businessName: 'Barbearia Navalha de Ouro', profileCode: 'beauty_wellness', ownerName: 'Bruno Navalha', email: 'demo.barbearia@mawi.test', phone: '11987650005', slug: 'navalha-de-ouro' });
   if (!api) return;
   const probe = await api.call('GET', '/scheduling/professionals', undefined, { allow: [403, 404] });
   if (probe.status !== 200) return console.log('  • Barbearia: módulo de agenda indisponível nesta API — pulando.');
   if (probe.data.length > 0) return console.log('  • Barbearia Navalha de Ouro: já existe — pulando.');
 
-  await addTeam(api, [{ name: 'Ana Recepção', email: 'ana.recepcao@orbe.test', role: 'attendant' }, { name: 'Diego Barbeiro', email: 'diego.barbeiro@orbe.test', role: 'professional' }]);
-  const diegoUser = (await api.get('/identity/members')).find((m) => m.email === 'diego.barbeiro@orbe.test')?.userId ?? null;
+  await addTeam(api, [{ name: 'Ana Recepção', email: 'ana.recepcao@mawi.test', role: 'attendant' }, { name: 'Diego Barbeiro', email: 'diego.barbeiro@mawi.test', role: 'professional' }]);
+  const diegoUser = (await api.get('/identity/members')).find((m) => m.email === 'diego.barbeiro@mawi.test')?.userId ?? null;
   await api.put('/storefront', { name: 'Barbearia Navalha de Ouro', type: 'Ecommerce', primaryDomain: 'navalha.localhost', description: 'Barbearia clássica no centro. Agende online.' });
   await api.post('/storefront/publish');
 
@@ -864,7 +864,7 @@ async function barbearia() {
 // ---------------------------------------------------------------- Turmas (F9-BE-11): Studio Equilíbrio Pilates
 
 async function studio() {
-  const api = await createCompany({ businessName: 'Studio Equilíbrio Pilates', profileCode: 'beauty_wellness', ownerName: 'Camila Equilíbrio', email: 'demo.pilates@orbe.test', phone: '11987650006', slug: 'equilibrio-pilates' });
+  const api = await createCompany({ businessName: 'Studio Equilíbrio Pilates', profileCode: 'beauty_wellness', ownerName: 'Camila Equilíbrio', email: 'demo.pilates@mawi.test', phone: '11987650006', slug: 'equilibrio-pilates' });
   if (!api) return;
   const probe = await api.call('GET', '/scheduling/professionals', undefined, { allow: [403, 404] });
   if (probe.status !== 200) return console.log('  • Studio: módulo de agenda indisponível nesta API — pulando.');
@@ -911,7 +911,7 @@ async function studio() {
 // ---------------------------------------------------------------- Variação de serviço (RN-SCH-06): Pet Shop Patas & Cia
 
 async function petshop() {
-  const api = await createCompany({ businessName: 'Pet Shop Patas & Cia', profileCode: 'beauty_wellness', ownerName: 'Paula Patas', email: 'demo.petshop@orbe.test', phone: '11987650007', slug: 'patas-e-cia' });
+  const api = await createCompany({ businessName: 'Pet Shop Patas & Cia', profileCode: 'beauty_wellness', ownerName: 'Paula Patas', email: 'demo.petshop@mawi.test', phone: '11987650007', slug: 'patas-e-cia' });
   if (!api) return;
   const probe = await api.call('GET', '/scheduling/professionals', undefined, { allow: [403, 404] });
   if (probe.status !== 200) return console.log('  • Pet shop: módulo de agenda indisponível nesta API — pulando.');
@@ -941,7 +941,7 @@ async function petshop() {
 
 /** Assistência técnica de celulares/notebooks: tipos de OS, peças com estoque e OS em várias etapas do fluxo. */
 async function assistencia() {
-  const api = await createCompany({ businessName: 'Assistência TecFix', profileCode: 'repair_shop', ownerName: 'Fábio Fix', email: 'demo.assistencia@orbe.test', phone: '11987650008', slug: 'tecfix' });
+  const api = await createCompany({ businessName: 'Assistência TecFix', profileCode: 'repair_shop', ownerName: 'Fábio Fix', email: 'demo.assistencia@mawi.test', phone: '11987650008', slug: 'tecfix' });
   if (!api) return;
   const probe = await api.call('GET', '/service-orders/types', undefined, { allow: [403, 404] });
   if (probe.status !== 200) return console.log('  • Assistência: módulo de OS indisponível nesta API — pulando.');
@@ -949,7 +949,7 @@ async function assistencia() {
 
   await api.put('/storefront', { name: 'Assistência TecFix', type: 'Ecommerce', primaryDomain: 'tecfix.localhost', description: 'Conserto de celulares e notebooks com orçamento pelo WhatsApp.' });
   await api.post('/storefront/publish');
-  await addTeam(api, [{ name: 'Bruno Balcão', email: 'bruno.balcao@orbe.test', role: 'attendant' }]);
+  await addTeam(api, [{ name: 'Bruno Balcão', email: 'bruno.balcao@mawi.test', role: 'attendant' }]);
 
   const corrective = (await api.post('/service-orders/types', { name: 'Manutenção corretiva', requiresApproval: true, defaultDueDays: 3, warrantyDays: 90 })).id;
   await api.post('/service-orders/types', { name: 'Garantia', requiresApproval: false, defaultDueDays: 2, warrantyDays: 90 });
@@ -1013,7 +1013,7 @@ async function assistencia() {
 
 /** F10 (BE-03/06/07/10/12): checklists, contrato, armazenagem e chamado público na TecFix. Idempotente. */
 async function assistenciaExtras() {
-  const api = await loginAs('demo.assistencia@orbe.test');
+  const api = await loginAs('demo.assistencia@mawi.test');
   if (!api) return;
   const probe = await api.call('GET', '/service-orders/checklist-templates', undefined, { allow: [403, 404] });
   if (probe.status !== 200) return console.log('  • Assistência: checklists indisponíveis nesta API — pulando.');
@@ -1053,7 +1053,7 @@ async function assistenciaExtras() {
 
 /** F10 campo (BE-09/FE-06): técnico de campo com visita hoje e OS atribuída na TecFix. Idempotente. */
 async function assistenciaCampo() {
-  const api = await loginAs('demo.assistencia@orbe.test');
+  const api = await loginAs('demo.assistencia@mawi.test');
   if (!api) return;
   const probe = await api.call('GET', `/service-orders/visits?from=${encodeURIComponent(new Date(Date.now() - 30 * 86_400_000).toISOString())}&to=${encodeURIComponent(new Date(Date.now() + 30 * 86_400_000).toISOString())}`, undefined, { allow: [403, 404] });
   if (probe.status !== 200) return console.log('  • Assistência: visitas indisponíveis nesta API — pulando.');
@@ -1062,8 +1062,8 @@ async function assistenciaCampo() {
   const roles = await api.get('/identity/roles');
   const roleId = roles.find((r) => r.name === 'Técnico de campo')?.id
     ?? (await api.post('/identity/roles', { name: 'Técnico de campo', permissions: ['serviceorders.own.read', 'serviceorders.own.write', 'files.files.write', 'catalog.items.read', 'customers.customers.read'] }));
-  await api.post('/identity/members', { name: 'Tiago Técnico', email: 'tiago.tecnico@orbe.test', phone: null, password: PASSWORD, roleIds: [roleId] }, { allow: [409] });
-  const tiago = (await api.get('/identity/members')).find((m) => m.email === 'tiago.tecnico@orbe.test');
+  await api.post('/identity/members', { name: 'Tiago Técnico', email: 'tiago.tecnico@mawi.test', phone: null, password: PASSWORD, roleIds: [roleId] }, { allow: [409] });
+  const tiago = (await api.get('/identity/members')).find((m) => m.email === 'tiago.tecnico@mawi.test');
   if (!tiago) return;
 
   const orders = await api.get('/service-orders');
@@ -1076,14 +1076,14 @@ async function assistenciaCampo() {
     start.setHours(start.getHours() < 16 ? 16 : start.getHours() + 1, 0, 0, 0);
     await api.post(`/service-orders/${preventive.id}/visits`, { technicianUserId: tiago.userId, startAt: start.toISOString(), durationMinutes: 90, address: null });
   }
-  console.log('  • Assistência TecFix: técnico de campo tiago.tecnico@orbe.test (app em /minhas-os) com visita hoje na Rua Augusta e a OS do Rodrigo atribuída.');
+  console.log('  • Assistência TecFix: técnico de campo tiago.tecnico@mawi.test (app em /minhas-os) com visita hoje na Rua Augusta e a OS do Rodrigo atribuída.');
 }
 
 // ---------------------------------------------------------------- CRM (F11)
 
 /** CRM de demonstração: cashback na Moda Urbana, cartão de selos na barbearia, funil e contatos na TecFix. Idempotente. */
 async function crmDemo() {
-  const loja = await loginAs('demo.modaurbana@orbe.test');
+  const loja = await loginAs('demo.modaurbana@mawi.test');
   if (loja) {
     const probe = await loja.call('GET', '/crm/segments', undefined, { allow: [403, 404] });
     if (probe.status !== 200) return console.log('  • CRM indisponível nesta API — pulando.');
@@ -1097,7 +1097,7 @@ async function crmDemo() {
     } else console.log('  • Moda Urbana: CRM já configurado — pulando.');
   }
 
-  const barbearia = await loginAs('demo.barbearia@orbe.test');
+  const barbearia = await loginAs('demo.barbearia@mawi.test');
   if (barbearia && (await barbearia.get('/crm/stamp-cards')).length === 0) {
     const items = (await barbearia.get('/catalog/items?pageSize=50')).items.filter((i) => i.type === 'Service' && /corte/i.test(i.name)).map((i) => i.id);
     if (items.length > 0) await barbearia.post('/crm/stamp-cards', { name: 'Cartão fidelidade', itemIds: items, required: 10, reward: '1 corte grátis' });
@@ -1106,7 +1106,7 @@ async function crmDemo() {
     console.log('  • Barbearia: cartão "10 cortes = 1 grátis", retorno sugerido em 21 dias e NPS 2 h depois do atendimento.');
   }
 
-  const tecfix = await loginAs('demo.assistencia@orbe.test');
+  const tecfix = await loginAs('demo.assistencia@mawi.test');
   if (tecfix && (await tecfix.get('/crm/leads')).length === 0) {
     for (const lead of [
       { name: 'Carla Mendes', phone: '11981110001', source: 'instagram', message: 'Vocês trocam tela de iPad?' },
@@ -1166,31 +1166,31 @@ console.log(`Criando empresas de demonstração em ${API}…`);
 await pizzaria();
 await loja();
 console.log('\n🧾 Pedidos');
-await seedOrders('demo.pizzaria@orbe.test', pizzariaOrders);
-await seedOrders('demo.modaurbana@orbe.test', lojaOrders);
+await seedOrders('demo.pizzaria@mawi.test', pizzariaOrders);
+await seedOrders('demo.modaurbana@mawi.test', lojaOrders);
 console.log('\n🏢 Unidades e orçamentos');
-await companyProfile('demo.pizzaria@orbe.test', {
+await companyProfile('demo.pizzaria@mawi.test', {
   name: 'Pizzaria Bella Napoli', document: '45723174000110', phone: '1132550101', email: 'contato@bellanapoli.test',
   address: { zipCode: '01310-200', street: 'Avenida Paulista', number: '1578', complement: 'Loja 3', district: 'Bela Vista', city: 'São Paulo', state: 'SP', cityIbgeCode: '3550308' },
 });
-await companyProfile('demo.modaurbana@orbe.test', {
+await companyProfile('demo.modaurbana@mawi.test', {
   name: 'Moda Urbana Store', document: '27865757000102', phone: '1130620202', email: 'atendimento@modaurbana.test',
   address: { zipCode: '05422-001', street: 'Rua dos Pinheiros', number: '640', complement: null, district: 'Pinheiros', city: 'São Paulo', state: 'SP', cityIbgeCode: '3550308' },
 });
-await seedQuotes('demo.pizzaria@orbe.test', pizzariaQuotes);
-await seedQuotes('demo.modaurbana@orbe.test', lojaQuotes);
+await seedQuotes('demo.pizzaria@mawi.test', pizzariaQuotes);
+await seedQuotes('demo.modaurbana@mawi.test', lojaQuotes);
 console.log('\n🏷️  Cupons');
-await seedCoupons('demo.pizzaria@orbe.test', [
+await seedCoupons('demo.pizzaria@mawi.test', [
   { code: 'PRIMEIRAPIZZA', kind: 'Percent', value: 15, maxDiscount: 20, firstPurchaseOnly: true, maxUsesPerCustomer: 1, description: '15% na primeira compra (até R$ 20)' },
   { code: 'FRETEGRATIS', kind: 'FreeShipping', value: 0, minimumOrder: 80, description: 'Entrega grátis acima de R$ 80' },
   { code: 'NAPOLI10', kind: 'Amount', value: 10, minimumOrder: 60, maxUses: 100, description: 'R$ 10 off acima de R$ 60' },
 ]);
-await seedCoupons('demo.modaurbana@orbe.test', [
+await seedCoupons('demo.modaurbana@mawi.test', [
   { code: 'BEMVINDO10', kind: 'Percent', value: 10, firstPurchaseOnly: true, maxUsesPerCustomer: 1, description: '10% na primeira compra' },
   { code: 'BLACKFRIDAY', kind: 'Percent', value: 20, maxDiscount: 100, minimumOrder: 150, maxUses: 200, description: 'Black Friday: 20% (até R$ 100)' },
 ]);
 console.log('\n🛍️  Lojas virtuais');
-await seedStorefront('demo.pizzaria@orbe.test', {
+await seedStorefront('demo.pizzaria@mawi.test', {
   config: {
     name: 'Pizzaria Bella Napoli', primaryDomain: 'bellanapoli.localhost', whatsAppNumber: '5511932550101',
     description: 'Pizza napolitana de fermentação natural, assada no forno a lenha. Entrega em toda a Bela Vista.',
@@ -1219,7 +1219,7 @@ await seedStorefront('demo.pizzaria@orbe.test', {
     { name: 'Entrega na região (até 50 min)', type: 'PostalCodeRange', price: 8, estimatedDays: 0, startPostalCode: '01000-000', endPostalCode: '05999-999' },
   ],
 });
-await seedStorefront('demo.modaurbana@orbe.test', {
+await seedStorefront('demo.modaurbana@mawi.test', {
   config: {
     name: 'Moda Urbana Store', primaryDomain: 'modaurbana.localhost', whatsAppNumber: '5511930620202',
     description: 'Streetwear e básicos de qualidade. Troca fácil em até 7 dias.',
@@ -1246,18 +1246,18 @@ await seedStorefront('demo.modaurbana@orbe.test', {
   ],
 });
 console.log('\n🛵 Cardápio digital e delivery');
-await seedFoodservice('demo.pizzaria@orbe.test', 'bellanapoli.localhost');
+await seedFoodservice('demo.pizzaria@mawi.test', 'bellanapoli.localhost');
 console.log('\n🧾 Fiscal (homologação, provedor simulado)');
-await seedFiscal('demo.pizzaria@orbe.test', { stateRegistration: '110042490114', certificateDays: 25, accountantEmail: 'contador.pizzaria@orbe.test', autoIssue: [{ channel: 'Pos', type: 'Nfce' }, { channel: 'Menu', type: 'Nfce' }] });
-await seedFiscal('demo.modaurbana@orbe.test', { stateRegistration: '110042490115', certificateDays: 300, accountantEmail: 'contador.modaurbana@orbe.test', autoIssue: [{ channel: 'Pos', type: 'Nfce' }] });
+await seedFiscal('demo.pizzaria@mawi.test', { stateRegistration: '110042490114', certificateDays: 25, accountantEmail: 'contador.pizzaria@mawi.test', autoIssue: [{ channel: 'Pos', type: 'Nfce' }, { channel: 'Menu', type: 'Nfce' }] });
+await seedFiscal('demo.modaurbana@mawi.test', { stateRegistration: '110042490115', certificateDays: 300, accountantEmail: 'contador.modaurbana@mawi.test', autoIssue: [{ channel: 'Pos', type: 'Nfce' }] });
 console.log('\n🧮 PDV (frente de caixa)');
-await seedPos('demo.pizzaria@orbe.test', [{ name: 'Caixa Balcão', settings: { paperWidth: 80, openDrawer: true, quickMode: false, issueNfce: true, cashLimit: 500, discountLimitPercent: 10 } }]);
-await seedPos('demo.modaurbana@orbe.test', [
+await seedPos('demo.pizzaria@mawi.test', [{ name: 'Caixa Balcão', settings: { paperWidth: 80, openDrawer: true, quickMode: false, issueNfce: true, cashLimit: 500, discountLimitPercent: 10 } }]);
+await seedPos('demo.modaurbana@mawi.test', [
   { name: 'Caixa 1', settings: { paperWidth: 80, openDrawer: true, quickMode: false, issueNfce: true, cashLimit: 1000, discountLimitPercent: 10 } },
   { name: 'Caixa 2 (tablet)', settings: { paperWidth: 58, openDrawer: false, quickMode: false, issueNfce: true, cashLimit: 800, discountLimitPercent: 5 } },
 ]);
 console.log('\n🍽️  Salão e cozinha');
-await seedDining('demo.pizzaria@orbe.test');
+await seedDining('demo.pizzaria@mawi.test');
 console.log('\n💈 Agenda (barbearia)');
 await barbearia();
 console.log('\n🧘 Turmas (studio de pilates)');

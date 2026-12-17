@@ -6,7 +6,7 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 const config: NextConfig = {
   reactStrictMode: true,
   // Pacotes do monorepo são TypeScript puro (sem build): o Next transpila.
-  transpilePackages: ['@orbe/ui', '@orbe/utils', '@orbe/i18n', '@orbe/api-client'],
+  transpilePackages: ['@mawi/ui', '@mawi/utils', '@mawi/i18n', '@mawi/api-client'],
   poweredByHeader: false,
   async headers() {
     return [

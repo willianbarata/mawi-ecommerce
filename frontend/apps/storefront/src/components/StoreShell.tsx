@@ -16,9 +16,9 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import type { PublicCategoryDto, StorefrontPolicyPublicDto, StorefrontPublicDto } from '@orbe/api-client';
-import { OrbeThemeProvider } from '@orbe/ui';
-import { formatCnpj } from '@orbe/utils';
+import type { PublicCategoryDto, StorefrontPolicyPublicDto, StorefrontPublicDto } from '@mawi/api-client';
+import { MawiThemeProvider } from '@mawi/ui';
+import { formatCnpj } from '@mawi/utils';
 import NextLink from 'next/link';
 import type { ReactNode } from 'react';
 import { t } from '@/lib/i18n';
@@ -44,7 +44,7 @@ export function StoreShell({ store, categories, policies, hasMenu = false, child
   const logo = store.theme?.logoUrl;
 
   return (
-    <OrbeThemeProvider brand={brandFromTheme(store.theme)}>
+    <MawiThemeProvider brand={brandFromTheme(store.theme)}>
       <CartProvider storefrontId={store.id}>
       <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', bgcolor: store.theme?.backgroundColor ?? 'background.default' }}>
         {topBar && (
@@ -163,7 +163,7 @@ export function StoreShell({ store, categories, policies, hasMenu = false, child
       <CartDrawer />
       <CookieConsent googleAnalyticsId={store.googleAnalyticsId} metaPixelId={store.metaPixelId} />
       </CartProvider>
-    </OrbeThemeProvider>
+    </MawiThemeProvider>
   );
 }
 

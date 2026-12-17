@@ -19,8 +19,8 @@ import {
   getListAssetTypesQueryKey,
   okData,
   useListAssetTypes,
-} from '@orbe/api-client';
-import { EmptyState, LoadingSkeleton, PageContainer, PageHeader, StatusChip } from '@orbe/ui';
+} from '@mawi/api-client';
+import { EmptyState, LoadingSkeleton, PageContainer, PageHeader, StatusChip } from '@mawi/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import NextLink from 'next/link';
 import { useRouter } from 'next/navigation';

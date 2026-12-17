@@ -141,7 +141,7 @@ function hookClip(name, orient, body, hook, voice, from, tf) {
       `alpha='${enter(0.15)}':x=(w-text_w)/2:y='${headY}+${rise(0.15, 60)}'[t1]`,
     `[t1]drawtext=expansion=normal:fontfile='${FONT}':textfile='${tf(sub)}':text_align=C:line_spacing=8:fontsize=${vertical ? 46 : 44}:fontcolor=${ACCENT}:` +
       `alpha='${enter(0.9)}':x=(w-text_w)/2:y='${headY}+${subY}+${rise(0.9, 40)}'[t2]`,
-    `[t2]drawtext=expansion=none:fontfile='${BOLD}':textfile='${tf('ORBE')}':fontsize=36:fontcolor=black:box=1:boxcolor=${ACCENT}@1:boxborderw=14:x=40:y=40[v]`,
+    `[t2]drawtext=expansion=none:fontfile='${BOLD}':textfile='${tf('MAWI')}':fontsize=36:fontcolor=black:box=1:boxcolor=${ACCENT}@1:boxborderw=14:x=40:y=40[v]`,
     `[1:a]adelay=200|200,apad,atrim=0:${D.toFixed(2)}[a]`,
   ];
   const filter = join(OUT, name, `hook-${orient.tag}.txt`);
@@ -193,7 +193,7 @@ function outroClip(name, orient, outro, voice, scripts, tf) {
   const f = [
     `color=c=${BG}:s=${W}x${H}:r=30:d=${D.toFixed(2)}[bg]`,
     `[bg]drawbox=x=(iw-'min(560,max(0,(t-0.2)*1600))')/2:y=ih/2+${vertical ? 10 : 0}:w='min(560,max(0,(t-0.2)*1600))':h=8:color=${ACCENT}@1:t=fill[b]`,
-    `[b]drawtext=expansion=normal:fontfile='${BOLD}':textfile='${tf('Orbe')}':fontsize=150:fontcolor=white:alpha='min(1,t/0.35)':x=(w-text_w)/2:y='h/2-text_h-30+40*pow(max(0,1-t/0.35),2)'[t1]`,
+    `[b]drawtext=expansion=normal:fontfile='${BOLD}':textfile='${tf('MAWI')}':fontsize=150:fontcolor=white:alpha='min(1,t/0.35)':x=(w-text_w)/2:y='h/2-text_h-30+40*pow(max(0,1-t/0.35),2)'[t1]`,
     `[t1]drawtext=expansion=normal:fontfile='${FONT}':textfile='${tf(subs)}':text_align=C:line_spacing=10:fontsize=${vertical ? 44 : 42}:fontcolor=${ACCENT}:alpha='if(lt(t,0.6),0,min(1,(t-0.6)/0.4))':x=(w-text_w)/2:y=h/2+50[v]`,
     `[0:a]adelay=150|150,apad,atrim=0:${D.toFixed(2)}[a]`,
   ];

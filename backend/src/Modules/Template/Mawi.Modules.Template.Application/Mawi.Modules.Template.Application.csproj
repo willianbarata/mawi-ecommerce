@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Mawi.Application\Mawi.Application.csproj" />
+    <ProjectReference Include="..\Mawi.Modules.Template.Domain\Mawi.Modules.Template.Domain.csproj" />
+    <ProjectReference Include="..\Mawi.Modules.Template.Contracts\Mawi.Modules.Template.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mawi.Modules.Template.Infrastructure" />
+    <InternalsVisibleTo Include="Mawi.Modules.Template.UnitTests" />
+  </ItemGroup>
+</Project>

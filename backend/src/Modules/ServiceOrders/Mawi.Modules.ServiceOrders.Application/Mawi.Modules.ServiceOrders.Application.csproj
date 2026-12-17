@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\Mawi.Application\Mawi.Application.csproj" />
+    <ProjectReference Include="..\Mawi.Modules.ServiceOrders.Domain\Mawi.Modules.ServiceOrders.Domain.csproj" />
+    <ProjectReference Include="..\Mawi.Modules.ServiceOrders.Contracts\Mawi.Modules.ServiceOrders.Contracts.csproj" />
+    <ProjectReference Include="..\..\Catalog\Mawi.Modules.Catalog.Contracts\Mawi.Modules.Catalog.Contracts.csproj" />
+    <ProjectReference Include="..\..\Customers\Mawi.Modules.Customers.Contracts\Mawi.Modules.Customers.Contracts.csproj" />
+    <ProjectReference Include="..\..\Inventory\Mawi.Modules.Inventory.Contracts\Mawi.Modules.Inventory.Contracts.csproj" />
+    <ProjectReference Include="..\..\Sales\Mawi.Modules.Sales.Contracts\Mawi.Modules.Sales.Contracts.csproj" />
+    <ProjectReference Include="..\..\Notifications\Mawi.Modules.Notifications.Contracts\Mawi.Modules.Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\..\Storefront\Mawi.Modules.Storefront.Contracts\Mawi.Modules.Storefront.Contracts.csproj" />
+    <ProjectReference Include="..\..\Files\Mawi.Modules.Files.Contracts\Mawi.Modules.Files.Contracts.csproj" />
+    <ProjectReference Include="..\..\Fiscal\Mawi.Modules.Fiscal.Contracts\Mawi.Modules.Fiscal.Contracts.csproj" />
+    <ProjectReference Include="..\..\Organization\Mawi.Modules.Organization.Contracts\Mawi.Modules.Organization.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Mawi.Modules.ServiceOrders.Infrastructure" />
+  </ItemGroup>
+</Project>

@@ -12,9 +12,9 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { okData, publicCheckoutStatus, type CheckoutStatusDto } from '@orbe/api-client';
-import { EmptyState } from '@orbe/ui';
-import { formatMoney, formatTime } from '@orbe/utils';
+import { okData, publicCheckoutStatus, type CheckoutStatusDto } from '@mawi/api-client';
+import { EmptyState } from '@mawi/ui';
+import { formatMoney, formatTime } from '@mawi/utils';
 import NextLink from 'next/link';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
@@ -38,7 +38,7 @@ export function OrderView({ sessionId }: { sessionId: string }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    const raw = window.sessionStorage.getItem(`orbe.order.${sessionId}`);
+    const raw = window.sessionStorage.getItem(`mawi.order.${sessionId}`);
     if (raw) setSaved(JSON.parse(raw) as Saved);
   }, [sessionId]);
 

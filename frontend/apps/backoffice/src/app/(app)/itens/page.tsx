@@ -11,9 +11,9 @@ import {
   updateTemplateItem,
   useListTemplateItems,
   type TemplateItemDto,
-} from '@orbe/api-client';
-import { EmptyState, PageContainer, PageHeader, ResponsiveList, SearchField, StatusChip } from '@orbe/ui';
-import { formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { EmptyState, PageContainer, PageHeader, ResponsiveList, SearchField, StatusChip } from '@mawi/ui';
+import { formatMoney } from '@mawi/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { TemplateItemForm, type TemplateItemFormValues } from '@/features/template-items/TemplateItemForm';

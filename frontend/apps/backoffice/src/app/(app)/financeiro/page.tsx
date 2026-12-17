@@ -10,9 +10,9 @@ import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong';
-import { okData, useGetFinanceOverview } from '@orbe/api-client';
-import { PageContainer, PageHeader, StatCard, StatusChip } from '@orbe/ui';
-import { formatMoney } from '@orbe/utils';
+import { okData, useGetFinanceOverview } from '@mawi/api-client';
+import { PageContainer, PageHeader, StatCard, StatusChip } from '@mawi/ui';
+import { formatMoney } from '@mawi/utils';
 import Link from 'next/link';
 import { FinanceNav } from '@/features/finance/FinanceNav';
 

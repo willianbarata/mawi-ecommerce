@@ -7,7 +7,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import BackspaceIcon from '@mui/icons-material/BackspaceOutlined';
-import { ptBR } from '@orbe/i18n';
+import { ptBR } from '@mawi/i18n';
 import { useEffect, useState } from 'react';
 import { ResponsiveDialog } from '../layout/Page';
 

@@ -1,4 +1,4 @@
-# Orbe — Plataforma SaaS white label multi-tenant
+# MAWI — Plataforma SaaS white label multi-tenant
 
 Projeto guiado por **Spec-Driven Development**. A fonte da verdade é a pasta `docs/`. Comece por `docs/README.md`.
 

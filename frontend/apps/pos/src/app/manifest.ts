@@ -1,4 +1,4 @@
-import { DEFAULT_BRAND } from '@orbe/ui/brand';
+import { DEFAULT_BRAND } from '@mawi/ui/brand';
 import type { MetadataRoute } from 'next';
 
 /** PWA instalável: PDV, app do garçom, KDS, técnico e entregador (docs/50 §2). */

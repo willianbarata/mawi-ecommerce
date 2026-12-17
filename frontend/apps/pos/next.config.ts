@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   reactStrictMode: true,
-  transpilePackages: ['@orbe/ui', '@orbe/utils', '@orbe/i18n', '@orbe/api-client'],
+  transpilePackages: ['@mawi/ui', '@mawi/utils', '@mawi/i18n', '@mawi/api-client'],
   poweredByHeader: false,
 };
 

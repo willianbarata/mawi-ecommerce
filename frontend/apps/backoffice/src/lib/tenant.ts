@@ -1,6 +1,6 @@
 import 'server-only';
-import { resolveTerminology, type BusinessProfileCode, type Terminology } from '@orbe/i18n';
-import type { TenantBrand } from '@orbe/ui/brand';
+import { resolveTerminology, type BusinessProfileCode, type Terminology } from '@mawi/i18n';
+import type { TenantBrand } from '@mawi/ui/brand';
 import { cache } from 'react';
 import { callApi, getAccessToken } from './session';
 

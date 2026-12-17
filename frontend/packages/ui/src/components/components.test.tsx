@@ -1,12 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { OrbeThemeProvider } from '../theme/OrbeThemeProvider';
+import { MawiThemeProvider } from '../theme/MawiThemeProvider';
 import { ResponsiveList, StatusChip } from './data/DataDisplay';
 import { EmptyState, ErrorState } from './feedback/States';
 import { CpfCnpjField, MoneyField, PhoneField } from './form/Fields';
 
-const wrap = (ui: React.ReactNode) => render(<OrbeThemeProvider>{ui}</OrbeThemeProvider>);
+const wrap = (ui: React.ReactNode) => render(<MawiThemeProvider>{ui}</MawiThemeProvider>);
 
 function setViewport(width: number) {
   window.matchMedia = (query: string) => {

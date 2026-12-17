@@ -1,7 +1,9 @@
-# Orbe — Especificação da Plataforma (Spec-Driven Development)
+# MAWI — Especificação da Plataforma (Spec-Driven Development)
 
-> **Orbe** é o nome-código provisório da plataforma. Troque quando definir a marca comercial
-> (o nome aparece em namespaces .NET e pacotes do frontend; a troca é um "find & replace" no início do projeto).
+> **MAWI** é a marca de todos os produtos desde 14/12/2026 (substituiu "Orbe", nome que já existe no mercado). Este repositório é o **MAWI Gestão**, o SaaS white label. O marketplace local (classificados, lojas e delivery) é outro produto, em `../mawi-marketplace`, e integra com este só pela API de Parceiros de lá.
+> Pendente: busca no INPI e registro da marca, e definição dos domínios (o código usa `mawi.app` como domínio provisório).
+>
+> **Ambiente local depois da troca de nome:** o banco agora se chama `mawi` (papéis `mawi_app`, `mawi_admin`, `mawi_migrator`) e o projeto do Docker Compose, `mawi`. Os volumes antigos (`orbe_*`) não são apagados nem reaproveitados. Para recomeçar: `docker compose -f infra/docker-compose.yml -p mawi up -d`, rodar as migrações e `node infra/scripts/demo/seed-demo.mjs`. Quando não precisar mais dos dados antigos, remova os volumes `orbe_*` manualmente.
 
 Plataforma SaaS **multi-tenant, modular e white label** para pequenos e médios negócios brasileiros:
 varejo, alimentação, serviços com agenda, saúde, oficinas/assistências, serviços em campo, locação,

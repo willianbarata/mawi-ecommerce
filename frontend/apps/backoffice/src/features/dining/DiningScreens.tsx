@@ -41,9 +41,9 @@ import {
   useListPosTerminals,
   type DiningTableDto,
   type KitchenStationDto,
-} from '@orbe/api-client';
-import { EmptyState, LoadingSkeleton, MoneyField, ResponsiveDialog } from '@orbe/ui';
-import { formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { EmptyState, LoadingSkeleton, MoneyField, ResponsiveDialog } from '@mawi/ui';
+import { formatMoney } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';

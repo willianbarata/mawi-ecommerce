@@ -11,14 +11,14 @@ import {
   type PosCatalogItem,
   type PosSaleCommand,
   type PosSaleResultDto,
-} from '@orbe/api-client';
+} from '@mawi/api-client';
 import type { CachedItem, PosDatabase } from '@/offline/db';
 import type { SendSale } from '@/offline/syncQueue';
 
 // Toda chamada vai pelo BFF do próprio app: tokens e chave do aparelho ficam em cookies HttpOnly.
 configureApiClient({ baseUrl: '/api/bff' });
 
-const TERMINAL_KEY = 'orbe.pos.terminal';
+const TERMINAL_KEY = 'mawi.pos.terminal';
 
 export const storedTerminal = (): string | null => (typeof window === 'undefined' ? null : window.localStorage.getItem(TERMINAL_KEY));
 export const storeTerminal = (id: string | null) => (id ? window.localStorage.setItem(TERMINAL_KEY, id) : window.localStorage.removeItem(TERMINAL_KEY));

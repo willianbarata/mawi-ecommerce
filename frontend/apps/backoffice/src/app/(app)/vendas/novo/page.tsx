@@ -31,9 +31,9 @@ import {
   type CustomerListItemDto,
   type OrderDto,
   type SaveOrderCommand,
-} from '@orbe/api-client';
-import { MoneyField, PageContainer, PageHeader, StickyActionBar } from '@orbe/ui';
-import { formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { MoneyField, PageContainer, PageHeader, StickyActionBar } from '@mawi/ui';
+import { formatMoney } from '@mawi/utils';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AddressForm, emptyAddress, type AddressValue } from '@/features/customers/ui';

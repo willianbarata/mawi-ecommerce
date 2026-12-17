@@ -24,9 +24,9 @@ import {
   useListServiceRecords,
   type AppointmentDto,
   type FormTemplateDto,
-} from '@orbe/api-client';
-import { answerText, FormFiller, formComplete, ImageUploader, ResponsiveDialog } from '@orbe/ui';
-import { formatDate, formatTime } from '@orbe/utils';
+} from '@mawi/api-client';
+import { answerText, FormFiller, formComplete, ImageUploader, ResponsiveDialog } from '@mawi/ui';
+import { formatDate, formatTime } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { apiMessage } from '@/features/storefront/store';

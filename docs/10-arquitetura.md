@@ -32,12 +32,12 @@ Cada decisão relevante vira um ADR em `docs/adr/` (modelo em `docs/templates/ad
                    ┌──────▼─────┐ ┌───────▼──────┐ ┌─────▼─────┐ ┌──────▼──────┐
                    │ Backoffice │ │ Storefront   │ │ PDV / App │ │ Console     │
                    │ (Next.js)  │ │ loja/cardápio│ │ garçom/KDS│ │ super admin │
-                   │ app.orbe…  │ │ agenda (Next)│ │ PWA (Next)│ │ (Next.js)   │
+                   │ app.mawi…  │ │ agenda (Next)│ │ PWA (Next)│ │ (Next.js)   │
                    └──────┬─────┘ └───────┬──────┘ └─────┬─────┘ └──────┬──────┘
                           └───────────────┴──── HTTPS ───┴──────────────┘
                                             │ REST + SignalR (tempo real)
                                   ┌─────────▼─────────┐
-                                  │   Orbe.Api (.NET) │──► Workers (jobs, outbox)
+                                  │   Mawi.Api (.NET) │──► Workers (jobs, outbox)
                                   │  monólito modular │
                                   └──┬──────┬──────┬──┘
                        ┌─────────────┘      │      └──────────────┐
@@ -47,7 +47,7 @@ Cada decisão relevante vira um ADR em `docs/adr/` (modelo em `docs/templates/ad
                 └─────────────┘     └──────────────┘     └─────────────────┘
        Externos: PSP (Pix/cartão/boleto) · API fiscal (NF-e/NFC-e/NFS-e) · WhatsApp Cloud API
                  · E-mail (SMTP/SES) · Frete (Melhor Envio/Frenet) · ViaCEP/BrasilAPI · iFood (futuro)
-       Local na loja: Orbe Print Agent (Windows/Linux) → impressoras térmicas ESC/POS, gaveta, balança
+       Local na loja: MAWI Print Agent (Windows/Linux) → impressoras térmicas ESC/POS, gaveta, balança
 ```
 
 ---
@@ -73,7 +73,7 @@ Cada decisão relevante vira um ADR em `docs/adr/` (modelo em `docs/templates/ad
 | Documentação API | OpenAPI nativo do ASP.NET Core + **Scalar** UI |
 | Resiliência | `Microsoft.Extensions.Http.Resilience` (Polly) para integrações |
 | Arquivos | S3 compatível (Cloudflare R2 em produção; SeaweedFS local — a imagem da MinIO saiu do Docker Hub) com URLs pré-assinadas |
-| PDF | Etiquetas, recibos e comandas: gerador próprio `Orbe.Infrastructure/Documents` (`SimplePdf` + `Barcodes`: EAN-13/EAN-8/Code 128, Helvetica WinAnsi, sem dependência). Documentos ricos (orçamento, relatórios): geração via HTML + Playwright. QuestPDF evitado (licença comercial acima de US$ 1M/ano) — 2026-11-26 |
+| PDF | Etiquetas, recibos e comandas: gerador próprio `Mawi.Infrastructure/Documents` (`SimplePdf` + `Barcodes`: EAN-13/EAN-8/Code 128, Helvetica WinAnsi, sem dependência). Documentos ricos (orçamento, relatórios): geração via HTML + Playwright. QuestPDF evitado (licença comercial acima de US$ 1M/ano) — 2026-11-26 |
 
 ### Frontend
 Ver [50-frontend-ux.md](50-frontend-ux.md): Next.js (App Router) + React + TypeScript + **MUI** + TanStack Query + React Hook Form + Zod.
@@ -93,32 +93,32 @@ Ver [50-frontend-ux.md](50-frontend-ux.md): Next.js (App Router) + React + TypeS
 ## 4. Estrutura da solução (repositório único — *monorepo*)
 
 ```
-orbe/
+mawi/
 ├─ backend/
-│  ├─ Orbe.sln
+│  ├─ Mawi.sln
 │  ├─ src/
 │  │  ├─ Host/
-│  │  │  ├─ Orbe.Api/                  # composição: registra módulos, middlewares, auth, OpenAPI
-│  │  │  └─ Orbe.Worker/               # outbox, jobs agendados, integrações assíncronas
+│  │  │  ├─ Mawi.Api/                  # composição: registra módulos, middlewares, auth, OpenAPI
+│  │  │  └─ Mawi.Worker/               # outbox, jobs agendados, integrações assíncronas
 │  │  ├─ BuildingBlocks/
-│  │  │  ├─ Orbe.SharedKernel/         # Entity, AggregateRoot, ValueObject, DomainEvent, Result, Error, Money, Cpf, Cnpj...
-│  │  │  ├─ Orbe.Application/          # ICommand, IQuery, handlers, behaviors (validação, log, transação), paginação
-│  │  │  ├─ Orbe.Infrastructure/       # EF base, Outbox/Inbox, multitenancy, RLS, auditoria, cache, storage, clock
-│  │  │  └─ Orbe.Web/                  # endpoints base, ProblemDetails, filtros, versionamento, rate limit
+│  │  │  ├─ Mawi.SharedKernel/         # Entity, AggregateRoot, ValueObject, DomainEvent, Result, Error, Money, Cpf, Cnpj...
+│  │  │  ├─ Mawi.Application/          # ICommand, IQuery, handlers, behaviors (validação, log, transação), paginação
+│  │  │  ├─ Mawi.Infrastructure/       # EF base, Outbox/Inbox, multitenancy, RLS, auditoria, cache, storage, clock
+│  │  │  └─ Mawi.Web/                  # endpoints base, ProblemDetails, filtros, versionamento, rate limit
 │  │  └─ Modules/
 │  │     ├─ Platform/                  # cada módulo tem 4 projetos:
-│  │     │  ├─ Orbe.Modules.Platform.Domain/
-│  │     │  ├─ Orbe.Modules.Platform.Application/
-│  │     │  ├─ Orbe.Modules.Platform.Infrastructure/   # EF DbContext, repositórios, endpoints, integrações
-│  │     │  └─ Orbe.Modules.Platform.Contracts/        # eventos de integração + interfaces públicas + DTOs
+│  │     │  ├─ Mawi.Modules.Platform.Domain/
+│  │     │  ├─ Mawi.Modules.Platform.Application/
+│  │     │  ├─ Mawi.Modules.Platform.Infrastructure/   # EF DbContext, repositórios, endpoints, integrações
+│  │     │  └─ Mawi.Modules.Platform.Contracts/        # eventos de integração + interfaces públicas + DTOs
 │  │     ├─ Identity/  Organization/  Catalog/  Inventory/  Customers/  Sales/
 │  │     ├─ Payments/  Fiscal/  Finance/  Notifications/  Files/  Audit/  Reports/
 │  │     ├─ Crm/  Storefront/  Ecommerce/  FoodService/  Scheduling/  Pos/  ServiceOrders/
 │  └─ tests/
-│     ├─ Orbe.ArchitectureTests/       # NetArchTest: regras de dependência entre camadas/módulos
+│     ├─ Mawi.ArchitectureTests/       # NetArchTest: regras de dependência entre camadas/módulos
 │     ├─ Modules/<Modulo>.UnitTests/
 │     ├─ Modules/<Modulo>.IntegrationTests/   # Testcontainers (PostgreSQL real) + WebApplicationFactory
-│     └─ Orbe.TenantIsolationTests/    # suíte obrigatória de isolamento entre tenants
+│     └─ Mawi.TenantIsolationTests/    # suíte obrigatória de isolamento entre tenants
 ├─ frontend/                           # pnpm workspaces + Turborepo
 │  ├─ apps/
 │  │  ├─ backoffice/                   # painel do lojista (todos os módulos)
@@ -145,8 +145,8 @@ orbe/
 
 ```
 Domain        → SharedKernel                               (nada mais; sem EF, sem ASP.NET)
-Application   → Domain, Orbe.Application, Contracts de OUTROS módulos
-Infrastructure→ Application, Domain, Orbe.Infrastructure, Orbe.Web
+Application   → Domain, Mawi.Application, Contracts de OUTROS módulos
+Infrastructure→ Application, Domain, Mawi.Infrastructure, Mawi.Web
 Contracts     → SharedKernel (somente tipos primitivos/DTOs)
 Api (host)    → Infrastructure de todos os módulos (apenas para registrar)
 ```
@@ -222,7 +222,7 @@ Worker: lê Outbox → publica para consumidores dos outros módulos → marca I
 | Canal | Como o tenant é identificado |
 |---|---|
 | Backoffice / PDV / apps internos | *Claim* `tenant_id` no JWT (o usuário escolhe o tenant após o login, se tiver mais de um) + cabeçalho `X-Establishment-Id` para a unidade ativa |
-| Storefront público (loja, cardápio, agenda) | **Host**: `pizzariadojoao.orbe.app` ou domínio próprio `pizzariadojoao.com.br` → tabela `platform.tenant_domains` (cache Redis) |
+| Storefront público (loja, cardápio, agenda) | **Host**: `pizzariadojoao.mawi.app` ou domínio próprio `pizzariadojoao.com.br` → tabela `platform.tenant_domains` (cache Redis) |
 | Links públicos (aprovar orçamento, acompanhar pedido) | Token assinado na URL que carrega tenant + recurso |
 | Webhooks externos (PSP, fiscal) | Identificador da conta/integração no payload → tenant |
 | Jobs/Worker | Tenant gravado no registro do job/outbox; contexto restaurado antes de executar |
@@ -239,7 +239,7 @@ Worker: lê Outbox → publica para consumidores dos outros módulos → marca I
    ```
    A aplicação executa `SET LOCAL app.tenant_id = '<id>'` no início de cada transação (*interceptor* do EF).
    O usuário de banco da aplicação **não** é *owner* das tabelas e não tem `BYPASSRLS`.
-3. **Testes:** a suíte `Orbe.TenantIsolationTests` cria 2 tenants e verifica, para **todo endpoint registrado**
+3. **Testes:** a suíte `Mawi.TenantIsolationTests` cria 2 tenants e verifica, para **todo endpoint registrado**
    (descoberto por reflexão), que o tenant B não lê nem altera dados do tenant A (retorno esperado: 404). O CI falha se um endpoint novo não estiver coberto.
 
 ### 6.4 Módulos contratados (licenciamento)
@@ -335,7 +335,7 @@ Worker: lê Outbox → publica para consumidores dos outros módulos → marca I
 ## 10. Tempo real e periféricos
 
 - **SignalR hubs:** `/hubs/orders` (novos pedidos, status), `/hubs/kitchen` (KDS), `/hubs/pos` (sync), `/hubs/print` (agente de impressão). Grupos: `tenant:{id}:establishment:{id}:{canal}`.
-- **Orbe Print Agent** (`agents/print-agent`): .NET Worker instalado no computador da loja. Autentica com token de dispositivo, conecta ao hub `/hubs/print`, recebe trabalhos (cupom, comanda de cozinha, etiqueta, via de entrega), imprime em ESC/POS (USB/rede/Bluetooth), abre gaveta e lê balança serial. Fila local para quando a internet cair.
+- **MAWI Print Agent** (`agents/print-agent`): .NET Worker instalado no computador da loja. Autentica com token de dispositivo, conecta ao hub `/hubs/print`, recebe trabalhos (cupom, comanda de cozinha, etiqueta, via de entrega), imprime em ESC/POS (USB/rede/Bluetooth), abre gaveta e lê balança serial. Fila local para quando a internet cair.
 - **Navegador:** leitor de código de barras USB funciona como teclado (sem integração); câmera do celular lê código via `BarcodeDetector`/ZXing; WebUSB/WebSerial como alternativa ao agente.
 
 ---

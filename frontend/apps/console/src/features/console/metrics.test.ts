@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ConsoleTenantDto, PlanDto } from '@orbe/api-client';
+import type { ConsoleTenantDto, PlanDto } from '@mawi/api-client';
 import { computeConsoleMetrics, TENANT_STATUS_INFO } from './metrics';
 
 const PLANS: PlanDto[] = [

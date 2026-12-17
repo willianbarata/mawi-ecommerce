@@ -1,6 +1,6 @@
 'use client';
 
-import { OrbeThemeProvider } from '@orbe/ui';
+import { MawiThemeProvider } from '@mawi/ui';
 import { useEffect, type ReactNode } from 'react';
 
 export function PosProviders({ children }: { children: ReactNode }) {
@@ -10,5 +10,5 @@ export function PosProviders({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  return <OrbeThemeProvider>{children}</OrbeThemeProvider>;
+  return <MawiThemeProvider>{children}</MawiThemeProvider>;
 }

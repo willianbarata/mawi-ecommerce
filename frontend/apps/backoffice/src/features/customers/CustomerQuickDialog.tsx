@@ -6,8 +6,8 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import { ApiError, createCustomer, okData } from '@orbe/api-client';
-import { CpfCnpjField, PhoneField, ResponsiveDialog } from '@orbe/ui';
+import { ApiError, createCustomer, okData } from '@mawi/api-client';
+import { CpfCnpjField, PhoneField, ResponsiveDialog } from '@mawi/ui';
 import { useState } from 'react';
 
 /**

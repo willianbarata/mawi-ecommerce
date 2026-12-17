@@ -1,18 +1,18 @@
 import 'server-only';
-import { createSingleFlight } from '@orbe/utils';
+import { createSingleFlight } from '@mawi/utils';
 import { cookies } from 'next/headers';
 
 /**
  * Sessão do PDV pelo BFF (docs/50 §2): tokens do operador e a chave do aparelho pareado ficam em cookies HttpOnly.
  * O JavaScript do navegador nunca lê nenhum dos dois; toda chamada passa por /api/bff/*.
  */
-export const SESSION_COOKIE = 'orbe_pos_session';
-export const REFRESH_COOKIE = 'orbe_pos_refresh';
-export const DEVICE_COOKIE = 'orbe_pos_device';
+export const SESSION_COOKIE = 'mawi_pos_session';
+export const REFRESH_COOKIE = 'mawi_pos_refresh';
+export const DEVICE_COOKIE = 'mawi_pos_device';
 const REFRESH_MAX_AGE = 60 * 60 * 24 * 30;
 const DEVICE_MAX_AGE = 60 * 60 * 24 * 365 * 5;
 
-export const apiBaseUrl = (): string => process.env.ORBE_API_URL ?? 'http://localhost:5080';
+export const apiBaseUrl = (): string => process.env.MAWI_API_URL ?? 'http://localhost:5080';
 
 export interface ApiSession {
   accessToken: string;

@@ -1,4 +1,4 @@
-import { ApiError, getGetStorefrontAdminQueryKey, okData, useGetStorefrontAdmin, type StorefrontAdminDto } from '@orbe/api-client';
+import { ApiError, getGetStorefrontAdminQueryKey, okData, useGetStorefrontAdmin, type StorefrontAdminDto } from '@mawi/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 
 /** Loja da empresa (uma por empresa). `null` quando ainda não foi criada (a API responde 404). */

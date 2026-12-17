@@ -14,7 +14,7 @@ import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import InboxOutlinedIcon from '@mui/icons-material/InboxOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import ExtensionOutlinedIcon from '@mui/icons-material/ExtensionOutlined';
-import { ptBR } from '@orbe/i18n';
+import { ptBR } from '@mawi/i18n';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 interface StateProps {

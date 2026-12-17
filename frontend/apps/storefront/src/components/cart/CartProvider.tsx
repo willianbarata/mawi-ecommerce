@@ -9,7 +9,7 @@ import {
   type CartDto,
   type CartItemDto,
   type CartModifierChoiceDto,
-} from '@orbe/api-client';
+} from '@mawi/api-client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cartToken, resetCartToken } from '@/lib/browser';
 

@@ -23,9 +23,9 @@ import {
   useListPreorders,
   useSearchCatalogItems,
   type PreorderDto,
-} from '@orbe/api-client';
-import { DateField, EmptyState, LoadingSkeleton, MoneyField, PhoneField, ResponsiveDialog, StatusChip } from '@orbe/ui';
-import { formatDate, formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { DateField, EmptyState, LoadingSkeleton, MoneyField, PhoneField, ResponsiveDialog, StatusChip } from '@mawi/ui';
+import { formatDate, formatMoney } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { apiMessage } from '@/features/storefront/store';

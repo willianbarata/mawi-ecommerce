@@ -7,9 +7,9 @@ import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import type { PublicProductCardDto } from '@orbe/api-client';
-import { EmptyState } from '@orbe/ui';
-import { formatMoney } from '@orbe/utils';
+import type { PublicProductCardDto } from '@mawi/api-client';
+import { EmptyState } from '@mawi/ui';
+import { formatMoney } from '@mawi/utils';
 import NextLink from 'next/link';
 import { t } from '@/lib/i18n';
 

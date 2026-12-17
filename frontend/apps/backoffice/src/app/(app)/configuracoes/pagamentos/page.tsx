@@ -22,9 +22,9 @@ import {
   savePaymentChannelConfig,
   useListPaymentChannelConfigs,
   type PaymentChannelConfigDto,
-} from '@orbe/api-client';
-import { ErrorState, LoadingSkeleton, MoneyField, PageContainer, PageHeader, StatusChip, StickyActionBar } from '@orbe/ui';
-import { formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { ErrorState, LoadingSkeleton, MoneyField, PageContainer, PageHeader, StatusChip, StickyActionBar } from '@mawi/ui';
+import { formatMoney } from '@mawi/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';

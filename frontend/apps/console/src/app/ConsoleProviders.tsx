@@ -1,11 +1,11 @@
 'use client';
 
-import { configureApiClient } from '@orbe/api-client';
-import { OrbeThemeProvider, PLATFORM_BRAND } from '@orbe/ui';
+import { configureApiClient } from '@mawi/api-client';
+import { MawiThemeProvider, PLATFORM_BRAND } from '@mawi/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 
-const TOKEN_STORAGE_KEY = 'orbe_console_token';
+const TOKEN_STORAGE_KEY = 'mawi_console_token';
 
 export function getStoredConsoleToken(): string | undefined {
   if (typeof window === 'undefined') return undefined;
@@ -39,7 +39,7 @@ export function ConsoleProviders({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <OrbeThemeProvider brand={PLATFORM_BRAND}>{children}</OrbeThemeProvider>
+      <MawiThemeProvider brand={PLATFORM_BRAND}>{children}</MawiThemeProvider>
     </QueryClientProvider>
   );
 }

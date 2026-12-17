@@ -1,5 +1,5 @@
-import type { ConsoleTenantDto, PlanDto } from '@orbe/api-client';
-import type { StatusTone } from '@orbe/ui';
+import type { ConsoleTenantDto, PlanDto } from '@mawi/api-client';
+import type { StatusTone } from '@mawi/ui';
 
 export interface ConsoleMetrics {
   mrr: number;

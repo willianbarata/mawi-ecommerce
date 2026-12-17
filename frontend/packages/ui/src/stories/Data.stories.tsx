@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
-import { formatMoney } from '@orbe/utils';
+import { formatMoney } from '@mawi/utils';
 import { ResponsiveList, StatCard, StatusChip } from '../components/data/DataDisplay';
 
 const rows = [

@@ -7,8 +7,8 @@ import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { ApiError, changePassword, getGetMeContextQueryKey, okData, orbeFetch, setPin, useGetMeContext } from '@orbe/api-client';
-import { PageContainer, PageHeader, StatusChip } from '@orbe/ui';
+import { ApiError, changePassword, getGetMeContextQueryKey, okData, mawiFetch, setPin, useGetMeContext } from '@mawi/api-client';
+import { PageContainer, PageHeader, StatusChip } from '@mawi/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -163,7 +163,7 @@ function MfaCard({ mfaEnabled }: { mfaEnabled: boolean }) {
                 disabled={!password}
                 onClick={async () => {
                   await run(async () => {
-                    const res = await orbeFetch<MfaSetupResponse>('/api/v1/me/mfa/setup', {
+                    const res = await mawiFetch<MfaSetupResponse>('/api/v1/me/mfa/setup', {
                       method: 'POST',
                       body: JSON.stringify({ currentPassword: password }),
                     });
@@ -202,7 +202,7 @@ function MfaCard({ mfaEnabled }: { mfaEnabled: boolean }) {
                   onClick={async () => {
                     if (
                       await run(
-                        () => orbeFetch('/api/v1/me/mfa/confirm', { method: 'POST', body: JSON.stringify({ code }) }),
+                        () => mawiFetch('/api/v1/me/mfa/confirm', { method: 'POST', body: JSON.stringify({ code }) }),
                         'Verificação em duas etapas (MFA) ativada com sucesso.',
                       )
                     ) {
@@ -242,7 +242,7 @@ function MfaCard({ mfaEnabled }: { mfaEnabled: boolean }) {
                   if (
                     await run(
                       () =>
-                        orbeFetch('/api/v1/me/mfa/disable', {
+                        mawiFetch('/api/v1/me/mfa/disable', {
                           method: 'POST',
                           body: JSON.stringify({ currentPassword: password, code }),
                         }),

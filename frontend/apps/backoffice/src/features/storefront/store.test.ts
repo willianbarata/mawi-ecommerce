@@ -25,8 +25,8 @@ describe('configuração da loja virtual', () => {
   });
 
   it('abrir loja usa o domínio próprio quando existe', () => {
-    const base = { primaryDomain: 'bella.orbe.app', customDomain: null } as Parameters<typeof storeUrl>[0];
-    expect(storeUrl(base)).toBe('https://bella.orbe.app');
+    const base = { primaryDomain: 'bella.mawi.app', customDomain: null } as Parameters<typeof storeUrl>[0];
+    expect(storeUrl(base)).toBe('https://bella.mawi.app');
     expect(storeUrl({ ...base, customDomain: 'www.bella.com.br' })).toBe('https://www.bella.com.br');
   });
 });

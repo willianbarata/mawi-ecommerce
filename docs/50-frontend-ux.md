@@ -25,10 +25,10 @@ Status: Rascunho v0.1 · 2026-11-24
 
 | App | Domínio | Renderização | Público |
 |---|---|---|---|
-| `backoffice` | `app.orbe.app` | Client-heavy (CSR com RSC para shell), autenticado | Dono, gerente, equipe |
-| `storefront` | `*.orbe.app` + domínios próprios | **SSR/ISR**, SEO, performance máxima | Cliente final (loja, cardápio, agenda, links públicos) |
-| `pos` | `pdv.orbe.app` | PWA instalável, **offline-first** | Caixa, garçom, KDS, técnico, entregador, painel de senhas |
-| `console` | `console.orbe.app` | CSR, autenticado (super admin, MFA obrigatório) | Você e sua equipe |
+| `backoffice` | `app.mawi.app` | Client-heavy (CSR com RSC para shell), autenticado | Dono, gerente, equipe |
+| `storefront` | `*.mawi.app` + domínios próprios | **SSR/ISR**, SEO, performance máxima | Cliente final (loja, cardápio, agenda, links públicos) |
+| `pos` | `pdv.mawi.app` | PWA instalável, **offline-first** | Caixa, garçom, KDS, técnico, entregador, painel de senhas |
+| `console` | `console.mawi.app` | CSR, autenticado (super admin, MFA obrigatório) | Você e sua equipe |
 
 - `storefront` usa **middleware** do Next.js para resolver o tenant pelo `host` e reescrever para `/[tenant]/...`, com cache por tenant (*tags* de revalidação `tenant:{id}:product:{id}`).
 - Autenticação no `backoffice`/`console`: padrão **BFF** — *route handlers* do Next guardam tokens em cookie `HttpOnly` e repassam as chamadas para a API; o navegador nunca vê o JWT.

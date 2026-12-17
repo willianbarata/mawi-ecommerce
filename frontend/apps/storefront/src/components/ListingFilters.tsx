@@ -12,7 +12,7 @@ import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import TuneIcon from '@mui/icons-material/Tune';
-import type { PublicFacetsDto } from '@orbe/api-client';
+import type { PublicFacetsDto } from '@mawi/api-client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { activeCount, SORTS, toggleAttr, toSearch, type ListingFilters as Filters, type Sort } from '@/lib/filters';

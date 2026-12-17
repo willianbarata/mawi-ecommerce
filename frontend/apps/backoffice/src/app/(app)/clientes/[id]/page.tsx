@@ -38,9 +38,9 @@ import {
   useGetCustomerStoreCredit,
   useListAssetTypes,
   type CustomerDto,
-} from '@orbe/api-client';
+} from '@mawi/api-client';
 import { AddressForm, ConfirmLikeButton, CpfCnpjField, LoadingSkeleton, PageContainer, PageHeader, PhoneField, StatusChip, StickyActionBar, emptyAddress, type AddressValue } from '@/features/customers/ui';
-import { formatCep, formatCpfCnpj, formatDateTime, formatMoney, formatPhone, whatsappLink } from '@orbe/utils';
+import { formatCep, formatCpfCnpj, formatDateTime, formatMoney, formatPhone, whatsappLink } from '@mawi/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useParams, useRouter } from 'next/navigation';

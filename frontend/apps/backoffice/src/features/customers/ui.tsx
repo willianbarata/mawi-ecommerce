@@ -3,7 +3,7 @@
 import Button, { type ButtonProps } from '@mui/material/Button';
 import { useState } from 'react';
 
-export { AddressForm, CpfCnpjField, LoadingSkeleton, PageContainer, PageHeader, PhoneField, StatusChip, StickyActionBar, emptyAddress, type AddressValue } from '@orbe/ui';
+export { AddressForm, CpfCnpjField, LoadingSkeleton, PageContainer, PageHeader, PhoneField, StatusChip, StickyActionBar, emptyAddress, type AddressValue } from '@mawi/ui';
 
 /**
  * Confirmação em dois toques para ações irreversíveis (docs/50 §4, item 3): o primeiro toque troca o rótulo,

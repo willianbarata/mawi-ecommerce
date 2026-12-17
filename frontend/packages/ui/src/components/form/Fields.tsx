@@ -11,7 +11,7 @@ import Stack from '@mui/material/Stack';
 import TextField, { type TextFieldProps } from '@mui/material/TextField';
 import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternate';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
-import { ptBR } from '@orbe/i18n';
+import { ptBR } from '@mawi/i18n';
 import {
   formatCep,
   formatCpfCnpj,
@@ -23,7 +23,7 @@ import {
   normalizeCnpj,
   normalizePhone,
   onlyDigits,
-} from '@orbe/utils';
+} from '@mawi/utils';
 import { forwardRef, useEffect, useId, useState } from 'react';
 
 type BaseProps = Omit<TextFieldProps, 'value' | 'onChange' | 'type'>;

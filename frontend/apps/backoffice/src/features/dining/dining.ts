@@ -43,7 +43,7 @@ export interface PendingTabItem {
   unitEstimate: number;
 }
 
-const key = (tabId: string) => `orbe.dining.pending.${tabId}`;
+const key = (tabId: string) => `mawi.dining.pending.${tabId}`;
 
 export function loadPending(storage: Pick<Storage, 'getItem'>, tabId: string): PendingTabItem[] {
   try {

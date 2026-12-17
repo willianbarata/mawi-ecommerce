@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\BuildingBlocks\Orbe.Web\Orbe.Web.csproj" />
-    <ProjectReference Include="..\Orbe.Modules.Inventory.Application\Orbe.Modules.Inventory.Application.csproj" />
-  </ItemGroup>
-</Project>

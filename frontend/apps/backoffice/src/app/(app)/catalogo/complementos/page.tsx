@@ -27,8 +27,8 @@ import {
   useListModifierGroups,
   type ModifierDto,
   type ModifierGroupDto,
-} from '@orbe/api-client';
-import { EmptyState, MoneyField, PageContainer, PageHeader, QuantityField, ResponsiveList } from '@orbe/ui';
+} from '@mawi/api-client';
+import { EmptyState, MoneyField, PageContainer, PageHeader, QuantityField, ResponsiveList } from '@mawi/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';

@@ -8,8 +8,8 @@ import { Director } from './harness';
  */
 const POS = 'http://localhost:3004';
 const API = 'http://localhost:5080/api/v1';
-const OWNER = { login: 'demo.modaurbana@orbe.test', password: 'Demo@2026' };
-const CASHIER = { login: 'patricia.caixa@orbe.test', password: 'Demo@2026' };
+const OWNER = { login: 'demo.modaurbana@mawi.test', password: 'Demo@2026' };
+const CASHIER = { login: 'patricia.caixa@mawi.test', password: 'Demo@2026' };
 const TERMINAL = 'Caixa 1';
 
 /** Código de pareamento de uso único gerado como o dono faria no painel. */

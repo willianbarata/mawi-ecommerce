@@ -1,4 +1,4 @@
-import type { StatusTone } from '@orbe/ui';
+import type { StatusTone } from '@mawi/ui';
 
 export const ORDER_STATUS: Record<string, { label: string; tone: StatusTone }> = {
   Draft: { label: 'Rascunho', tone: 'neutral' },

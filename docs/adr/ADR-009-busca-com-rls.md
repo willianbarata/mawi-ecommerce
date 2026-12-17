@@ -4,11 +4,11 @@ Status: Aceita (com revisão prevista)
 Data: 2026-11-26
 
 ## Contexto
-O teste F2-QA-02 (100 mil itens, p95 < 200 ms) mostrou que a busca do catálogo **não usa o índice trigram** (`ix_items_search_text_trgm`) quando executada pelo papel da aplicação (`orbe_app`, sujeito a RLS).
+O teste F2-QA-02 (100 mil itens, p95 < 200 ms) mostrou que a busca do catálogo **não usa o índice trigram** (`ix_items_search_text_trgm`) quando executada pelo papel da aplicação (`mawi_app`, sujeito a RLS).
 
 `EXPLAIN ANALYZE` com 100 mil itens num tenant:
 
-| Consulta | Sem RLS (admin) | Com RLS (`orbe_app`) |
+| Consulta | Sem RLS (admin) | Com RLS (`mawi_app`) |
 |---|---|---|
 | `search_text LIKE '%termo%'` | **2 ms** (Bitmap Index Scan no trigram) | 42 ms (varredura) |
 | `LIKE … OR EXISTS (aplicação veicular)` | 176 ms (varredura + subconsulta por linha) | 189 ms |

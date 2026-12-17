@@ -22,9 +22,9 @@ import {
   useListRoles,
   type MemberDto,
   type RoleDto,
-} from '@orbe/api-client';
-import { PageContainer, PageHeader, PhoneField, ResponsiveDialog, ResponsiveList, StatusChip } from '@orbe/ui';
-import { formatDateTime, formatPhone } from '@orbe/utils';
+} from '@mawi/api-client';
+import { PageContainer, PageHeader, PhoneField, ResponsiveDialog, ResponsiveList, StatusChip } from '@mawi/ui';
+import { formatDateTime, formatPhone } from '@mawi/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';

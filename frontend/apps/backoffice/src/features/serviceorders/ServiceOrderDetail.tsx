@@ -37,9 +37,9 @@ import {
   useListOrderFiscalDocuments,
   type ChecklistTemplateDto,
   type ServiceOrderDto,
-} from '@orbe/api-client';
-import { DateField, ErrorState, LoadingSkeleton, MoneyField, PageHeader, ResponsiveDialog, StatusChip } from '@orbe/ui';
-import { formatDate, formatMoney, formatPhone, formatTime } from '@orbe/utils';
+} from '@mawi/api-client';
+import { DateField, ErrorState, LoadingSkeleton, MoneyField, PageHeader, ResponsiveDialog, StatusChip } from '@mawi/ui';
+import { formatDate, formatMoney, formatPhone, formatTime } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';

@@ -1,7 +1,7 @@
 'use client';
 
-import { okData, useGetMeContext } from '@orbe/api-client';
-import { ForbiddenState, LoadingSkeleton, PageContainer, PageHeader } from '@orbe/ui';
+import { okData, useGetMeContext } from '@mawi/api-client';
+import { ForbiddenState, LoadingSkeleton, PageContainer, PageHeader } from '@mawi/ui';
 import { useTranslations } from 'next-intl';
 import { TechnicianApp } from '@/features/serviceorders/TechnicianApp';
 import { can } from '@/lib/permissions';

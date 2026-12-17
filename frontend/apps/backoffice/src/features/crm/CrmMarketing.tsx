@@ -48,9 +48,9 @@ import {
   type CrmSegmentDto,
   type SegmentPreviewDto,
   type StampCardDto,
-} from '@orbe/api-client';
-import { DateField, EmptyState, ResponsiveDialog, StatusChip } from '@orbe/ui';
-import { formatDate, formatMoney } from '@orbe/utils';
+} from '@mawi/api-client';
+import { DateField, EmptyState, ResponsiveDialog, StatusChip } from '@mawi/ui';
+import { formatDate, formatMoney } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ItemPicker, type PickedItem } from '@/features/inventory/ItemPicker';

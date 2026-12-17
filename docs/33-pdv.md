@@ -5,7 +5,7 @@ Status: Rascunho v0.1 · 2026-11-24
 ## 1. Objetivo
 Frente de caixa rápida, confiável e **que funciona sem internet**, para varejo, autopeças, mercados,
 alimentação de balcão, salões (cobrança de atendimentos) e oficinas (balcão de peças). Roda no
-navegador (PWA) em computador, tablet ou celular, com periféricos via Orbe Print Agent.
+navegador (PWA) em computador, tablet ou celular, com periféricos via MAWI Print Agent.
 
 ## 2. Conceitos
 - `PosTerminal` (caixa físico/dispositivo registrado: unidade, nome, impressora, gaveta, balança, série NFC-e, local de estoque).

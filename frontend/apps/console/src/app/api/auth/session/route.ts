@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { cookies } from 'next/headers';
 
-export const CONSOLE_COOKIE = 'orbe_console_session';
+export const CONSOLE_COOKIE = 'mawi_console_session';
 
-const apiBaseUrl = (): string => process.env.ORBE_API_URL ?? 'http://localhost:5080';
+const apiBaseUrl = (): string => process.env.MAWI_API_URL ?? 'http://localhost:5080';
 const secure = (): boolean => process.env.NODE_ENV === 'production';
 
 export async function GET() {

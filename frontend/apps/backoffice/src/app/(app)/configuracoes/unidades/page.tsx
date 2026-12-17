@@ -23,8 +23,8 @@ import {
   updateEstablishment,
   useListEstablishments,
   type EstablishmentDto,
-} from '@orbe/api-client';
-import { AddressForm, CpfCnpjField, LoadingSkeleton, PageContainer, PageHeader, PhoneField, ResponsiveDialog, StatusChip, emptyAddress, type AddressValue } from '@orbe/ui';
+} from '@mawi/api-client';
+import { AddressForm, CpfCnpjField, LoadingSkeleton, PageContainer, PageHeader, PhoneField, ResponsiveDialog, StatusChip, emptyAddress, type AddressValue } from '@mawi/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
