@@ -225,6 +225,15 @@ internal sealed class InventoryRepository(InventoryDbContext db) : IInventoryRep
     public async Task<IReadOnlyList<StockItem>> ListStockAsync(IReadOnlyCollection<Guid> itemIds, Guid? locationId, CancellationToken cancellationToken) =>
         await db.StockItems.AsNoTracking().Where(s => itemIds.Contains(s.ItemId) && (locationId == null || s.LocationId == locationId)).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<StockItem>> LoadStockAsync(IReadOnlyCollection<Guid> itemIds, Guid locationId, CancellationToken cancellationToken) =>
+        await db.StockItems.Where(s => itemIds.Contains(s.ItemId) && s.LocationId == locationId).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlySet<(Guid ItemId, Guid? VariantId)>> WithMovementsAsync(IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken)
+    {
+        var moved = await db.Movements.AsNoTracking().Where(m => itemIds.Contains(m.ItemId)).Select(m => new { m.ItemId, m.VariantId }).Distinct().ToListAsync(cancellationToken);
+        return moved.Select(m => (m.ItemId, m.VariantId)).ToHashSet();
+    }
+
     public async Task<IReadOnlyList<StockItem>> ListStockAtLocationAsync(Guid locationId, CancellationToken cancellationToken) =>
         await db.StockItems.AsNoTracking().Where(s => s.LocationId == locationId).ToListAsync(cancellationToken);
 

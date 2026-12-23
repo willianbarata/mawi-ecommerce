@@ -172,6 +172,12 @@ public sealed class ReturnAndStoreCreditTests
         public Task<IReadOnlyList<StockLevel>> GetLevelsAsync(IEnumerable<(Guid ItemId, Guid? VariantId)> items, Guid? locationId, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<StockLevel>>([]);
 
+        public Task<IReadOnlySet<(Guid ItemId, Guid? VariantId)>> WithMovementsAsync(IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlySet<(Guid ItemId, Guid? VariantId)>>(new HashSet<(Guid ItemId, Guid? VariantId)>());
+
+        public Task<Mawi.SharedKernel.Results.Result<decimal>> SetInitialBalancesAsync(IReadOnlyList<InitialBalanceLine> lines, CancellationToken cancellationToken) =>
+            Task.FromResult<Mawi.SharedKernel.Results.Result<decimal>>(0m);
+
         public Task<Mawi.SharedKernel.Results.Result> IssueAsync(Guid? locationId, IReadOnlyList<StockRequestLine> lines, string documentType, Guid documentId, CancellationToken cancellationToken)
         {
             IssuedLines.AddRange(lines);

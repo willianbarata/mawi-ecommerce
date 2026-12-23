@@ -116,6 +116,7 @@ public sealed class Variant : Entity<Guid>
 public sealed partial class CatalogItem : AggregateRoot<Guid>
 {
     public const int NameMaxLength = 160;
+    public const int MaxVariants = 200;
 
     private List<Variant> _variants = [];
     private List<string> _barcodes = [];
@@ -401,7 +402,7 @@ public sealed partial class CatalogItem : AggregateRoot<Guid>
         }
 
         var all = combinations.ToList();
-        if (all.Count > 200)
+        if (all.Count > MaxVariants)
         {
             return CatalogErrors.GridTooLarge;
         }
@@ -421,6 +422,56 @@ public sealed partial class CatalogItem : AggregateRoot<Guid>
         }
 
         return created;
+    }
+
+    /// <summary>
+    /// RN-CAT-08: acrescenta uma única combinação (importação), sem o produto cartesiano de <see cref="GenerateGrid"/>.
+    /// Combinação que já existe é devolvida como está.
+    /// </summary>
+    public Result<Variant> AddVariant(IReadOnlyDictionary<string, string> attributes, string? sku, string? barcode, decimal? price)
+    {
+        if (Type is ItemType.Kit)
+        {
+            return CatalogErrors.NoVariantsForType;
+        }
+
+        if (attributes.Count == 0 || attributes.Any(a => string.IsNullOrWhiteSpace(a.Key) || string.IsNullOrWhiteSpace(a.Value)))
+        {
+            return CatalogErrors.InvalidGrid;
+        }
+
+        if (price < 0)
+        {
+            return CatalogErrors.NegativePrice;
+        }
+
+        if (FindVariant(attributes) is { } existing)
+        {
+            return existing;
+        }
+
+        if (_variants.Count >= MaxVariants)
+        {
+            return CatalogErrors.GridTooLarge;
+        }
+
+        var variant = new Variant(attributes, null, price);
+        variant.Update(sku, barcode, price, true);
+        _variants.Add(variant);
+        return variant;
+    }
+
+    /// <summary>Variação com exatamente estes atributos (sem diferenciar maiúsculas).</summary>
+    public Variant? FindVariant(IReadOnlyDictionary<string, string> attributes) =>
+        _variants.FirstOrDefault(v => v.Attributes.Count == attributes.Count
+            && attributes.All(a => v.Attributes.TryGetValue(a.Key, out var value) && string.Equals(value, a.Value, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>RN-CAT-09: SKU da variação com o valor inteiro ("MB05" + "19/20" = "MB05-19-20").</summary>
+    public static string VariantSku(string sku, IEnumerable<string> values)
+    {
+        var parts = values.Select(v => string.Join('-', new string(Normalize.RemoveDiacritics(v).ToUpperInvariant().Select(c => char.IsLetterOrDigit(c) ? c : ' ').ToArray())
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+        return $"{sku.Trim().ToUpperInvariant()}-{string.Join('-', parts)}";
     }
 
     public Result UpdateVariant(Guid variantId, string? sku, string? barcode, decimal? price, bool active, DateTimeOffset now, Guid? userId)
@@ -455,6 +506,9 @@ public sealed partial class CatalogItem : AggregateRoot<Guid>
         Status = ItemStatus.Inactive;
         MarkUpdated();
     }
+
+    /// <summary>Cadastro ainda não publicado: fica fora da loja, do cardápio e do PDV.</summary>
+    public void MarkDraft() => Status = ItemStatus.Draft;
 
     public void Activate()
     {

@@ -11,5 +11,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\Modules\Catalog\Mawi.Modules.Catalog.Domain\Mawi.Modules.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\Modules\Catalog\Mawi.Modules.Catalog.Application\Mawi.Modules.Catalog.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="TestData\mawi-baby.csv" LogicalName="mawi-baby.csv" />
   </ItemGroup>
 </Project>

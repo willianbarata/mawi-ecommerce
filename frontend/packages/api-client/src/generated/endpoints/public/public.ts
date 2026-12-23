@@ -608,6 +608,125 @@ export function usePublicCatalogProducts<TData = Awaited<ReturnType<typeof publi
 
 
 
+export type publicCatalogImageResponse302 = {
+  data: void
+  status: 302
+}
+
+export type publicCatalogImageResponse404 = {
+  data: ProblemDetails
+  status: 404
+}
+    
+;
+export type publicCatalogImageResponseError = (publicCatalogImageResponse302 | publicCatalogImageResponse404) & {
+  headers: Headers;
+};
+
+export type publicCatalogImageResponse = (publicCatalogImageResponseError)
+
+export const getPublicCatalogImageUrl = (fileId: string,
+    variant: string,) => {
+
+
+  
+
+  return `/api/v1/public/catalog/images/${fileId}/${variant}`
+}
+
+export const publicCatalogImage = async (fileId: string,
+    variant: string, options?: RequestInit): Promise<publicCatalogImageResponse> => {
+  
+  return mawiFetch<publicCatalogImageResponse>(getPublicCatalogImageUrl(fileId,variant),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getPublicCatalogImageQueryKey = (fileId?: string,
+    variant?: string,) => {
+    return [
+    `/api/v1/public/catalog/images/${fileId}/${variant}`
+    ] as const;
+    }
+
+    
+export const getPublicCatalogImageQueryOptions = <TData = Awaited<ReturnType<typeof publicCatalogImage>>, TError = void | ProblemDetails>(fileId: string,
+    variant: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogImage>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPublicCatalogImageQueryKey(fileId,variant);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicCatalogImage>>> = ({ signal }) => publicCatalogImage(fileId,variant, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(fileId && variant), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicCatalogImage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PublicCatalogImageQueryResult = NonNullable<Awaited<ReturnType<typeof publicCatalogImage>>>
+export type PublicCatalogImageQueryError = void | ProblemDetails
+
+
+export function usePublicCatalogImage<TData = Awaited<ReturnType<typeof publicCatalogImage>>, TError = void | ProblemDetails>(
+ fileId: string,
+    variant: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogImage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicCatalogImage>>,
+          TError,
+          Awaited<ReturnType<typeof publicCatalogImage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePublicCatalogImage<TData = Awaited<ReturnType<typeof publicCatalogImage>>, TError = void | ProblemDetails>(
+ fileId: string,
+    variant: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogImage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicCatalogImage>>,
+          TError,
+          Awaited<ReturnType<typeof publicCatalogImage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePublicCatalogImage<TData = Awaited<ReturnType<typeof publicCatalogImage>>, TError = void | ProblemDetails>(
+ fileId: string,
+    variant: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogImage>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function usePublicCatalogImage<TData = Awaited<ReturnType<typeof publicCatalogImage>>, TError = void | ProblemDetails>(
+ fileId: string,
+    variant: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicCatalogImage>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPublicCatalogImageQueryOptions(fileId,variant,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
 export type publicCatalogFacetsResponse200 = {
   data: PublicFacetsDto
   status: 200

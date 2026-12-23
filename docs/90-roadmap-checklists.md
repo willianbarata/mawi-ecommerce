@@ -157,6 +157,9 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F2-BE-19 Consentimentos LGPD, exportação e anonimização do titular.
 - [x] F2-BE-20 Busca universal de clientes (nome, telefone, documento, placa, IMEI, nome do pet).
 - [x] F2-BE-21 Eventos de integração: `ProductCreated/Updated/PriceChanged`, `StockLevelChanged`, `StockBelowMinimum`, `CustomerCreated/Merged`. _(catálogo publica `CatalogItemCreated/Updated/PriceChanged` via outbox — um único `Updated` por gravação; teste lê o outbox no banco)_
+- [x] F2-BE-22 Importação com grade: leitor de CSV, agrupamento por SKU e variações — [SPEC-CAT-001](specs/SPEC-CAT-001-importacao-com-grade.md),.
+- [x] F2-BE-23 Saldo inicial pela importação (SPEC-CAT-001).
+- [x] F2-BE-24 Prévia, fotos, rascunho e avisos na importação (SPEC-CAT-001).
 
 ### Frontend
 - [x] F2-FE-01 Lista de itens (cards/tabela, filtros, ações em massa).
@@ -172,11 +175,14 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F2-FE-11 Clientes: lista, cadastro rápido (modal), ficha (resumo, ativos, timeline), mesclagem, importação. _(importação CSV em `/clientes/importar` com pré-visualização (`dryRun`), relatório por linha e regra de duplicados RN-CUS-02; **timeline 360 fica para a F3** — depende de Vendas/OS)_
 - [x] F2-FE-12 Ativos do cliente com formulário dinâmico (`CustomFieldsRenderer`).
 - [x] F2-FE-13 Leitor de código de barras pela câmera (componente reutilizável). _(`BarcodeScannerDialog`/`BarcodeScanButton` com `BarcodeDetector` nativo — Chrome/Android/Edge; no Safari/iOS cai para digitação ou leitor USB/Bluetooth; leitura via biblioteca JS no iOS fica para avaliar)_
+- [x] F2-FE-14 Importação em três passos, com fotos e instruções para IA (SPEC-CAT-001).
 
 ### Testes
 - [x] F2-QA-01 CA-CAT-01..04, CA-INV-01..03 e regras RN-CAT/RN-INV/RN-CUS em testes de domínio. _(CA-CAT-04 agora com as 1.000 linhas da spec; CA-INV-02/RN-INV-05 (ficha técnica) ficam para a F8 e RN-CAT-06 (kit baixa componentes) para a F3-BE-05)_
 - [x] F2-QA-02 Teste de performance da busca (100 mil itens < 200 ms p95). _(`CatalogSearchPerformanceTests` (roda com `MAWI_PERF_TESTS=1`): p95 de 248 ms → **182–208 ms** nesta máquina (Docker no Windows), **no limite da meta**; a busca deixou de varrer a tabela por subconsulta, mas sob RLS o `LIKE` ainda não usa o índice trigram — fechar a meta com folga exige uma das opções do [ADR-009](adr/ADR-009-busca-com-rls.md))_
 - [x] F2-QA-03 E2E: cadastrar produto com grade e imagem pelo celular. _(projeto mobile/WebKit; revelou e corrigiu o rótulo da variação embaralhado pelo jsonb — agora gravado na criação)_
+- [x] F2-QA-04 Testes CA-CAT-05 a 16 (SPEC-CAT-001).
+- [ ] F2-OP-01 Importar o catálogo da MAWI Baby na loja real (SPEC-CAT-001).
 
 **Critério de saída:** catálogo completo de uma loja de roupas e de uma pizzaria cadastrado (inclusive por importação), com estoque e clientes.
 

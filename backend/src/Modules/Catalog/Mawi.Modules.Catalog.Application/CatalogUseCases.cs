@@ -1,4 +1,3 @@
-using System.Globalization;
 using Mawi.Application.Abstractions;
 using Mawi.Application.Messaging;
 using Mawi.Application.Pagination;
@@ -34,6 +33,9 @@ public interface ICatalogRepository
     Task<PagedResult<CatalogItem>> SearchAsync(ItemSearchFilter filter, PageRequest page, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<CatalogItem>> GetItemsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken);
+
+    /// <summary>Itens pelo SKU exato. Sem <paramref name="track"/>, servem só para simular: nada do que mudar neles é gravado.</summary>
+    Task<IReadOnlyList<CatalogItem>> GetItemsBySkuAsync(IReadOnlyCollection<string> skus, bool track, CancellationToken cancellationToken);
 
     void AddItem(CatalogItem item);
 
@@ -426,148 +428,6 @@ internal sealed class UpdateVariantHandler(ICatalogRepository repository, IClock
         item.MarkUpdated();
         await repository.SaveChangesAsync(cancellationToken);
         return Result.Success();
-    }
-}
-
-// ---------- Importação de planilha (CA-CAT-04) ----------
-
-public sealed record ImportError(int Line, string Message);
-
-public sealed record ImportResult(int Created, int Updated, IReadOnlyList<ImportError> Errors);
-
-/// <summary>
-/// Importa CSV (separador ; ou ,) com cabeçalho: nome;sku;preco;unidade;categoria;codigo_barras;ncm;tipo.
-/// Linhas válidas são gravadas; inválidas voltam no relatório com o motivo. SKU existente = atualização.
-/// </summary>
-public sealed record ImportItemsCommand(string Csv) : ICommand<ImportResult>;
-
-internal sealed class ImportItemsHandler(ITenantContext tenant, ICatalogRepository repository, IClock clock, ICurrentUser user)
-    : ICommandHandler<ImportItemsCommand, ImportResult>
-{
-    public const int MaxLines = 10_000;
-
-    public async Task<Result<ImportResult>> Handle(ImportItemsCommand request, CancellationToken cancellationToken)
-    {
-        var lines = (request.Csv ?? string.Empty).Replace("\r", string.Empty, StringComparison.Ordinal).Split('\n')
-            .Select((text, index) => (Text: text, Line: index + 1))
-            .Where(l => !string.IsNullOrWhiteSpace(l.Text))
-            .ToList();
-        if (lines.Count < 2)
-        {
-            return Error.Validation("catalog.import.empty", "A planilha precisa de cabeçalho e pelo menos uma linha.");
-        }
-
-        if (lines.Count > MaxLines + 1)
-        {
-            return Error.Validation("catalog.import.too_large", $"Importe no máximo {MaxLines} linhas por vez.");
-        }
-
-        var separator = lines[0].Text.Count(c => c == ';') >= lines[0].Text.Count(c => c == ',') ? ';' : ',';
-        var header = lines[0].Text.Split(separator).Select(h => h.Trim().ToLowerInvariant()).ToList();
-        int Col(params string[] names) => header.FindIndex(h => names.Contains(h));
-        var (name, sku, price, unit, category, barcode, ncm, type) =
-            (Col("nome", "name"), Col("sku", "codigo"), Col("preco", "preço", "price"), Col("unidade", "unit"), Col("categoria", "category"), Col("codigo_barras", "ean", "barcode"), Col("ncm"), Col("tipo", "type"));
-        if (name < 0 || price < 0)
-        {
-            return Error.Validation("catalog.import.missing_columns", "A planilha precisa das colunas 'nome' e 'preco'.");
-        }
-
-        var tenantId = tenant.RequireTenantId();
-        var categories = (await repository.GetCategoriesAsync(cancellationToken)).ToDictionary(c => c.Name.ToLowerInvariant(), c => c);
-        var seenSkus = new HashSet<string>();
-        var errors = new List<ImportError>();
-        var created = 0;
-        var updated = 0;
-
-        foreach (var (text, line) in lines.Skip(1))
-        {
-            var cells = text.Split(separator);
-            string? Cell(int index) => index >= 0 && index < cells.Length && !string.IsNullOrWhiteSpace(cells[index]) ? cells[index].Trim() : null;
-
-            var priceText = Cell(price)?.Replace("R$", string.Empty, StringComparison.Ordinal).Trim();
-            if (!TryParsePrice(priceText, out var parsedPrice))
-            {
-                errors.Add(new ImportError(line, $"Preço inválido: '{Cell(price)}'."));
-                continue;
-            }
-
-            var itemType = Enum.TryParse<ItemType>(Cell(type) switch { "servico" or "serviço" => "Service", "insumo" => "Ingredient", var t => t }, true, out var tt) ? tt : ItemType.Product;
-            var itemSku = Cell(sku)?.ToUpperInvariant();
-            if (itemSku is not null && !seenSkus.Add(itemSku))
-            {
-                errors.Add(new ImportError(line, $"SKU {itemSku} repetido na planilha."));
-                continue;
-            }
-
-            Guid? categoryId = null;
-            if (Cell(category) is { } categoryName)
-            {
-                if (!categories.TryGetValue(categoryName.ToLowerInvariant(), out var cat))
-                {
-                    cat = Category.Create(tenantId, categoryName, null).Value;
-                    repository.AddCategory(cat);
-                    categories[categoryName.ToLowerInvariant()] = cat;
-                }
-
-                categoryId = cat.Id;
-            }
-
-            var existing = itemSku is null ? null : (await repository.SearchAsync(new ItemSearchFilter(itemSku, null, null, null, null, null, null, null), new PageRequest(1, 5), cancellationToken))
-                .Items.FirstOrDefault(i => i.Sku == itemSku);
-            var item = existing;
-            if (item is null)
-            {
-                var result = CatalogItem.Create(tenantId, itemType, Cell(name) ?? string.Empty, itemSku, parsedPrice, Cell(unit) ?? "UN");
-                if (result.IsFailure)
-                {
-                    errors.Add(new ImportError(line, result.Error.Message));
-                    continue;
-                }
-
-                item = result.Value;
-            }
-
-            var steps = new[]
-            {
-                item.UpdateDetails(Cell(name) ?? item.Name, itemSku, item.ShortDescription, item.Description, categoryId ?? item.CategoryId, item.BrandId, Cell(unit) ?? item.Unit, item.Fractional, item.TrackStock, item.WeightKg, item.Tags),
-                item.ChangePrice(parsedPrice, item.CostPrice, item.CompareAtPrice, clock.UtcNow, user.UserId),
-                Cell(barcode) is { } ean ? item.SetBarcodes([ean]) : Result.Success(),
-                Cell(ncm) is { } n ? item.SetFiscal(item.Fiscal with { Ncm = new string(n.Where(char.IsDigit).ToArray()) }) : Result.Success(),
-            };
-            var failure = steps.FirstOrDefault(s => s.IsFailure);
-            if (failure is not null)
-            {
-                errors.Add(new ImportError(line, failure.Error.Message));
-                continue;
-            }
-
-            if (existing is null)
-            {
-                repository.AddItem(item);
-                created++;
-            }
-            else
-            {
-                item.MarkUpdated();
-                updated++;
-            }
-        }
-
-        await repository.SaveChangesAsync(cancellationToken);
-        return new ImportResult(created, updated, errors);
-    }
-
-    private static bool TryParsePrice(string? text, out decimal value)
-    {
-        value = 0;
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return false;
-        }
-
-        // Aceita "1.234,56" (pt-BR) e "1234.56".
-        var normalized = text.Contains(',', StringComparison.Ordinal) ? text.Replace(".", string.Empty, StringComparison.Ordinal).Replace(',', '.') : text;
-        return decimal.TryParse(normalized, NumberStyles.Number, CultureInfo.InvariantCulture, out value) && value >= 0;
     }
 }
 

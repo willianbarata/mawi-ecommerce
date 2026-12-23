@@ -15,4 +15,7 @@
     <ProjectReference Include="..\..\src\Host\Mawi.Api\Mawi.Api.csproj" />
     <ProjectReference Include="..\Mawi.Testing\Mawi.Testing.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\Modules\Mawi.Modules.Catalog.UnitTests\TestData\mawi-baby.csv" LogicalName="mawi-baby.csv" />
+  </ItemGroup>
 </Project>

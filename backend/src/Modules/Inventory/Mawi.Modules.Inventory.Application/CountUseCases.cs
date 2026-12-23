@@ -216,6 +216,40 @@ internal sealed class InventoryService(IInventoryRepository repository, StockPos
         return Result.Success();
     }
 
+    public Task<IReadOnlySet<(Guid ItemId, Guid? VariantId)>> WithMovementsAsync(IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken) =>
+        repository.WithMovementsAsync(itemIds, cancellationToken);
+
+    public async Task<Result<decimal>> SetInitialBalancesAsync(IReadOnlyList<InitialBalanceLine> lines, CancellationToken cancellationToken)
+    {
+        var moved = await repository.WithMovementsAsync(lines.Select(l => l.ItemId).Distinct().ToList(), cancellationToken);
+        var pending = lines.Where(l => l.Quantity > 0 && !moved.Contains((l.ItemId, l.VariantId))).ToList();
+        if (pending.Count == 0)
+        {
+            return 0m;
+        }
+
+        var location = await poster.ResolveLocationAsync(null, cancellationToken);
+        if (location.IsFailure)
+        {
+            return location.Error;
+        }
+
+        await poster.PreloadNewAsync(pending.Select(l => (l.ItemId, l.VariantId)).Distinct().ToList(), location.Value.Id, cancellationToken);
+        foreach (var line in pending)
+        {
+            var posted = await poster.PostAsync(
+                new PostRequest(line.ItemId, line.VariantId, location.Value.Id, MovementKind.InitialBalance, line.Quantity, line.UnitCost, new MovementSource(Reason: "Importação de planilha")),
+                cancellationToken);
+            if (posted.IsFailure)
+            {
+                return posted.Error;
+            }
+        }
+
+        await repository.SaveChangesAsync(cancellationToken);
+        return pending.Sum(l => l.Quantity);
+    }
+
     public async Task ReleaseAsync(Guid? locationId, IReadOnlyList<StockRequestLine> lines, CancellationToken cancellationToken)
     {
         var location = await poster.ResolveLocationAsync(locationId, cancellationToken);

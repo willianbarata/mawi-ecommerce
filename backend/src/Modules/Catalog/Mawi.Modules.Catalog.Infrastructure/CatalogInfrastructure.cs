@@ -292,6 +292,9 @@ internal sealed class CatalogRepository(CatalogDbContext db) : ICatalogRepositor
         return await db.Items.AsNoTracking().Where(i => list.Contains(i.Id)).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<CatalogItem>> GetItemsBySkuAsync(IReadOnlyCollection<string> skus, bool track, CancellationToken cancellationToken) =>
+        skus.Count == 0 ? [] : await (track ? db.Items : db.Items.AsNoTracking()).Where(i => i.Sku != null && skus.Contains(i.Sku)).ToListAsync(cancellationToken);
+
     public void AddItem(CatalogItem item) => db.Items.Add(item);
 
     public async Task<IReadOnlyList<Category>> GetCategoriesAsync(CancellationToken cancellationToken) => await db.Categories.ToListAsync(cancellationToken);
@@ -404,10 +407,11 @@ public sealed class CatalogModule : IModule, IModuleMigrator
             .Produces(StatusCodes.Status204NoContent)
             .WithName("UpdateVariant");
 
-        catalog.MapPost("/items/import", async (ImportRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new ImportItemsCommand(body.Csv), ct)).ToHttp())
+        catalog.MapPost("/items/import", async (ImportRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new ImportItemsCommand(body.Csv, body.DryRun, body.Images, body.Publish), ct)).ToHttp())
             .RequirePermission(CatalogPermissions.ItemsWrite)
             .Produces<ImportResult>()
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .WithName("ImportCatalogItems");
 
         catalog.MapPost("/labels", async (PrintLabelsCommand body, IDispatcher d, CancellationToken ct) =>
@@ -603,4 +607,5 @@ public sealed record GridRequest(IReadOnlyList<GridAttributeDto> Attributes);
 
 public sealed record UpdateVariantRequest(string? Sku, string? Barcode, decimal? Price, bool IsActive);
 
-public sealed record ImportRequest(string Csv);
+/// <summary>Importação (SPEC-CAT-001). <c>Images</c>: nome do arquivo citado na planilha → id do arquivo já enviado.</summary>
+public sealed record ImportRequest(string Csv, bool DryRun = false, IReadOnlyDictionary<string, Guid>? Images = null, bool Publish = true);

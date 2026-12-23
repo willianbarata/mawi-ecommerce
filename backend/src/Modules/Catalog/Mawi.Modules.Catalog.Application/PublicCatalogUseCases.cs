@@ -154,6 +154,14 @@ public static class SizeOrder
             return list.OrderBy(v => decimal.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToList();
         }
 
+        // Numeração infantil dupla: "19/20", "21/22" (e avulsos no meio, como "23").
+        var ranges = list.Select(v => (Value: v, Match: System.Text.RegularExpressions.Regex.Match(v.Trim(), @"^(\d{1,4})(?:\s*[/-]\s*(\d{1,4}))?$"))).ToList();
+        if (ranges.All(r => r.Match.Success))
+        {
+            static int Number(System.Text.RegularExpressions.Group g) => g.Success ? int.Parse(g.Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+            return ranges.OrderBy(r => Number(r.Match.Groups[1])).ThenBy(r => Number(r.Match.Groups[2])).Select(r => r.Value).ToList();
+        }
+
         return list;
     }
 }

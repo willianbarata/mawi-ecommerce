@@ -22,6 +22,11 @@ public interface IInventoryRepository
 
     Task<PagedResult<StockItem>> SearchStockAsync(Guid? itemId, Guid? locationId, bool belowMinimum, PageRequest page, CancellationToken cancellationToken);
 
+    /// <summary>Saldos rastreados para edição, de vários itens de uma vez.</summary>
+    Task<IReadOnlyList<StockItem>> LoadStockAsync(IReadOnlyCollection<Guid> itemIds, Guid locationId, CancellationToken cancellationToken);
+
+    Task<IReadOnlySet<(Guid ItemId, Guid? VariantId)>> WithMovementsAsync(IReadOnlyCollection<Guid> itemIds, CancellationToken cancellationToken);
+
     void Add(StockItem stock);
 
     void Add(StockMovement movement);

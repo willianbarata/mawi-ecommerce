@@ -112,6 +112,29 @@ internal sealed class StockPoster(ITenantContext tenant, ICurrentUser user, IClo
         return _stock[key] = stock;
     }
 
+    /// <summary>Carrega de uma vez itens e saldos de quem nunca teve movimento (portanto sem lotes), para lançar muitos saldos iniciais.</summary>
+    public async Task PreloadNewAsync(IReadOnlyCollection<(Guid ItemId, Guid? VariantId)> keys, Guid locationId, CancellationToken cancellationToken)
+    {
+        foreach (var snapshot in await catalog.GetForSaleAsync(keys, cancellationToken))
+        {
+            _items[(snapshot.ItemId, snapshot.VariantId)] = snapshot;
+        }
+
+        var stock = (await repository.LoadStockAsync(keys.Select(k => k.ItemId).Distinct().ToList(), locationId, cancellationToken))
+            .ToDictionary(s => (s.ItemId, s.VariantId));
+        foreach (var (itemId, variantId) in keys)
+        {
+            if (!stock.TryGetValue((itemId, variantId), out var current))
+            {
+                current = StockItem.Create(tenant.RequireTenantId(), itemId, variantId, locationId);
+                repository.Add(current);
+            }
+
+            _stock[(itemId, variantId, locationId)] = current;
+            _lots[(itemId, variantId, locationId)] = [];
+        }
+    }
+
     public async Task<Result<IReadOnlyList<StockMovement>>> PostAsync(PostRequest r, CancellationToken cancellationToken)
     {
         var item = await GetItemAsync(r.ItemId, r.VariantId, cancellationToken);

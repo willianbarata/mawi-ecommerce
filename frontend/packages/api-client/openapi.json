@@ -2748,6 +2748,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -3195,6 +3205,48 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/catalog/images/{fileId}/{variant}": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "operationId": "PublicCatalogImage",
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "variant",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Found"
           },
           "404": {
             "description": "Not Found",
@@ -29424,6 +29476,89 @@
           }
         }
       },
+      "ImportPreviewItem": {
+        "required": [
+          "line",
+          "sku",
+          "name",
+          "isNew",
+          "price",
+          "category",
+          "stock",
+          "variants",
+          "photos"
+        ],
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sku": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "isNew": {
+            "type": "boolean"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "stock": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportPreviewVariant"
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ImportPreviewVariant": {
+        "required": [
+          "label",
+          "sku",
+          "price",
+          "stock"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string",
+            "nullable": true
+          },
+          "price": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "stock": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        }
+      },
       "ImportRequest": {
         "required": [
           "csv"
@@ -29432,17 +29567,43 @@
         "properties": {
           "csv": {
             "type": "string"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": false
+          },
+          "images": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "default": null,
+            "nullable": true
+          },
+          "publish": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
       "ImportResult": {
         "required": [
+          "dryRun",
           "created",
           "updated",
-          "errors"
+          "variants",
+          "stockUnits",
+          "photos",
+          "errors",
+          "warnings",
+          "items"
         ],
         "type": "object",
         "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
           "created": {
             "type": "integer",
             "format": "int32"
@@ -29451,11 +29612,51 @@
             "type": "integer",
             "format": "int32"
           },
+          "variants": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stockUnits": {
+            "type": "number",
+            "format": "double"
+          },
+          "photos": {
+            "type": "integer",
+            "format": "int32"
+          },
           "errors": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ImportError"
             }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportWarning"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportPreviewItem"
+            }
+          }
+        }
+      },
+      "ImportWarning": {
+        "required": [
+          "line",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
           }
         }
       },

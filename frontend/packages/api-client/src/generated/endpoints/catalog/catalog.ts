@@ -1572,11 +1572,16 @@ export type importCatalogItemsResponse400 = {
   data: HttpValidationProblemDetails
   status: 400
 }
+
+export type importCatalogItemsResponse403 = {
+  data: ProblemDetails
+  status: 403
+}
     
 export type importCatalogItemsResponseSuccess = (importCatalogItemsResponse200) & {
   headers: Headers;
 };
-export type importCatalogItemsResponseError = (importCatalogItemsResponse400) & {
+export type importCatalogItemsResponseError = (importCatalogItemsResponse400 | importCatalogItemsResponse403) & {
   headers: Headers;
 };
 
@@ -1605,7 +1610,7 @@ export const importCatalogItems = async (importRequest: ImportRequest, options?:
 
 
 
-export const getImportCatalogItemsMutationOptions = <TError = HttpValidationProblemDetails,
+export const getImportCatalogItemsMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importCatalogItems>>, TError,{data: ImportRequest}, TContext>, request?: SecondParameter<typeof mawiFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof importCatalogItems>>, TError,{data: ImportRequest}, TContext> => {
 
@@ -1632,9 +1637,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ImportCatalogItemsMutationResult = NonNullable<Awaited<ReturnType<typeof importCatalogItems>>>
     export type ImportCatalogItemsMutationBody = ImportRequest
-    export type ImportCatalogItemsMutationError = HttpValidationProblemDetails
+    export type ImportCatalogItemsMutationError = HttpValidationProblemDetails | ProblemDetails
 
-    export const useImportCatalogItems = <TError = HttpValidationProblemDetails,
+    export const useImportCatalogItems = <TError = HttpValidationProblemDetails | ProblemDetails,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importCatalogItems>>, TError,{data: ImportRequest}, TContext>, request?: SecondParameter<typeof mawiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof importCatalogItems>>,

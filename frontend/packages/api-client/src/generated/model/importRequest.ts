@@ -4,7 +4,12 @@
  * Mawi.Api | v1
  * OpenAPI spec version: 1.0.0
  */
+import type { ImportRequestImages } from './importRequestImages';
 
 export interface ImportRequest {
   csv: string;
+  dryRun?: boolean;
+  /** @nullable */
+  images?: ImportRequestImages;
+  publish?: boolean;
 }

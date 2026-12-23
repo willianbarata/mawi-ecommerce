@@ -5,9 +5,17 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { ImportError } from './importError';
+import type { ImportWarning } from './importWarning';
+import type { ImportPreviewItem } from './importPreviewItem';
 
 export interface ImportResult {
+  dryRun: boolean;
   created: number;
   updated: number;
+  variants: number;
+  stockUnits: number;
+  photos: number;
   errors: ImportError[];
+  warnings: ImportWarning[];
+  items: ImportPreviewItem[];
 }

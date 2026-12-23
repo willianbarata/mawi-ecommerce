@@ -16,7 +16,10 @@ test('importa planilha e encontra item buscando sem acento', async ({ page }) =>
     await page.getByLabel('Conteúdo do CSV').fill(csv);
     await expect(page.getByLabel('Conteúdo do CSV')).toHaveValue(csv, { timeout: 1000 });
   }).toPass({ timeout: 30_000 });
-  await page.getByRole('button', { name: 'Importar', exact: true }).click();
+  await page.getByRole('button', { name: 'Conferir', exact: true }).click();
+  await expect(page.getByText('Nada foi gravado ainda.')).toBeVisible();
+  await expect(page.getByText('Linha 4')).toBeVisible();
+  await page.getByRole('button', { name: 'Importar 2 produto(s)' }).click();
   await expect(page.getByText('2 criados, 0 atualizados, 1 com erro.')).toBeVisible();
   await expect(page.getByText('Linha 4')).toBeVisible();
 
