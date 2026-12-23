@@ -234,6 +234,21 @@ public sealed class FilesModule : IModule, IModuleMigrator
             .Produces(StatusCodes.Status204NoContent)
             .WithName("DeleteFile");
 
+        // Usada em <img>, não pelo cliente gerado: por isso fica fora do OpenAPI. O cache é menor que a validade do link (1 h).
+        api.MapGet("/public/files/{id:guid}", async (Guid id, string? size, HttpContext http, IDispatcher d, CancellationToken ct) =>
+            {
+                var url = await d.Send(new GetPublicFileUrlQuery(id, size), ct);
+                if (url.IsFailure)
+                {
+                    return url.ToHttp();
+                }
+
+                http.Response.Headers.CacheControl = "private, max-age=1800";
+                return Results.Redirect(url.Value.ToString());
+            })
+            .AllowAnonymous()
+            .ExcludeFromDescription();
+
         g.MapGet("/usage", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GetStorageUsageQuery(), ct)).ToHttp())
             .RequirePermission(FilesPermissions.Read)
             .Produces<StorageUsageDto>()

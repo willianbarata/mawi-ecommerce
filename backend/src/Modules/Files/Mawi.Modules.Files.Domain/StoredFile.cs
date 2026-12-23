@@ -11,7 +11,7 @@ public enum FileStatus
 
 /// <summary>Regra por finalidade: tipos aceitos, tamanho máximo e se gera as versões WebP.</summary>
 /// <summary>Regras por finalidade; <paramref name="ReadPermission"/> restringe quem abre/apaga (ex.: fotos clínicas).</summary>
-public sealed record FilePolicy(string Purpose, IReadOnlyList<string> ContentTypes, long MaxBytes, bool ProcessImage, string? ReadPermission = null);
+public sealed record FilePolicy(string Purpose, IReadOnlyList<string> ContentTypes, long MaxBytes, bool ProcessImage, string? ReadPermission = null, bool IsPublic = false);
 
 /// <summary>Tipos permitidos por contexto (docs/20 §20.12).</summary>
 public static class FilePolicies
@@ -23,7 +23,8 @@ public static class FilePolicies
     public static readonly IReadOnlyDictionary<string, FilePolicy> All = new Dictionary<string, FilePolicy>
     {
         ["catalog_image"] = new("catalog_image", Images, 10 * MB, true),
-        ["logo"] = new("logo", Images, 2 * MB, true),
+        // Logo e ícone da aba: aparecem na loja, então qualquer visitante abre.
+        ["logo"] = new("logo", Images, 5 * MB, true, IsPublic: true),
         ["avatar"] = new("avatar", Images, 2 * MB, true),
         ["attachment"] = new("attachment", [.. Images, "application/pdf"], 20 * MB, false),
         ["document"] = new("document", ["application/pdf", "application/xml", "text/xml"], 10 * MB, false),

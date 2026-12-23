@@ -1448,39 +1448,6 @@ internal sealed class GenerateRobotsTxtHandler : IQueryHandler<GenerateRobotsTxt
     }
 }
 
-public sealed record GenerateGoogleMerchantFeedQuery(Guid StorefrontId, string Host) : IQuery<string>;
-
-internal sealed class GenerateGoogleMerchantFeedHandler : IQueryHandler<GenerateGoogleMerchantFeedQuery, string>
-{
-    public Task<Result<string>> Handle(GenerateGoogleMerchantFeedQuery q, CancellationToken cancellationToken)
-    {
-        var baseUrl = $"https://{q.Host}";
-        var sb = new StringBuilder();
-        sb.AppendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-        sb.AppendLine("<rss version=\"2.0\" xmlns:g=\"http://base.google.com/ns/1.0\">");
-        sb.AppendLine("  <channel>");
-        sb.AppendLine($"    <title>Catálogo Loja</title>");
-        sb.AppendLine($"    <link>{baseUrl}</link>");
-        sb.AppendLine("    <description>Feed de Produtos Google Merchant Center</description>");
-        sb.AppendLine("  </channel>");
-        sb.AppendLine("</rss>");
-
-        return Task.FromResult(Result.Success(sb.ToString()));
-    }
-}
-
-public sealed record GenerateMetaCatalogCsvQuery(Guid StorefrontId, string Host) : IQuery<string>;
-
-internal sealed class GenerateMetaCatalogCsvHandler : IQueryHandler<GenerateMetaCatalogCsvQuery, string>
-{
-    public Task<Result<string>> Handle(GenerateMetaCatalogCsvQuery q, CancellationToken cancellationToken)
-    {
-        var sb = new StringBuilder();
-        sb.AppendLine("id,title,description,availability,condition,price,link,image_link,brand");
-        return Task.FromResult(Result.Success(sb.ToString()));
-    }
-}
-
 // ==========================================
 // F4-BE-10: MODO VITRINE & LEADS
 // ==========================================

@@ -344,6 +344,7 @@ public sealed class CatalogModule : IModule, IModuleMigrator
         services.AddScoped<PublicPricing>();
         services.AddScoped<PublicCards>();
         services.AddScoped<ICatalogMenu, CatalogMenuService>();
+        services.AddScoped<IProductFeed, ProductFeed>();
         services.AddSingleton<ILabelRenderer, LabelRenderer>();
         services.AddScoped<IPricingService, PricingService>();
         services.AddScoped<ICatalogQueries>(sp => ActivatorUtilities.CreateInstance<CatalogQueriesAdapter>(sp));

@@ -15,8 +15,10 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { ApiError, okData, updateOrgSettings, useGetOrgSettings } from '@mawi/api-client';
 import { DEFAULT_BRAND, LoadingSkeleton, MawiThemePreview, PageContainer, PageHeader, StatCard, StickyActionBar, StatusChip, contrastRatio, bestTextColor, ensureAccessible } from '@mawi/ui';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { BrandImageField } from '@/features/branding/BrandImageField';
 
 const FONTS = ['Inter', 'Poppins', 'Nunito', 'Montserrat', 'Roboto'] as const;
 type Font = (typeof FONTS)[number];
@@ -30,6 +32,7 @@ export default function AparenciaPage() {
   const [secondary, setSecondary] = useState(DEFAULT_BRAND.secondary ?? DEFAULT_BRAND.primary);
   const [font, setFont] = useState<Font>('Inter');
   const [radius, setRadius] = useState<0 | 8 | 16>(8);
+  const t = useTranslations('storeAdmin.brandImage');
   const [logoUrl, setLogoUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -65,7 +68,7 @@ export default function AparenciaPage() {
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 6 }}>
           <Stack spacing={2}>
-            <TextField label="URL do logo" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} helperText="O envio de arquivo chega com o módulo de Arquivos (F2)." />
+            <BrandImageField label={t('logo')} hint={t('hint')} value={logoUrl} onChange={(url) => setLogoUrl(url ?? '')} />
             <Stack direction="row" spacing={2}>
               <TextField label="Cor principal" type="color" value={primary} onChange={(e) => setPrimary(e.target.value)} sx={{ flex: 1 }} />
               <TextField label="Cor secundária" type="color" value={secondary} onChange={(e) => setSecondary(e.target.value)} sx={{ flex: 1 }} />

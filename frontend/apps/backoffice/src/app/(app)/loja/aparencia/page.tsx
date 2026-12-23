@@ -24,6 +24,7 @@ import { formatMoney } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { BrandImageField } from '@/features/branding/BrandImageField';
 import { ImagePalette } from '@/features/storefront/ImagePalette';
 import { apiMessage, useStore } from '@/features/storefront/store';
 
@@ -142,8 +143,8 @@ export default function LojaAparenciaPage() {
                 {CARDS.map((c) => <ToggleButton key={c.value} value={c.value}>{t(`theme.${c.key}`)}</ToggleButton>)}
               </ToggleButtonGroup>
             </Box>
-            <TextField label={t('theme.logoUrl')} value={theme.logoUrl ?? ''} onChange={(e) => set({ logoUrl: e.target.value })} inputProps={{ inputMode: 'url' }} />
-            <TextField label={t('theme.faviconUrl')} value={theme.faviconUrl ?? ''} onChange={(e) => set({ faviconUrl: e.target.value })} inputProps={{ inputMode: 'url' }} />
+            <BrandImageField label={t('brandImage.logo')} hint={t('brandImage.hint')} value={theme.logoUrl} onChange={(logoUrl) => set({ logoUrl })} />
+            <BrandImageField label={t('brandImage.favicon')} hint={t('brandImage.faviconHint')} size="thumb" value={theme.faviconUrl} onChange={(faviconUrl) => set({ faviconUrl })} />
             {failure && <Alert severity="error">{failure}</Alert>}
           </Stack>
         </Grid>

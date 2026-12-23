@@ -279,6 +279,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mawi.Modules.Crm.Applicatio
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mawi.Modules.Crm.Infrastructure", "src\Modules\Crm\Mawi.Modules.Crm.Infrastructure\Mawi.Modules.Crm.Infrastructure.csproj", "{9AA43A3C-910D-4E5B-B58D-C5B264908409}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mawi.Modules.Ecommerce.UnitTests", "tests\Modules\Mawi.Modules.Ecommerce.UnitTests\Mawi.Modules.Ecommerce.UnitTests.csproj", "{4A04CF87-E283-4B68-8AFD-D9B9226D0E7E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -1585,6 +1587,18 @@ Global
 		{9AA43A3C-910D-4E5B-B58D-C5B264908409}.Release|x64.Build.0 = Release|Any CPU
 		{9AA43A3C-910D-4E5B-B58D-C5B264908409}.Release|x86.ActiveCfg = Release|Any CPU
 		{9AA43A3C-910D-4E5B-B58D-C5B264908409}.Release|x86.Build.0 = Release|Any CPU
+		{4A04CF87-E283-4B68-8AFD-D9B9226D0E7E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4A04CF87-E283-4B68-8AFD-D9B9226D0E7E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4A04CF87-E283-4B68-8AFD-D9B9226D0E7E}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{4A04CF87-E283-4B68-8AFD-D9B9226D0E7E}.Debug|x64.Build.0 = Debug|Any CPU
+		{4A04CF87-E283-4B68-8AFD-D9B9226D0E7E}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{4A04CF87-E283-4B68-8AFD-D9B9226D0E7E}.Debug|x86.Build.0 = Debug|Any CPU
+		{4A04CF87-E283-4B68-8AFD-D9B9226D0E7E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4A04CF87-E283-4B68-8AFD-D9B9226D0E7E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4A04CF87-E283-4B68-8AFD-D9B9226D0E7E}.Release|x64.ActiveCfg = Release|Any CPU
+		{4A04CF87-E283-4B68-8AFD-D9B9226D0E7E}.Release|x64.Build.0 = Release|Any CPU
+		{4A04CF87-E283-4B68-8AFD-D9B9226D0E7E}.Release|x86.ActiveCfg = Release|Any CPU
+		{4A04CF87-E283-4B68-8AFD-D9B9226D0E7E}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1724,5 +1738,6 @@ Global
 		{4F2F4739-BB1E-4B38-9337-98B27A2B4313} = {A019BA06-57CB-F52A-8261-4ACA215B3579}
 		{C11AECA2-CDBB-4626-8B04-162689C3AF67} = {A019BA06-57CB-F52A-8261-4ACA215B3579}
 		{9AA43A3C-910D-4E5B-B58D-C5B264908409} = {A019BA06-57CB-F52A-8261-4ACA215B3579}
+		{4A04CF87-E283-4B68-8AFD-D9B9226D0E7E} = {1E48AD5F-57CA-4A36-BBAA-BA7F7401AB86}
 	EndGlobalSection
 EndGlobal

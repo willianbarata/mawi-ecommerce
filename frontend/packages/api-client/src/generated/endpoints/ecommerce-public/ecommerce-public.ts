@@ -2120,7 +2120,7 @@ export type getApiV1PublicEcommerceFeedsGoogleMerchantXmlResponseSuccess = (getA
 
 export type getApiV1PublicEcommerceFeedsGoogleMerchantXmlResponse = (getApiV1PublicEcommerceFeedsGoogleMerchantXmlResponseSuccess)
 
-export const getGetApiV1PublicEcommerceFeedsGoogleMerchantXmlUrl = (params: GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams,) => {
+export const getGetApiV1PublicEcommerceFeedsGoogleMerchantXmlUrl = (params?: GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -2135,7 +2135,7 @@ export const getGetApiV1PublicEcommerceFeedsGoogleMerchantXmlUrl = (params: GetA
   return stringifiedParams.length > 0 ? `/api/v1/public/ecommerce/feeds/google-merchant.xml?${stringifiedParams}` : `/api/v1/public/ecommerce/feeds/google-merchant.xml`
 }
 
-export const getApiV1PublicEcommerceFeedsGoogleMerchantXml = async (params: GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams, options?: RequestInit): Promise<getApiV1PublicEcommerceFeedsGoogleMerchantXmlResponse> => {
+export const getApiV1PublicEcommerceFeedsGoogleMerchantXml = async (params?: GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams, options?: RequestInit): Promise<getApiV1PublicEcommerceFeedsGoogleMerchantXmlResponse> => {
   
   return mawiFetch<getApiV1PublicEcommerceFeedsGoogleMerchantXmlResponse>(getGetApiV1PublicEcommerceFeedsGoogleMerchantXmlUrl(params),
   {      
@@ -2157,7 +2157,7 @@ export const getGetApiV1PublicEcommerceFeedsGoogleMerchantXmlQueryKey = (params?
     }
 
     
-export const getGetApiV1PublicEcommerceFeedsGoogleMerchantXmlQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError = unknown>(params: GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+export const getGetApiV1PublicEcommerceFeedsGoogleMerchantXmlQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError = unknown>(params?: GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -2180,7 +2180,7 @@ export type GetApiV1PublicEcommerceFeedsGoogleMerchantXmlQueryError = unknown
 
 
 export function useGetApiV1PublicEcommerceFeedsGoogleMerchantXml<TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError = unknown>(
- params: GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError, TData>> & Pick<
+ params: undefined |  GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>,
           TError,
@@ -2190,7 +2190,7 @@ export function useGetApiV1PublicEcommerceFeedsGoogleMerchantXml<TData = Awaited
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetApiV1PublicEcommerceFeedsGoogleMerchantXml<TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError = unknown>(
- params: GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError, TData>> & Pick<
+ params?: GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>,
           TError,
@@ -2200,12 +2200,12 @@ export function useGetApiV1PublicEcommerceFeedsGoogleMerchantXml<TData = Awaited
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetApiV1PublicEcommerceFeedsGoogleMerchantXml<TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError = unknown>(
- params: GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+ params?: GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useGetApiV1PublicEcommerceFeedsGoogleMerchantXml<TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError = unknown>(
- params: GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+ params?: GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsGoogleMerchantXml>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -2233,7 +2233,7 @@ export type getApiV1PublicEcommerceFeedsMetaCatalogCsvResponseSuccess = (getApiV
 
 export type getApiV1PublicEcommerceFeedsMetaCatalogCsvResponse = (getApiV1PublicEcommerceFeedsMetaCatalogCsvResponseSuccess)
 
-export const getGetApiV1PublicEcommerceFeedsMetaCatalogCsvUrl = (params: GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams,) => {
+export const getGetApiV1PublicEcommerceFeedsMetaCatalogCsvUrl = (params?: GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -2248,7 +2248,7 @@ export const getGetApiV1PublicEcommerceFeedsMetaCatalogCsvUrl = (params: GetApiV
   return stringifiedParams.length > 0 ? `/api/v1/public/ecommerce/feeds/meta-catalog.csv?${stringifiedParams}` : `/api/v1/public/ecommerce/feeds/meta-catalog.csv`
 }
 
-export const getApiV1PublicEcommerceFeedsMetaCatalogCsv = async (params: GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams, options?: RequestInit): Promise<getApiV1PublicEcommerceFeedsMetaCatalogCsvResponse> => {
+export const getApiV1PublicEcommerceFeedsMetaCatalogCsv = async (params?: GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams, options?: RequestInit): Promise<getApiV1PublicEcommerceFeedsMetaCatalogCsvResponse> => {
   
   return mawiFetch<getApiV1PublicEcommerceFeedsMetaCatalogCsvResponse>(getGetApiV1PublicEcommerceFeedsMetaCatalogCsvUrl(params),
   {      
@@ -2270,7 +2270,7 @@ export const getGetApiV1PublicEcommerceFeedsMetaCatalogCsvQueryKey = (params?: G
     }
 
     
-export const getGetApiV1PublicEcommerceFeedsMetaCatalogCsvQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError = unknown>(params: GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+export const getGetApiV1PublicEcommerceFeedsMetaCatalogCsvQueryOptions = <TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError = unknown>(params?: GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -2293,7 +2293,7 @@ export type GetApiV1PublicEcommerceFeedsMetaCatalogCsvQueryError = unknown
 
 
 export function useGetApiV1PublicEcommerceFeedsMetaCatalogCsv<TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError = unknown>(
- params: GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError, TData>> & Pick<
+ params: undefined |  GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>,
           TError,
@@ -2303,7 +2303,7 @@ export function useGetApiV1PublicEcommerceFeedsMetaCatalogCsv<TData = Awaited<Re
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetApiV1PublicEcommerceFeedsMetaCatalogCsv<TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError = unknown>(
- params: GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError, TData>> & Pick<
+ params?: GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>,
           TError,
@@ -2313,12 +2313,12 @@ export function useGetApiV1PublicEcommerceFeedsMetaCatalogCsv<TData = Awaited<Re
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetApiV1PublicEcommerceFeedsMetaCatalogCsv<TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError = unknown>(
- params: GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+ params?: GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 
 export function useGetApiV1PublicEcommerceFeedsMetaCatalogCsv<TData = Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError = unknown>(
- params: GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+ params?: GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiV1PublicEcommerceFeedsMetaCatalogCsv>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

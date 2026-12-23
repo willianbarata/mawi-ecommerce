@@ -234,7 +234,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F4-BE-06 Reserva de estoque com expiração (RN-ECO-02). _(sessões de checkout com expiração automática de 30 minutos liberando reservas de estoque no módulo de vendas e estoque; use case `ExpireCheckoutSessionsCommand` e endpoint administrativo dedicado)_
 - [x] F4-BE-07 Avaliações (só compradores, moderação), favoritos, avise-me. _(avaliações `ProductReview` com verificação estrita de compra do item via `ISalesStorefrontService` CA-ECO-04 e fluxo de moderação com aprovação/rejeição; lista de desejos `Wishlist` por comprador; cadastro de interesse `BackInStockSubscription` com alerta de reposição)_
 - [x] F4-BE-08 Carrinho abandonado (jobs 1 h/24 h, consentimento). _(rastreamento de carrinhos abandonados com dados de contato e disparo de mensagens em dois estágios de 1h e 24h via `INotificationsService`, com registro anti-duplicação em `abandoned_cart_notifications` e consulta no backoffice)_
-- [x] F4-BE-09 Sitemap, robots, feeds Google Merchant e Meta por tenant. _(endpoints públicos geradores de XML sitemap padrão com URLs da loja, robots.txt com link dinâmico, feed XML RSS 2.0 do Google Merchant Center e catálogo CSV formatado para Meta/Facebook por tenant/host)_
+- [x] F4-BE-09 Sitemap, robots, feeds Google Merchant e Meta por tenant. _(endpoints públicos geradores de XML sitemap padrão com URLs da loja, robots.txt com link dinâmico, feed XML RSS 2.0 do Google Merchant Center e catálogo CSV formatado para Meta/Facebook por tenant/host; até 23/12/2026 os dois feeds saíam sem produtos — agora trazem os itens publicados com foto, preço, estoque e variações)_
 - [x] F4-BE-10 Modo "Catálogo WhatsApp" e modo vitrine (lead para o CRM). _(modo WhatsApp com formatação de link `wa.me` com detalhes do pedido; modo vitrine com entidade `ShowcaseLead`, captura pública de leads com interesse e gestão administrativa de status no CRM)_
 
 ### Frontend (storefront)
@@ -252,7 +252,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F4-FE-09a Aparência: puxar cores de uma imagem e prévia com a marca escolhida; atalho "Cardápio" só com o módulo ativo. *(pedido do Willian em 23/12/2026)*
 - [x] F4-FE-10 Páginas, menus, banners, políticas, SEO, domínio. *(painel → Loja virtual: dados/domínio/WhatsApp/SEO/pixels, banners, páginas, menus do topo e rodapé, políticas com geração dos textos padrão; imagens por endereço — envio de arquivo pendente)*
 - [ ] F4-FE-11 Configuração de frete (inclusive mapa de raio) e de pagamentos online. *(parcial: regras de frete por CEP, bairro, raio, frete grátis e retirada no painel; falta o mapa do raio)*
-- [ ] F4-FE-12 Avaliações, carrinhos abandonados, marketing (pixels/feeds). *(parcial: painel → Loja virtual → Avaliações, carrinhos e contatos — moderação, carrinhos abandonados com botão de WhatsApp e funil dos contatos da vitrine; pixels ficam em Dados e domínio; falta tela dos feeds e relatórios)*
+- [ ] F4-FE-12 Avaliações, carrinhos abandonados, marketing (pixels/feeds). *(parcial: painel → Loja virtual → Avaliações, carrinhos e contatos — moderação, carrinhos abandonados com botão de WhatsApp e funil dos contatos da vitrine; pixels ficam em Dados e domínio; tela do Google Shopping com link e passo a passo em Loja virtual → Google Shopping; faltam a tela do catálogo da Meta e relatórios)*
 
 ### Testes
 - [ ] F4-QA-01 CA-ECO-01..06.

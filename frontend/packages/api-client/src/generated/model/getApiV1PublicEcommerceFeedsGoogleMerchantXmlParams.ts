@@ -6,5 +6,7 @@
  */
 
 export type GetApiV1PublicEcommerceFeedsGoogleMerchantXmlParams = {
-storefrontId: string;
+storefrontId?: string;
+ageGroup?: string;
+gender?: string;
 };

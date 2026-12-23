@@ -6,5 +6,5 @@
  */
 
 export type GetApiV1PublicEcommerceFeedsMetaCatalogCsvParams = {
-storefrontId: string;
+storefrontId?: string;
 };

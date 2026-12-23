@@ -59,7 +59,7 @@ loja, cardápio digital ([31](31-cardapio-restaurante.md)) e agenda online ([32]
 **Marketing**
 - Cupons, frete grátis, promoções do núcleo.
 - Pixels: Meta, Google Analytics 4, Google Ads, TikTok (configuração sem código) com eventos de e-commerce padrão.
-- Feed de produtos para Google Merchant Center e Catálogo do Meta (Instagram Shopping/WhatsApp catálogo).
+- Feed de produtos para Google Merchant Center e Catálogo do Meta (Instagram Shopping/WhatsApp catálogo). A loja é a do domínio; cada variação é uma oferta, com o mesmo preço e estoque da vitrine. Produto sem foto ou sem preço fica de fora. Idade e gênero (exigidos pelo Google para roupas e calçados) vão no link (`ageGroup`, `gender`), escolhidos no painel.
 - Pop-up de captura (cupom de primeira compra) com consentimento.
 
 **Marketplaces** (🔵 fase futura): Mercado Livre, Shopee, Amazon via integrador (ex.: hub) ou API direta — catálogo e estoque sincronizados, pedidos entrando no `sales`.

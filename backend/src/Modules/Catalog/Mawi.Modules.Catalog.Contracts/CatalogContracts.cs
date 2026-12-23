@@ -150,3 +150,14 @@ public interface ICatalogMenu
 public sealed record PosCatalogVariant(Guid Id, string Label, string? Sku, string? Barcode, decimal Price);
 
 public sealed record PosCatalogItem(Guid Id, string Name, string? Sku, IReadOnlyList<string> Barcodes, string Unit, bool Fractional, string Type, decimal Price, bool TrackStock, IReadOnlyList<PosCatalogVariant> Variants);
+
+// ---------- Lista de produtos para Google e Meta (F4-BE-09) ----------
+
+/// <summary>Uma oferta: o produto ou, quando há grade, cada variação (<see cref="ItemId"/> agrupa). Foto relativa = na própria loja.</summary>
+public sealed record FeedProduct(Guid Id, Guid ItemId, string Slug, string Name, string Description, decimal Price, decimal? CompareAtPrice, bool Available, IReadOnlyList<Uri> Images, string? Brand, string? Category, string? Barcode, IReadOnlyDictionary<string, string> Attributes);
+
+public interface IProductFeed
+{
+    /// <summary>Produtos à venda na loja virtual, com foto e preço; <c>null</c> quando o domínio não é de nenhuma loja.</summary>
+    Task<IReadOnlyList<FeedProduct>?> ListAsync(CancellationToken cancellationToken);
+}

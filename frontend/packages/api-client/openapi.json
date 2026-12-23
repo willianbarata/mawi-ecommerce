@@ -10523,10 +10523,23 @@
           {
             "name": "storefrontId",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "ageGroup",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gender",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -10546,7 +10559,6 @@
           {
             "name": "storefrontId",
             "in": "query",
-            "required": true,
             "schema": {
               "type": "string",
               "format": "uuid"

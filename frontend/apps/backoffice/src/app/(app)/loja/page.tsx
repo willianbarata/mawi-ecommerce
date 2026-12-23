@@ -16,6 +16,7 @@ import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined
 import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import PaletteOutlinedIcon from '@mui/icons-material/PaletteOutlined';
+import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
 import StorefrontOutlinedIcon from '@mui/icons-material/StorefrontOutlined';
 import ViewCarouselOutlinedIcon from '@mui/icons-material/ViewCarouselOutlined';
 import { publishStorefront, setStorefrontMaintenance, unpublishStorefront } from '@mawi/api-client';
@@ -68,6 +69,7 @@ export default function LojaPage() {
     { href: '/loja/politicas', title: t('sections.policies'), hint: t('sections.policiesHint'), icon: <GavelOutlinedIcon /> },
     { href: '/loja/frete', title: t('sections.shipping'), hint: t('sections.shippingHint'), icon: <LocalShippingOutlinedIcon /> },
     { href: '/loja/marketing', title: t('sections.marketing'), hint: t('sections.marketingHint'), icon: <CampaignOutlinedIcon /> },
+    { href: '/loja/google', title: t('sections.google'), hint: t('sections.googleHint'), icon: <ShoppingBagOutlinedIcon /> },
   ];
 
   return (

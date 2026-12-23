@@ -271,6 +271,25 @@ internal static class FileAccess
         FilePolicies.For(file.Purpose) is { IsSuccess: true } policy && (policy.Value.ReadPermission is null || user.HasPermission(policy.Value.ReadPermission));
 }
 
+/// <summary>Link assinado de um arquivo público (logo) da empresa do domínio. O endereço da rota é permanente; o link, não.</summary>
+public sealed record GetPublicFileUrlQuery(Guid Id, string? Size) : IQuery<Uri>;
+
+internal sealed class GetPublicFileUrlHandler(ITenantContext tenant, IFileRepository repository, FileMapper mapper) : IQueryHandler<GetPublicFileUrlQuery, Uri>
+{
+    public async Task<Result<Uri>> Handle(GetPublicFileUrlQuery r, CancellationToken cancellationToken)
+    {
+        if (!tenant.HasTenant
+            || await repository.GetAsync(r.Id, cancellationToken) is not { Status: FileStatus.Ready } file
+            || FilePolicies.For(file.Purpose) is not { IsSuccess: true, Value.IsPublic: true })
+        {
+            return FileErrors.NotFound;
+        }
+
+        var dto = await mapper.ToDtoAsync(file, cancellationToken);
+        return (dto.Variants.FirstOrDefault(v => v.Name == (r.Size ?? "medium"))?.Url ?? dto.Url)!;
+    }
+}
+
 public sealed record DeleteFileCommand(Guid Id) : ICommand;
 
 internal sealed class DeleteFileHandler(IFileRepository repository, IFileStorage storage, ICurrentUser user) : ICommandHandler<DeleteFileCommand>

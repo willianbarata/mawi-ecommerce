@@ -41,6 +41,7 @@ Status: Rascunho v0.1 · 2026-11-24
 - **Por tenant**: `primary`, `secondary`, logo, fonte (lista curada: Inter, Poppins, Nunito, Montserrat, Roboto), raio de borda (0/8/16), densidade. O tema é montado em tempo de execução a partir de `GET /me/context` (backoffice) ou `GET /public/store` (storefront).
 - Contraste garantido: ao escolher a cor, o sistema calcula `contrastText` e **bloqueia combinações abaixo de WCAG AA (4,5:1)**, sugerindo um tom ajustado.
 - **Cores a partir de uma imagem** (loja virtual → Aparência): logo, foto de perfil ou print viram uma sugestão de paleta já com contraste. A leitura é no navegador, sem enviar o arquivo, e nada muda até salvar.
+- **Logo e ícone são enviados como arquivo** (finalidade `logo`), nunca por URL digitada. O tema guarda o endereço permanente `/api/v1/public/files/{id}`, que redireciona para o link assinado do storage.
 - Prévias de marca dentro do painel usam `MawiThemePreview`: um `MawiThemeProvider` aninhado herda as variáveis CSS do painel e mostra a cor errada.
 - Cores semânticas fixas (não personalizáveis): `success`, `warning`, `error`, `info`, cores de status (pedido, OS, agenda, mesa) consistentes em todos os apps.
 - Escala de espaçamento 4/8 px; tipografia com escala responsiva (`responsiveFontSizes`).

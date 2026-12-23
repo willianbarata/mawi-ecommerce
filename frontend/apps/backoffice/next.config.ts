@@ -12,6 +12,10 @@ const config: NextConfig = {
   // Pacotes do monorepo são TypeScript puro (sem build): o Next transpila.
   transpilePackages: ['@mawi/ui', '@mawi/utils', '@mawi/i18n', '@mawi/api-client'],
   poweredByHeader: false,
+  // Logo enviado: mesmo endereço da loja, mas aqui a empresa vem da sessão (BFF).
+  async rewrites() {
+    return [{ source: '/api/v1/public/files/:id', destination: '/api/bff/api/v1/public/files/:id' }];
+  },
   async headers() {
     return [
       {

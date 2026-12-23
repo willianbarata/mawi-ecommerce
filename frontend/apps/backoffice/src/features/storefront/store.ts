@@ -25,6 +25,15 @@ export function storeUrl(store: StorefrontAdminDto): string {
   return host.startsWith('http') ? host : `https://${host}`;
 }
 
+export const FEED_AGES = ['newborn', 'infant', 'toddler', 'kids', 'adult'] as const;
+export const FEED_GENDERS = ['unisex', 'female', 'male'] as const;
+
+/** Link da lista de produtos que o lojista cadastra no Google Merchant Center. */
+export function googleFeedUrl(store: StorefrontAdminDto, ageGroup: string, gender: string): string {
+  const params = new URLSearchParams({ ...(ageGroup && { ageGroup }), ...(gender && { gender }) }).toString();
+  return `${storeUrl(store)}/api/v1/public/ecommerce/feeds/google-merchant.xml${params && `?${params}`}`;
+}
+
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const isSlug = (v: string) => SLUG.test(v);
 

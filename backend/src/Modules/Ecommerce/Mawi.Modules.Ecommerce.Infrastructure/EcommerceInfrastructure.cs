@@ -764,18 +764,16 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
             return Results.Content(result.Value, "text/plain");
         });
 
-        pub.MapGet("/feeds/google-merchant.xml", async (Guid storefrontId, IDispatcher mediator, HttpContext http, CancellationToken ct) =>
+        pub.MapGet("/feeds/google-merchant.xml", async (Guid? storefrontId, string? ageGroup, string? gender, IDispatcher mediator, HttpContext http, CancellationToken ct) =>
         {
-            var host = http.Request.Host.Value ?? "localhost";
-            var result = await mediator.Send(new GenerateGoogleMerchantFeedQuery(storefrontId, host), ct);
-            return Results.Content(result.Value, "application/xml");
+            var result = await mediator.Send(new GenerateGoogleMerchantFeedQuery(StoreHost(http), ageGroup, gender), ct);
+            return result.IsFailure ? result.ToHttp() : Results.Content(result.Value, "application/xml", System.Text.Encoding.UTF8);
         });
 
-        pub.MapGet("/feeds/meta-catalog.csv", async (Guid storefrontId, IDispatcher mediator, HttpContext http, CancellationToken ct) =>
+        pub.MapGet("/feeds/meta-catalog.csv", async (Guid? storefrontId, IDispatcher mediator, HttpContext http, CancellationToken ct) =>
         {
-            var host = http.Request.Host.Value ?? "localhost";
-            var result = await mediator.Send(new GenerateMetaCatalogCsvQuery(storefrontId, host), ct);
-            return Results.Content(result.Value, "text/csv");
+            var result = await mediator.Send(new GenerateMetaCatalogCsvQuery(StoreHost(http)), ct);
+            return result.IsFailure ? result.ToHttp() : Results.Content(result.Value, "text/csv", System.Text.Encoding.UTF8);
         });
 
         // ------------------------------------------

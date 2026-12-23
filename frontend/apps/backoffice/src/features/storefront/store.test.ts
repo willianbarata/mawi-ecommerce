@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isJsonObject, isMenuUrl, isSlug, storeUrl } from './store';
+import type { StorefrontAdminDto } from '@mawi/api-client';
+import { googleFeedUrl, isJsonObject, isMenuUrl, isSlug, storeUrl } from './store';
 
 describe('configuração da loja virtual', () => {
   it('endereço de página: minúsculas, números e hífen', () => {
@@ -28,5 +29,12 @@ describe('configuração da loja virtual', () => {
     const base = { primaryDomain: 'bella.mawi.app', customDomain: null } as Parameters<typeof storeUrl>[0];
     expect(storeUrl(base)).toBe('https://bella.mawi.app');
     expect(storeUrl({ ...base, customDomain: 'www.bella.com.br' })).toBe('https://www.bella.com.br');
+  });
+
+  it('link do Google usa o domínio próprio e só leva idade e gênero quando escolhidos', () => {
+    const store = { primaryDomain: 'loja.mawi.app', customDomain: 'mawibaby.com' } as StorefrontAdminDto;
+    const base = 'https://mawibaby.com/api/v1/public/ecommerce/feeds/google-merchant.xml';
+    expect(googleFeedUrl(store, '', '')).toBe(base);
+    expect(googleFeedUrl(store, 'kids', 'unisex')).toBe(`${base}?ageGroup=kids&gender=unisex`);
   });
 });

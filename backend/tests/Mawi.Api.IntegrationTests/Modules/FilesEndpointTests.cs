@@ -64,6 +64,29 @@ public sealed class FilesEndpointTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task Logo_abre_na_loja_por_endereco_permanente_e_foto_comum_nao()
+    {
+        var c = Owner();
+        var host = $"logo-{Guid.NewGuid():N}.mawi.test";
+        (await c.PutAsJsonAsync("/api/v1/storefront", new { name = "Loja Logo", type = "Ecommerce", primaryDomain = host })).EnsureSuccessStatusCode();
+        var logo = (await (await UploadAsync(c, Png(800, 400), "logo.png", "image/png", "logo")).Content.ReadFromJsonAsync<FileRow>())!;
+        var photo = (await (await UploadAsync(c, Png(50, 50), "foto.png", "image/png")).Content.ReadFromJsonAsync<FileRow>())!;
+
+        var shopper = fixture.Factory.CreateClient(new() { AllowAutoRedirect = false });
+        shopper.DefaultRequestHeaders.Add("X-Forwarded-Host", host);
+        var medium = await shopper.GetAsync($"/api/v1/public/files/{logo.Id}");
+        medium.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+        medium.Headers.Location!.ToString().ShouldContain("medium.webp");
+        (await shopper.GetAsync($"/api/v1/public/files/{logo.Id}?size=thumb")).Headers.Location!.ToString().ShouldContain("thumb.webp");
+        (await shopper.GetAsync($"/api/v1/public/files/{photo.Id}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        // O painel não tem domínio de loja: a empresa vem da sessão.
+        var panel = fixture.Factory.CreateClient(new() { AllowAutoRedirect = false });
+        panel.DefaultRequestHeaders.Authorization = c.DefaultRequestHeaders.Authorization;
+        (await panel.GetAsync($"/api/v1/public/files/{logo.Id}")).StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    }
+
+    [Fact]
     public async Task Recusa_tipo_nao_permitido_e_conteudo_disfarcado()
     {
         var c = Owner();

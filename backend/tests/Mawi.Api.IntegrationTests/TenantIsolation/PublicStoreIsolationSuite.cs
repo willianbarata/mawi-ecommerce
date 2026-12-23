@@ -288,6 +288,13 @@ public static class PublicIsolationScenarios
         new("GET", "/api/v1/public/menu/preorders/options", async (w, b, _) => await NoSecret(await b.GetAsync("/api/v1/public/menu/preorders/options"))),
         new("POST", "/api/v1/public/menu/preorders", async (w, b, _) => await Blocked(await b.PostAsJsonAsync("/api/v1/public/menu/preorders", new { customerName = "Invasor", customerPhone = "11977776666", readyDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(5).ToString("yyyy-MM-dd"), items = new[] { new { clientId = Guid.NewGuid(), itemId = w.FoodItemA, quantity = 1m } } }), HttpStatusCode.BadRequest)),
         new("GET", "/api/v1/public/menu/preorders/{token}", async (w, b, _) => await Blocked(await b.GetAsync($"/api/v1/public/menu/preorders/{w.PreorderTokenA}"), HttpStatusCode.NotFound)),
+        // Logo da marca (Files): o arquivo da A não abre no domínio da B.
+        new("GET", "/api/v1/public/files/{id:guid}", async (w, b, _) =>
+        {
+            var logo = await Mawi.Api.IntegrationTests.Modules.FilesEndpointTests.UploadAsync(w.AdminA, Mawi.Api.IntegrationTests.Modules.FilesEndpointTests.Png(20, 20), "logo.png", "image/png", "logo");
+            var id = (await logo.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+            await Blocked(await b.GetAsync($"/api/v1/public/files/{id}"), HttpStatusCode.NotFound);
+        }),
         // Agenda online (F9): serviço, profissional e reserva da A não existem no domínio da B.
         new("GET", "/api/v1/public/booking/services", async (w, b, _) => await NoSecret(await b.GetAsync("/api/v1/public/booking/services"))),
         new("GET", "/api/v1/public/booking/professionals", async (w, b, _) => await NoSecret(await b.GetAsync($"/api/v1/public/booking/professionals?serviceId={w.BookingServiceA}"))),
