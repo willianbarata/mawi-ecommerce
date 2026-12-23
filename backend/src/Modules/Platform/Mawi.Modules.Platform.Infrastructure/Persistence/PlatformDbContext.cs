@@ -125,9 +125,10 @@ internal sealed class TenantServices(PlatformDbContext db, ITenantContext contex
 
     private sealed record Snapshot(TenantStatus Status, string[] Modules, bool AllowsWrites, bool IsAccessible);
 
+    /// <summary>Tenant sem cadastro na plataforma (testes/dados legados) não é bloqueado, como em <see cref="CheckAsync"/>.</summary>
     public async Task<bool> IsEnabledAsync(string moduleCode, CancellationToken cancellationToken = default) =>
         ModuleCodes.Core.Contains(moduleCode) ||
-        (context.TenantId is { } id && (await GetSnapshotAsync(id, cancellationToken))?.Modules.Contains(moduleCode) == true);
+        (context.TenantId is { } id && (await GetSnapshotAsync(id, cancellationToken))?.Modules.Contains(moduleCode) != false);
 
     public async Task<IReadOnlyCollection<string>> GetEnabledAsync(CancellationToken cancellationToken = default)
     {

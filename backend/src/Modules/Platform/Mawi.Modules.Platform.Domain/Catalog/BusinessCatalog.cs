@@ -64,12 +64,12 @@ public static class BusinessCatalog
     /// <summary>Os ~200 segmentos atendidos e seu perfil (docs/01 §2). Usado na busca do onboarding.</summary>
     public static IReadOnlyList<Segment> Segments { get; } = BuildSegments();
 
-    /// <summary>Busca por segmento ignorando acentos e caixa: "pizza" → Pizzarias.</summary>
-    public static IReadOnlyList<Segment> SearchSegments(string? query, int limit = 20)
+    /// <summary>Busca por segmento ignorando acentos e caixa: "pizza" → Pizzarias. Sem corte: quem só rola a lista precisa ver todos.</summary>
+    public static IReadOnlyList<Segment> SearchSegments(string? query)
     {
         if (string.IsNullOrWhiteSpace(query))
         {
-            return Segments.Take(limit).ToList();
+            return Segments;
         }
 
         var terms = Normalize.RemoveDiacritics(query).ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -78,7 +78,6 @@ public static class BusinessCatalog
             .Where(x => terms.All(t => x.Text.Contains(t, StringComparison.Ordinal)))
             .OrderBy(x => x.Text.StartsWith(terms[0], StringComparison.Ordinal) ? 0 : 1)
             .ThenBy(x => x.Text.Length)
-            .Take(limit)
             .Select(x => x.Segment)
             .ToList();
     }

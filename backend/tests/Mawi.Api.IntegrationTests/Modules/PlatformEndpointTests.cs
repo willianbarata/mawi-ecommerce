@@ -44,6 +44,22 @@ public sealed class PlatformEndpointTests(ApiFixture fixture)
         return (signup, owner, email);
     }
 
+    [Theory]
+    [InlineData("retail", HttpStatusCode.NotFound)]
+    [InlineData("food_service", HttpStatusCode.OK)]
+    public async Task Cardapio_publico_so_existe_com_o_modulo_ativo(string profile, HttpStatusCode expected)
+    {
+        var (_, owner, _) = await SignupAsync(profile);
+        var host = $"loja-{Guid.NewGuid():N}.mawi.test";
+        (await owner.PutAsJsonAsync("/api/v1/storefront", new { name = "Loja Teste", type = "Ecommerce", primaryDomain = host })).EnsureSuccessStatusCode();
+        (await owner.PostAsync("/api/v1/storefront/publish", null)).EnsureSuccessStatusCode();
+
+        var shopper = Anonymous;
+        shopper.DefaultRequestHeaders.Add("X-Forwarded-Host", host);
+        (await shopper.GetAsync("/api/v1/public/storefront")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await shopper.GetAsync("/api/v1/public/menu")).StatusCode.ShouldBe(expected);
+    }
+
     [Fact]
     public async Task Busca_de_segmentos_ignora_acentos()
     {

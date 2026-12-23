@@ -19,11 +19,12 @@ import SearchIcon from '@mui/icons-material/Search';
 import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
 import SmartphoneIcon from '@mui/icons-material/Smartphone';
 import { ApiError, getStorefrontTheme, saveStorefrontTheme, type SaveStorefrontThemeRequest } from '@mawi/api-client';
-import { DEFAULT_BRAND, LoadingSkeleton, MawiThemeProvider, PageContainer, PageHeader, StickyActionBar, bestTextColor, contrastRatio, ensureAccessible } from '@mawi/ui';
+import { DEFAULT_BRAND, LoadingSkeleton, MawiThemePreview, PageContainer, PageHeader, StickyActionBar, bestTextColor, contrastRatio, ensureAccessible } from '@mawi/ui';
 import { formatMoney } from '@mawi/utils';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ImagePalette } from '@/features/storefront/ImagePalette';
 import { apiMessage, useStore } from '@/features/storefront/store';
 
 const FONTS = ['Inter', 'Poppins', 'Nunito', 'Montserrat', 'Roboto'] as const;
@@ -108,6 +109,9 @@ export default function LojaAparenciaPage() {
         <Grid size={{ xs: 12, md: 5 }}>
           <Stack spacing={2.5}>
             <Typography variant="subtitle1">{t('theme.colors')}</Typography>
+            <ImagePalette
+              onApply={(p) => set({ primaryColor: hex6(p.primary), secondaryColor: hex6(p.secondary), accentColor: hex6(p.accent), backgroundColor: hex6(p.background), textColor: hex6(p.text) })}
+            />
             <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap' }}>
               {color('primaryColor', t('theme.primary'))}
               {color('secondaryColor', t('theme.secondary'))}
@@ -172,7 +176,7 @@ function StorePreview({ theme, name, device }: { theme: SaveStorefrontThemeReque
 
   return (
     <Box sx={{ mx: 'auto', width: mobile ? 360 : '100%', maxWidth: '100%', border: 8, borderColor: 'grey.900', borderRadius: mobile ? 5 : 2, overflow: 'hidden', transition: 'width .2s' }}>
-      <MawiThemeProvider brand={brand}>
+      <MawiThemePreview brand={brand}>
         <Box sx={{ bgcolor: theme.backgroundColor, color: theme.textColor, minHeight: 420, fontFamily: brand.fontFamily }}>
           <Box sx={{ bgcolor: 'secondary.main', color: 'secondary.contrastText', textAlign: 'center', py: 0.5, fontSize: 12, fontWeight: 600 }}>{t('banners.positions.TopBar')}</Box>
           <Stack direction="row" spacing={1.5} sx={{ bgcolor: 'primary.main', color: 'primary.contrastText', px: 2, py: 1.5, alignItems: 'center' }}>
@@ -202,7 +206,7 @@ function StorePreview({ theme, name, device }: { theme: SaveStorefrontThemeReque
             <Button variant="contained" fullWidth sx={{ mt: 2 }}>{t('theme.sampleBuy')}</Button>
           </Box>
         </Box>
-      </MawiThemeProvider>
+      </MawiThemePreview>
     </Box>
   );
 }

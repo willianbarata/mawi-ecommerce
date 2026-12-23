@@ -21,3 +21,12 @@ export function MawiThemeProvider({ brand, mode = 'light', children }: MawiTheme
     </ThemeProvider>
   );
 }
+
+/**
+ * Prévia de outra marca dentro de um app que já tem tema. Usa cores diretas porque o MUI não gera as
+ * variáveis CSS de um provedor aninhado, e a prévia sairia com a marca do app. Sem CssBaseline, que é global.
+ */
+export function MawiThemePreview({ brand, children }: { brand: TenantBrand; children: ReactNode }) {
+  const theme = useMemo(() => createMawiTheme(brand, 'light', false), [brand]);
+  return <ThemeProvider theme={theme}>{children}</ThemeProvider>;
+}

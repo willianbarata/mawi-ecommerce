@@ -48,9 +48,10 @@ declare module '@mui/material/styles' {
 
 /**
  * Tema white label: tokens da marca do tenant + semântica fixa da plataforma.
+ * `cssVariables` só é desligado nas prévias (MawiThemePreview).
  * Mobile-first: alvo de toque de 48 px e fonte de input ≥ 16 px (sem zoom no iOS).
  */
-export function createMawiTheme(brand: TenantBrand = DEFAULT_BRAND, mode: 'light' | 'dark' = 'light'): Theme {
+export function createMawiTheme(brand: TenantBrand = DEFAULT_BRAND, mode: 'light' | 'dark' = 'light', cssVariables = true): Theme {
   const primary = ensureAccessible(brand.primary);
   const secondary = ensureAccessible(brand.secondary ?? DEFAULT_BRAND.secondary!);
   const radius = brand.radius ?? 8;
@@ -58,7 +59,7 @@ export function createMawiTheme(brand: TenantBrand = DEFAULT_BRAND, mode: 'light
   const status = Object.fromEntries(Object.entries(statusColors).map(([k, v]) => [k, v[mode]])) as Record<StatusTone, string>;
 
   const theme = createTheme({
-    cssVariables: true,
+    cssVariables,
     palette: {
       mode,
       primary: { main: primary, contrastText: bestTextColor(primary) },

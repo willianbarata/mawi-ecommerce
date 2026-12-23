@@ -775,11 +775,12 @@ public sealed class MenuReader(ITenantContext tenant, ICatalogMenu catalogMenu, 
         MenuPeriod.CategoryVisible(item.CategoryId, periods, local);
 }
 
-internal sealed class GetPublicMenuHandler(ITenantContext tenant, SettingsProvider settingsProvider, MenuReader reader, IClock clock) : IQueryHandler<GetPublicMenuQuery, PublicMenuDto>
+internal sealed class GetPublicMenuHandler(ITenantContext tenant, IModuleAccess modules, SettingsProvider settingsProvider, MenuReader reader, IClock clock) : IQueryHandler<GetPublicMenuQuery, PublicMenuDto>
 {
     public async Task<Result<PublicMenuDto>> Handle(GetPublicMenuQuery request, CancellationToken cancellationToken)
     {
-        if (!tenant.HasTenant)
+        // Sem o módulo não há cardápio: a loja de varejo não mostra o atalho "Cardápio" no topo.
+        if (!tenant.HasTenant || !await modules.IsEnabledAsync(FoodserviceModuleInfo.Code, cancellationToken))
         {
             return FoodserviceErrors.NotFound;
         }

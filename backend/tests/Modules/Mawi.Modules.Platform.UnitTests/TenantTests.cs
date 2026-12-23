@@ -83,4 +83,12 @@ public sealed class TenantTests
         BusinessCatalog.Segments.ShouldAllBe(s => BusinessCatalog.FindProfile(s.ProfileCode) != null);
         BusinessCatalog.SearchSegments("pizza").ShouldContain(s => s.Name == "Pizzarias");
     }
+
+    [Fact]
+    public void Busca_de_segmentos_nao_corta_a_lista()
+    {
+        BusinessCatalog.SearchSegments(null).Count.ShouldBe(BusinessCatalog.Segments.Count);
+        BusinessCatalog.SearchSegments("lojas").Count.ShouldBeGreaterThan(20);
+        BusinessCatalog.SearchSegments("roupa").ShouldContain(s => s.Name == "Lojas de roupas infantis");
+    }
 }
