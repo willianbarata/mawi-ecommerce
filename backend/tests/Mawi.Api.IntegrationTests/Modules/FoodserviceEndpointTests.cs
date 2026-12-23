@@ -149,7 +149,7 @@ public static class FoodSetup
     {
         type,
         lines = new[] { HalfAndHalf(w) },
-        customer = new { name = "Maria Cliente", phone = "(11) 97777-6666", email = (string?)null },
+        customer = new { name = "Maria Cliente", phone = "(11) 97777-6666", email = "maria@teste.com" },
         address = type == "Delivery" ? Address(cep!) : null,
         paymentMethod = payment,
         changeFor,

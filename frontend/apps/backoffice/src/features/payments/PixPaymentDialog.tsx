@@ -13,8 +13,9 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { ApiError, createPixCharge, getCharge, okData, simulateChargePaid, type ChargeDto } from '@mawi/api-client';
 import { ResponsiveDialog } from '@mawi/ui';
 import { formatMoney } from '@mawi/utils';
+import { useTranslations } from 'next-intl';
 import QRCode from 'qrcode';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** mm:ss até o vencimento (nunca negativo). */
 export function remaining(expiresAt: string, now: number): string {
@@ -27,6 +28,9 @@ export function remaining(expiresAt: string, now: number): string {
  * A confirmação vem do PSP (RN-PAY-01) — a tela só consulta. No PSP de testes há o botão "Simular pagamento".
  */
 export function PixPaymentDialog({ orderId, onClose, onPaid }: { orderId: string; onClose: () => void; onPaid: () => void }) {
+  const t = useTranslations('paymentAccount');
+  const [askEmail, setAskEmail] = useState(false);
+  const [email, setEmail] = useState('');
   const [charge, setCharge] = useState<ChargeDto | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,16 +39,24 @@ export function PixPaymentDialog({ orderId, onClose, onPaid }: { orderId: string
   const onPaidRef = useRef(onPaid);
   onPaidRef.current = onPaid;
 
-  useEffect(() => {
-    createPixCharge({ orderId })
-      .then(async (r) => {
-        const c = okData(r);
-        if (!c) return;
-        setCharge(c);
-        if (c.pixCode) setQr(await QRCode.toDataURL(c.pixCode, { width: 280, margin: 1, errorCorrectionLevel: 'M' }));
-      })
-      .catch((e) => setError(e instanceof ApiError ? e.message : 'Não foi possível gerar o Pix.'));
+  const issue = useCallback(async (payerEmail: string | null) => {
+    setError(null);
+    try {
+      const c = okData(await createPixCharge({ orderId, payerEmail }));
+      if (!c) return;
+      setAskEmail(false);
+      setCharge(c);
+      if (c.pixCode) setQr(await QRCode.toDataURL(c.pixCode, { width: 280, margin: 1, errorCorrectionLevel: 'M' }));
+    } catch (e) {
+      // O Mercado Pago exige o e-mail de quem paga (RN-PAY-20): pergunta só quando a API pede.
+      if (e instanceof ApiError && e.code === 'payments.payer_email_required') setAskEmail(true);
+      else setError(e instanceof ApiError ? e.message : 'Não foi possível gerar o Pix.');
+    }
   }, [orderId]);
+
+  useEffect(() => {
+    void issue(null);
+  }, [issue]);
 
   // Relógio do contador e consulta da confirmação.
   useEffect(() => {
@@ -108,7 +120,13 @@ export function PixPaymentDialog({ orderId, onClose, onPaid }: { orderId: string
     >
       <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center', minWidth: { sm: 360 }, py: 1 }}>
         {error && <Alert severity="error" sx={{ width: '100%' }}>{error}</Alert>}
-        {!charge && !error && <CircularProgress aria-label="Gerando Pix" />}
+        {!charge && askEmail && (
+          <Stack component="form" spacing={2} sx={{ width: '100%' }} onSubmit={(e) => (e.preventDefault(), void issue(email.trim()))}>
+            <TextField type="email" required autoFocus fullWidth label={t('payerEmail')} helperText={t('payerEmailHint')} value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Button type="submit" variant="contained">{t('generatePix')}</Button>
+          </Stack>
+        )}
+        {!charge && !error && !askEmail && <CircularProgress aria-label="Gerando Pix" />}
         {charge && paid && (
           <>
             <CheckCircleIcon color="success" sx={{ fontSize: 72 }} />

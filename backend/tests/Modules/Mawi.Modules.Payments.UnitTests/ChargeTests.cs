@@ -46,8 +46,8 @@ public sealed class ChargeTests
     public void Cobranca_vence_mas_pagamento_atrasado_ainda_vale()
     {
         var charge = Charge.CreatePix(Guid.CreateVersion7(), Guid.CreateVersion7(), 10m, "simulated", Now, TimeSpan.FromMinutes(30)).Value;
-        charge.ExpireIfDue(Now.AddMinutes(10)).ShouldBeFalse();
-        charge.ExpireIfDue(Now.AddMinutes(31)).ShouldBeTrue();
+        charge.Close().ShouldBeTrue();
+        charge.Close().ShouldBeFalse();
         charge.Status.ShouldBe(ChargeStatus.Expired);
 
         charge.ConfirmPaid(Now.AddMinutes(40)).Value.ShouldBeTrue(); // o dinheiro entrou

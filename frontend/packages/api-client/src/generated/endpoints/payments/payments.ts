@@ -25,8 +25,11 @@ import type {
 
 import type {
   ChargeDto,
+  ConnectPaymentAccountRequest,
   CreatePaymentLinkApiRequest,
   CreatePixRequest,
+  PaymentAccountDto,
+  PaymentAuthorizationDto,
   PaymentChannelConfigDto,
   PaymentLinkDto,
   PaymentSimulationDto,
@@ -479,6 +482,355 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
 
       const mutationOptions = getProcessSimulatedWebhookMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type getPaymentAccountResponse200 = {
+  data: PaymentAccountDto
+  status: 200
+}
+    
+export type getPaymentAccountResponseSuccess = (getPaymentAccountResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getPaymentAccountResponse = (getPaymentAccountResponseSuccess)
+
+export const getGetPaymentAccountUrl = () => {
+
+
+  
+
+  return `/api/v1/payments/account`
+}
+
+export const getPaymentAccount = async ( options?: RequestInit): Promise<getPaymentAccountResponse> => {
+  
+  return mawiFetch<getPaymentAccountResponse>(getGetPaymentAccountUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetPaymentAccountQueryKey = () => {
+    return [
+    `/api/v1/payments/account`
+    ] as const;
+    }
+
+    
+export const getGetPaymentAccountQueryOptions = <TData = Awaited<ReturnType<typeof getPaymentAccount>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentAccount>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPaymentAccountQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPaymentAccount>>> = ({ signal }) => getPaymentAccount({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPaymentAccount>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPaymentAccountQueryResult = NonNullable<Awaited<ReturnType<typeof getPaymentAccount>>>
+export type GetPaymentAccountQueryError = unknown
+
+
+export function useGetPaymentAccount<TData = Awaited<ReturnType<typeof getPaymentAccount>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentAccount>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPaymentAccount>>,
+          TError,
+          Awaited<ReturnType<typeof getPaymentAccount>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPaymentAccount<TData = Awaited<ReturnType<typeof getPaymentAccount>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentAccount>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPaymentAccount>>,
+          TError,
+          Awaited<ReturnType<typeof getPaymentAccount>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPaymentAccount<TData = Awaited<ReturnType<typeof getPaymentAccount>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentAccount>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetPaymentAccount<TData = Awaited<ReturnType<typeof getPaymentAccount>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPaymentAccount>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPaymentAccountQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type disconnectPaymentAccountResponse200 = {
+  data: PaymentAccountDto
+  status: 200
+}
+    
+export type disconnectPaymentAccountResponseSuccess = (disconnectPaymentAccountResponse200) & {
+  headers: Headers;
+};
+;
+
+export type disconnectPaymentAccountResponse = (disconnectPaymentAccountResponseSuccess)
+
+export const getDisconnectPaymentAccountUrl = () => {
+
+
+  
+
+  return `/api/v1/payments/account`
+}
+
+export const disconnectPaymentAccount = async ( options?: RequestInit): Promise<disconnectPaymentAccountResponse> => {
+  
+  return mawiFetch<disconnectPaymentAccountResponse>(getDisconnectPaymentAccountUrl(),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getDisconnectPaymentAccountMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectPaymentAccount>>, TError,void, TContext>, request?: SecondParameter<typeof mawiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof disconnectPaymentAccount>>, TError,void, TContext> => {
+
+const mutationKey = ['disconnectPaymentAccount'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disconnectPaymentAccount>>, void> = () => {
+          
+
+          return  disconnectPaymentAccount(requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DisconnectPaymentAccountMutationResult = NonNullable<Awaited<ReturnType<typeof disconnectPaymentAccount>>>
+    
+    export type DisconnectPaymentAccountMutationError = unknown
+
+    export const useDisconnectPaymentAccount = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectPaymentAccount>>, TError,void, TContext>, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof disconnectPaymentAccount>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getDisconnectPaymentAccountMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type startPaymentAuthorizationResponse200 = {
+  data: PaymentAuthorizationDto
+  status: 200
+}
+
+export type startPaymentAuthorizationResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type startPaymentAuthorizationResponseSuccess = (startPaymentAuthorizationResponse200) & {
+  headers: Headers;
+};
+export type startPaymentAuthorizationResponseError = (startPaymentAuthorizationResponse409) & {
+  headers: Headers;
+};
+
+export type startPaymentAuthorizationResponse = (startPaymentAuthorizationResponseSuccess | startPaymentAuthorizationResponseError)
+
+export const getStartPaymentAuthorizationUrl = () => {
+
+
+  
+
+  return `/api/v1/payments/account/mercadopago/authorize`
+}
+
+export const startPaymentAuthorization = async ( options?: RequestInit): Promise<startPaymentAuthorizationResponse> => {
+  
+  return mawiFetch<startPaymentAuthorizationResponse>(getStartPaymentAuthorizationUrl(),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getStartPaymentAuthorizationMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startPaymentAuthorization>>, TError,void, TContext>, request?: SecondParameter<typeof mawiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startPaymentAuthorization>>, TError,void, TContext> => {
+
+const mutationKey = ['startPaymentAuthorization'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startPaymentAuthorization>>, void> = () => {
+          
+
+          return  startPaymentAuthorization(requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartPaymentAuthorizationMutationResult = NonNullable<Awaited<ReturnType<typeof startPaymentAuthorization>>>
+    
+    export type StartPaymentAuthorizationMutationError = ProblemDetails
+
+    export const useStartPaymentAuthorization = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startPaymentAuthorization>>, TError,void, TContext>, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startPaymentAuthorization>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getStartPaymentAuthorizationMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type connectPaymentAccountResponse200 = {
+  data: PaymentAccountDto
+  status: 200
+}
+
+export type connectPaymentAccountResponse400 = {
+  data: ProblemDetails
+  status: 400
+}
+    
+export type connectPaymentAccountResponseSuccess = (connectPaymentAccountResponse200) & {
+  headers: Headers;
+};
+export type connectPaymentAccountResponseError = (connectPaymentAccountResponse400) & {
+  headers: Headers;
+};
+
+export type connectPaymentAccountResponse = (connectPaymentAccountResponseSuccess | connectPaymentAccountResponseError)
+
+export const getConnectPaymentAccountUrl = () => {
+
+
+  
+
+  return `/api/v1/payments/account/mercadopago/connect`
+}
+
+export const connectPaymentAccount = async (connectPaymentAccountRequest: ConnectPaymentAccountRequest, options?: RequestInit): Promise<connectPaymentAccountResponse> => {
+  
+  return mawiFetch<connectPaymentAccountResponse>(getConnectPaymentAccountUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      connectPaymentAccountRequest,)
+  }
+);}
+
+
+
+
+export const getConnectPaymentAccountMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectPaymentAccount>>, TError,{data: ConnectPaymentAccountRequest}, TContext>, request?: SecondParameter<typeof mawiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof connectPaymentAccount>>, TError,{data: ConnectPaymentAccountRequest}, TContext> => {
+
+const mutationKey = ['connectPaymentAccount'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof connectPaymentAccount>>, {data: ConnectPaymentAccountRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  connectPaymentAccount(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConnectPaymentAccountMutationResult = NonNullable<Awaited<ReturnType<typeof connectPaymentAccount>>>
+    export type ConnectPaymentAccountMutationBody = ConnectPaymentAccountRequest
+    export type ConnectPaymentAccountMutationError = ProblemDetails
+
+    export const useConnectPaymentAccount = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectPaymentAccount>>, TError,{data: ConnectPaymentAccountRequest}, TContext>, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof connectPaymentAccount>>,
+        TError,
+        {data: ConnectPaymentAccountRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getConnectPaymentAccountMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

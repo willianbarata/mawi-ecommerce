@@ -14,7 +14,7 @@ import RadioGroup from '@mui/material/RadioGroup';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { ApiError, okData, publicCheckout, publicCheckoutPreview, type CheckoutPreviewDto } from '@mawi/api-client';
+import { ApiError, okData, publicCheckout, publicCheckoutPreview, publicPaymentOptions, type CheckoutPreviewDto, type PaymentOptionsDto } from '@mawi/api-client';
 import { EmptyState } from '@mawi/ui';
 import { formatMoney } from '@mawi/utils';
 import NextLink from 'next/link';
@@ -46,6 +46,7 @@ interface Form {
 }
 
 const EMPTY: Form = { name: '', phone: '', email: '', document: '', postalCode: '', street: '', number: '', complement: '', neighborhood: '', city: '', state: '' };
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const REQUIRED: (keyof Form)[] = ['name', 'phone', 'postalCode', 'street', 'number', 'neighborhood', 'city', 'state'];
 
 /** Checkout de uma página (F4-FE-04): dados, entrega, cupom e pagamento; o resumo vem sempre do servidor. */
@@ -56,7 +57,8 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
   const [shippingRuleId, setShippingRuleId] = useState<string | null>(null);
   const [couponInput, setCouponInput] = useState('');
   const [coupon, setCoupon] = useState<string | null>(null);
-  const [payment, setPayment] = useState<Payment>('pix');
+  const [options, setOptions] = useState<PaymentOptionsDto | null>(null);
+  const [payment, setPayment] = useState<Payment | null>(null);
   const [preview, setPreview] = useState<CheckoutPreviewDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [empty, setEmpty] = useState(false);
@@ -90,6 +92,22 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
   const cep = onlyDigits(form.postalCode);
   const cartVersion = cart.cart?.items.map((i) => `${i.id}:${i.quantity}`).join('|');
 
+  // Só aparecem as formas que a loja pode receber agora (RN-PAY-07); a API recusa as outras.
+  useEffect(() => {
+    let alive = true;
+    const apply = (o: PaymentOptionsDto) => {
+      if (!alive) return;
+      setOptions(o);
+      setPayment(o.pix ? 'pix' : allowWhatsapp ? 'whatsapp' : null);
+    };
+    publicPaymentOptions()
+      .then((r) => apply(okData(r) ?? { pix: false, pixDiscountPercent: 0 }))
+      .catch(() => apply({ pix: false, pixDiscountPercent: 0 }));
+    return () => {
+      alive = false;
+    };
+  }, [allowWhatsapp]);
+
   // Resumo recalculado a cada mudança de CEP, frete, cupom ou itens.
   useEffect(() => {
     let alive = true;
@@ -102,6 +120,7 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
             postalCode: cep.length === 8 ? cep : null,
             shippingRuleId,
             couponCode: coupon,
+            paymentMethod: payment,
           }),
         );
         if (!alive || !res) return;
@@ -124,7 +143,7 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
       alive = false;
       clearTimeout(timer);
     };
-  }, [storefrontId, token, cep, shippingRuleId, coupon, cartVersion]);
+  }, [storefrontId, token, cep, shippingRuleId, coupon, payment, cartVersion]);
 
   const set = (field: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm((f) => ({ ...f, [field]: field === 'postalCode' ? maskCep(e.target.value) : field === 'state' ? e.target.value.toUpperCase().slice(0, 2) : e.target.value }));
@@ -135,6 +154,11 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
     setError(null);
     if (REQUIRED.some((f) => !form[f].trim()) || !preview?.shippingRuleId) {
       setError(t('checkout.required'));
+      return;
+    }
+    if (!payment) return;
+    if (payment === 'pix' && !EMAIL.test(form.email.trim())) {
+      setError(t('checkout.emailInvalid'));
       return;
     }
     setSubmitting(true);
@@ -171,7 +195,9 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
     }
   }
 
-  if (loading || placed) {
+  const emailMissing = touched && payment === 'pix' && !EMAIL.test(form.email.trim());
+
+  if (loading || placed || !options) {
     return (
       <Box sx={{ display: 'grid', placeItems: 'center', py: 10 }}>
         <CircularProgress />
@@ -216,7 +242,7 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
             <TextField label={t('checkout.name')} value={form.name} onChange={set('name')} error={missing('name')} autoComplete="name" required fullWidth />
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
               <TextField label={t('checkout.phone')} value={form.phone} onChange={set('phone')} error={missing('phone')} autoComplete="tel" inputMode="tel" required fullWidth />
-              <TextField label={t('checkout.email')} value={form.email} onChange={set('email')} autoComplete="email" type="email" fullWidth />
+              <TextField label={t(payment === 'pix' ? 'checkout.emailRequired' : 'checkout.email')} value={form.email} onChange={set('email')} error={emailMissing} helperText={emailMissing ? t('checkout.emailInvalid') : undefined} required={payment === 'pix'} autoComplete="email" type="email" fullWidth />
             </Stack>
             <TextField label={t('checkout.document')} value={form.document} onChange={set('document')} inputMode="numeric" fullWidth />
           </Section>
@@ -273,8 +299,15 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
           </Section>
 
           <Section title={t('checkout.payment')}>
-            <RadioGroup value={payment} onChange={(e) => setPayment(e.target.value as Payment)}>
-              <FormControlLabel value="pix" control={<Radio />} label={<Option title={t('checkout.pix')} hint={t('checkout.pixHint')} />} />
+            {!payment && <Alert severity="warning">{t('checkout.noPayment')}</Alert>}
+            <RadioGroup value={payment ?? ''} onChange={(e) => setPayment(e.target.value as Payment)}>
+              {options.pix && (
+                <FormControlLabel
+                  value="pix"
+                  control={<Radio />}
+                  label={<Option title={t('checkout.pix')} hint={options.pixDiscountPercent > 0 ? t('checkout.pixDiscountHint', { percent: options.pixDiscountPercent.toLocaleString('pt-BR') }) : t('checkout.pixHint')} />}
+                />
+              )}
               {allowWhatsapp && <FormControlLabel value="whatsapp" control={<Radio />} label={<Option title={t('checkout.whatsapp')} hint={t('checkout.whatsappHint')} />} />}
             </RadioGroup>
           </Section>
@@ -322,6 +355,7 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
             <Stack spacing={0.75} sx={{ mt: 2 }}>
               <Row label={t('checkout.items')} value={formatMoney(preview.itemsTotal)} />
               {preview.couponDiscount > 0 && <Row label={`${t('checkout.discount')} (${preview.couponCode})`} value={`- ${formatMoney(preview.couponDiscount)}`} />}
+              {(preview.paymentDiscount ?? 0) > 0 && <Row label={t('checkout.pixDiscount')} value={`- ${formatMoney(preview.paymentDiscount ?? 0)}`} />}
               <Row label={t('checkout.shippingCost')} value={preview.shippingMethodName ? (preview.shippingAmount === 0 ? t('checkout.free') : formatMoney(preview.shippingAmount)) : '—'} />
               <Divider />
               <Row label={t('checkout.total')} value={formatMoney(preview.total)} strong />
@@ -332,7 +366,7 @@ export function CheckoutView({ allowWhatsapp }: { allowWhatsapp: boolean }) {
                 {error}
               </Alert>
             )}
-            <Button variant="contained" size="large" fullWidth disabled={submitting} onClick={submit} sx={{ mt: 2, py: 1.5 }}>
+            <Button variant="contained" size="large" fullWidth disabled={submitting || !payment} onClick={submit} sx={{ mt: 2, py: 1.5 }}>
               {submitting ? t('checkout.placing') : t('checkout.place')}
             </Button>
             <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1.5 }}>

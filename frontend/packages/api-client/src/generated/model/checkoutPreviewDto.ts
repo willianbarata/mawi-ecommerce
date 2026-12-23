@@ -25,4 +25,5 @@ export interface CheckoutPreviewDto {
   /** @nullable */
   shippingEstimatedDays: number | null;
   total: number;
+  paymentDiscount?: number;
 }

@@ -55,6 +55,7 @@ export function MenuCheckout({ menu, host }: { menu: PublicMenuDto; host: string
   const [address, setAddress] = useState<AddressValue>(emptyAddress);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [payment, setPayment] = useState(menu.paymentMethods[0] ?? 'CashOnDelivery');
   const [changeFor, setChangeFor] = useState<number | null>(null);
   const [notes, setNotes] = useState('');
@@ -121,8 +122,9 @@ export function MenuCheckout({ menu, host }: { menu: PublicMenuDto; host: string
   const outOfArea = type === 'Delivery' && preview?.delivery && !preview.delivery.deliverable;
   const total = preview?.total ?? bagEstimate(bag);
   const phoneOk = phone.replace(/\D/g, '').length >= 10;
+  const emailOk = payment !== 'OnlinePix' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const canSend =
-    !sending && !!preview && !previewError && !outOfArea && !preview.belowMinimum && name.trim().length > 1 && phoneOk && (type === 'Pickup' || !!deliveryAddress) && (!schedule || !!scheduledFor);
+    !sending && !!preview && !previewError && !outOfArea && !preview.belowMinimum && name.trim().length > 1 && phoneOk && emailOk && (type === 'Pickup' || !!deliveryAddress) && (!schedule || !!scheduledFor);
 
   const place = async () => {
     setSending(true);
@@ -132,7 +134,7 @@ export function MenuCheckout({ menu, host }: { menu: PublicMenuDto; host: string
         await placeMenuOrder({
           type,
           lines,
-          customer: { name: name.trim(), phone, email: null },
+          customer: { name: name.trim(), phone, email: email.trim() || null },
           address: deliveryAddress
             ? { postalCode: deliveryAddress.zipCode, street: deliveryAddress.street, number: deliveryAddress.number, complement: deliveryAddress.complement || null, district: deliveryAddress.district, city: deliveryAddress.city, state: deliveryAddress.state, reference: deliveryAddress.reference || null }
             : null,
@@ -257,6 +259,7 @@ export function MenuCheckout({ menu, host }: { menu: PublicMenuDto; host: string
                 <FormControlLabel key={m} value={m} control={<Radio />} label={t(PAYMENT_LABEL[m as keyof typeof PAYMENT_LABEL] ?? 'menu.payment')} />
               ))}
             </RadioGroup>
+            {payment === 'OnlinePix' && <TextField label={t('menu.emailForPix')} value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required fullWidth sx={{ mt: 1 }} />}
             {payment === 'CashOnDelivery' && (
               <MoneyField label={t('menu.changeFor')} helperText={t('menu.changeHint')} value={changeFor ?? 0} onChange={(v) => setChangeFor(v > 0 ? v : null)} sx={{ mt: 1 }} fullWidth />
             )}

@@ -12,7 +12,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Container from '@mui/material/Container';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { okData, publicCheckoutStatus, type CheckoutStatusDto } from '@mawi/api-client';
+import { ApiError, okData, publicCheckoutRetryPayment, publicCheckoutStatus, type CheckoutStatusDto } from '@mawi/api-client';
 import { EmptyState } from '@mawi/ui';
 import { formatMoney, formatTime } from '@mawi/utils';
 import NextLink from 'next/link';
@@ -36,6 +36,9 @@ export function OrderView({ sessionId }: { sessionId: string }) {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const [retrying, setRetrying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const raw = window.sessionStorage.getItem(`mawi.order.${sessionId}`);
@@ -45,15 +48,21 @@ export function OrderView({ sessionId }: { sessionId: string }) {
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
+    let loaded = false;
     const load = async () => {
+      setNow(Date.now());
       try {
         const res = okData(await publicCheckoutStatus(sessionId));
         if (!alive) return;
         if (!res) return setMissing(true);
+        loaded = true;
         setStatus(res);
         if (res.paymentMethod === 'pix' && res.status === 'Processing') timer = setTimeout(load, POLL_MS);
       } catch {
-        if (alive) setMissing(true);
+        if (!alive) return;
+        // Internet oscilou no meio da espera: continua consultando, sem dizer que o pedido sumiu.
+        if (loaded) timer = setTimeout(load, POLL_MS);
+        else setMissing(true);
       }
     };
     void load();
@@ -83,6 +92,26 @@ export function OrderView({ sessionId }: { sessionId: string }) {
 
   const paid = status.status === 'Completed';
   const canceled = status.status === 'Canceled';
+  const waitingPix = !paid && !canceled && status.paymentMethod === 'pix';
+  const expired = waitingPix && Boolean(status.pixCopyPaste) && new Date(status.expiresAt).getTime() <= now;
+
+  /** Mesmo pedido, novo código (CA-PAY-28). */
+  const retry = async () => {
+    setRetrying(true);
+    setError(null);
+    try {
+      const res = okData(await publicCheckoutRetryPayment(sessionId));
+      if (res) {
+        setNow(Date.now());
+        setCopied(false);
+        setStatus(res);
+      }
+    } catch (e) {
+      setError(e instanceof ApiError ? (e.problem.detail ?? t('order.pixFailed')) : t('order.pixFailed'));
+    } finally {
+      setRetrying(false);
+    }
+  };
   const copy = async () => {
     await navigator.clipboard.writeText(status.pixCopyPaste ?? '');
     setCopied(true);
@@ -113,7 +142,16 @@ export function OrderView({ sessionId }: { sessionId: string }) {
 
           {canceled && <Alert severity="warning">{t('order.canceledHint')}</Alert>}
 
-          {!paid && !canceled && status.paymentMethod === 'pix' && status.pixCopyPaste && (
+          {waitingPix && (expired || !status.pixCopyPaste) && (
+            <Stack spacing={2}>
+              <Alert severity="warning">{error ?? t(expired ? 'order.pixExpired' : 'order.pixFailed')}</Alert>
+              <Button variant="contained" size="large" fullWidth disabled={retrying} onClick={retry}>
+                {retrying ? t('order.retrying') : t('order.retryPix')}
+              </Button>
+            </Stack>
+          )}
+
+          {waitingPix && !expired && status.pixCopyPaste && (
             <Stack spacing={2} alignItems="center">
               <Typography fontWeight={600}>{t('order.payWithPix')}</Typography>
               {qr && <Box component="img" src={qr} alt="QR Code Pix" sx={{ width: 240, height: 240 }} />}

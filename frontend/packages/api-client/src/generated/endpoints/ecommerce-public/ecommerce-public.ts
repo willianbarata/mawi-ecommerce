@@ -39,7 +39,9 @@ import type {
   GetApiV1PublicEcommerceProductsItemIdReviewsParams,
   GetApiV1PublicEcommerceSitemapXmlParams,
   GetApiV1PublicEcommerceWishlistParams,
+  PaymentOptionsDto,
   PostApiV1PublicEcommerceWishlistItemIdParams,
+  ProblemDetails,
   ProcessCheckoutCommand,
   PublicCartParams,
   PublicCartRemoveCouponParams,
@@ -1242,6 +1244,195 @@ export function usePublicCheckoutStatus<TData = Awaited<ReturnType<typeof public
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPublicCheckoutStatusQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+export type publicCheckoutRetryPaymentResponse200 = {
+  data: CheckoutStatusDto
+  status: 200
+}
+
+export type publicCheckoutRetryPaymentResponse409 = {
+  data: ProblemDetails
+  status: 409
+}
+    
+export type publicCheckoutRetryPaymentResponseSuccess = (publicCheckoutRetryPaymentResponse200) & {
+  headers: Headers;
+};
+export type publicCheckoutRetryPaymentResponseError = (publicCheckoutRetryPaymentResponse409) & {
+  headers: Headers;
+};
+
+export type publicCheckoutRetryPaymentResponse = (publicCheckoutRetryPaymentResponseSuccess | publicCheckoutRetryPaymentResponseError)
+
+export const getPublicCheckoutRetryPaymentUrl = (id: string,) => {
+
+
+  
+
+  return `/api/v1/public/ecommerce/checkout/${id}/payments`
+}
+
+export const publicCheckoutRetryPayment = async (id: string, options?: RequestInit): Promise<publicCheckoutRetryPaymentResponse> => {
+  
+  return mawiFetch<publicCheckoutRetryPaymentResponse>(getPublicCheckoutRetryPaymentUrl(id),
+  {      
+    ...options,
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+
+
+export const getPublicCheckoutRetryPaymentMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publicCheckoutRetryPayment>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof mawiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publicCheckoutRetryPayment>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['publicCheckoutRetryPayment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publicCheckoutRetryPayment>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  publicCheckoutRetryPayment(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublicCheckoutRetryPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof publicCheckoutRetryPayment>>>
+    
+    export type PublicCheckoutRetryPaymentMutationError = ProblemDetails
+
+    export const usePublicCheckoutRetryPayment = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publicCheckoutRetryPayment>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof publicCheckoutRetryPayment>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getPublicCheckoutRetryPaymentMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    export type publicPaymentOptionsResponse200 = {
+  data: PaymentOptionsDto
+  status: 200
+}
+    
+export type publicPaymentOptionsResponseSuccess = (publicPaymentOptionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type publicPaymentOptionsResponse = (publicPaymentOptionsResponseSuccess)
+
+export const getPublicPaymentOptionsUrl = () => {
+
+
+  
+
+  return `/api/v1/public/ecommerce/payment-options`
+}
+
+export const publicPaymentOptions = async ( options?: RequestInit): Promise<publicPaymentOptionsResponse> => {
+  
+  return mawiFetch<publicPaymentOptionsResponse>(getPublicPaymentOptionsUrl(),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getPublicPaymentOptionsQueryKey = () => {
+    return [
+    `/api/v1/public/ecommerce/payment-options`
+    ] as const;
+    }
+
+    
+export const getPublicPaymentOptionsQueryOptions = <TData = Awaited<ReturnType<typeof publicPaymentOptions>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicPaymentOptions>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPublicPaymentOptionsQueryKey();
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof publicPaymentOptions>>> = ({ signal }) => publicPaymentOptions({ signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof publicPaymentOptions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PublicPaymentOptionsQueryResult = NonNullable<Awaited<ReturnType<typeof publicPaymentOptions>>>
+export type PublicPaymentOptionsQueryError = unknown
+
+
+export function usePublicPaymentOptions<TData = Awaited<ReturnType<typeof publicPaymentOptions>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicPaymentOptions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicPaymentOptions>>,
+          TError,
+          Awaited<ReturnType<typeof publicPaymentOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePublicPaymentOptions<TData = Awaited<ReturnType<typeof publicPaymentOptions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicPaymentOptions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof publicPaymentOptions>>,
+          TError,
+          Awaited<ReturnType<typeof publicPaymentOptions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePublicPaymentOptions<TData = Awaited<ReturnType<typeof publicPaymentOptions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicPaymentOptions>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function usePublicPaymentOptions<TData = Awaited<ReturnType<typeof publicPaymentOptions>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof publicPaymentOptions>>, TError, TData>>, request?: SecondParameter<typeof mawiFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPublicPaymentOptionsQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

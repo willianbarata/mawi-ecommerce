@@ -163,7 +163,7 @@ public static class PublicIsolationScenarios
             {
                 storefrontId = store,
                 sessionToken = w.CartSessionA,
-                customer = new { name = "Invasor", email = (string?)null, phone = "11900000000", document = (string?)null },
+                customer = new { name = "Invasor", email = "invasor@teste.com", phone = "11900000000", document = (string?)null },
                 address = new { postalCode = "01001-000", street = "Rua", number = "1", complement = (string?)null, neighborhood = "Sé", city = "São Paulo", state = "SP" },
                 shippingRuleId = Guid.Empty,
                 paymentMethod = "pix",
@@ -177,6 +177,24 @@ public static class PublicIsolationScenarios
         {
             await Blocked(await b.GetAsync($"{Eco}/checkout/{w.CheckoutA}"), HttpStatusCode.NotFound);
             (await anon(w.HostA).GetAsync($"{Eco}/checkout/{w.CheckoutA}")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }),
+
+        new("POST", $"{Eco}/checkout/{{id:guid}}/payments", async (w, b, anon) =>
+        {
+            await Blocked(await b.PostAsync($"{Eco}/checkout/{w.CheckoutA}/payments", null), HttpStatusCode.NotFound);
+            (await anon(w.HostA).GetAsync($"{Eco}/checkout/{w.CheckoutA}")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }),
+        new("GET", $"{Eco}/payment-options", async (w, b, anon) =>
+        {
+            // O desconto configurado pela A aparece só na loja da A.
+            (await w.AdminA.PutAsJsonAsync("/api/v1/payments/channels/Storefront", new
+            {
+                allowPix = true, pixDiscountPercent = 7m, allowCreditCard = false, maxInstallments = 1, maxInstallmentsWithoutInterest = 1, monthlyInterestRate = 0m, minInstallmentAmount = 5m,
+                allowBoleto = false, boletoDiscountPercent = 0m, boletoDueDays = 3, allowCash = false, allowStoreCredit = false, allowCustomerCredit = false, maxCreditInstallments = 1, isActive = true,
+            })).EnsureSuccessStatusCode();
+            static async Task<decimal> Discount(HttpClient c) => (await c.GetFromJsonAsync<JsonElement>($"{Eco}/payment-options")).GetProperty("pixDiscountPercent").GetDecimal();
+            (await Discount(anon(w.HostA))).ShouldBe(7m);
+            (await Discount(b)).ShouldBe(0m);
         }),
 
         // Avaliações, favoritos, avise-me, leads

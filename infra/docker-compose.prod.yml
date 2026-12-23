@@ -17,6 +17,11 @@ x-dotnet-env: &dotnet-env
   Storage__AccessKey: ${S3_ACCESS_KEY:?}
   Storage__SecretKey: ${S3_SECRET_KEY:?}
   Storage__Bucket: mawi
+  # Mercado Pago (SPEC-PAY-001). Vazias = o sistema sobe e a tela mostra a conexão como indisponível.
+  Payments__MercadoPago__ClientId: ${MERCADOPAGO_CLIENT_ID:-}
+  Payments__MercadoPago__ClientSecret: ${MERCADOPAGO_CLIENT_SECRET:-}
+  Payments__MercadoPago__WebhookSecret: ${MERCADOPAGO_WEBHOOK_SECRET:-}
+  Payments__MercadoPago__RedirectUri: ${MERCADOPAGO_REDIRECT_URI:-}
   Serilog__WriteTo__0__Args__serverUrl: http://seq:5341
 
 x-next: &next

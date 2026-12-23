@@ -371,7 +371,7 @@ internal sealed class ApplyCartCouponHandler(
             return Error.Validation("ecommerce.coupon_invalid", "Informe o cupom.");
         }
 
-        var preview = await calculator.CalculateAsync(cart, null, null, cmd.CouponCode, cancellationToken);
+        var preview = await calculator.CalculateAsync(cart, null, null, cmd.CouponCode, null, cancellationToken);
         if (preview.IsFailure)
         {
             return preview.Error;
@@ -428,7 +428,7 @@ internal sealed class SetCartShippingHandler(
             return Error.NotFound("ecommerce.cart_not_found", "Carrinho não encontrado.");
         }
 
-        var preview = await calculator.CalculateAsync(cart, cmd.PostalCode, cmd.ShippingRuleId, null, cancellationToken);
+        var preview = await calculator.CalculateAsync(cart, cmd.PostalCode, cmd.ShippingRuleId, null, null, cancellationToken);
         if (preview.IsFailure)
         {
             return preview.Error;
@@ -470,8 +470,11 @@ public sealed class CheckoutCalculator(
     IPricingService pricing,
     IShippingRuleRepository rules,
     ISalesStorefrontService sales,
+    IPaymentsStorefrontService payments,
     IClock clock)
 {
+    public const string PixMethod = "pix";
+
     /// <summary>Opção padrão quando a loja ainda não cadastrou regras de frete.</summary>
     public static readonly Guid DefaultShippingId = Guid.Empty;
 
@@ -501,7 +504,7 @@ public sealed class CheckoutCalculator(
         return applicable.OrderBy(s => s.Price).ToList();
     }
 
-    public async Task<Result<CheckoutPreviewDto>> CalculateAsync(Cart cart, string? postalCode, Guid? shippingRuleId, string? couponCode, CancellationToken cancellationToken)
+    public async Task<Result<CheckoutPreviewDto>> CalculateAsync(Cart cart, string? postalCode, Guid? shippingRuleId, string? couponCode, string? paymentMethod, CancellationToken cancellationToken)
     {
         if (cart.Items.Count == 0)
         {
@@ -564,6 +567,12 @@ public sealed class CheckoutCalculator(
         var selected = shippingRuleId is { } id ? options.FirstOrDefault(o => o.RuleId == id) : null;
         var shipping = selected is null || freeShipping ? 0m : selected.Price;
 
+        // RN-PAY-15: desconto do Pix só sobre os produtos, nunca sobre o frete.
+        var productsNet = Math.Max(0m, itemsTotal - couponDiscount);
+        var paymentDiscount = paymentMethod == PixMethod
+            ? StorefrontPaymentDiscount.Amount(productsNet, (await payments.GetOptionsAsync(cancellationToken)).PixDiscountPercent)
+            : 0m;
+
         return new CheckoutPreviewDto(
             lines,
             itemsTotal,
@@ -576,7 +585,8 @@ public sealed class CheckoutCalculator(
             selected?.Name,
             shipping,
             selected?.EstimatedDays,
-            Math.Max(0m, itemsTotal - couponDiscount) + shipping);
+            productsNet - paymentDiscount + shipping,
+            paymentDiscount);
     }
 }
 
@@ -586,7 +596,8 @@ public sealed record CheckoutPreviewQuery(
     string SessionToken,
     string? PostalCode = null,
     Guid? ShippingRuleId = null,
-    string? CouponCode = null) : IQuery<CheckoutPreviewDto>;
+    string? CouponCode = null,
+    string? PaymentMethod = null) : IQuery<CheckoutPreviewDto>;
 
 internal sealed class CheckoutPreviewHandler(ICartRepository carts, CheckoutCalculator calculator) : IQueryHandler<CheckoutPreviewQuery, CheckoutPreviewDto>
 {
@@ -598,7 +609,7 @@ internal sealed class CheckoutPreviewHandler(ICartRepository carts, CheckoutCalc
             return Error.NotFound("ecommerce.cart_not_found", "Carrinho não encontrado.");
         }
 
-        return await calculator.CalculateAsync(cart, q.PostalCode, q.ShippingRuleId, q.CouponCode, cancellationToken);
+        return await calculator.CalculateAsync(cart, q.PostalCode, q.ShippingRuleId, q.CouponCode, q.PaymentMethod, cancellationToken);
     }
 }
 
@@ -915,6 +926,27 @@ internal sealed class ProcessCheckoutHandler(
             return Error.Validation("ecommerce.payment_method_invalid", "Forma de pagamento indisponível.");
         }
 
+        // Loja no modo "catálogo WhatsApp" nunca cobra online.
+        if (string.Equals(cmd.StorefrontMode, "WhatsAppCatalog", StringComparison.OrdinalIgnoreCase))
+        {
+            paymentMethod = "whatsapp";
+        }
+
+        var options = await payments.GetOptionsAsync(cancellationToken);
+        if (paymentMethod == CheckoutCalculator.PixMethod)
+        {
+            // CA-PAY-05 e RN-PAY-20: recusa antes de criar pedido e reservar estoque.
+            if (!options.Pix)
+            {
+                return Error.Validation("ecommerce.payment_method_invalid", "Forma de pagamento indisponível.");
+            }
+
+            if (!System.Net.Mail.MailAddress.TryCreate(cmd.Customer.Email?.Trim(), out _))
+            {
+                return Error.Validation("ecommerce.email_required", "Informe um e-mail válido para pagar com Pix.");
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(cmd.Customer.Name) || string.IsNullOrWhiteSpace(cmd.Customer.Phone))
         {
             return Error.Validation("ecommerce.customer_required", "Informe nome e telefone.");
@@ -933,7 +965,7 @@ internal sealed class ProcessCheckoutHandler(
             return Error.Validation("ecommerce.cart_empty", "O carrinho está vazio.");
         }
 
-        var preview = await calculator.CalculateAsync(cart, a.PostalCode, cmd.ShippingRuleId, cmd.CouponCode, cancellationToken);
+        var preview = await calculator.CalculateAsync(cart, a.PostalCode, cmd.ShippingRuleId, cmd.CouponCode, paymentMethod, cancellationToken);
         if (preview.IsFailure)
         {
             return preview.Error;
@@ -972,7 +1004,8 @@ internal sealed class ProcessCheckoutHandler(
             a.City,
             a.State,
             p.CouponCode,
-            $"Loja virtual · {(paymentMethod == "pix" ? "Pix" : "WhatsApp")}"), cancellationToken);
+            $"Loja virtual · {(paymentMethod == "pix" ? "Pix" : "WhatsApp")}",
+            PaymentDiscount: p.PaymentDiscount > 0 ? new StorefrontPaymentDiscount(options.PixDiscountPercent, "Desconto no Pix") : null), cancellationToken);
         if (orderResult.IsFailure)
         {
             return orderResult.Error;
@@ -990,7 +1023,7 @@ internal sealed class ProcessCheckoutHandler(
             p.ShippingMethodName,
             p.ShippingAmount,
             p.ItemsTotal,
-            p.CouponDiscount,
+            p.CouponDiscount + p.PaymentDiscount,
             order.Total,
             paymentMethod,
             cmd.IdempotencyKey);
@@ -999,7 +1032,7 @@ internal sealed class ProcessCheckoutHandler(
         await carts.SaveChangesAsync(cancellationToken);
 
         // 5a. Finalizar pelo WhatsApp da loja (CA-ECO-06).
-        if (paymentMethod == "whatsapp" || string.Equals(cmd.StorefrontMode, "WhatsAppCatalog", StringComparison.OrdinalIgnoreCase))
+        if (paymentMethod == "whatsapp")
         {
             session.LinkOrderAndPayment(order.OrderId, null);
             await sessions.SaveChangesAsync(cancellationToken);
@@ -1007,10 +1040,11 @@ internal sealed class ProcessCheckoutHandler(
         }
 
         // 5b. Pix (CA-ECO-01): cobrança do total do pedido calculado em Vendas.
-        var pix = await payments.CreatePixChargeAsync(new CreateStorefrontPixChargeRequest(order.OrderId, order.Total, cmd.Customer.Name, cmd.Customer.Document), cancellationToken);
+        var pix = await payments.CreatePixChargeAsync(new CreateStorefrontPixChargeRequest(order.OrderId, order.Total, cmd.Customer.Name, cmd.Customer.Document, cmd.Customer.Email), cancellationToken);
         if (pix.IsSuccess)
         {
             session.LinkOrderAndPayment(order.OrderId, pix.Value.ChargeId, pix.Value.PixCode, pix.Value.PixCode);
+            session.SetDeadline(pix.Value.ExpiresAt);
         }
         else
         {
@@ -1053,6 +1087,49 @@ internal sealed class ProcessCheckoutHandler(
     }
 }
 
+/// <summary>Gera o Pix de novo no mesmo pedido: a primeira tentativa falhou ou o código venceu (CA-PAY-28).</summary>
+public sealed record RetryCheckoutPaymentCommand(Guid SessionId) : ICommand<CheckoutStatusDto>;
+
+internal sealed class RetryCheckoutPaymentHandler(ICheckoutSessionRepository sessions, IPaymentsStorefrontService payments)
+    : ICommandHandler<RetryCheckoutPaymentCommand, CheckoutStatusDto>
+{
+    public async Task<Result<CheckoutStatusDto>> Handle(RetryCheckoutPaymentCommand cmd, CancellationToken cancellationToken)
+    {
+        var session = await sessions.GetByIdAsync(cmd.SessionId, cancellationToken);
+        if (session is null)
+        {
+            return Error.NotFound("ecommerce.checkout_not_found", "Pedido não encontrado.");
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        if (!session.CanRetryPayment(now) || session.OrderId is not { } orderId)
+        {
+            return Error.Conflict("ecommerce.payment_retry_unavailable", "O prazo deste pedido terminou. Faça o pedido de novo.");
+        }
+
+        session.SetDeadline(now.AddMinutes(30));
+        await sessions.SaveChangesAsync(cancellationToken);
+
+        var customer = JsonSerializer.Deserialize<CustomerCheckoutInput>(session.CustomerSnapshotJson)!;
+        var pix = await payments.CreatePixChargeAsync(new CreateStorefrontPixChargeRequest(orderId, session.TotalAmount, customer.Name, customer.Document, customer.Email), cancellationToken);
+        if (pix.IsFailure)
+        {
+            return pix.Error;
+        }
+
+        session.LinkOrderAndPayment(orderId, pix.Value.ChargeId, pix.Value.PixCode, pix.Value.PixCode);
+        session.SetDeadline(pix.Value.ExpiresAt);
+        await sessions.SaveChangesAsync(cancellationToken);
+        return session.ToStatus();
+    }
+}
+
+public static class CheckoutSessionMapping
+{
+    public static CheckoutStatusDto ToStatus(this CheckoutSession s) =>
+        new(s.Id, s.OrderId, s.Status.ToString(), s.PaymentMethod, s.TotalAmount, s.PixCopyPaste, s.ExpiresAt);
+}
+
 /// <summary>Pagamento confirmado pelo PSP: a sessão do checkout conclui e não expira mais (RN-ECO-02).</summary>
 internal sealed class CheckoutPaymentConfirmedHandler(ICheckoutSessionRepository sessions) : IIntegrationEventHandler<PaymentConfirmedIntegrationEvent>
 {
@@ -1077,35 +1154,65 @@ public sealed record ExpireCheckoutSessionsCommand : ICommand<int>;
 
 internal sealed class ExpireCheckoutSessionsHandler(
     ICheckoutSessionRepository sessions,
+    IPaymentsStorefrontService payments,
     ISalesStorefrontService sales) : ICommandHandler<ExpireCheckoutSessionsCommand, int>
 {
+    /// <summary>Folga depois do prazo mostrado ao cliente, para a última confirmação chegar (RN-PAY-14).</summary>
+    private static readonly TimeSpan Grace = TimeSpan.FromMinutes(5);
+
     public async Task<Result<int>> Handle(ExpireCheckoutSessionsCommand cmd, CancellationToken cancellationToken)
     {
-        var expiredList = await sessions.ListExpiredAsync(DateTimeOffset.UtcNow, cancellationToken);
+        var expiredList = await sessions.ListExpiredAsync(DateTimeOffset.UtcNow - Grace, cancellationToken);
         var count = 0;
 
         foreach (var session in expiredList)
         {
-            session.Cancel();
-
-            if (session.OrderId.HasValue)
+            if (session.OrderId is { } orderId)
             {
-                await sales.CancelOrderAsync(
-                    session.OrderId.Value,
-                    "Expiração de checkout/Pix após 30 minutos (RN-ECO-02)",
-                    cancellationToken);
+                // Consulta o PSP antes de cancelar (RN-PAY-13): sem resposta, tenta de novo na próxima rodada.
+                var paid = await payments.CloseOrderChargesAsync(orderId, cancellationToken);
+                if (paid.IsFailure)
+                {
+                    continue;
+                }
+
+                var outcome = UnpaidOrderOutcome.Paid;
+                if (!paid.Value)
+                {
+                    var canceled = await sales.CancelUnpaidOrderAsync(orderId, "Prazo de pagamento encerrado (RN-ECO-02)", cancellationToken);
+                    if (canceled.IsFailure || canceled.Value == UnpaidOrderOutcome.AcceptedByStore)
+                    {
+                        continue;
+                    }
+
+                    outcome = canceled.Value;
+                }
+
+                if (outcome == UnpaidOrderOutcome.Paid)
+                {
+                    session.Complete();
+                    await sessions.SaveChangesAsync(cancellationToken);
+                    continue;
+                }
             }
 
-            count++;
-        }
-
-        if (count > 0)
-        {
+            session.Cancel();
             await sessions.SaveChangesAsync(cancellationToken);
+            count++;
         }
 
         return count;
     }
+}
+
+/// <summary>Libera o estoque de pedidos online não pagos, em cada empresa (RN-ECO-02).</summary>
+internal sealed class ExpireCheckoutSessionsRoutine(IDispatcher dispatcher) : ITenantRoutine
+{
+    public string Name => "ecommerce.expire-checkouts";
+
+    public TimeSpan Interval => TimeSpan.FromMinutes(5);
+
+    public async Task RunAsync(CancellationToken cancellationToken) => await dispatcher.Send(new ExpireCheckoutSessionsCommand(), cancellationToken);
 }
 
 // ==========================================

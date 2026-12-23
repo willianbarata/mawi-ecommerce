@@ -93,13 +93,14 @@ public sealed class Charge : AggregateRoot<Guid>
         // Pago depois de vencer ainda vale: o dinheiro entrou.
         Status = ChargeStatus.Paid;
         PaidAt = at;
-        Raise(new ChargePaid(Id, OrderId, Amount));
+        Raise(new ChargePaid(Id, OrderId, Method, Amount));
         return true;
     }
 
-    public bool ExpireIfDue(DateTimeOffset now)
+    /// <summary>Encerra a cobrança não paga, depois de o PSP confirmar que ela não vale mais (RN-PAY-13).</summary>
+    public bool Close()
     {
-        if (Status != ChargeStatus.Pending || now < ExpiresAt)
+        if (Status != ChargeStatus.Pending)
         {
             return false;
         }
@@ -109,7 +110,7 @@ public sealed class Charge : AggregateRoot<Guid>
     }
 }
 
-public sealed record ChargePaid(Guid ChargeId, Guid OrderId, decimal Amount) : DomainEvent;
+public sealed record ChargePaid(Guid ChargeId, Guid OrderId, string Method, decimal Amount) : DomainEvent;
 
 public static class PaymentErrors
 {
@@ -117,6 +118,12 @@ public static class PaymentErrors
     public static readonly Error InvalidAmount = Error.Validation("payments.invalid_amount", "Valor da cobrança inválido.");
     public static readonly Error NotPending = Error.Conflict("payments.charge_not_pending", "Esta cobrança não está mais pendente.");
     public static readonly Error NothingToCharge = Error.Conflict("payments.nothing_to_charge", "Este pedido não tem valor a receber.");
+    public static readonly Error NotConnected = Error.Conflict("payments.not_connected", "Esta loja ainda não recebe pagamentos online.");
+    public static readonly Error ProviderUnavailable = Error.Failure("payments.provider_unavailable", "O meio de pagamento está indisponível. Tente de novo em instantes.");
+    public static readonly Error ProviderRejected = Error.Conflict("payments.provider_rejected", "O Mercado Pago não aceitou esta cobrança. Confira os dados e tente de novo.");
+    public static readonly Error AlreadyIssuing = Error.Conflict("payments.already_issuing", "O Pix deste pedido já está sendo gerado. Tente de novo em instantes.");
+    public static readonly Error PayerEmailRequired = Error.Validation("payments.payer_email_required", "Informe o e-mail para pagar online.");
+    public static readonly Error ProviderMismatch = Error.Failure("payments.provider_mismatch", "O pagamento não confere com a cobrança.");
     public static readonly Error SimulationDisabled = Error.Forbidden("payments.simulation_disabled", "Simulação de pagamento só existe no PSP de testes.");
 }
 

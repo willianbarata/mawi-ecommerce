@@ -13,6 +13,7 @@ using Mawi.Application.Abstractions;
 using Mawi.Application.Messaging;
 using Mawi.Infrastructure;
 using Mawi.Infrastructure.Persistence;
+using Mawi.Modules.Payments.Contracts;
 using Mawi.Modules.Ecommerce.Application;
 using Mawi.Modules.Ecommerce.Contracts;
 using Mawi.Modules.Ecommerce.Domain;
@@ -295,7 +296,9 @@ internal sealed class CheckoutSessionRepository(EcommerceDbContext db) : IChecko
 
     public async Task<IReadOnlyList<CheckoutSession>> ListExpiredAsync(DateTimeOffset threshold, CancellationToken cancellationToken) =>
         await db.CheckoutSessions
-            .Where(c => (c.Status == CheckoutSessionStatus.Initiated || c.Status == CheckoutSessionStatus.Processing) && c.ExpiresAt <= threshold)
+            .Where(c => (c.Status == CheckoutSessionStatus.Initiated || c.Status == CheckoutSessionStatus.Processing) && c.ExpiresAt <= threshold
+                // Pedido combinado pelo WhatsApp não tem prazo de pagamento: quem decide é o lojista.
+                && c.PaymentMethod != "whatsapp")
             .ToListAsync(cancellationToken);
 
     public void Add(CheckoutSession session) => db.CheckoutSessions.Add(session);
@@ -438,6 +441,7 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         services.AddScoped<IAbandonedCartNotificationRepository, AbandonedCartNotificationRepository>();
         services.AddScoped<IShowcaseLeadRepository, ShowcaseLeadRepository>();
         services.AddScoped<IBuyerTokenService, BuyerTokenService>();
+        services.AddScoped<Mawi.Application.Abstractions.ITenantRoutine, ExpireCheckoutSessionsRoutine>();
 
         services.AddHandlersFromAssembly(typeof(GetOrCreateCartQuery).Assembly);
     }
@@ -628,8 +632,19 @@ public sealed class EcommerceModule : IModule, IModuleMigrator
         {
             var session = await sessions.GetByIdAsync(id, ct);
             if (session is null) return Results.NotFound();
-            return Results.Ok(new CheckoutStatusDto(session.Id, session.OrderId, session.Status.ToString(), session.PaymentMethod, session.TotalAmount, session.PixCopyPaste, session.ExpiresAt));
+            return Results.Ok(session.ToStatus());
         }).WithName("PublicCheckoutStatus").Produces<CheckoutStatusDto>();
+
+        pub.MapPost("/checkout/{id:guid}/payments", async (Guid id, IDispatcher mediator, CancellationToken ct) =>
+            (await mediator.Send(new RetryCheckoutPaymentCommand(id), ct)).ToHttp())
+            .WithName("PublicCheckoutRetryPayment").Produces<CheckoutStatusDto>().ProducesProblem(StatusCodes.Status409Conflict);
+
+        pub.MapGet("/payment-options", async (HttpContext http, IStorefrontHostResolver stores, IPaymentsStorefrontService payments, CancellationToken ct) =>
+        {
+            if (await stores.ResolveByHostAsync(StoreHost(http), ct) is null) return Results.NotFound();
+            var options = await payments.GetOptionsAsync(ct);
+            return Results.Ok(new PaymentOptionsDto(options.Pix, options.PixDiscountPercent));
+        }).WithName("PublicPaymentOptions").Produces<PaymentOptionsDto>();
 
         // Avaliações públicas e envio
         pub.MapGet("/products/{itemId:guid}/reviews", async (Guid itemId, Guid storefrontId, IDispatcher mediator, CancellationToken ct) =>

@@ -366,7 +366,7 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
         {
             storefrontId,
             sessionToken = session,
-            customer = new { name = "Ana", email = (string?)null, phone = "11911112222", document = (string?)null },
+            customer = new { name = "Ana", email = "ana@teste.com", phone = "11911112222", document = (string?)null },
             address = new { postalCode = "01001-000", street = "Rua A", number = "1", complement = (string?)null, neighborhood = "Sé", city = "São Paulo", state = "SP" },
             shippingRuleId = Guid.Empty,
             shippingAmount = 0m,
@@ -387,7 +387,7 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
         {
             storefrontId,
             sessionToken = session,
-            customer = new { name = "Ana", email = (string?)null, phone = "11911112222", document = (string?)null },
+            customer = new { name = "Ana", email = "ana@teste.com", phone = "11911112222", document = (string?)null },
             address = new { postalCode = "01001-000", street = "Rua A", number = "1", complement = (string?)null, neighborhood = "Sé", city = "São Paulo", state = "SP" },
             shippingRuleId = Guid.Empty,
             couponCode = "QUALQUER20",
@@ -572,7 +572,7 @@ public sealed class EcommerceEndpointTests(ApiFixture fixture)
         {
             storefrontId,
             sessionToken = session,
-            customer = new { name = "Bia", email = (string?)null, phone = "11933334444", document = (string?)null },
+            customer = new { name = "Bia", email = "bia@teste.com", phone = "11933334444", document = (string?)null },
             address = new { postalCode = "01001-000", street = "Rua A", number = "1", complement = (string?)null, neighborhood = "Sé", city = "São Paulo", state = "SP" },
             shippingRuleId = Guid.Empty,
             paymentMethod = "pix",

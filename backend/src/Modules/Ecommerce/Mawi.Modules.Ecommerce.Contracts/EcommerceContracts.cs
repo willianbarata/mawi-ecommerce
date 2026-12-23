@@ -83,7 +83,11 @@ public record CheckoutPreviewDto(
     string? ShippingMethodName,
     decimal ShippingAmount,
     int? ShippingEstimatedDays,
-    decimal Total);
+    decimal Total,
+    decimal PaymentDiscount = 0m);
+
+/// <summary>Formas de pagamento disponíveis na loja agora (RN-PAY-07).</summary>
+public record PaymentOptionsDto(bool Pix, decimal PixDiscountPercent);
 
 /// <summary>Andamento da compra para a página de obrigado (sem dados pessoais do comprador).</summary>
 public record CheckoutStatusDto(Guid SessionId, Guid? OrderId, string Status, string PaymentMethod, decimal TotalAmount, string? PixCopyPaste, DateTimeOffset ExpiresAt);

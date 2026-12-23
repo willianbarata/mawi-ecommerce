@@ -7,4 +7,6 @@
 
 export interface CreatePixRequest {
   orderId: string;
+  /** @nullable */
+  payerEmail?: string | null;
 }

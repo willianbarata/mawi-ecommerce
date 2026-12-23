@@ -14,4 +14,6 @@ export interface CheckoutPreviewQuery {
   shippingRuleId?: string | null;
   /** @nullable */
   couponCode?: string | null;
+  /** @nullable */
+  paymentMethod?: string | null;
 }

@@ -341,6 +341,20 @@ public sealed class CheckoutSession : AggregateRoot<Guid>
         Status = CheckoutSessionStatus.Processing;
     }
 
+    /// <summary>Tempo máximo total que um pedido não pago segura o estoque, somando os novos Pix.</summary>
+    public static readonly TimeSpan MaxHold = TimeSpan.FromHours(2);
+
+    /// <summary>
+    /// Novo Pix para o mesmo pedido (CA-PAY-28). Só até 3 minutos depois do prazo: a rotina de vencimento começa aos 5
+    /// e as duas nunca mexem no mesmo pedido ao mesmo tempo.
+    /// </summary>
+    public bool CanRetryPayment(DateTimeOffset now) =>
+        Status == CheckoutSessionStatus.Processing && OrderId is not null && PaymentMethod == "pix"
+        && now <= ExpiresAt.AddMinutes(3) && now <= CreatedAt + MaxHold;
+
+    /// <summary>Prazo do pagamento: reservado antes de falar com o PSP e depois igualado ao do código Pix.</summary>
+    public void SetDeadline(DateTimeOffset expiresAt) => ExpiresAt = expiresAt;
+
     public void Complete()
     {
         Status = CheckoutSessionStatus.Completed;

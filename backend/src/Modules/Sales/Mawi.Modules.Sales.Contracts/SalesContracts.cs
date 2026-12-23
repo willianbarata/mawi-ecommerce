@@ -104,7 +104,16 @@ public sealed record CreateOrderFromStorefrontRequest(
     string? CouponCode,
     string? Notes,
     string? ServiceType = null,
-    DateTimeOffset? ScheduledFor = null);
+    DateTimeOffset? ScheduledFor = null,
+    StorefrontPaymentDiscount? PaymentDiscount = null);
+
+/// <summary>Desconto da forma de pagamento, sobre os produtos já com promoção e cupom (RN-PAY-15).</summary>
+public sealed record StorefrontPaymentDiscount(decimal Percent, string Reason)
+{
+    /// <summary>Única conta do desconto: o resumo do checkout e o pedido usam esta.</summary>
+    public static decimal Amount(decimal productsNet, decimal percent) =>
+        decimal.Round(Math.Max(0m, productsNet) * percent / 100m, 2, MidpointRounding.AwayFromZero);
+}
 
 public sealed record StorefrontOrderSummary(
     Guid OrderId,
@@ -112,6 +121,19 @@ public sealed record StorefrontOrderSummary(
     decimal Total,
     string Status,
     DateTimeOffset CreatedAt);
+
+/// <summary>O que aconteceu com o pedido cujo prazo de pagamento acabou.</summary>
+public enum UnpaidOrderOutcome
+{
+    /// <summary>Cancelado (agora ou antes): estoque liberado.</summary>
+    Canceled,
+
+    /// <summary>Tem pagamento registrado: a compra vale.</summary>
+    Paid,
+
+    /// <summary>Sem pagamento, mas a loja já aceitou: quem decide é o lojista.</summary>
+    AcceptedByStore,
+}
 
 public interface ISalesStorefrontService
 {
@@ -121,6 +143,12 @@ public interface ISalesStorefrontService
     Task<SharedKernel.Results.Result<StorefrontCouponResult>> EvaluateCouponAsync(string code, decimal itemsValue, Guid? customerId, CancellationToken cancellationToken);
     Task<IReadOnlyList<StorefrontOrderSummary>> GetOrdersByCustomerAsync(Guid customerId, CancellationToken cancellationToken);
     Task<SharedKernel.Results.Result> CancelOrderAsync(Guid orderId, string reason, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Cancela por prazo só o pedido que ninguém pagou nem começou a atender.
+    /// Pedido com qualquer pagamento (inclusive no balcão) ou já aceito pela loja fica como está.
+    /// </summary>
+    Task<SharedKernel.Results.Result<UnpaidOrderOutcome>> CancelUnpaidOrderAsync(Guid orderId, string reason, CancellationToken cancellationToken);
 
     /// <summary>Avança o pedido no fluxo (Confirmed, InPreparation, Ready, Dispatched, Delivered, Completed) — painel de pedidos do cardápio.</summary>
     Task<SharedKernel.Results.Result> AdvanceOrderAsync(Guid orderId, string status, string? note, CancellationToken cancellationToken);

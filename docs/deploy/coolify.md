@@ -31,6 +31,7 @@ O compose usa `context: ..`, que o Coolify resolve a partir da Base Directory. C
 - [ ] Preencher **todas** antes de implantar. O Postgres grava as senhas só na primeira subida, com o volume vazio. Trocar a variável depois não muda a senha no banco e a API cai com `28P01: password authentication failed`.
 - [ ] `STORAGE_PUBLIC_URL=https://arquivos.<domínio>`: endereço público. As fotos usam links assinados que o navegador do cliente abre.
 - [ ] `PLATFORM_DOMAIN=<domínio da plataforma>`: entra no build. Mudou, precisa de novo deploy, não só restart.
+- [ ] `MERCADOPAGO_*` (opcionais): aplicação da plataforma no Mercado Pago. Vazias, o Pix não aparece nas lojas. `MERCADOPAGO_REDIRECT_URI=https://<painel>/configuracoes/pagamentos/mercado-pago`, idêntica à cadastrada lá. Webhook do assunto "Orders": `https://<api>/api/v1/payments/webhooks/mercadopago`.
 - [ ] Deixar as variáveis com a disponibilidade padrão (build e runtime): o compose usa `${VAR:?}` e pode parar o build se faltar alguma. Em **Advanced**, desligar a injeção automática de build args: os Dockerfiles já declaram os que usam.
 - [ ] Manter **Environment values in logs** em `Hide all values`.
 

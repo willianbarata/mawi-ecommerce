@@ -83,6 +83,17 @@ internal sealed class SalesStorefrontService(
             }
         }
 
+        if (r.PaymentDiscount is { Percent: > 0 } d)
+        {
+            // Regra salva pelo lojista: não depende do limite de desconto do vendedor.
+            var amount = StorefrontPaymentDiscount.Amount(order.Subtotal - order.PromotionDiscounts - order.CouponDiscount, d.Percent);
+            var discounted = order.ApplyDiscount(amount, null, d.Reason, canExceedLimit: true);
+            if (discounted.IsFailure)
+            {
+                return discounted.Error;
+            }
+        }
+
         repository.Add(order);
         var result = await repository.InTransactionAsync(async () =>
         {
@@ -152,6 +163,28 @@ internal sealed class SalesStorefrontService(
         }
 
         return Result.Success();
+    }
+
+    public async Task<Result<UnpaidOrderOutcome>> CancelUnpaidOrderAsync(Guid orderId, string reason, CancellationToken cancellationToken)
+    {
+        var order = await repository.GetAsync(orderId, cancellationToken);
+        if (order is null || order.Status == OrderStatus.Canceled)
+        {
+            return UnpaidOrderOutcome.Canceled;
+        }
+
+        if (order.Paid > 0)
+        {
+            return UnpaidOrderOutcome.Paid;
+        }
+
+        if (order.Status is not (OrderStatus.Draft or OrderStatus.Placed))
+        {
+            return UnpaidOrderOutcome.AcceptedByStore;
+        }
+
+        var canceled = await CancelOrderAsync(orderId, reason, cancellationToken);
+        return canceled.IsFailure ? canceled.Error : UnpaidOrderOutcome.Canceled;
     }
 
     public async Task<Result> AdvanceOrderAsync(Guid orderId, string status, string? note, CancellationToken cancellationToken)

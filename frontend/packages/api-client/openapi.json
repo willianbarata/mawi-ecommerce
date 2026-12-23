@@ -6572,6 +6572,114 @@
         }
       }
     },
+    "/api/v1/payments/account": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "GetPaymentAccount",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "DisconnectPaymentAccount",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/account/mercadopago/authorize": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "StartPaymentAuthorization",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAuthorizationDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/account/mercadopago/connect": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "operationId": "ConnectPaymentAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectPaymentAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentAccountDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/payments/links": {
       "post": {
         "tags": [
@@ -10280,6 +10388,67 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CheckoutStatusDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/ecommerce/checkout/{id}/payments": {
+      "post": {
+        "tags": [
+          "Ecommerce - Public"
+        ],
+        "operationId": "PublicCheckoutRetryPayment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutStatusDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/ecommerce/payment-options": {
+      "get": {
+        "tags": [
+          "Ecommerce - Public"
+        ],
+        "operationId": "PublicPaymentOptions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOptionsDto"
                 }
               }
             }
@@ -24190,6 +24359,11 @@
           "total": {
             "type": "number",
             "format": "double"
+          },
+          "paymentDiscount": {
+            "type": "number",
+            "format": "double",
+            "default": 0
           }
         }
       },
@@ -24219,6 +24393,11 @@
             "nullable": true
           },
           "couponCode": {
+            "type": "string",
+            "default": null,
+            "nullable": true
+          },
+          "paymentMethod": {
             "type": "string",
             "default": null,
             "nullable": true
@@ -24759,6 +24938,21 @@
         "type": "object",
         "properties": {
           "code": {
+            "type": "string"
+          }
+        }
+      },
+      "ConnectPaymentAccountRequest": {
+        "required": [
+          "code",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "state": {
             "type": "string"
           }
         }
@@ -25844,6 +26038,11 @@
           "orderId": {
             "type": "string",
             "format": "uuid"
+          },
+          "payerEmail": {
+            "type": "string",
+            "default": null,
+            "nullable": true
           }
         }
       },
@@ -33359,6 +33558,57 @@
           }
         }
       },
+      "PaymentAccountDto": {
+        "required": [
+          "provider",
+          "available",
+          "status",
+          "accountId",
+          "liveMode",
+          "connectedAt",
+          "tokenExpiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string",
+            "nullable": true
+          },
+          "liveMode": {
+            "type": "boolean"
+          },
+          "connectedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "tokenExpiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "PaymentAuthorizationDto": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "PaymentChannelConfigDto": {
         "required": [
           "id",
@@ -33499,6 +33749,22 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          }
+        }
+      },
+      "PaymentOptionsDto": {
+        "required": [
+          "pix",
+          "pixDiscountPercent"
+        ],
+        "type": "object",
+        "properties": {
+          "pix": {
+            "type": "boolean"
+          },
+          "pixDiscountPercent": {
+            "type": "number",
+            "format": "double"
           }
         }
       },

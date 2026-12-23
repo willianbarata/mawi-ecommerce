@@ -114,6 +114,27 @@ public static class IsolationScenarios
         return (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("id").GetString()!;
     }
 
+    private static async Task<string> StartAuthorization(HttpClient a)
+    {
+        var r = await a.PostAsync("/api/v1/payments/account/mercadopago/authorize", null);
+        r.EnsureSuccessStatusCode();
+        var url = (await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("url").GetString()!;
+        return System.Web.HttpUtility.ParseQueryString(new Uri(url).Query)["state"]!;
+    }
+
+    private static async Task<string> ConnectAccount(HttpClient a)
+    {
+        (await a.PostAsJsonAsync("/api/v1/payments/account/mercadopago/connect", new { code = "conta-da-loja-a", state = await StartAuthorization(a) })).EnsureSuccessStatusCode();
+        return "da-loja-a";
+    }
+
+    private static async Task AccountIsDisconnected(HttpResponseMessage r)
+    {
+        var body = await r.Content.ReadAsStringAsync();
+        body.ShouldContain("Disconnected");
+        body.ShouldNotContain("da-loja-a");
+    }
+
     public static IReadOnlyList<IsolationScenario> Payments { get; } =
     [
         new("POST", $"{Pay}/pix", CreateOrder, (b, order) => b.PostAsJsonAsync($"{Pay}/pix", new { orderId = Guid.Parse(order) }), Is404),
@@ -121,6 +142,10 @@ public static class IsolationScenarios
         new("POST", $"{Pay}/{{id:guid}}/simulate-paid", CreateCharge, (b, id) => b.PostAsync($"{Pay}/{id}/simulate-paid", null), Is404),
         new("POST", $"{Pay}/reconcile", CreateCharge, (b, _) => b.PostAsync($"{Pay}/reconcile", null), r => Status(r, HttpStatusCode.OK)),
         new("POST", "/api/v1/payments/links/", CreateOrder, (b, order) => b.PostAsJsonAsync("/api/v1/payments/links", new { orderId = Guid.Parse(order), title = "Link Invasor B" }), Is404),
+        new("GET", "/api/v1/payments/account/", ConnectAccount, (b, _) => b.GetAsync("/api/v1/payments/account"), AccountIsDisconnected),
+        new("DELETE", "/api/v1/payments/account/", ConnectAccount, (b, _) => b.DeleteAsync("/api/v1/payments/account"), AccountIsDisconnected),
+        new("POST", "/api/v1/payments/account/mercadopago/authorize", ConnectAccount, (b, _) => b.PostAsync("/api/v1/payments/account/mercadopago/authorize", null), r => Status(r, HttpStatusCode.OK)),
+        new("POST", "/api/v1/payments/account/mercadopago/connect", StartAuthorization, (b, state) => b.PostAsJsonAsync("/api/v1/payments/account/mercadopago/connect", new { code = "conta-invasor", state }), r => Status(r, HttpStatusCode.BadRequest)),
         new("GET", "/api/v1/payments/channels/", CreateChannelConfig, (b, _) => b.GetAsync("/api/v1/payments/channels"), r => Status(r, HttpStatusCode.OK)),
         new("GET", "/api/v1/payments/channels/{channel}", CreateChannelConfig, (b, ch) => b.GetAsync($"/api/v1/payments/channels/{ch}"), async r => (await r.Content.ReadAsStringAsync()).ShouldNotContain("7.5")),
         new("PUT", "/api/v1/payments/channels/{channel}", CreateChannelConfig, (b, ch) => b.PutAsJsonAsync($"/api/v1/payments/channels/{ch}", new { allowPix = true, pixDiscountPercent = 2m, allowCreditCard = true, maxInstallments = 12, maxInstallmentsWithoutInterest = 1, monthlyInterestRate = 0m, minInstallmentAmount = 5m, allowBoleto = false, boletoDiscountPercent = 0m, boletoDueDays = 3, allowCash = false, allowStoreCredit = true, allowCustomerCredit = false, maxCreditInstallments = 1, isActive = true }), r => Status(r, HttpStatusCode.OK)),
@@ -875,7 +900,7 @@ public sealed class TenantIsolationSuite(ApiFixture fixture)
         // Tabelas com tenant_id que são globais por desenho (revisar ao adicionar):
         // infraestrutura (outbox, idempotência), índices de login do Identity e índices públicos (domínio da loja,
         // slug do link de pagamento, chave do agente de impressão) — só chaves e ids, lidos antes de existir tenant (ADR-008).
-        string[] infrastructureTables = ["outbox_messages", "idempotency_records", "user_tenants", "refresh_tokens", "storefront_domains", "payment_link_slugs", "pending_acceptances", "print_agent_keys"];
+        string[] infrastructureTables = ["outbox_messages", "idempotency_records", "user_tenants", "refresh_tokens", "storefront_domains", "payment_link_slugs", "charge_index", "pending_acceptances", "print_agent_keys"];
         var connectionString = fixture.Factory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Mawi.Infrastructure.Persistence.DatabaseOptions>>().Value.ConnectionString;
 
         await using var connection = new NpgsqlConnection(connectionString);

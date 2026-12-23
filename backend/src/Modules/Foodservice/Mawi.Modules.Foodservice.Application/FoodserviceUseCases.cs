@@ -323,10 +323,10 @@ internal static class FoodMapping
         return list;
     }
 
-    public static IReadOnlyList<string> PaymentMethods(FoodserviceSettings s)
+    public static IReadOnlyList<string> PaymentMethods(FoodserviceSettings s, bool onlinePixAvailable)
     {
         var list = new List<string>();
-        if (s.OnlinePixEnabled)
+        if (s.OnlinePixEnabled && onlinePixAvailable)
         {
             list.Add(nameof(FoodPaymentMethod.OnlinePix));
         }
@@ -775,7 +775,7 @@ public sealed class MenuReader(ITenantContext tenant, ICatalogMenu catalogMenu, 
         MenuPeriod.CategoryVisible(item.CategoryId, periods, local);
 }
 
-internal sealed class GetPublicMenuHandler(ITenantContext tenant, IModuleAccess modules, SettingsProvider settingsProvider, MenuReader reader, IClock clock) : IQueryHandler<GetPublicMenuQuery, PublicMenuDto>
+internal sealed class GetPublicMenuHandler(ITenantContext tenant, IModuleAccess modules, SettingsProvider settingsProvider, MenuReader reader, IPaymentsStorefrontService payments, IClock clock) : IQueryHandler<GetPublicMenuQuery, PublicMenuDto>
 {
     public async Task<Result<PublicMenuDto>> Handle(GetPublicMenuQuery request, CancellationToken cancellationToken)
     {
@@ -814,7 +814,7 @@ internal sealed class GetPublicMenuHandler(ITenantContext tenant, IModuleAccess 
             settings.MinimumOrder,
             settings.AllowScheduling,
             settings.MaxScheduleDays,
-            FoodMapping.PaymentMethods(settings),
+            FoodMapping.PaymentMethods(settings, (await payments.GetOptionsAsync(cancellationToken)).Pix),
             settings.Hours.Select(FoodMapping.ToDto).ToList(),
             categories);
     }
@@ -1046,7 +1046,7 @@ internal sealed class PlaceMenuOrderHandler(
         var settings = await settingsProvider.GetAsync(cancellationToken);
         var now = clock.UtcNow;
         var type = string.Equals(r.Type, nameof(FoodOrderType.Pickup), StringComparison.OrdinalIgnoreCase) ? FoodOrderType.Pickup : FoodOrderType.Delivery;
-        if (!Enum.TryParse<FoodPaymentMethod>(r.PaymentMethod, true, out var payment) || !FoodMapping.PaymentMethods(settings).Contains(payment.ToString()))
+        if (!Enum.TryParse<FoodPaymentMethod>(r.PaymentMethod, true, out var payment) || !FoodMapping.PaymentMethods(settings, (await payments.GetOptionsAsync(cancellationToken)).Pix).Contains(payment.ToString()))
         {
             return FoodserviceErrors.PaymentUnavailable;
         }
@@ -1055,6 +1055,12 @@ internal sealed class PlaceMenuOrderHandler(
         if (string.IsNullOrWhiteSpace(r.Customer?.Name) || phone.Length is < 10 or > 13)
         {
             return FoodserviceErrors.CustomerRequired;
+        }
+
+        // RN-PAY-20: o Pix online exige e-mail do pagador.
+        if (payment == FoodPaymentMethod.OnlinePix && !System.Net.Mail.MailAddress.TryCreate(r.Customer.Email?.Trim(), out _))
+        {
+            return FoodserviceErrors.EmailRequired;
         }
 
         // RN-FOOD-02: fora do horário só pedido agendado (se a loja aceita).
@@ -1168,7 +1174,7 @@ internal sealed class PlaceMenuOrderHandler(
 
         if (payment == FoodPaymentMethod.OnlinePix)
         {
-            var pix = await payments.CreatePixChargeAsync(new CreateStorefrontPixChargeRequest(order.Value.OrderId, order.Value.Total, r.Customer.Name.Trim(), null), cancellationToken);
+            var pix = await payments.CreatePixChargeAsync(new CreateStorefrontPixChargeRequest(order.Value.OrderId, order.Value.Total, r.Customer.Name.Trim(), null, r.Customer.Email!.Trim()), cancellationToken);
             if (pix.IsFailure)
             {
                 await sales.CancelOrderAsync(order.Value.OrderId, "Falha ao gerar o Pix do cardápio digital", cancellationToken);

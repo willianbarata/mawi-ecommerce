@@ -968,6 +968,7 @@ public static class FoodserviceErrors
     public static readonly Error InvalidTimes = Error.Validation("foodservice.invalid_times", "Tempo de preparo inválido: o mínimo deve ser menor ou igual ao máximo.");
     public static readonly Error InvalidSettings = Error.Validation("foodservice.invalid_settings", "Confira pedido mínimo, dias de agendamento e tempo do alerta.");
     public static readonly Error NoServiceType = Error.Validation("foodservice.no_service_type", "Ative a entrega, a retirada ou as duas.");
+    public static readonly Error EmailRequired = Error.Validation("foodservice.email_required", "Informe um e-mail válido para pagar com Pix.");
     public static readonly Error NoPaymentMethod = Error.Validation("foodservice.no_payment_method", "Ative pelo menos uma forma de pagamento.");
     public static readonly Error InvalidCoordinates = Error.Validation("foodservice.invalid_coordinates", "Localização da unidade inválida.");
     public static readonly Error InvalidHours = Error.Validation("foodservice.invalid_hours", "Horário de funcionamento inválido.");

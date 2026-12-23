@@ -7,9 +7,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Mawi.Application;
+using Mawi.Application.Abstractions;
 using Mawi.Application.Messaging;
 using Mawi.Infrastructure;
 using Mawi.Infrastructure.Outbox;
@@ -17,6 +17,8 @@ using Mawi.Infrastructure.Persistence;
 using Mawi.Modules.Payments.Application;
 using Mawi.Modules.Payments.Contracts;
 using Mawi.Modules.Payments.Domain;
+using Mawi.SharedKernel.Results;
+using Mawi.SharedKernel.Time;
 using Mawi.Web.Auth;
 using Mawi.Web.Http;
 using Mawi.Web.Modules;
@@ -37,6 +39,13 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
     public DbSet<PaymentLinkSlug> LinkSlugs => Set<PaymentLinkSlug>();
 
     public DbSet<PaymentChannelConfig> ChannelConfigs => Set<PaymentChannelConfig>();
+
+    public DbSet<PaymentAccount> Accounts => Set<PaymentAccount>();
+
+    public DbSet<PaymentOAuthState> OAuthStates => Set<PaymentOAuthState>();
+
+    /// <summary>Índice global cobrança → empresa (sem RLS — ADR-008).</summary>
+    public DbSet<ChargeIndex> ChargeIndex => Set<ChargeIndex>();
 }
 
 internal sealed class ChargeConfiguration : IEntityTypeConfiguration<Charge>
@@ -53,7 +62,47 @@ internal sealed class ChargeConfiguration : IEntityTypeConfiguration<Charge>
         b.Property(x => x.TxId).HasMaxLength(35);
         b.Property(x => x.PixCode).HasMaxLength(512);
         b.HasIndex(x => new { x.TenantId, x.OrderId });
+
+        // RN-PAY-11: no máximo uma cobrança em aberto por pedido, mesmo com dois cliques simultâneos.
+        b.HasIndex(x => x.OrderId).IsUnique().HasFilter("status = 'Pending'");
         b.HasIndex(x => new { x.Provider, x.ProviderChargeId });
+    }
+}
+
+internal sealed class PaymentAccountConfiguration : IEntityTypeConfiguration<PaymentAccount>
+{
+    public void Configure(EntityTypeBuilder<PaymentAccount> b)
+    {
+        b.ToTable("payment_accounts");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Provider).HasMaxLength(30);
+        b.Property(x => x.ExternalUserId).HasMaxLength(60);
+        b.Property(x => x.PublicKey).HasMaxLength(200);
+        b.Property(x => x.AccessTokenCipher).HasMaxLength(2000);
+        b.Property(x => x.RefreshTokenCipher).HasMaxLength(2000);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(20);
+        b.HasIndex(x => new { x.TenantId, x.Provider }).IsUnique();
+    }
+}
+
+internal sealed class PaymentOAuthStateConfiguration : IEntityTypeConfiguration<PaymentOAuthState>
+{
+    public void Configure(EntityTypeBuilder<PaymentOAuthState> b)
+    {
+        b.ToTable("oauth_states");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.StateHash).HasMaxLength(64);
+        b.Property(x => x.VerifierCipher).HasMaxLength(500);
+        b.HasIndex(x => x.StateHash).IsUnique();
+    }
+}
+
+internal sealed class ChargeIndexConfiguration : IEntityTypeConfiguration<ChargeIndex>
+{
+    public void Configure(EntityTypeBuilder<ChargeIndex> b)
+    {
+        b.ToTable("charge_index");
+        b.HasKey(x => x.ChargeId);
     }
 }
 
@@ -118,16 +167,61 @@ internal sealed class ChargeRepository(PaymentsDbContext db) : IChargeRepository
 {
     public Task<Charge?> GetAsync(Guid id, CancellationToken cancellationToken) => db.Charges.SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
 
-    public Task<Charge?> FindPendingAsync(Guid orderId, decimal amount, DateTimeOffset now, CancellationToken cancellationToken) =>
-        db.Charges.Where(c => c.OrderId == orderId && c.Amount == amount && c.Status == ChargeStatus.Pending && c.ExpiresAt > now.AddMinutes(2))
-            .OrderByDescending(c => c.CreatedOn).FirstOrDefaultAsync(cancellationToken);
+    public async Task<IReadOnlyList<Charge>> ListPendingByOrderAsync(Guid orderId, CancellationToken cancellationToken) =>
+        await db.Charges.Where(c => c.OrderId == orderId && c.Status == ChargeStatus.Pending)
+            .OrderByDescending(c => c.CreatedOn).ToListAsync(cancellationToken);
+
+    public async Task<Result<T>> WithLockAsync<T>(Guid id, Func<Charge, Task<Result<T>>> work, CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken);
+        var charge = await db.Charges
+            .FromSqlInterpolated($"SELECT c.*, c.xmin FROM payments.charges c WHERE c.id = {id} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+        if (charge is null)
+        {
+            return PaymentErrors.NotFound;
+        }
+
+        // Já lida neste escopo: recarrega, porque outro processo pode ter confirmado enquanto esperávamos a trava.
+        await db.Entry(charge).ReloadAsync(cancellationToken);
+        var result = await work(charge);
+        if (result.IsSuccess)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return result;
+        }
+
+        await transaction.RollbackAsync(cancellationToken);
+        await db.Entry(charge).ReloadAsync(cancellationToken);
+        return result;
+    }
 
     public async Task<IReadOnlyList<Charge>> FindPendingOlderThanAsync(DateTimeOffset threshold, CancellationToken cancellationToken) =>
         await db.Charges.Where(c => c.Status == ChargeStatus.Pending && c.CreatedOn <= threshold)
+            .OrderBy(c => c.CreatedOn)
             .Take(50)
             .ToListAsync(cancellationToken);
 
-    public void Add(Charge charge) => db.Charges.Add(charge);
+    public async Task<Guid?> FindTenantAsync(Guid chargeId, CancellationToken cancellationToken) =>
+        await db.ChargeIndex.AsNoTracking().Where(x => x.ChargeId == chargeId).Select(x => (Guid?)x.TenantId).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<bool> TryAddAsync(Charge charge, CancellationToken cancellationToken)
+    {
+        var index = new ChargeIndex(charge.Id, charge.TenantId);
+        db.Charges.Add(charge);
+        db.ChargeIndex.Add(index);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        {
+            db.Entry(charge).State = EntityState.Detached;
+            db.Entry(index).State = EntityState.Detached;
+            return false;
+        }
+    }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }
@@ -191,6 +285,9 @@ internal sealed class PaymentChannelConfigRepository(PaymentsDbContext db) : IPa
 
 public sealed class SimulatedGatewayOptions
 {
+    /// <summary>Vazio = ligado fora de produção. Ligar em produção impede a aplicação de iniciar (RN-PAY-07).</summary>
+    public bool? Enabled { get; set; }
+
     public string PixKey { get; set; } = "pagamentos@mawi.test";
 
     public string MerchantName { get; set; } = "MAWI TESTE";
@@ -204,56 +301,36 @@ internal sealed class SimulatedPaymentGateway(IOptions<SimulatedGatewayOptions> 
 
     public bool SupportsSimulation => true;
 
-    public Task<GatewayPix> CreatePixAsync(Charge charge, string? payerName, CancellationToken cancellationToken)
+    public Task<Result<GatewayPix>> CreatePixAsync(Charge charge, GatewayPayer payer, CancellationToken cancellationToken)
     {
         var o = options.Value;
         var code = PixBrCode.Build(o.PixKey, o.MerchantName, o.MerchantCity, charge.Amount, charge.TxId);
-        return Task.FromResult(new GatewayPix($"sim_{charge.TxId}", code));
+        return Task.FromResult(Result.Success(new GatewayPix($"sim_{charge.TxId}", code)));
     }
 
-    public Task<ChargeStatus> QueryChargeStatusAsync(Charge charge, CancellationToken cancellationToken)
-    {
-        // No provedor simulado, se não foi confirmada por simulação, segue pendente ou expirada
-        return Task.FromResult(charge.Status);
-    }
+    // Sem confirmação pelo botão "simular", a cobrança continua como está.
+    public Task<Result<GatewayChargeState>> QueryAsync(Charge charge, CancellationToken cancellationToken) =>
+        Task.FromResult(Result.Success(new GatewayChargeState(charge.Status, charge.Amount)));
+
+    public Task<Result> CancelAsync(Charge charge, CancellationToken cancellationToken) => Task.FromResult(Result.Success());
 }
 
-/// <summary>
-/// Worker de reconciliação periódica a cada 10 min para cobranças pendentes há mais de 5 min (RN-PAY-03).
-/// </summary>
-public sealed class PaymentReconciliationBackgroundService(
-    IServiceScopeFactory scopeFactory,
-    ILogger<PaymentReconciliationBackgroundService> logger) : BackgroundService
+internal sealed class PaymentGatewayResolver(
+    IEnumerable<IPaymentGateway> gateways, IPaymentAccountRepository accounts, IOptions<SimulatedGatewayOptions> simulated, IHostEnvironment environment, IClock clock) : IPaymentGatewayResolver
 {
-    private static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);
-    private static readonly TimeSpan OlderThan = TimeSpan.FromMinutes(5);
+    private bool SimulationEnabled => simulated.Value.Enabled ?? !environment.IsProduction();
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    public async Task<IPaymentGateway?> ForTenantAsync(CancellationToken cancellationToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            try
-            {
-                await Task.Delay(Interval, stoppingToken);
-                await using var scope = scopeFactory.CreateAsyncScope();
-                var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
-                var result = await dispatcher.Send(new ReconcilePendingChargesCommand(OlderThan), stoppingToken);
-                if (result.IsSuccess && result.Value.CheckedCount > 0)
-                {
-                    logger.LogInformation("Reconciliação de pagamentos executada: {Checked} verificadas, {Confirmed} confirmadas, {Expired} expiradas.",
-                        result.Value.CheckedCount, result.Value.ConfirmedCount, result.Value.ExpiredCount);
-                }
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Erro ao executar ciclo de reconciliação de pagamentos.");
-            }
-        }
+        var account = await accounts.GetAsync(PaymentProviders.MercadoPago, cancellationToken);
+        return account is not null && account.CanCharge(clock.UtcNow)
+            ? ForProvider(account.Provider)
+            : Available().FirstOrDefault(g => g.SupportsSimulation);
     }
+
+    public IPaymentGateway? ForProvider(string provider) => Available().FirstOrDefault(g => g.Name == provider);
+
+    private IEnumerable<IPaymentGateway> Available() => gateways.Where(g => !g.SupportsSimulation || SimulationEnabled);
 }
 
 public sealed class PaymentsModule : IModule, IModuleMigrator
@@ -270,14 +347,31 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
         services.AddScoped<IPaymentLinkRepository, PaymentLinkRepository>();
         services.AddScoped<IPaymentChannelConfigRepository, PaymentChannelConfigRepository>();
         services.AddScoped<IPaymentsStorefrontService, PaymentsStorefrontService>();
-        services.Configure<SimulatedGatewayOptions>(configuration.GetSection("Payments:Simulated"));
+        services.AddScoped<ChargeSettlement>();
+        services.AddScoped<PixIssuer>();
+        services.AddScoped<ITenantRoutine, ReconcileChargesRoutine>();
+        services.AddOptions<SimulatedGatewayOptions>()
+            .Bind(configuration.GetSection("Payments:Simulated"))
+            .Validate<IHostEnvironment>((o, env) => !(env.IsProduction() && o.Enabled == true), "Payments:Simulated:Enabled não pode ser ligado em produção: o Pix simulado não recebe dinheiro.")
+            .ValidateOnStart();
         services.AddSingleton<IPaymentGateway, SimulatedPaymentGateway>();
+        services.Configure<MercadoPagoOptions>(configuration.GetSection("Payments:MercadoPago"));
+        services.AddHttpClient<MercadoPagoClient>((sp, c) =>
+        {
+            c.BaseAddress = new Uri(sp.GetRequiredService<IOptions<MercadoPagoOptions>>().Value.ApiUrl);
+            c.Timeout = TimeSpan.FromSeconds(15);
+        });
+        services.AddScoped<IPaymentGateway, MercadoPagoGateway>();
+        services.AddScoped<IPaymentAccountAuthorizer, MercadoPagoAuthorizer>();
+        services.AddScoped<IPaymentAccountRepository, PaymentAccountRepository>();
+        services.AddScoped<PaymentSecrets>();
+        services.AddScoped<ITenantRoutine, MaintainPaymentAccountRoutine>();
+        services.AddScoped<IPaymentGatewayResolver, PaymentGatewayResolver>();
         services.AddHandlersFromAssembly(typeof(IChargeRepository).Assembly);
 
         if (configuration.GetValue("Outbox:Enabled", true))
         {
             services.AddSingleton<IHostedService, OutboxProcessor<PaymentsDbContext>>();
-            services.AddHostedService<PaymentReconciliationBackgroundService>();
         }
     }
 
@@ -288,7 +382,7 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
     {
         var g = api.MapGroup("/payments/charges").WithTags("Payments");
 
-        g.MapPost("/pix", async (CreatePixRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new CreatePixChargeCommand(body.OrderId), ct)).ToHttp())
+        g.MapPost("/pix", async (CreatePixRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new CreatePixChargeCommand(body.OrderId, body.PayerEmail), ct)).ToHttp())
             .RequirePermission(PaymentsPermissions.ChargesWrite)
             .Produces<ChargeDto>()
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -300,7 +394,7 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("GetCharge");
 
-        g.MapPost("/{id:guid}/simulate-paid", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new ConfirmChargeCommand(id, Simulated: true), ct)).ToHttp())
+        g.MapPost("/{id:guid}/simulate-paid", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new ConfirmChargeCommand(id), ct)).ToHttp())
             .RequirePermission(PaymentsPermissions.ChargesWrite)
             .Produces<ChargeDto>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -315,6 +409,61 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
             .RequirePermission(PaymentsPermissions.ChargesWrite)
             .Produces<ProcessWebhookResult>()
             .WithName("ProcessSimulatedWebhook");
+
+        // Mercado Pago (SPEC-PAY-001): o aviso assinado só dispara a consulta; quem confirma é a resposta do PSP (RN-PAY-09).
+        w.MapPost("/mercadopago", async (HttpRequest request, IOptions<MercadoPagoOptions> options, IChargeRepository charges, ITenantContextSetter tenantSetter, ChargeSettlement settlement, CancellationToken ct) =>
+            {
+                if (!MercadoPagoSignature.IsValid(options.Value.WebhookSecret, request.Headers["x-signature"], request.Headers["x-request-id"], request.Query["data.id"]))
+                {
+                    return Results.Unauthorized();
+                }
+
+                Guid chargeId;
+                try
+                {
+                    using var body = await System.Text.Json.JsonDocument.ParseAsync(request.Body, cancellationToken: ct);
+                    var reference = body.RootElement.TryGetProperty("data", out var data) ? data.Text("external_reference") : null;
+                    if (body.RootElement.Text("type") != "order" || !Guid.TryParseExact(reference, "N", out chargeId))
+                    {
+                        return Results.Ok(); // teste do painel ou assunto que não tratamos
+                    }
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    return Results.BadRequest();
+                }
+
+                if (await charges.FindTenantAsync(chargeId, ct) is not { } tenantId)
+                {
+                    return Results.Ok();
+                }
+
+                tenantSetter.SetTenant(tenantId);
+                var synced = await settlement.SyncAsync(chargeId, forceClose: false, ct);
+
+                // Erro devolve 503: o Mercado Pago reenvia a cada 15 minutos (CA-PAY-12).
+                return synced.IsSuccess ? Results.Ok() : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            })
+            .AllowAnonymous()
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(256 * 1024))
+            .ExcludeFromDescription()
+            .WithName("MercadoPagoWebhook");
+
+        var acc = api.MapGroup("/payments/account").WithTags("Payments").RequirePermission(PaymentsPermissions.AccountsManage);
+        acc.MapGet("", async (IDispatcher d, CancellationToken ct) => (await d.Send(new GetPaymentAccountQuery(), ct)).ToHttp())
+            .Produces<PaymentAccountDto>()
+            .WithName("GetPaymentAccount");
+        acc.MapPost("/mercadopago/authorize", async (IDispatcher d, CancellationToken ct) => (await d.Send(new StartPaymentAuthorizationCommand(), ct)).ToHttp())
+            .Produces<PaymentAuthorizationDto>()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .WithName("StartPaymentAuthorization");
+        acc.MapPost("/mercadopago/connect", async (ConnectPaymentAccountRequest body, IDispatcher d, CancellationToken ct) => (await d.Send(new ConnectPaymentAccountCommand(body.Code, body.State), ct)).ToHttp())
+            .Produces<PaymentAccountDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .WithName("ConnectPaymentAccount");
+        acc.MapDelete("", async (IDispatcher d, CancellationToken ct) => (await d.Send(new DisconnectPaymentAccountCommand(), ct)).ToHttp())
+            .Produces<PaymentAccountDto>()
+            .WithName("DisconnectPaymentAccount");
 
         // Reconciliação sob demanda
         g.MapPost("/reconcile", async (IDispatcher d, CancellationToken ct) =>
@@ -390,7 +539,9 @@ public sealed class PaymentsModule : IModule, IModuleMigrator
     }
 }
 
-public sealed record CreatePixRequest(Guid OrderId);
+public sealed record CreatePixRequest(Guid OrderId, string? PayerEmail = null);
+
+public sealed record ConnectPaymentAccountRequest(string Code, string State);
 
 public sealed record SimulatedWebhookRequest(string EventId, string EventType, Guid ChargeId, string Signature);
 

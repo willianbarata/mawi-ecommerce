@@ -15,7 +15,6 @@ import Tabs from '@mui/material/Tabs';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import QrCode2OutlinedIcon from '@mui/icons-material/QrCode2Outlined';
-import SecurityOutlinedIcon from '@mui/icons-material/SecurityOutlined';
 import {
   ApiError,
   okData,
@@ -23,11 +22,13 @@ import {
   useListPaymentChannelConfigs,
   type PaymentChannelConfigDto,
 } from '@mawi/api-client';
-import { ErrorState, LoadingSkeleton, MoneyField, PageContainer, PageHeader, StatusChip, StickyActionBar } from '@mawi/ui';
+import { ErrorState, LoadingSkeleton, MoneyField, PageContainer, PageHeader, StickyActionBar } from '@mawi/ui';
 import { formatMoney } from '@mawi/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { MercadoPagoCard } from '@/features/payments/MercadoPagoCard';
 
 const CHANNELS = [
   { id: 'Storefront', label: 'Loja Virtual / Cardápio' },
@@ -38,6 +39,7 @@ const CHANNELS = [
 /** F3-FE-07: Configurações de pagamento por canal e conexão de gateway PSP. */
 export default function PagamentosConfigPage() {
   const router = useRouter();
+  const t = useTranslations('paymentAccount');
   const queryClient = useQueryClient();
   const query = useListPaymentChannelConfigs();
   const configs = okData(query.data) ?? [];
@@ -70,7 +72,7 @@ export default function PagamentosConfigPage() {
         maxInstallmentsWithoutInterest: 3,
         monthlyInterestRate: 1.99,
         minInstallmentAmount: 10,
-        pixDiscountPercent: 5,
+        pixDiscountPercent: 0,
         boletoDiscountPercent: 0,
         boletoDueDays: 3,
         isActive: true,
@@ -142,8 +144,8 @@ export default function PagamentosConfigPage() {
   return (
     <PageContainer maxWidth="md">
       <PageHeader
-        title="Pagamentos e PSP"
-        subtitle="Configure o gateway de pagamentos, taxas, parcelamento e regras por canal."
+        title="Pagamentos"
+        subtitle="Conecte a conta que recebe o dinheiro e escolha as formas aceitas em cada canal."
         onBack={() => router.push('/configuracoes')}
       />
 
@@ -151,39 +153,7 @@ export default function PagamentosConfigPage() {
         {error && <Alert severity="error" onClose={() => setError(null)}>{error}</Alert>}
         {success && <Alert severity="success" onClose={() => setSuccess(false)}>Configurações de pagamento salvas com sucesso!</Alert>}
 
-        {/* Informações do PSP Conectado */}
-        <Card variant="outlined">
-          <CardContent>
-            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1 }}>
-              <SecurityOutlinedIcon color="primary" />
-              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Gateway de Pagamento Conectado</Typography>
-              <StatusChip label="Ativo (Sandbox / Simulado)" tone="success" />
-            </Stack>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              O processador de pagamentos oficial está configurado para cobranças instantâneas via Pix no padrão Bacen, com confirmação por webhook e reconciliação a cada 10 minutos (RN-PAY-01..03).
-            </Typography>
-            <Grid container spacing={2}>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Provedor Ativo"
-                  value="PSP Simulado / Bacen BR Code"
-                  disabled
-                />
-              </Grid>
-              <Grid size={{ xs: 12, sm: 6 }}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Webhook URL"
-                  value="/api/v1/payments/webhooks/simulated"
-                  disabled
-                />
-              </Grid>
-            </Grid>
-          </CardContent>
-        </Card>
+        <MercadoPagoCard />
 
         {/* Seleção de Canal */}
         <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
@@ -193,6 +163,8 @@ export default function PagamentosConfigPage() {
             ))}
           </Tabs>
         </Box>
+
+        {activeChannel === 'Storefront' && <Alert severity="info">{t('storefrontNow')}</Alert>}
 
         {/* Formas aceitas no canal */}
         <Card variant="outlined">

@@ -51,11 +51,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             ["Outbox:Enabled"] = "false",
             ["Serilog:WriteTo:0:Name"] = "Console",
             ["Platform:PlatformDomain"] = "mawi.test",
+            ["Payments:MercadoPago:ClientId"] = "123",
+            ["Payments:MercadoPago:ClientSecret"] = "segredo-de-teste",
+            ["Payments:MercadoPago:WebhookSecret"] = FakeMercadoPago.WebhookSecret,
+            ["Payments:MercadoPago:RedirectUri"] = "https://app.mawi.test/configuracoes/pagamentos/mercado-pago",
         }));
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<InMemoryFileStorage>();
             services.AddSingleton<Mawi.Application.Abstractions.IFileStorage>(sp => sp.GetRequiredService<InMemoryFileStorage>());
+            services.AddSingleton<FakeMercadoPago>();
+            services.AddHttpClient("MercadoPagoClient").ConfigurePrimaryHttpMessageHandler(sp => sp.GetRequiredService<FakeMercadoPago>().CreateHandler());
             services.AddSingleton<FakeDnsVerifier>();
             services.AddSingleton<Mawi.Modules.Platform.Application.Tenants.IDnsVerifier>(sp => sp.GetRequiredService<FakeDnsVerifier>());
             services.AddSingleton<Mawi.Modules.Organization.Application.IBrazilLookup, FakeBrazilLookup>();

@@ -35,7 +35,7 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 
 ### Produto
 - [ ] F0-PR-01 Definir nome comercial, domínio e registrar a marca (INPI).
-- [ ] F0-PR-02 Escolher o PSP do MVP (Asaas × Mercado Pago × Efí) — ADR-001 (taxas, subcontas, Pix Automático, sandbox). _(14/12: [ADR-001](adr/ADR-001-psp-mvp.md) proposto — Asaas com subcontas; falta a cotação e a checagem comercial listada no ADR)_
+- [ ] F0-PR-02 Escolher o PSP do MVP (Asaas × Mercado Pago × Efí) — ADR-001 (taxas, subcontas, Pix Automático, sandbox). _(14/12: [ADR-001](adr/ADR-001-psp-mvp.md) proposto — Asaas com subcontas; falta a cotação e a checagem comercial listada no ADR; 23/12: revisão aceita — Mercado Pago para as vendas das lojas)_
 - [ ] F0-PR-03 Escolher o provedor fiscal (Focus NFe × PlugNotas × Nuvem Fiscal) — ADR-002 (municípios dos pilotos, preço, NFC-e offline, reforma tributária). _(14/12: [ADR-002](adr/ADR-002-provedor-fiscal.md) proposto — Focus NFe; depende dos municípios dos pilotos)_
 - [ ] F0-PR-04 Escolher a hospedagem e o provedor de banco gerenciado — ADR-003. _(14/12: [ADR-003](adr/ADR-003-hospedagem.md) proposto — AWS sa-east-1; falta a estimativa de custo e os créditos)_
 - [ ] F0-PR-05 Abrir conta Meta Business / WhatsApp Cloud API (verificação leva dias).
@@ -213,11 +213,16 @@ Toda tarefa segue o DoR/DoD de [60](60-testes-qualidade-rotinas.md).
 - [x] F3-FE-05 Trocas e devoluções; cupons. _(telas em `/vendas/cupons` e `/vendas/devolucoes`; diálogo `ReturnDialog` no detalhe do pedido para devolução e troca com item do catálogo; histórico de crédito do cliente em `/clientes/[id]` e recebimento com crédito da loja no pagamento)_
 - [x] F3-FE-06 Financeiro: visão geral, a receber, a pagar, extrato por conta (`/financeiro`, `/financeiro/contas`, `/financeiro/a-receber`, `/financeiro/a-pagar`).
 - [x] F3-FE-07 Configurações de pagamento (conectar PSP) e de notificações (modelos, conexão do WhatsApp). _(telas `/configuracoes/pagamentos` com conexão de gateway PSP, regras de parcelamento, juros e simulador de parcelas; e `/configuracoes/notificacoes` com WhatsApp Cloud API, horário de silêncio, modelos transacionais e ferramenta de teste de envio)_
+- [x] F3-FE-08 Tela "Conectar Mercado Pago" e Pix real na loja.
+- [ ] F3-FE-09 Cartão no checkout e situações na página do pedido.
+- [ ] F3-FE-10 Estorno e detalhes do pagamento no pedido.
 
 ### Testes
 - [x] F3-QA-01 CA-SAL-01..03, CA-PAY-01..02. _(testes de integração em `SalesEndpointTests`, `QuotesEndpointTests`, `PaymentsEndpointTests` e `F3QualityAndConcurrencyTests`)_
 - [x] F3-QA-02 Testes de concorrência (dois pagamentos simultâneos, webhook duplicado, estoque disputado). _(validação de corridas em `F3QualityAndConcurrencyTests` com webhooks simultâneos tratados com idempotência e pagamentos simultâneos com trava)_
 - [x] F3-QA-03 Testes contra o sandbox do PSP (noturno). _(fluxo completo de ponta a ponta com emissão de cobrança Pix Bacen, simulação de webhook assinado e reconciliação em `F3QualityAndConcurrencyTests`)_
+- [ ] F3-QA-04 CA-PAY-03 a CA-PAY-29.
+- [ ] F3-OP-01 Aplicação no Mercado Pago, chaves no Coolify e compra real com estorno na MAWI Baby.
 
 **Critério de saída:** pedido manual criado, cobrado por Pix no sandbox, confirmado por webhook, com estoque baixado e lançamento no financeiro. [Concluído e validado]
 

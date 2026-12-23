@@ -1,7 +1,15 @@
 # ADR-001 — PSP do MVP
 
-Status: Proposta (aguarda cotação comercial e aprovação do produto — F0-PR-02)
+Status: Aceita para as vendas das lojas (Mercado Pago, 2026-12-23); mensalidade do SaaS em aberto (F0-PR-02)
 Data: 2026-12-14
+
+## Revisão aceita em 2026-12-23 (aprovada com a SPEC-PAY-001)
+**Mercado Pago para o lojista receber as vendas**, com cada empresa conectando a própria conta por OAuth. Substitui a decisão abaixo no papel 2 (receber pelos tenants).
+
+- **Por que mudou:** as subcontas do Asaas exigem conta-pai com CNPJ e, no período de avaliação, têm limite de 10 subcontas e de R$ 2.000 em cobranças por subconta. Com OAuth, o lojista usa a conta que já tem e o dinheiro cai direto nela.
+- **O que se perde:** a API de Orders do Mercado Pago ainda não tem campo documentado para reter comissão. Enquanto a MAWI cobrar só mensalidade, isso não afeta. Se passar a cobrar taxa por venda (RN-PAY-04), esta decisão precisa ser revista.
+- **Continua em aberto:** o PSP da mensalidade do SaaS (papel 1, F1-BE-10). O Asaas segue como candidato.
+- **Plano:** [SPEC-PAY-001](../specs/SPEC-PAY-001-mercado-pago-pix-e-cartao.md).
 
 ## Contexto
 Hoje todo recebimento passa pelo **PSP simulado** (`IPaymentGateway` em `Payments.Application/ChargeUseCases.cs`, só com `CreatePixAsync` e `QueryChargeStatusAsync`). Isso trava:

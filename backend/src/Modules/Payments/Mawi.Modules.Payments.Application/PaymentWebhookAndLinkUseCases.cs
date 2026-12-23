@@ -47,8 +47,8 @@ public sealed record ProcessSimulatedWebhookCommand(
 
 internal sealed class ProcessSimulatedWebhookHandler(
     IPaymentWebhookInboxRepository inboxRepo,
-    IChargeRepository chargeRepo,
-    IOrderPayments orders,
+    IPaymentGatewayResolver gateways,
+    ChargeSettlement settlement,
     IClock clock) : ICommandHandler<ProcessSimulatedWebhookCommand, ProcessWebhookResult>
 {
     public async Task<Result<ProcessWebhookResult>> Handle(ProcessSimulatedWebhookCommand r, CancellationToken cancellationToken)
@@ -59,54 +59,33 @@ internal sealed class ProcessSimulatedWebhookHandler(
             return Error.Unauthorized("payments.invalid_webhook_signature", "Assinatura do webhook inválida.");
         }
 
-        // RN-PAY-02: Idempotência de webhooks (Inbox por provider + provider_event_id)
-        if (await inboxRepo.ExistsAsync(r.Provider, r.EventId, cancellationToken))
+        if (gateways.ForProvider(r.Provider) is not { SupportsSimulation: true })
         {
-            return new ProcessWebhookResult(true, true, "Evento já processado anteriormente.");
+            return PaymentErrors.SimulationDisabled;
         }
 
-        var charge = await chargeRepo.GetAsync(r.ChargeId, cancellationToken);
-        if (charge is null)
+        // RN-PAY-02: inbox e confirmação na mesma transação, com a cobrança travada. Um erro volta como erro,
+        // para o PSP reenviar (CA-PAY-12); só o evento de fato registrado conta como já processado.
+        var duplicated = false;
+        var confirmed = await settlement.ConfirmAsync(r.ChargeId, async charge =>
         {
-            return PaymentErrors.NotFound;
-        }
-
-        try
-        {
-            var now = clock.UtcNow;
-            var confirmed = charge.ConfirmPaid(now);
-            if (confirmed.IsSuccess && confirmed.Value)
+            if (await inboxRepo.ExistsAsync(r.Provider, r.EventId, cancellationToken))
             {
-                var registered = await orders.RegisterAsync(charge.OrderId, charge.Method, charge.Amount, charge.Id.ToString(), cancellationToken);
-                if (registered.IsFailure)
-                {
-                    if (registered.Error.Type == ErrorType.Conflict)
-                    {
-                        return new ProcessWebhookResult(true, true, "Evento já processado anteriormente.");
-                    }
-                    return registered.Error;
-                }
+                duplicated = true;
+                return false;
             }
 
-            var inboxEntry = new PaymentWebhookInbox(
-                charge.TenantId,
-                r.Provider,
-                r.EventId,
-                r.EventType,
-                $"ChargeId: {r.ChargeId}, Amount: {charge.Amount}",
-                now);
-
-            inboxRepo.Add(inboxEntry);
-            await chargeRepo.SaveChangesAsync(cancellationToken);
-            await inboxRepo.SaveChangesAsync(cancellationToken);
-
-            return new ProcessWebhookResult(true, false, "Pagamento processado com sucesso.");
-        }
-        catch (Exception)
+            inboxRepo.Add(new PaymentWebhookInbox(charge.TenantId, r.Provider, r.EventId, r.EventType, $"ChargeId: {r.ChargeId}, Amount: {charge.Amount}", clock.UtcNow));
+            return true;
+        }, cancellationToken);
+        if (confirmed.IsFailure)
         {
-            // Corrida de concorrência ou idempotência: webhook concorrente já processou a liquidação
-            return new ProcessWebhookResult(true, true, "Evento já processado anteriormente.");
+            return confirmed.Error;
         }
+
+        return duplicated
+            ? new ProcessWebhookResult(true, true, "Evento já processado anteriormente.")
+            : new ProcessWebhookResult(true, false, "Pagamento processado com sucesso.");
     }
 }
 
@@ -118,8 +97,7 @@ public sealed record ReconcilePendingChargesCommand(TimeSpan PendingOlderThan) :
 
 internal sealed class ReconcilePendingChargesHandler(
     IChargeRepository chargeRepo,
-    IPaymentGateway gateway,
-    IOrderPayments orders,
+    ChargeSettlement settlement,
     IClock clock) : ICommandHandler<ReconcilePendingChargesCommand, ReconcilePendingChargesResult>
 {
     public async Task<Result<ReconcilePendingChargesResult>> Handle(ReconcilePendingChargesCommand r, CancellationToken cancellationToken)
@@ -135,31 +113,15 @@ internal sealed class ReconcilePendingChargesHandler(
         foreach (var charge in pendingList)
         {
             checkedCount++;
-            if (charge.ExpireIfDue(now))
+            // Consulta antes de vencer (RN-PAY-13). PSP fora do ar numa cobrança não impede as outras: fica para a próxima rodada.
+            var synced = await settlement.SyncAsync(charge.Id, forceClose: false, cancellationToken);
+            if (synced.IsFailure)
             {
-                expiredCount++;
                 continue;
             }
 
-            // Consulta de status ao PSP (no gateway simulado, se o status for consultado)
-            var status = await gateway.QueryChargeStatusAsync(charge, cancellationToken);
-            if (status == ChargeStatus.Paid)
-            {
-                var confirmed = charge.ConfirmPaid(now);
-                if (confirmed.IsSuccess && confirmed.Value)
-                {
-                    var registered = await orders.RegisterAsync(charge.OrderId, charge.Method, charge.Amount, charge.Id.ToString(), cancellationToken);
-                    if (registered.IsSuccess)
-                    {
-                        confirmedCount++;
-                    }
-                }
-            }
-        }
-
-        if (checkedCount > 0)
-        {
-            await chargeRepo.SaveChangesAsync(cancellationToken);
+            confirmedCount += synced.Value == ChargeStatus.Paid ? 1 : 0;
+            expiredCount += synced.Value == ChargeStatus.Expired ? 1 : 0;
         }
 
         return new ReconcilePendingChargesResult(checkedCount, confirmedCount, expiredCount);
