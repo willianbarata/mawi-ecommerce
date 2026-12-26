@@ -25,6 +25,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { BrandImageField, isUploadedImage } from '@/features/branding/BrandImageField';
 import { apiMessage } from '@/features/storefront/store';
 
 const POSITIONS = ['Hero', 'TopBar', 'Middle', 'Popup'] as const;
@@ -133,9 +134,11 @@ function BannerDialog({ draft, onClose }: { draft: Draft; onClose: () => void })
         <TextField label={t('banners.subtitle')} value={d.subtitle ?? ''} onChange={(e) => set({ subtitle: e.target.value })} />
         {needsImage && (
           <>
-            <TextField label={t('banners.imageUrl')} value={d.imageUrl} onChange={(e) => set({ imageUrl: e.target.value })} required inputProps={{ inputMode: 'url' }} />
-            {d.imageUrl && <Box component="img" src={d.imageUrl} alt="" sx={{ width: '100%', maxHeight: 160, objectFit: 'cover', borderRadius: 1 }} />}
-            <TextField label={t('banners.mobileImageUrl')} value={d.mobileImageUrl ?? ''} onChange={(e) => set({ mobileImageUrl: e.target.value })} inputProps={{ inputMode: 'url' }} />
+            <BrandImageField label={`${t('banners.image')} *`} hint={t('banners.imageHint')} size="large" value={d.imageUrl} onChange={(url) => set({ imageUrl: url ?? '' })} />
+            {!isUploadedImage(d.imageUrl) && (
+              <TextField label={t('banners.imageUrl')} value={d.imageUrl} onChange={(e) => set({ imageUrl: e.target.value })} inputProps={{ inputMode: 'url' }} />
+            )}
+            <BrandImageField label={t('banners.mobileImage')} hint={t('banners.mobileImageHint')} size="large" value={d.mobileImageUrl} onChange={(url) => set({ mobileImageUrl: url })} />
           </>
         )}
         <Grid container spacing={2}>

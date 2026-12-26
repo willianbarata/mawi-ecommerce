@@ -18,12 +18,17 @@ interface Props {
   hint?: string;
   value: string | null | undefined;
   onChange: (url: string | null) => void;
-  /** `thumb` (200 px) para o ícone da aba; `medium` (600 px) para o logo. */
-  size?: 'medium' | 'thumb';
+  /** `thumb` (200 px) para o ícone da aba; `medium` (600 px) para o logo; `large` (1200 px, prévia larga) para banners. */
+  size?: 'large' | 'medium' | 'thumb';
 }
 
+const PUBLIC_FILES = '/api/v1/public/files/';
+
+/** A imagem veio de um envio de arquivo (e não de um link colado). */
+export const isUploadedImage = (url: string | null | undefined) => Boolean(url?.startsWith(PUBLIC_FILES));
+
 /**
- * Logo ou ícone da marca: envia o arquivo ao storage e guarda o endereço permanente
+ * Logo, ícone ou banner da loja: envia o arquivo ao storage e guarda o endereço permanente
  * (/api/v1/public/files/{id}). O link assinado do storage não serve: vence em 1 hora.
  */
 export function BrandImageField({ label, hint, value, onChange, size = 'medium' }: Props) {
@@ -37,7 +42,7 @@ export function BrandImageField({ label, hint, value, onChange, size = 'medium' 
     try {
       const stored = okData(await uploadFile({ file }, { purpose: 'logo' }));
       if (!stored) throw new Error('upload sem resposta');
-      onChange(`/api/v1/public/files/${stored.id}?size=${size}`);
+      onChange(`${PUBLIC_FILES}${stored.id}?size=${size}`);
     } catch (e) {
       setFailure(e instanceof ApiError ? (e.problem.detail ?? e.message) : t('error'));
     } finally {
@@ -48,8 +53,11 @@ export function BrandImageField({ label, hint, value, onChange, size = 'medium' 
   return (
     <Stack spacing={1}>
       <Typography variant="body2" color="text.secondary">{label}</Typography>
+      {value && size === 'large' && (
+        <Box component="img" src={value} alt={label} sx={{ width: '100%', maxHeight: 160, objectFit: 'cover', borderRadius: 1 }} />
+      )}
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-        {value && (
+        {value && size !== 'large' && (
           <Box component="img" src={value} alt={label} sx={{ width: 72, height: 72, objectFit: 'contain', border: 1, borderColor: 'divider', borderRadius: 1, bgcolor: 'background.paper' }} />
         )}
         <Button component="label" variant="outlined" startIcon={<FileUploadOutlinedIcon />} disabled={uploading}>
