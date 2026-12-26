@@ -266,6 +266,31 @@ public sealed class StorefrontEndpointTests(ApiFixture fixture)
     }
 
     [Fact]
+    public async Task F4_FE_10_pagina_repetida_avisa_e_a_lista_traz_os_blocos_para_editar()
+    {
+        var client = fixture.Factory.ClientFor(Guid.CreateVersion7(), "*");
+        (await client.PutAsJsonAsync("/api/v1/storefront", new { name = "Blocos", type = "Ecommerce", primaryDomain = $"loja-blocos-{Guid.NewGuid():N}.mawi.test" })).EnsureSuccessStatusCode();
+        object Block(string type, string title) => new { id = (Guid?)null, type, title, subtitle = (string?)null, settingsJson = "{}", isVisible = true };
+        object Home(params object[] blocks) => new { slug = "home", title = "Página inicial", seoTitle = (string?)null, seoDescription = (string?)null, isPublished = true, blocks };
+
+        var created = await client.PostAsJsonAsync("/api/v1/storefront/pages", Home());
+        created.EnsureSuccessStatusCode();
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
+
+        // Criar de novo com o mesmo endereço: aviso claro, não erro interno.
+        var repeated = await client.PostAsJsonAsync("/api/v1/storefront/pages", Home(Block("Faq", "Dúvidas")));
+        repeated.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await repeated.Content.ReadAsStringAsync()).ShouldContain("Page.SlugTaken");
+
+        // Editar a existente grava os blocos, e a lista (de onde o painel abre a edição) devolve todos, em ordem.
+        (await client.PutAsJsonAsync($"/api/v1/storefront/pages/{id}", Home(Block("BannerCarousel", "A"), Block("Faq", "B")))).EnsureSuccessStatusCode();
+        (await client.PutAsJsonAsync($"/api/v1/storefront/pages/{id}", Home(Block("BannerCarousel", "A"), Block("Faq", "B"), Block("WhatsAppCta", "C")))).EnsureSuccessStatusCode();
+        var pages = await client.GetFromJsonAsync<JsonElement>("/api/v1/storefront/pages");
+        pages.GetArrayLength().ShouldBe(1);
+        pages[0].GetProperty("blocks").EnumerateArray().Select(b => b.GetProperty("title").GetString()).ShouldBe(["A", "B", "C"]);
+    }
+
+    [Fact]
     public async Task Backoffice_da_loja_exige_permissao_especifica()
     {
         // Um garçom ou caixa logado não altera a loja, o frete nem lê leads (dados pessoais).

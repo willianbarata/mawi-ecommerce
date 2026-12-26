@@ -283,6 +283,7 @@ internal sealed class StorefrontPageRepository(StorefrontDbContext db) : IStoref
 {
     public async Task<IReadOnlyList<StorefrontPage>> ListByStorefrontIdAsync(Guid storefrontId, CancellationToken ct = default) =>
         await db.Pages
+            .Include(x => x.Blocks) // o painel edita a partir da lista: sem os blocos, salvar apagaria o conteúdo
             .Where(x => x.StorefrontId == storefrontId)
             .OrderBy(x => x.Slug)
             .ToListAsync(ct);

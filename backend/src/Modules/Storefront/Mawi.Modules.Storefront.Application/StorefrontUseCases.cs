@@ -614,6 +614,9 @@ public sealed class SaveStorefrontPageCommandHandler(
         }
         else
         {
+            if (await pageRepo.GetBySlugAsync(storefront.Id, request.Slug, ct) is not null)
+                return Result.Failure<StorefrontPage>(Error.Conflict("Page.SlugTaken", $"Já existe uma página com o endereço “{StorefrontPage.NormalizeSlug(request.Slug)}”. Abra essa página na lista para editar."));
+
             page = new StorefrontPage(
                 tenant.RequireTenantId(),
                 storefront.Id,
